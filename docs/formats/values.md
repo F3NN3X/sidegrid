@@ -195,6 +195,7 @@ Display status and available controls.
 | --- | --- | --- |
 | `screen.page` | Current page | id |
 | `screen.locked` | Page lock | bool |
+| `screen.muted` | Alerts muted | bool |
 | `screen.paused` | Rules paused after touch | bool |
 | `screen.saved` | Screen last saved | time |
 | `countdown.next` | Next countdown on the screen | text |
@@ -590,6 +591,22 @@ Every reading of the sensor API, by the source and name it has there. Each says 
 | Name | What it is | Takes |
 | --- | --- | --- |
 | `sensors.*.*` | A reading of the sensor API | number |
+
+### InfoPanel 2
+
+Every reading of InfoPanel 2, even when another program is your sensor source.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `sensors-infopanel.*.*` | A reading of InfoPanel 2 | number |
+
+### Rust Panel
+
+Every reading of Rust Panel on this PC, even when another program is your sensor source.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `sensors-rust-panel.*.*` | A reading of Rust Panel | number |
 
 ### Services
 

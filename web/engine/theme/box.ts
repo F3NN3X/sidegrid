@@ -129,7 +129,11 @@ export function boxRules(box: Box, fields: Iterable<string>, { palette, pictures
   }
   const glass = has.has("glass") ? within(box.glass, 0, 24) : undefined;
   // A display on which nothing is blurred has a word for all of it: see engine.css.
-  if (glass !== undefined) rules["backdrop-filter"] = glass > 0 ? `var(--glass, blur(${glass}px))` : "none";
+  if (glass !== undefined) {
+    rules["backdrop-filter"] = glass > 0 ? `var(--glass, blur(${glass}px))` : "none";
+    // For a card with an effect between it and its text: see effects.css.
+    if (isCard) rules["--own-glass"] = rules["backdrop-filter"];
+  }
   return rules;
 }
 

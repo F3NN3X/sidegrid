@@ -7,6 +7,7 @@ import { find, type Only } from "./found.ts";
 import { Hidden } from "./hidden.tsx";
 import { ValueList } from "./list.tsx";
 import { useNameOf, useValues } from "./now.ts";
+import { Others } from "./others.tsx";
 
 interface ListProps {
   by: Element;
@@ -14,15 +15,21 @@ interface ListProps {
   only?: Only;
   /** What none is called. Left out: one has to be chosen. */
   none?: string;
+  /** What isn't offered. */
+  used?: ReadonlySet<unknown>;
   onChoose: (value: string) => void;
   onClose: () => void;
 }
 
 /** Every value there is, over the rest until one is chosen. */
-function ValuePop({ by, chosen, only, none, onChoose, onClose }: ListProps) {
+function ValuePop({ by, chosen, only, none, used, onChoose, onClose }: ListProps) {
   const [asked, ask] = useState("");
   const box = useRef<HTMLDivElement>(null);
-  const all = useValues(only);
+  const offered = useValues(only);
+  const all = useMemo(
+    () => (used?.size ? offered.filter(({ id }) => id === chosen || !used.has(id)) : offered),
+    [offered, used, chosen],
+  );
   const found = useMemo(() => {
     // Where somebody is now comes first, as long as nothing is looked for.
     const now = asked ? undefined : all.find((one) => one.id === chosen);
@@ -42,6 +49,7 @@ function ValuePop({ by, chosen, only, none, onChoose, onClose }: ListProps) {
             onChoose(value?.id ?? "");
           }}
         />
+        <Others />
         <Hidden />
       </div>
     </Pop>

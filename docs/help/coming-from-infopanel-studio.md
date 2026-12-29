@@ -38,7 +38,7 @@ Sidegrid doesn't change your InfoPanel Studio files. They stay in `%LOCALAPPDATA
 - **Double tap is gone.** Tap, hold and swipe are left.
 - **Stream chat can only be read.** You can't send a message from a display.
 - **Wave Link** channels have one volume and one mute for all mixes. You can't set them for each mix.
-- **The Web page widget** doesn't keep you signed in to websites, and web pages can't go full screen. YouTube videos can.
+- **The Web page widget** doesn't keep you signed in to websites. See [Signing in](own-widgets.md#signing-in).
 - **Batteries** come only from Rust Panel, with its Battery plugin.
 - **The widgets Text File, Bluetooth and Departures** aren't there.
 - **Addresses of displays are new.** What shows your screen in Rust Panel or a browser has to be added again, see [Displays](displays.md).

@@ -15,6 +15,7 @@ A card that is empty, that shows `–`, or that says what it needs is nearly alw
 1. Find it under [All values](studio:sources/values). If it shows a dash there too, its source isn't providing it.
 2. Is the right device selected? A PC with two graphics cards has two of everything. **Auto** picks the busiest one.
 3. Does it need a connection? See [What you can connect](connections.md).
+4. Does its card under [Data sources](studio:sources) say **Live connection lost**? Sidegrid keeps trying by itself. If it stays, check that the server is on, and that a proxy in front of it lets WebSockets through.
 
 ## Nothing of anything comes in
 

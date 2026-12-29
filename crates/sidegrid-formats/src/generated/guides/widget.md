@@ -633,6 +633,7 @@ What happens on a touch, or when a rule says so.
 - `remember`: Remember. Changes what the widget remembers.
 - `do`: Action Command. Sends a command.
 - `keys`: MoreKeys. Shows more keys to choose from.
+- `full`: FillDisplay. Has this card fill the display, or go back when it does.
 
 ## OpenPage
 
@@ -670,6 +671,12 @@ Shows more keys to choose from.
 - `title` (Template): The text on the key.
 - `icon` (IconName or text): The icon on the key.
 - `tap` (Actions, needed): What the key does.
+
+## FillDisplay
+
+Has this card fill the display, or go back when it does. A button on it and Escape close it, and so does another page or a display that dims.
+
+- `full` (whole number (0 to 1440), needed): After so many minutes without a touch it goes back by itself. 0: it stays until somebody closes it.
 
 ## Swipe
 
@@ -735,6 +742,7 @@ It starts with the word `number`.
 - `change` (Minutes): Instead of the value: by how many per cent it rose or fell in so many minutes, with an arrow. Nothing is there while that is less than 1 per cent or not known. The value has to keep its history.
 - `above` (number or ValueName): Instead of the value: for how long it was above this in the last 24 hours, in the unit of the value. Times without a reading don't count. The value has to keep its history, and without any reading this is empty.
 - `live` (`true` or `false`): For how loud something is now, in dB, such as the peak of a channel: it is written three times a second, as the loudest since the last time and in whole dB, and says Quiet when nothing was heard for a second. With the state off it says Muted.
+- `dragged` (ValueName): With `live`, the value of a fader or a bar on the same card. While that is dragged, the number is what it is set to.
 - `align` (`start`, `center` or `end`): Where it stands.
 
 It also takes everything in ElementCommon, ElementSize, ElementState, ElementReading and ElementFormat.
@@ -1209,6 +1217,8 @@ It starts with the word `web`.
 
 - `web` (Template, needed): The address, such as https://example.com or {set.address}.
 - `minutes` (number (0 to 1440) or ValueName): Loads the page again after so many minutes: a number or a setting. 0 or left out: never.
+- `full` (`true` or `false` or ValueName): A button on it that has the card fill the display, or a setting that says so. The page isn't loaded again for it, and gets no more rights. Left out: false.
+- `fullMinutes` (number (0 to 1440) or ValueName): After so many minutes the card goes back by itself: a number or a setting. A touch on the page itself can't be seen, so it doesn't count. 0 or left out: never.
 
 It also takes everything in ElementCommon.
 
@@ -1318,7 +1328,7 @@ The words: `screen`, `card`, `line`, `title`, `label`, `text`, `accent`, `lit`, 
 
 The icons that come with Sidegrid. A theme may redraw any of them.
 
-The words: `alert`, `back`, `battery`, `bell`, `bluetooth`, `bolt`, `box`, `calendar`, `camera`, `chart`, `chat`, `check`, `clear`, `clock`, `close`, `cloud`, `coin`, `cpu`, `database`, `disk`, `down`, `download`, `drizzle`, `drop`, `eye`, `fan`, `file`, `fog`, `folder`, `game`, `gear`, `globe`, `gpu`, `headphones`, `headset`, `heart`, `heat`, `home`, `key`, `keyboard`, `laptop`, `light`, `link`, `list`, `lock`, `memory`, `mic`, `monitor`, `moon`, `mouse`, `music`, `mute`, `network`, `news`, `next`, `pause`, `phone`, `picture`, `play`, `plus`, `power`, `prev`, `rain`, `record`, `refresh`, `robot`, `scene`, `search`, `server`, `shield`, `sliders`, `snow`, `speaker`, `star`, `storm`, `sun`, `terminal`, `timer`, `train`, `trophy`, `unlock`, `up`, `upload`, `usb`, `user`, `users`, `video`, `volume`, `weather`, `wifi`, `wind`.
+The words: `alert`, `back`, `battery`, `bell`, `bluetooth`, `bolt`, `box`, `calendar`, `camera`, `chart`, `chat`, `check`, `clear`, `clock`, `close`, `cloud`, `coin`, `cpu`, `database`, `disk`, `down`, `download`, `drizzle`, `drop`, `eye`, `fan`, `file`, `fog`, `folder`, `full-screen`, `game`, `gear`, `globe`, `gpu`, `headphones`, `headset`, `heart`, `heat`, `home`, `key`, `keyboard`, `laptop`, `light`, `link`, `list`, `lock`, `memory`, `mic`, `monitor`, `moon`, `mouse`, `music`, `mute`, `network`, `news`, `next`, `pause`, `phone`, `picture`, `play`, `plus`, `power`, `prev`, `rain`, `record`, `refresh`, `robot`, `scene`, `search`, `server`, `shield`, `sliders`, `snow`, `speaker`, `star`, `storm`, `sun`, `terminal`, `timer`, `train`, `trophy`, `unlock`, `up`, `upload`, `usb`, `user`, `users`, `video`, `volume`, `weather`, `wifi`, `wind`.
 
 ### Id
 
@@ -1390,7 +1400,7 @@ A widget reads these by name.
 
 - **Coding agents**: `agents.sessions`, `agents.limits`, `agents.claude.limits`, `agents.claude.today`, `agents.claude.today-in`, `agents.claude.today-out`, `agents.claude.today-cache`, `agents.claude.week`, `agents.claude.days`, `agents.claude.models`, `agents.claude.projects`, `agents.codex.limits`, `agents.codex.today`, `agents.codex.today-in`, `agents.codex.today-out`, `agents.codex.today-cache`, `agents.codex.week`, `agents.codex.days`, `agents.codex.models`, `agents.codex.projects`, `agents.waiting`, `agents.done`.
 - **Alerts**: `alerts`, `alerts.history`.
-- **This display**: `screen.page`, `screen.locked`, `screen.paused`, `screen.saved`, `countdown.next`, `countdown.next.at`, `countdown.over`, `source.back`, `source.returns`, `screen.brightness`. Commands: `screen.lock`, `screen.next`, `screen.back`, `screen.brightness`, `screen.island`, `screen.mute`.
+- **This display**: `screen.page`, `screen.locked`, `screen.muted`, `screen.paused`, `screen.saved`, `countdown.next`, `countdown.next.at`, `countdown.over`, `source.back`, `source.returns`, `screen.brightness`. Commands: `screen.lock`, `screen.next`, `screen.back`, `screen.brightness`, `screen.island`, `screen.mute`.
 - **Sound**: `audio.spectrum`, `audio.pitch.*`, `audio.microphone.*`, `audio.soloed`, `audio.silenced`, `audio.id`, `audio.device`, `audio.outputs`, `audio.inputs`, `audio.apps`, `audio.channels`, `audio.devices`. Commands: `audio.level`, `audio.mute`, `audio.solo`, `audio.solo-all`, `audio.use`, `audio.settings`.
 - **Batteries**: `batteries`.
 - **Appointments**: `calendar.events`, `calendar.next`, `calendar.next.at`, `calendar.next.near`, `calendar.month.*.days`, `calendar.month.*.at`, `calendar.month.*.before`, `calendar.month.*.after`.
@@ -1409,6 +1419,8 @@ A widget reads these by name.
 - **Programs**: . Commands: `programs.start`.
 - **Scenes**: `scenes.list`. Commands: `scenes.run`.
 - **Sensors**: `sensors.*.*`.
+- **InfoPanel 2**: `sensors-infopanel.*.*`.
+- **Rust Panel**: `sensors-rust-panel.*.*`.
 - **Services**: `services`, `services.ok`.
 - **Steam**: `steam.name`, `steam.picture`, `steam.level`, `steam.state`, `steam.friends`, `steam.faces`, `steam.online`, `steam.total`, `steam.playing`, `steam.friend`, `steam.friend.game`, `steam.game`, `steam.status`, `steam.session`, `steam.played`, `steam.started`, `steam.average`, `steam.banner`, `steam.logo`, `steam.poster`, `steam.icon`, `steam.unlocked`, `steam.all`, `steam.achievements`, `steam.latest`, `steam.latest.picture`, `steam.today`, `steam.most`, `steam.news`, `steam.recent`, `steam.recent.time`, `steam.recent.sessions`, `steam.games`, `steam.lifetime`.
 - **Timer**: `timer.length`, `timer.left`, `timer.state`, `timer.ends`, `timer.round`, `timer.round.kind`. Commands: `timer.start`, `timer.focus`, `timer.pause`, `timer.stop`.

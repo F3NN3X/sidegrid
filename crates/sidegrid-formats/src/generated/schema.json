@@ -126,6 +126,23 @@
           "additionalProperties": false,
           "title": "MoreKeys",
           "description": "Shows more keys to choose from."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "full": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1440,
+              "description": "After so many minutes without a touch it goes back by itself. 0: it stays until somebody closes it."
+            }
+          },
+          "required": [
+            "full"
+          ],
+          "additionalProperties": false,
+          "title": "FillDisplay",
+          "description": "Has this card fill the display, or go back when it does. A button on it and Escape close it, and so does another page or a display that dims."
         }
       ]
     },
@@ -485,6 +502,27 @@
             "maxItems": 50
           },
           "description": "What an ask with watches is told that pages show, by the name as it stands in watches."
+        },
+        "live": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][A-Za-z0-9]{0,47}$"
+          },
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": [
+                "object",
+                "array",
+                "string",
+                "number",
+                "boolean"
+              ]
+            },
+            "maxItems": 1000
+          },
+          "description": "The messages of each connection under live, by its name. They are given to the function one after the other, as after signing in."
         }
       },
       "required": [
@@ -593,6 +631,11 @@
           "type": "string",
           "pattern": "^[a-z][A-Za-z0-9]{0,47}$",
           "description": "The ask that has to be done before this one, by its name."
+        },
+        "whenDown": {
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9]{0,47}$",
+          "description": "The connection under `live` that this ask stands in for, by its name. It rests while that one works."
         },
         "connection": {
           "$ref": "#/$defs/Id",
@@ -4598,6 +4641,7 @@
         "file",
         "fog",
         "folder",
+        "full-screen",
         "game",
         "gear",
         "globe",
@@ -5535,6 +5579,154 @@
       ],
       "additionalProperties": false
     },
+    "LiveConnection": {
+      "title": "LiveConnection",
+      "description": "A connection that stays open, so a change is seen at once. The app opens it, signs in and sends what is written here. plugin.js has a function with the same name, which can't send anything. It gets `messages`, all that came since the last call, and in its second argument `kept`: what it writes there it has again at the next call, 1 MB at most, and it is empty each time the connection was opened again.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "websocket",
+            "events"
+          ],
+          "description": "A WebSocket, or server-sent events. An event is given as { event, id, data }."
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "^[^\\s/\\\\:@.{][^\\s\\\\@]*$",
+          "description": "Where it is: a path under the address of the connection. Fields are filled in, and never a secret."
+        },
+        "connection": {
+          "$ref": "#/$defs/Id",
+          "description": "Which kind of connection this is for, when there are several kinds."
+        },
+        "after": {
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9]{0,47}$",
+          "description": "The ask that is done each time before it is opened. In `last` is only the answer of this one."
+        },
+        "keep": {
+          "type": "number",
+          "description": "Seconds until the last reading is too old to show, from when the connection was lost. 60 when left out. While it is open, no reading gets old.",
+          "minimum": 1,
+          "maximum": 604800
+        },
+        "signIn": {
+          "type": "object",
+          "properties": {
+            "when": {
+              "$ref": "#/$defs/LiveMatch",
+              "description": "The message of the server to wait for. Left out: right after opening."
+            },
+            "send": {
+              "type": "object",
+              "description": "What is sent as JSON, with fields in braces: { \"type\": \"auth\", \"token\": \"{token}\" }. Only here may a secret be sent."
+            },
+            "done": {
+              "$ref": "#/$defs/LiveMatch",
+              "description": "The message that says that it is signed in. Nothing that comes before it reaches the function."
+            },
+            "refused": {
+              "$ref": "#/$defs/LiveMatch",
+              "description": "The message that says no. It is then tried again after half an hour, and later each time up to a day."
+            }
+          },
+          "required": [
+            "send",
+            "done"
+          ],
+          "additionalProperties": false,
+          "title": "LiveSignIn",
+          "description": "For a server that is signed in to with a message. Only for a WebSocket. What `auth` of the connection says goes along anyway when it is opened."
+        },
+        "start": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "minItems": 1,
+          "maxItems": 20,
+          "description": "What is sent when it is open and signed in, as JSON, with fields in braces and never a secret. Only for a WebSocket."
+        },
+        "as": {
+          "type": "string",
+          "enum": [
+            "json",
+            "text"
+          ],
+          "description": "How a message is given to the function, and of an event its data. json when left out."
+        },
+        "only": {
+          "$ref": "#/$defs/LiveMatch",
+          "description": "Hand on only these messages. The others are thrown away at once, so a busy server costs little."
+        },
+        "refresh": {
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9]{0,47}$",
+          "description": "The ask that is done again when a message came, at most once a second. The function can then be left out."
+        },
+        "watches": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)*\\.\\*(\\.[a-z0-9-]+)*$",
+            "maxLength": 200
+          },
+          "minItems": 1,
+          "maxItems": 8,
+          "description": "As in an ask. When there is a new name, the function is called with no messages."
+        }
+      },
+      "required": [
+        "kind",
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "LiveMatch": {
+      "title": "LiveMatch",
+      "description": "Which message is meant: one that has this in a field.",
+      "type": "object",
+      "properties": {
+        "at": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,60}(\\.[A-Za-z0-9_-]{1,60}){0,7}$",
+          "description": "Where the field stands in the JSON of the message, such as type."
+        },
+        "is": {
+          "anyOf": [
+            {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 20
+            }
+          ],
+          "description": "What the field is, or one of these."
+        }
+      },
+      "required": [
+        "at",
+        "is"
+      ],
+      "additionalProperties": false
+    },
     "Meter": {
       "title": "Meter",
       "description": "How loud something is, left and right, live.",
@@ -5903,6 +6095,10 @@
         "live": {
           "type": "boolean",
           "description": "For how loud something is now, in dB, such as the peak of a channel: it is written three times a second, as the loudest since the last time and in whole dB, and says Quiet when nothing was heard for a second. With the state off it says Muted."
+        },
+        "dragged": {
+          "$ref": "#/$defs/ValueName",
+          "description": "With `live`, the value of a fader or a bar on the same card. While that is dragged, the number is what it is set to."
         },
         "align": {
           "type": "string",
@@ -6834,6 +7030,19 @@
           "minProperties": 1,
           "maxProperties": 24,
           "description": "What to ask, by name."
+        },
+        "live": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][A-Za-z0-9]{0,47}$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/LiveConnection"
+          },
+          "minProperties": 1,
+          "maxProperties": 4,
+          "description": "Connections that stay open, by name. No name can also be one of asks."
         },
         "values": {
           "type": "object",
@@ -12522,6 +12731,30 @@
             }
           ],
           "description": "Loads the page again after so many minutes: a number or a setting. 0 or left out: never."
+        },
+        "full": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "A button on it that has the card fill the display, or a setting that says so. The page isn't loaded again for it, and gets no more rights. Left out: false."
+        },
+        "fullMinutes": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1440
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "After so many minutes the card goes back by itself: a number or a setting. A touch on the page itself can't be seen, so it doesn't count. 0 or left out: never."
         }
       },
       "required": [
@@ -13628,6 +13861,10 @@
         },
         "settings": {
           "type": "boolean"
+        },
+        "others": {
+          "type": "boolean",
+          "description": "By its settings other devices can connect."
         }
       },
       "required": [
@@ -18222,6 +18459,25 @@
             ],
             "additionalProperties": false
           }
+        },
+        "used": {
+          "type": "object",
+          "description": "How many values of each program the user's screens, widgets, alerts and gestures use by its own name, whichever is the main one. Left out: none is used, or that can't be read now.",
+          "properties": {
+            "rust-panel": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "infopanel": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "rust-panel",
+            "infopanel"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [

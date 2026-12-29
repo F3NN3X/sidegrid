@@ -100,10 +100,14 @@ impl Check<'_> {
             let words = words_of("/$defs/Heat/properties/ramp/anyOf/0/enum");
             self.word_or_name(object, "ramp", &words, "is a word for its colours", at);
         }
-        for key in ["minutes", "change", "above", "step"] {
+        for key in ["minutes", "change", "above", "step", "fullMinutes"] {
             if let Some(Value::String(name)) = object.get(key) {
                 self.number_name(name, &join(at, key));
             }
+        }
+        if kind == "web" {
+            let bool = [Kind::Bool];
+            self.of_kind(object, "full", &bool, "switches true or false", kind, at);
         }
         let lines = object.get("lines").and_then(Value::as_array);
         for (i, line) in lines.into_iter().flatten().enumerate() {

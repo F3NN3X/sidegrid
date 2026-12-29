@@ -61,9 +61,11 @@ interface ControlProps extends Pick<Props, "setting" | "value"> {
   onList: (change: ListChange, how?: How) => Made | undefined;
   /** It is a field of an item: what isn't there is none, and no default. */
   isInList?: boolean;
+  /** What isn't offered: another item has it. */
+  used?: ReadonlySet<unknown>;
 }
 
-function Control({ setting, value, onValue, onList, isInList = false }: ControlProps) {
+function Control({ setting, value, onValue, onList, isInList = false, used }: ControlProps) {
   if (!fits(setting, value))
     return (
       <div className={styles.other}>
@@ -78,7 +80,7 @@ function Control({ setting, value, onValue, onList, isInList = false }: ControlP
       return <NumberControl setting={setting} value={value as number | undefined} {...{ onValue, isInList }} />;
     case "choice":
       if (setting.many) return <SomeOf setting={setting} value={(value ?? []) as string[]} onChange={onList} />;
-      return <OneOf setting={setting} value={value as string | undefined} onValue={onValue} />;
+      return <OneOf {...{ setting, onValue, used }} value={value as string | undefined} />;
     case "text":
       return (
         <Text
@@ -114,7 +116,12 @@ function Control({ setting, value, onValue, onList, isInList = false }: ControlP
     case "value": {
       const none = setting.default === "" ? "None" : undefined;
       return (
-        <ValueButton chosen={String(value ?? "")} only={setting.only} none={none} onChoose={(next) => onValue(next)} />
+        <ValueButton
+          {...{ none, used }}
+          chosen={String(value ?? "")}
+          only={setting.only}
+          onChoose={(next) => onValue(next)}
+        />
       );
     }
     case "values":
@@ -125,7 +132,7 @@ function Control({ setting, value, onValue, onList, isInList = false }: ControlP
           setting={setting}
           value={value as Item[]}
           onChange={onList}
-          field={(field, item, onField) => <ItemField key={field.id} {...{ field, item, onField }} />}
+          field={(field, item, onField, used) => <ItemField key={field.id} {...{ field, item, onField, used }} />}
         />
       );
     default:
@@ -138,8 +145,13 @@ function Control({ setting, value, onValue, onList, isInList = false }: ControlP
  * A field of an item. It has no way back of its own: nobody says what the item was before it was the user's. The engine fills in no
  * defaults there, so what isn't in the file is empty.
  */
-function ItemField(props: { field: Setting; item: Item; onField: (value: unknown, how?: How) => Made | undefined }) {
-  const { field, item, onField } = props;
+function ItemField(props: {
+  field: Setting;
+  item: Item;
+  onField: (value: unknown, how?: How) => Made | undefined;
+  used?: ReadonlySet<unknown>;
+}) {
+  const { field, item, onField, used } = props;
   const value = item[field.id];
   if (field.type === "number" && field.of && fits(field, value)) {
     const of = String(item[field.of] ?? "");
@@ -153,6 +165,7 @@ function ItemField(props: { field: Setting; item: Item; onField: (value: unknown
     <Line label={field.title} hint={field.hint} isTall={isTall(field)} isWide={isWide(field)}>
       <Control
         isInList
+        used={used}
         setting={field}
         value={value}
         onValue={onField}

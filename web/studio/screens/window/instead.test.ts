@@ -6,7 +6,7 @@ import type { Seen } from "./instead.ts";
 // The studio's own things listen on it, and a test has none.
 vi.stubGlobal("window", new EventTarget());
 vi.stubGlobal("location", { port: "" });
-const { insteadOf, isLong, pairOf, seenAt, together } = await import("./instead.ts");
+const { insteadOf, isLong, pairOf, seenAt, together, withOver } = await import("./instead.ts");
 
 const monitor = (path: string, more?: Partial<Monitor>): Monitor => ({
   ...{ title: "Example", path, main: false, shared: false, width: 1920, height: 550 },
@@ -37,6 +37,13 @@ test("a monitor that was on beside it, or that the user said no to, is never ask
   expect(together([desk], [MAIN, NEW])).toEqual([]);
   // A third one is new to it.
   expect(insteadOf([desk], [MAIN, NEW, monitor("third")], beside)).toMatchObject([{ monitor: { path: "third" } }]);
+});
+
+test("what the user is told stays when the monitors are others by then, until it can be asked again", () => {
+  const over = { own: desk, monitor: NEW, isOver: true } as const;
+  expect(withOver([], [over])).toEqual([over]);
+  const again = { own: desk, monitor: NEW };
+  expect(withOver([again], [over])).toEqual([again]);
 });
 
 test("it has to be so for a minute that somebody looked at", () => {

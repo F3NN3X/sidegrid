@@ -112,6 +112,24 @@ export const moveItem =
 const isEdited = (a: unknown, b: unknown) =>
   isItem(a) && isItem(b) && Object.keys({ ...a, ...b }).filter((name) => !same(a[name], b[name])).length === 1;
 
+/** The same for a list whose numbers are in the unit of a value: with another value such a number goes as well. */
+export const isEditedIn =
+  ({ fields }: ListSetting) =>
+  (a: unknown, b: unknown): boolean => {
+    if (!isItem(a) || !isItem(b)) return false;
+    const isOther = (id: string) => !same(a[id], b[id]);
+    const others = Object.keys({ ...a, ...b }).filter(isOther);
+    const along = fields.flatMap((one) => (one.type === "number" && one.of && isOther(one.of) ? [one.id] : []));
+    return others.filter((id) => !along.includes(id)).length === 1;
+  };
+
+/** What the other items are found by: a second one with the same would never be read. Undefined: this field doesn't name them. */
+export function usedBy({ key }: ListSetting, list: readonly unknown[], at: number, field: Setting) {
+  if (field.id !== key) return undefined;
+  const others = list.flatMap((one, i) => (i !== at && isItem(one) ? [one[key]] : []));
+  return new Set(others.filter((one) => one !== undefined && one !== ""));
+}
+
 /**
  * Which item each one was before the list was changed, by whoever: by its number then. Undefined: it is new, or nobody can tell. One
  * that was changed in its place is the same one, as long as only one of its fields is another and nothing else was changed. `isChanged`

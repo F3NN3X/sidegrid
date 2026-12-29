@@ -8,6 +8,7 @@ mod door;
 mod fit;
 mod keys;
 mod limit;
+mod live;
 mod one;
 mod packages;
 mod passed;
@@ -234,7 +235,9 @@ impl Plugins {
         let all = brought.plugin["connections"].as_array();
         let kind = all.and_then(|all| all.iter().find(|own| own["id"] == kind));
         let kind = kind.ok_or("What it belongs to isn't here.")?.clone();
-        let door = Door::new(&kind, &same.connection, self.limit(limited, &kind))?;
+        let live = &brought.plugin["live"];
+        let limit = self.limit(limited, &kind);
+        let door = Door::new((&kind, live), &same.connection, limit)?;
         let to = (Arc::clone(&self.values), Arc::clone(&self.store));
         Ok(One::new(same, brought, kind, door, to))
     }

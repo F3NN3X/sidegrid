@@ -34,6 +34,8 @@ export interface FormAround {
   size: Screen["size"];
   /** What the widget remembers, as it starts out. */
   memory: NonNullable<Widget["my"]>;
+  /** It is a card on a page, which can fill the display. */
+  isCard: boolean;
 }
 
 const Shared = createContext<(FormAround & { readers: Readers }) | undefined>(undefined);
@@ -51,6 +53,7 @@ interface Props {
   widget: Widget | undefined;
   drawn: Drawn;
   pages?: FormAround["pages"];
+  isCard?: boolean;
   isScene?: boolean;
   children: ReactNode;
 }
@@ -62,7 +65,7 @@ const USUAL: Screen["size"] = { width: 1920, height: 1080 };
 const NOTHING: Pick<FormAround, "screens" | "can" | "memory"> = { screens: new Map(), can: [], memory: {} };
 
 export function FormProvider(props: Props) {
-  const { card, widget = NO_WIDGET, drawn, pages = NO_PAGES, isScene = false, children } = props;
+  const { card, widget = NO_WIDGET, drawn, pages = NO_PAGES, isCard = false, isScene = false, children } = props;
   const { known, own } = drawn;
   const { values, connections = [] } = own;
   const size = own.screen?.size ?? USUAL;
@@ -82,8 +85,8 @@ export function FormProvider(props: Props) {
     return Names.of(card, widget, infos, new Map(Object.entries(widget.my ?? {})), { several });
   }, [card, widget, infos, connections]);
   const around = useMemo(
-    () => ({ names, known, pages, screens, can, programs, scenes, isScene, size, memory, readers }),
-    [names, known, pages, screens, can, programs, scenes, isScene, size, memory, readers],
+    () => ({ names, known, pages, screens, can, programs, scenes, isScene, size, memory, isCard, readers }),
+    [names, known, pages, screens, can, programs, scenes, isScene, size, memory, isCard, readers],
   );
   return <Shared value={around}>{children}</Shared>;
 }

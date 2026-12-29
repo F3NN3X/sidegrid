@@ -26,6 +26,7 @@ function doneBy(action: One, { pages, screens, can, names, programs, scenes }: F
     return title === undefined ? `references missing screen “${screen}”` : `shows the screen ${title}`;
   }
   if ("keys" in action) return `opens ${action.keys.length} more ${action.keys.length === 1 ? "button" : "buttons"}`;
+  if ("full" in action) return "fills the display with this card";
   if ("do" in action) {
     if (action.do === START) {
       const id = String(action.with?.[PROGRAM] ?? "");
@@ -55,13 +56,14 @@ const KINDS: Record<string, string> = {
   do: "string",
   keys: "object",
   remember: "object",
+  full: "number",
 };
 /** Whether there are words for it: a newer version can have made it. */
 const isKnown = (step: unknown): step is One =>
   typeof step === "object" &&
   step !== null &&
   Object.entries(step).some(
-    ([key, value]) => value && KINDS[key] === typeof value && (key !== "keys" || Array.isArray(value)),
+    ([key, value]) => (value || value === 0) && KINDS[key] === typeof value && (key !== "keys" || Array.isArray(value)),
   );
 
 /** `isWhole`: all of it is known here, and nothing more is in it. */

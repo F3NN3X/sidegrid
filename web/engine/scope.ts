@@ -17,6 +17,7 @@ import { holds, namesIn } from "./logic/condition";
 import { filled } from "./logic/filled";
 import type { Lit } from "./over/lit";
 import type { Opened } from "./over/opened";
+import type { Wide } from "./over/wide";
 import { own } from "./own";
 import type { Script } from "./scripts/script";
 import type { Scripts } from "./scripts/scripts";
@@ -82,6 +83,7 @@ export interface Shared {
   scripts: Scripts;
   fingers: Fingers;
   opened: Opened;
+  wide: Wide;
   sent: Sent;
 }
 
@@ -92,7 +94,10 @@ export interface Sent {
 }
 
 /** What of it a card reads, and hands to its rows. */
-type Reached = Pick<Shared, "stats" | "source" | "readers" | "history" | "dress" | "fingers" | "opened" | "sent">;
+type Reached = Pick<
+  Shared,
+  "stats" | "source" | "readers" | "history" | "dress" | "fingers" | "opened" | "wide" | "sent"
+>;
 
 export interface Shown extends Reading {
   /** The whole name of the value it is of. */
@@ -159,10 +164,11 @@ export class Scope {
   readonly #shared: Reached;
   readonly fingers: Fingers;
   readonly opened: Opened;
+  readonly wide: Wide;
 
   constructor(given: Given, shared: Reached, told: Told) {
     [this.#given, this.#shared] = [given, shared];
-    [this.fingers, this.opened] = [shared.fingers, shared.opened];
+    [this.fingers, this.opened, this.wide] = [shared.fingers, shared.opened, shared.wide];
     this.card = given.card;
     this.names = given.names;
     this.heading = given.heading;

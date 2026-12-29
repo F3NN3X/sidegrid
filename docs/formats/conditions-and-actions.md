@@ -101,6 +101,7 @@ What happens on a touch, or when a rule says so.
 | `remember` | [Remember](#remember) | Changes what the widget remembers. |
 | `do` | [Action Command](#action-command) | Sends a command. |
 | `keys` | [MoreKeys](#morekeys) | Shows more keys to choose from. |
+| `full` | [FillDisplay](#filldisplay) | Has this card fill the display, or go back when it does. |
 
 ## OpenPage
 
@@ -160,3 +161,11 @@ It is one of:
 - [Action](#action): What happens on a touch, or when a rule says so.
 - list of [Action](#action)
 - [ValueName](README.md#valuename): A setting of type action, or an item field that holds one, such as item.do.
+
+## FillDisplay
+
+Has this card fill the display, or go back when it does. A button on it and Escape close it, and so does another page or a display that dims.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `full` | whole number (0 to 1440) | After so many minutes without a touch it goes back by itself. 0: it stays until somebody closes it. | yes |

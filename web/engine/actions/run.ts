@@ -12,8 +12,11 @@ const not = (why: string): Went => ({ isDone: false, why });
 
 type Word = string | number | boolean;
 type Kind = "text" | "number" | "bool";
+const [START_GAME, RUN_SCENE] = ["games.start", "scenes.run"];
 /** The server holds these to the card they come from. */
-const OF_CARD = ["games.start", "scenes.run"];
+const OF_CARD = [START_GAME, RUN_SCENE];
+/** What opens something of its own each time, or can. */
+const STARTS = [START_GAME, "programs.start", RUN_SCENE];
 /** The longest text a widget remembers or sends, as template.schema.json has it: one made of itself would be longer with every touch. */
 const LONGEST = 400;
 
@@ -139,6 +142,7 @@ async function step(action: Action, scope: Scope, isSure: boolean, isOnly: boole
     scope.opened.show({ keys: action.keys, scope, title });
     return DONE;
   }
+  if ("full" in action) return scope.wide.turn(scope.card.id, action.full);
   if ("do" in action) return send(action.do, action.with, scope, { isSure });
   const to = fill("page" in action ? action.page : action.screen, scope);
   if (typeof to !== "string" || to === "") return not("Destination unavailable. Check the action in Studio.");
@@ -165,6 +169,7 @@ export function deedOf(
     needs,
     of: JSON.stringify(all),
     isSent: commands.length > 0,
+    isOnce: commands.some((one) => STARTS.includes(scope.command(one.do) ?? "")),
     run: async (isSure) => {
       // While the finger was there, or before the second touch, the card can have gone on to another program. Asked only once: what one
       // of these does can change what the next is given.

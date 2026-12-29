@@ -6,29 +6,15 @@ import type {
   WireRustPanel,
   WireSensorProgram,
   WireSensorPrograms,
-  WireSourceState,
 } from "../../../formats/types.ts";
-import type { State } from "../../../ui/dot.tsx";
 import type { Doc } from "../../files/document.ts";
 import { addressIn, INFOPANEL, RUST_PANEL, short, withAddress } from "../../files/sensor-address.ts";
 import { useFile } from "../../files/use.ts";
 import { useEvery } from "../../frame/every.ts";
 import { say } from "../../frame/messages.tsx";
 import { ask } from "../../server.ts";
+import { isFar, type Known, TITLES, type Which, whichOf } from "./how.ts";
 import { SENSORS, useStates } from "./states.ts";
-
-export type Which = "rust-panel" | "infopanel";
-export const TITLES: Readonly<Record<Which, string>> = { "rust-panel": "Rust Panel", infopanel: "InfoPanel 2" };
-export const whichOf = (address: string): Which => (address === INFOPANEL ? "infopanel" : "rust-panel");
-
-/** What is in the settings when one of them on this PC is chosen. */
-const CHOICES: Readonly<Record<Which, string>> = { "rust-panel": RUST_PANEL, infopanel: INFOPANEL };
-/** Rust Panel on another PC, or at another port of this one. */
-export const isFar = (address: string | undefined) =>
-  address !== undefined && !Object.values(CHOICES).includes(address);
-
-/** What a source stops with when Rust Panel on another PC wants a code. */
-export const PAIR = "pair";
 
 /** Where one is read when it is chosen: where Rust Panel was the last time, or else on this PC. A program that answers as Rust Panel and is another one is taken as it was found. */
 export function addressFor(which: Which, programs: readonly WireSensorProgram[] = [], kept?: string): string {
@@ -80,7 +66,7 @@ const EVERY = 10_000;
 
 /** The programs that answer now, asked again whenever `when` is another one. `of`: what was chosen when they were asked for. */
 function usePrograms(when: string, of: string | undefined) {
-  const [found, setFound] = useState<{ of?: string; programs: WireSensorProgram[] }>();
+  const [found, setFound] = useState<WireSensorPrograms & { of?: string }>();
   const last = useRef(0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: it is asked again for each.
   const look = useCallback(async () => {
@@ -89,77 +75,15 @@ function usePrograms(when: string, of: string | undefined) {
     try {
       const answer = await ask("/api/sensor-programs");
       if (!answer.ok) return;
-      const { programs } = (await answer.json()) as WireSensorPrograms;
+      const { programs, used } = (await answer.json()) as WireSensorPrograms;
       // An older answer can come after a newer one.
-      if (own === last.current) setFound({ of, programs });
+      if (own === last.current) setFound({ of, programs, used });
     } catch {
       // How the source is doing is known without it.
     }
   }, [when, of]);
   useEvery(EVERY, look);
   return found;
-}
-
-export interface How {
-  state: State;
-  words: string;
-}
-
-interface Known {
-  chosen?: string;
-  programs?: readonly WireSensorProgram[];
-  state?: WireSourceState;
-  /** What is saved for InfoPanel 2. */
-  infopanel?: WireConnection;
-  /** How many readings there are, where that is known. */
-  count?: number;
-  /** What is kept of Rust Panel at another address. */
-  kept?: WireRustPanel;
-}
-
-/** Which one is read, or is to be. Undefined: nobody chose, and none is found. */
-export function readOf({ chosen, programs, state }: Known): Which | undefined {
-  if (chosen) return whichOf(chosen);
-  const main = state?.state === "ok" && programs?.find((one) => one.main);
-  return main ? whichOf(main.address) : undefined;
-}
-
-/** How one of them is doing, in words. */
-export function howIs(which: Which, known: Known): How {
-  const { chosen, programs, state, infopanel, count, kept } = known;
-  const isRead = readOf(known) === which;
-  const own = programs?.filter(({ address }) => whichOf(address) === which);
-  const program = own?.find((one) => one.main) ?? own?.find((one) => one.answers);
-  const title = program?.title ?? TITLES[which];
-  if (which === "infopanel") {
-    const bad = isRead ? "bad" : "none";
-    if (!infopanel) return { state: bad, words: "Disconnected." };
-    if (infopanel.state === "off") return { state: bad, words: "Disabled." };
-    if (infopanel.state === "key") return { state: "warn", words: infopanel.say ?? "Enter the link again." };
-  }
-  const far = isRead && chosen && isFar(chosen) ? short(chosen) : undefined;
-  if (isRead && state?.state === "ok") {
-    const readings =
-      count === undefined ? "the sensors of this PC" : `${count} ${count === 1 ? "reading" : "readings"}`;
-    const from = far ? `, from ${far}` : "";
-    return { state: "ok", words: `${title} gives ${readings}${from}.${state.note ? ` ${state.note}` : ""}` };
-  }
-  const isGone = which === "rust-panel" && !far && ["not-found", "gone"].includes(state?.code ?? "");
-  if (isRead && state?.state === "stopped" && !isGone)
-    return {
-      state: state.code === PAIR ? "warn" : "bad",
-      words: `${state.say}${far ? ` The address is ${far}.` : ""}`,
-    };
-  if (isRead && !isGone) return { state: "none", words: "Searching…" };
-  if (!isRead && program?.answers) return { state: "none", words: `${title} is running but isn't the active source.` };
-  if (which === "rust-panel" && !isRead && kept?.address)
-    return { state: "none", words: `Found at ${short(kept.address)}, but isn't the active source.` };
-  if (!programs) return { state: "none", words: "Searching…" };
-  if (which === "infopanel" && infopanel?.state === "wrong" && infopanel.say)
-    return { state: "bad", words: infopanel.say };
-  const words =
-    which === "infopanel" ? "Connected but not responding." : "Start the app on this PC and enable its Data API.";
-  return { state: isRead ? "bad" : "none", words };
 }
 
 /** What was chosen, and what is known of both. */
@@ -170,7 +94,7 @@ export function usePick(infopanel: WireConnection | undefined, count?: number) {
   const found = usePrograms(`${state?.state} ${state?.code} ${infopanel?.id} ${infopanel?.state}`, chosen);
   const programs = found?.programs;
   const kept = useKept(`${chosen} ${state?.state}`);
-  const known: Known = { chosen, programs, state, infopanel, count, kept };
+  const known: Known = { chosen, programs, state, infopanel, count, kept, used: found?.used };
   const main = programs?.find((one) => one.main);
   /** The one to switch to: what was chosen doesn't answer, and this does. */
   const instead =

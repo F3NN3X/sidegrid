@@ -284,6 +284,27 @@ fn a_name_of_the_users_own_reaches_a_display_and_goes_away_again() {
     assert_eq!(uses, json!({ "uses": [on], "unsure": [] }));
 }
 
+/// Wherever they are: a rule and an alert count as a card does, and one name counts once.
+#[test]
+fn the_values_of_a_sensor_program_that_are_in_use_are_counted() {
+    let server = Server::start("used");
+    let name = |id: &str| format!("sensors-infopanel.libre.{id}");
+    let mut desk = screen(&name("a"));
+    desk["rules"][0]["when"] = json!({ "value": name("b"), "above": 1 });
+    put(&server, "/api/files/screens/desk", &desk);
+    let when = |id: &str| json!({ "value": name(id), "above": 1 });
+    let alerts = json!([
+        { "id": "one", "title": "One", "severity": "warning", "when": when("a") },
+        { "id": "two", "title": "Two", "severity": "warning", "when": when("c") },
+    ]);
+    let alerts = json!({ "format": 1, "alerts": alerts });
+    put(&server, "/api/files/alerts", &alerts);
+    let told = told(&server.as_app("GET", "/api/sensor-programs", &[], b""));
+    let _: types::WireSensorPrograms =
+        serde_json::from_value(told.clone()).expect("as the schema has it");
+    assert_eq!(told["used"], json!({ "rust-panel": 0, "infopanel": 3 }));
+}
+
 #[test]
 fn the_rules_say_which_one_decides_and_a_page_is_tried_on_one_display() {
     let server = Server::start("rules");
@@ -304,7 +325,12 @@ fn the_rules_say_which_one_decides_and_a_page_is_tried_on_one_display() {
         rule("soon", json!({ "for": 3600, "page": "one" })),
         always,
         rule("late", json!({ "page": "one" })),
+        rule("counts", json!({ "when": "countdown.next", "off": true })),
+        rule("over", json!({ "when": "countdown.over" })),
     ]);
+    let count = json!({ "id": "count", "widget": "sidegrid/countdown", "at": [2, 0, 2, 2], "settings": { "at": "2999-12-31T20:00" } });
+    let cards = desk["pages"][0]["cards"].as_array_mut().expect("cards");
+    cards.push(count);
     desk["rules"] = rules.clone();
     let day = json!({ "id": "day", "title": "Day", "when": { "value": "clock.day", "above": -1 }, "show": "A day" });
     desk["island"] = json!({ "rules": [day] });
@@ -330,7 +356,9 @@ fn the_rules_say_which_one_decides_and_a_page_is_tried_on_one_display() {
     let as_written: Vec<_> = each.iter().map(|one| one["rule"].clone()).collect();
     assert_eq!(json!(as_written), rules, "as the file has them");
     let holds: Vec<_> = each.iter().map(|one| one["holds"] == true).collect();
-    assert_eq!(holds, [true, false, true, true, true]);
+    assert_eq!(holds, [true, false, true, true, true, true, false]);
+    let lacks = |i: usize| each[i]["lacks"].clone();
+    assert_eq!((lacks(5), lacks(6)), (json!([]), json!([])));
     let left = &said["displays"][0];
     assert_eq!(
         (&left["rule"], &left["page"]),

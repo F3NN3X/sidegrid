@@ -3,7 +3,7 @@ use crate::explain::join;
 use crate::finding::{Level, Rule, Sink};
 use crate::names::nearest;
 use crate::package::{entries, exact_file, exact_folder, read_json};
-use crate::path::fill_path;
+use crate::path::{fill_path, holds};
 use crate::widget::safe;
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -202,7 +202,7 @@ fn script_text(root: &Path, sink: &mut Sink) -> Option<String> {
     }
 }
 
-/// plugin.js read, loaded, and held to the asks: one exported function for each, and nothing else.
+/// plugin.js read, loaded, and held to the asks and the connections that stay open: one exported function for each, and nothing else.
 fn read_script(root: &Path, doc: &Value, helper: &Helper, sink: &mut Sink) -> Option<Script> {
     let text = script_text(root, sink)?;
     let script = match Script::load(&text, Limits::default(), helper) {
@@ -223,6 +223,27 @@ fn read_script(root: &Path, doc: &Value, helper: &Helper, sink: &mut Sink) -> Op
         .into_iter()
         .flat_map(|a| a.keys().map(String::as_str))
         .collect();
+    let live = doc.get("live").and_then(Value::as_object);
+    let live: Vec<(&str, bool)> = live
+        .into_iter()
+        .flatten()
+        .map(|(name, one)| (name.as_str(), one.get("refresh").is_none()))
+        .collect();
+    for (name, needed) in &live {
+        if *needed && !script.exports().iter().any(|(n, f)| n == name && *f) {
+            sink.error(
+                Rule::Complete,
+                name,
+                format!("plugin.js has no exported function called \"{name}\", and the connection under \"live\" has to have one"),
+                format!("add: export function {name}({{ messages }}, {{ kept }}) {{ … }}, or say with \"refresh\" which ask is done again"),
+            );
+        }
+    }
+    let known: Vec<&str> = asks
+        .iter()
+        .copied()
+        .chain(live.iter().map(|(name, _)| *name))
+        .collect();
     for ask in &asks {
         if !script.exports().iter().any(|(n, f)| n == ask && *f) {
             sink.error(
@@ -234,16 +255,16 @@ fn read_script(root: &Path, doc: &Value, helper: &Helper, sink: &mut Sink) -> Op
         }
     }
     for (name, is_function) in script.exports() {
-        if asks.contains(&name.as_str()) && *is_function {
+        if known.contains(&name.as_str()) && *is_function {
             continue;
         }
-        let (problem, fix) = if asks.contains(&name.as_str()) {
+        let (problem, fix) = if known.contains(&name.as_str()) {
             (
                 format!("\"{name}\" is exported, and is not a function"),
                 "make it a function".to_string(),
             )
         } else {
-            let fix = match nearest(name, asks.iter().copied()) {
+            let fix = match nearest(name, known.iter().copied()) {
                 Some(near) => format!("did you mean \"{near}\"? Otherwise do not export it"),
                 None => "do not export it: only an ask's function is exported".to_string(),
             };
@@ -345,6 +366,7 @@ impl Trial<'_> {
                 last: last.clone(),
                 fields: fields.clone(),
                 watched: self.watched(ask),
+                ..Extras::default()
             };
             let mut asker = |what: &str, params: &Value| {
                 let path = ask
@@ -360,15 +382,7 @@ impl Trial<'_> {
             match self.script.call(&name, &got, &extras, &mut asker) {
                 Ok(outcome) => {
                     ran = true;
-                    for line in &outcome.log {
-                        self.script_sink.add(
-                            Level::Note,
-                            Rule::Meaning,
-                            &name,
-                            format!("log: {line}"),
-                            "",
-                        );
-                    }
+                    self.logged(&name, &outcome.log);
                     self.fit(&name, &outcome.value);
                     // What `last` holds is the answer as the server sent it, not what the function made of it. An ask whose
                     // answer is missing has none.
@@ -388,6 +402,7 @@ impl Trial<'_> {
                 }
             }
         }
+        ran |= self.live(named, &fields, &last);
         for path in &missing {
             self.sink.error(
                 Rule::Complete,
@@ -395,6 +410,103 @@ impl Trial<'_> {
                 format!("the plugin asks \"{path}\", and the answers have nothing for it"),
                 "add it under \"answers\", or null when it is not there",
             );
+        }
+        ran
+    }
+
+    fn logged(&mut self, name: &str, lines: &[String]) {
+        for line in lines {
+            let line = format!("log: {line}");
+            self.script_sink
+                .add(Level::Note, Rule::Meaning, name, line, "");
+        }
+    }
+
+    /// The function of each connection that stays open, on the messages saved for it, one after the other. Whether any ran.
+    fn live(
+        &mut self,
+        kind: Option<&str>,
+        fields: &Map<String, Value>,
+        last: &Map<String, Value>,
+    ) -> bool {
+        let doc = self.doc;
+        let saved = self.answer.get("live").and_then(Value::as_object);
+        let all = doc.get("live").and_then(Value::as_object);
+        for name in saved.into_iter().flatten().map(|(name, _)| name) {
+            if !all.is_some_and(|all| all.contains_key(name)) {
+                self.sink.error(
+                    Rule::Names,
+                    &join("live", name),
+                    format!(
+                        "\"{name}\" is not one of the connections under \"live\" in plugin.json"
+                    ),
+                    "write its name as it stands there",
+                );
+            }
+        }
+        let mut ran = false;
+        for (name, one) in all.into_iter().flatten() {
+            let own = one.get("connection").and_then(Value::as_str);
+            let is_other = own.is_some_and(|own| kind.is_some_and(|kind| kind != own));
+            if is_other || !self.script.exports().iter().any(|(n, _)| n == name) {
+                continue;
+            }
+            let Some(messages) = saved
+                .and_then(|all| all.get(name))
+                .and_then(Value::as_array)
+            else {
+                self.sink.add(
+                    Level::Note,
+                    Rule::Complete,
+                    &join("live", name),
+                    format!("\"{name}\" wasn't tried: there are no messages for it"),
+                    "add some under \"live\", as the server sends them after signing in",
+                );
+                continue;
+            };
+            let after = one.get("after").and_then(Value::as_str);
+            let before = after.and_then(|after| last.get_key_value(after));
+            let mut extras = Extras {
+                last: before
+                    .into_iter()
+                    .map(|(name, got)| (name.clone(), got.clone()))
+                    .collect(),
+                fields: fields.clone(),
+                watched: self.watched(one),
+                kept: Value::Object(Map::new()),
+            };
+            let only = one.get("only");
+            let mut asker = |_: &str, _: &Value| {
+                Err(Trouble::Refused(
+                    "a connection that stays open can't ask".into(),
+                ))
+            };
+            for (i, message) in messages.iter().enumerate() {
+                if only.is_some_and(|only| !holds(only, message)) {
+                    continue;
+                }
+                let given = serde_json::json!({ "messages": [message] });
+                match self.script.call(name, &given, &extras, &mut asker) {
+                    Ok(outcome) => {
+                        ran = true;
+                        self.logged(name, &outcome.log);
+                        self.fit(name, &outcome.value);
+                        extras.kept = outcome.kept;
+                    }
+                    Err(why) => {
+                        let file = &self.sink.file;
+                        let problem =
+                            format!("running it on message {} of {file} fails: {why}", i + 1);
+                        self.script_sink.error(
+                            Rule::Meaning,
+                            name,
+                            problem,
+                            "fix the function, or the message",
+                        );
+                        break;
+                    }
+                }
+            }
         }
         ran
     }

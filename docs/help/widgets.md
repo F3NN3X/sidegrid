@@ -474,6 +474,6 @@ You choose: Scenes, Names, Buttons per row.
 
 Embed a website or an allowed local page.
 
-You choose: Address, Reload interval.
+You choose: Address, Reload interval, Full screen button, Close full screen.
 
 <!-- end -->

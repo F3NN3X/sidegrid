@@ -22,6 +22,8 @@ const FOLDER: &str = "cache/updates";
 const COPY: &str = "sidegrid-update.exe";
 const BEFORE: &str = "before";
 const NOTE: &str = "update.json";
+/// What the note is called while an installer that was started by hand is at work. It has the file open for that long.
+const ASIDE: &str = "update.by-hand.json";
 /// The copy that is at it has this file open.
 const TURN: &str = "turn";
 /// What Windows starts once when the user signs in the next time, and forgets.
@@ -82,6 +84,17 @@ pub fn write_note(root: &Path, note: &Note) -> io::Result<()> {
 
 pub fn forget_note(root: &Path) {
     let _ = fs::remove_file(folder(root).join(NOTE));
+}
+
+/// An installer that was started by hand puts the note aside, and deletes it when all of its files are there (installer.nsh). One that was
+/// closed or cut off before that can have left half of a version, so what was still to be done is done after all.
+fn bring_back(root: &Path) {
+    let (aside, own) = (folder(root).join(ASIDE), folder(root).join(NOTE));
+    if own.exists() {
+        let _ = fs::remove_file(aside);
+    } else {
+        let _ = fs::rename(aside, own);
+    }
 }
 
 /// Takes away what an update left, and with `all` the installers too. Nothing while one is halfway: it is needed at the next start.
@@ -155,6 +168,7 @@ fn turn(root: &Path) -> Option<File> {
 /// with it now. `shows`: the user wants to see something.
 pub fn is_halfway(root: &Path, shows: bool) -> bool {
     let is_open = |note: &Note| note.end.is_none();
+    bring_back(root);
     if note(root).filter(is_open).is_none() {
         return false;
     }
@@ -174,7 +188,13 @@ pub fn is_halfway(root: &Path, shows: bool) -> bool {
         let _ = write_note(root, &note);
     }
     drop(turn);
-    let Err(e) = start_copy(root) else {
+    // A virus scanner can have taken the copy away.
+    let is_gone = |e: &io::Error| e.kind() == ErrorKind::NotFound;
+    let started = start_copy(root).or_else(|e| match is_gone(&e) {
+        true => copy(&note.app, &folder(root).join(COPY)).and_then(|()| start_copy(root)),
+        false => Err(e),
+    });
+    let Err(e) = started else {
         return true;
     };
     log::say(&format!("the update can't go on: {e}"));
@@ -201,6 +221,7 @@ pub fn run(root: &Path, name: &str, app: Option<u32>) -> ExitCode {
         }
         tries += 1;
     };
+    bring_back(root);
     let Some(mut note) = note(root) else {
         return ExitCode::from(2);
     };
@@ -238,6 +259,17 @@ pub fn run(root: &Path, name: &str, app: Option<u32>) -> ExitCode {
 /// can be put back, there is no end yet, and each start tries that once more. False when somebody installed one by hand meanwhile: then
 /// all of this is over.
 fn update(root: &Path, note: &mut Note, open: impl Fn(&Note) -> Result<File, String>) -> bool {
+    let is_over = || {
+        let is_over = is_taken_away(root);
+        if is_over {
+            log::say("another version was installed meanwhile");
+        }
+        is_over
+    };
+    // While this waited for the app to go. The note isn't written again then.
+    if is_over() {
+        return false;
+    }
     let before = folder(root).join(BEFORE);
     let done = install(root, &before, note, open);
     let mut is_back = true;
@@ -251,8 +283,7 @@ fn update(root: &Path, note: &mut Note, open: impl Fn(&Note) -> Result<File, Str
             is_back = !before.is_dir();
         }
     }
-    if is_taken_away(root) {
-        log::say("another version was installed meanwhile");
+    if is_over() {
         return false;
     }
     (note.end, note.why) = match done {
@@ -273,7 +304,7 @@ fn update(root: &Path, note: &mut Note, open: impl Fn(&Note) -> Result<File, Str
     true
 }
 
-/// An installer that is run by hand takes the note away (installer.nsh).
+/// An installer that is run by hand takes the note away, or puts it aside (installer.nsh).
 fn is_taken_away(root: &Path) -> bool {
     matches!(folder(root).join(NOTE).try_exists(), Ok(false))
 }
@@ -317,6 +348,9 @@ fn install(
     if !note.kept {
         keep(note, before).map_err(words)?;
         note.kept = true;
+        if is_taken_away(root) {
+            return Err(None);
+        }
         write_note(root, note).map_err(words)?;
     }
     let _open = open(note).map_err(|why| {
@@ -324,6 +358,9 @@ fn install(
             "Update verification failed. Download the update again. Details: {why}"
         ))
     })?;
+    if is_taken_away(root) {
+        return Err(None);
+    }
     let mut installer = Command::new(&note.installer);
     installer.args(["/P", "/UPDATE"]).stdin(Stdio::null());
     let ended = installer.status().map_err(words)?;
@@ -589,6 +626,43 @@ mod tests {
         assert!(!update(&pc.0, &mut pc.note(), by_hand));
         assert_eq!(pc.has(), ["newer"; 3]);
         assert!(note(&pc.0).is_none());
+    }
+
+    #[test]
+    fn an_update_that_waits_while_one_is_installed_by_hand_does_not_follow_it() {
+        let pc = Pc::new("waits");
+        let mut note = pc.note();
+        fs::rename(folder(&pc.0).join(NOTE), folder(&pc.0).join(ASIDE)).expect("aside");
+        let runs = |_: &Note| -> Result<File, String> { panic!("it was run") };
+        assert!(!update(&pc.0, &mut note, runs));
+        assert!(!folder(&pc.0).join(NOTE).exists());
+    }
+
+    #[test]
+    fn what_was_to_be_put_back_still_is_when_one_by_hand_is_closed_halfway() {
+        let pc = Pc::new("aside");
+        (0..TIMES).for_each(|_| pc.goes_off());
+        let [own, aside] = [NOTE, ASIDE].map(|name| folder(&pc.0).join(name));
+        fs::rename(&own, &aside).expect("aside");
+        // As long as it is at work nothing is put in its way.
+        let held = hold(&aside);
+        assert!(!is_halfway(&pc.0, false) && !own.exists());
+        drop(held);
+        is_halfway(&pc.0, false);
+        assert!(pc.updates(&ALL).end == Some(End::Failed));
+        assert_eq!(pc.has(), ["old"; 3]);
+    }
+
+    #[test]
+    fn a_copy_that_is_gone_is_made_again() {
+        let pc = Pc::new("copy");
+        pc.goes_off();
+        fs::write(pc.at("app.exe"), "old").expect("written");
+        let copy = folder(&pc.0).join(COPY);
+        assert!(!copy.exists());
+        // What is in it here can't be started.
+        is_halfway(&pc.0, false);
+        assert_eq!(fs::read_to_string(copy).expect("made again"), "old");
     }
 
     #[test]

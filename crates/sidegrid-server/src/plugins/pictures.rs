@@ -199,7 +199,7 @@ mod tests {
     fn door(kind: &Value) -> Door {
         let mut connection = Connection::new("a", "A").with_address("https://cam.example:5000");
         connection.origin = Some("https://cam.example:5000".into());
-        Door::new(kind, &connection, None).expect("a door")
+        Door::new((kind, &Value::Null), &connection, None).expect("a door")
     }
 
     #[test]

@@ -46,7 +46,7 @@ const AGENTS = "sidegrid/agents";
 const MOST_KEYS = 24;
 
 export const newKey = (page: string): RailKey => key("key", "Button", "star", { page });
-const muteAlerts = key("mute-alerts", "Mute alerts", "bell", { do: "screen.mute" });
+const muteAlerts = key("mute-alerts", "Mute alerts", "bell", { do: "screen.mute" }, "screen.muted");
 const lock = key("lock", "Lock", "lock", { do: "screen.lock" }, "screen.locked");
 /** What a rail with keys of one's own begins with, beside one to change: what works without anything connected. */
 export const ownKeys: readonly RailKey[] = [muteAlerts, lock];
@@ -74,7 +74,6 @@ export function readyFor({ screen, page, inputs, screens }: About): Ready[] {
   }));
   return [
     ...mics,
-    // Whether they are muted is no value, so it can't have a mark for that.
     { title: "Mute alerts", item: muteAlerts },
     { title: "Lock the page", item: lock },
     {

@@ -108,6 +108,12 @@
     width: calc(100% - var(--letters) * 2.7);
     margin-inline-start: calc(var(--letters) * 2.7);
   }
+  /* Where its numbers leave it little, the plain handle is no wider than its way and a little: it would lie under the meter beside it. */
+  & > .slide:not([data-style]) .knob {
+    --knob: min(30px, calc(100% + 6px));
+    inset-inline-start: calc(50% - var(--knob) / 2);
+    width: var(--knob);
+  }
   & .scale {
     display: block;
     font-size: var(--letters);

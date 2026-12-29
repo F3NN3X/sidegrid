@@ -10,6 +10,8 @@ use std::time::Duration;
 
 /// What isn't private, but says which sources there are, those of something private too.
 const OF_SOURCES: [&str; 2] = ["services", "source.back"];
+/// How a source begins that has the readings of one sensor program, whichever is the main one.
+pub(super) const OF_PROGRAM: &str = "sensors-";
 /// Each display has its own of these, so there is none for a remote.
 const OF_DISPLAY: [&str; 2] = ["screen.", "countdown."];
 
@@ -356,8 +358,8 @@ pub fn list(
                 let made: Vec<_> = made.filter(|d| fits(name, &d.name)).collect();
                 // One that its source says nothing of is what the source.json says of all of them.
                 // Not of the sensors, which are all described: another one is left from the program that was read before.
-                let is_all =
-                    id == "sensors" && reader.is_some_and(|(r, _)| described.contains_key(*r));
+                let is_sensors = id == "sensors" || id.starts_with(OF_PROGRAM);
+                let is_all = is_sensors && reader.is_some_and(|(r, _)| described.contains_key(*r));
                 let rest = if is_all { Vec::new() } else { there(name) };
                 let rest = rest
                     .into_iter()

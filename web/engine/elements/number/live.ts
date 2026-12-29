@@ -37,6 +37,12 @@ export class Live {
       this.#loudest = now;
   }
 
+  /** Something else was written meanwhile: what it is by now is written at once. */
+  again() {
+    this.#loudest ??= this.#last;
+    this.#writtenAt = Number.NEGATIVE_INFINITY;
+  }
+
   /** What is written now, if anything, and in how many ms it has to be looked at again, if at all. */
   look(at: number): { say?: Shown; again?: number } {
     const next = this.#loudest;

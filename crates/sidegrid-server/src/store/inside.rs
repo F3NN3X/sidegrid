@@ -1,6 +1,6 @@
 //! What is in a backup, looked at without unpacking it, and what there is now to be replaced by it.
 use super::backup::{self, ABOUT, DAMAGED, FORMAT, LIMITS, STATE, TOP, Why};
-use super::{Doc, Kind, Refused, SECRETS, disk};
+use super::{Doc, Kind, Refused, SECRETS, disk, text};
 use crate::clock;
 use serde_json::Value;
 use sidegrid_formats::check_archive;
@@ -34,6 +34,8 @@ pub struct Counts {
     pub alerts: u64,
     pub scenes: u64,
     pub settings: bool,
+    /// By its settings other devices can connect.
+    pub others: bool,
 }
 
 /// A package that was installed, by its title, and whether it is on this PC now.
@@ -63,11 +65,16 @@ pub struct Backup {
     pub inside: Result<Inside, String>,
 }
 
+/// Null when it can't be read.
+fn document(json: Option<Vec<u8>>) -> Value {
+    let doc = json.and_then(|json| serde_json::from_slice(text::without_mark(&json)).ok());
+    doc.unwrap_or_default()
+}
+
 /// So many are in the list of a document.
 fn length(json: Option<Vec<u8>>, list: &str) -> u64 {
-    let doc: Option<Value> = json.and_then(|json| serde_json::from_slice(&json).ok());
-    let all = doc.as_ref().and_then(|doc| doc[list].as_array());
-    all.map_or(0, |all| all.len() as u64)
+    let doc = document(json);
+    doc[list].as_array().map_or(0, |all| all.len() as u64)
 }
 
 /// By the names of the files, from the data folder down.
@@ -87,7 +94,10 @@ fn counted<'a>(
             Some(Kind::Scenes) => counts.scenes = length(read(name), "scenes"),
             Some(Kind::Displays) => counts.displays = length(read(name), "displays"),
             Some(Kind::Connections) => counts.connections = length(read(name), "connections"),
-            Some(Kind::Settings) => counts.settings = true,
+            Some(Kind::Settings) => {
+                counts.settings = true;
+                counts.others = document(read(name))["network"]["others"] == true;
+            }
             None if small.starts_with("mine/files/") => counts.files += 1,
             _ => {}
         }

@@ -11,6 +11,7 @@ import { theLive } from "../live.ts";
 import type { Known } from "../pick/connection/known.ts";
 import { IconSign } from "../pick/icon/icon.tsx";
 import type { OpenForm } from "../pick/sensors/form.tsx";
+import { isOwn } from "../pick/sensors/own.ts";
 import { Sensors } from "../pick/sensors/sensors.tsx";
 import { SENSORS, useStates } from "../pick/sensors/states.ts";
 import { ask } from "../server.ts";
@@ -123,8 +124,9 @@ export function Overview({ list, known, said, chosen, onChoose, onSensors }: Pro
     for (const { source } of list.values) counts.set(source, (counts.get(source) ?? 0) + 1);
     return counts;
   }, [list]);
-  const sources = list.sources.filter(({ reader }) => reader !== SENSORS);
-  const hasSensors = sources.length < list.sources.length;
+  // How each of the two programs is doing is said where they are chosen.
+  const sources = list.sources.filter(({ id, reader }) => reader !== SENSORS && !isOwn(id));
+  const hasSensors = list.sources.some(({ reader }) => reader === SENSORS);
   const isFound = finds(typed);
   const titleOf = ({ opens }: Shown) => "for" in opens && known.kinds.find((kind) => kind.for === opens.for)?.title;
   const cards = cardsOf({ sources, counts, states, known, away, agentsOn }, hasSensors).filter((one) =>
