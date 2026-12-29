@@ -1,6 +1,16 @@
 // Draws a page of a screen, the same on a display, in the studio and in a preview. It lives in a shadow root of its own: no style from
 // outside reaches in, and none gets out.
-import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
+import {
+  Component,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { createPortal } from "react-dom";
 import type {
   Gestures as GivenGestures,
@@ -20,7 +30,7 @@ import { Fitter } from "./fit/fit";
 import { keepsPace } from "./frames";
 import { useAway } from "./grid/away";
 import { comeIn } from "./grid/come";
-import { drawersOn, type Item, place, type Size } from "./grid/place";
+import { area, drawersOn, type Item, islandOn, islandSize, place, type Size, scaleOn } from "./grid/place";
 import { whyGone, whyNoScript } from "./missing";
 import { Gestures } from "./over/gestures";
 import { Lit } from "./over/lit";
@@ -28,7 +38,9 @@ import { Opened } from "./over/opened";
 import { Over, type Says } from "./over/over";
 import { Panels } from "./over/panels";
 import { Rail } from "./over/rail";
+import { Shrink } from "./over/shrink";
 import { useSwipe } from "./over/swipe";
+import { Wide } from "./over/wide";
 import { own as ownOf } from "./own";
 import { useKnown, useParts, usePlaces } from "./parts";
 import type { Dress, Shared } from "./scope";
@@ -92,16 +104,17 @@ function useShared(
     scripts,
     fingers,
     opened,
+    wide,
     sent,
-  }: Pick<Shared, "fitter" | "loads" | "lit" | "scripts" | "fingers" | "opened" | "sent">,
+  }: Pick<Shared, "fitter" | "loads" | "lit" | "scripts" | "fingers" | "opened" | "wide" | "sent">,
 ): Shared | undefined {
   return useMemo(() => {
     if (!readers) return undefined;
     const history = together((...asked) => source.history(...asked));
     const stats = new Stats(history, (key) => readers.changed(key));
     const dress: Dress = {};
-    return { source, history, stats, readers, fitter, loads, lit, scripts, dress, fingers, opened, sent };
-  }, [source, readers, fitter, loads, lit, scripts, fingers, opened, sent]);
+    return { source, history, stats, readers, fitter, loads, lit, scripts, dress, fingers, opened, wide, sent };
+  }, [source, readers, fitter, loads, lit, scripts, fingers, opened, wide, sent]);
 }
 
 interface Given {
@@ -128,6 +141,7 @@ const NONE: WireLit[] = [];
 const NO_PAGES: Page[] = [];
 const NO_ASKS: WireLiveAsk[] = [];
 const LOST = "Connection lost. Reconnect and try again.";
+const NOWHERE = { top: 0, right: 0 };
 const SILENT: Says & { lit?: WireLit[] } = {};
 const LESS = "(prefers-reduced-motion: reduce)";
 
@@ -220,6 +234,34 @@ function useFingers(
   }, [isShut, fingers]);
 }
 
+/** Which card fills the display. Another page or screen ends it, and so does a display that dims, or a card that goes. */
+function useWide(wide: Wide, of: string, items: Item[], isShut: boolean) {
+  const now = useSyncExternalStore(wide.listen, () => wide.now);
+  const ids = useMemo(
+    () => new Set(items.filter(({ spots, isOnRail }) => !spots && !isOnRail).map(({ card }) => card.id)),
+    [items],
+  );
+  const isLeft = now !== undefined && (now.of !== of || isShut || !ids.has(now.id));
+  useLayoutEffect(() => {
+    wide.on = { of, ids };
+    if (isLeft) wide.close();
+  }, [wide, of, ids, isLeft]);
+  return isLeft ? undefined : now;
+}
+
+/** What the island takes at the top and at the right, in px. */
+function besides({ own }: Drawn, page: Page, size: Size) {
+  const { screen, display } = own;
+  const island = screen && islandOn(screen, page, display);
+  if (!island) return { top: 0, right: 0 };
+  const all = area(screen, size);
+  const { edge, thick, offset, px } = islandSize(island, all, scaleOn(screen, all));
+  const takes = (thick + offset) * px;
+  return { top: edge === "top" ? all.top + takes : 0, right: edge === "right" ? all.left + takes : 0 };
+}
+/** How far the way back is from the edge, in px. */
+const EDGE = 12;
+
 /** The page a finger gets to that swipes on, or back. One without an item in the rail is among them. */
 function next(pages: Page[], page: string | undefined, by: 1 | -1): Page | undefined {
   const at = pages.findIndex(({ id }) => id === page);
@@ -240,10 +282,11 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
   );
   const [loads, lit, fingers] = useMemo(() => [new Loads(), new Lit(), new Fingers()], []);
   const opened = useMemo(() => new Opened(fingers), [fingers]);
+  const wide = useMemo(() => new Wide(), []);
   const sent = useMemo<Shared["sent"]>(() => ({}), []);
   const scripts = useMemo(() => new Scripts(), []);
   useEffect(() => () => scripts.close(), [scripts]);
-  const shared = useShared(source, readers, { fitter, loads, lit, scripts, fingers, opened, sent });
+  const shared = useShared(source, readers, { fitter, loads, lit, scripts, fingers, opened, wide, sent });
 
   const scene = useScene(source, asked, page);
   const { drawn, shown, outfit } = scene ?? { drawn: asked };
@@ -251,12 +294,14 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
   const { screen, display } = own;
   const pages = screen?.pages ?? NO_PAGES;
 
-  const edges = screen && shown ? drawersOn(screen, shown, display) : [];
+  const grownNow = useSyncExternalStore(wide.listen, () => wide.now);
+  const edges = screen && shown && !grownNow ? drawersOn(screen, shown, display) : [];
   const turn = (by: 1 | -1) => {
     const to = next(pages, shown?.id, by);
     if (to) void source.touch({ page: to.id });
   };
-  const open = useSwipe(root?.host ?? null, edges, { turn, hasOne: display.dots === true }, fingers);
+  const swipes = { turn, hasOne: display.dots === true };
+  const open = useSwipe(root?.host ?? null, edges, swipes, fingers, grownNow !== undefined);
   useLayoutEffect(() => {
     fingers.tuning = tuningOf(display.touch as TouchTuning | undefined);
     fingers.holds = holds ?? {};
@@ -267,11 +312,17 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
   const whole = outfit?.whole;
   const known = useKnown(drawn);
   const away = useAway(pages, hides ? shown?.id : undefined, known, shared);
-  const items = useMemo(() => {
+  const placed = useMemo(() => {
     if (!screen || !shown || !size) return NOTHING;
     const cutsCorners = (surface: Pinned["surface"]) => whole !== undefined && !takes(whole, surface).corners;
     return place(screen, shown, size, { display, widgets: own.widgets, open, cutsCorners, away });
   }, [screen, shown, size, display, own.widgets, open, whole, away]);
+  const grown = useWide(wide, `${own.name} ${shown?.id}`, placed, isShut === true);
+  const items = useMemo(() => {
+    if (!grown || !size) return placed;
+    const box = { left: 0, top: 0, ...size };
+    return placed.map((item) => (item.card.id === grown.id ? { ...item, box, shape: undefined } : item));
+  }, [placed, grown, size]);
   const { cards, boxes, widgets, units, sent: now } = useParts(drawn, items);
   // Before any card is drawn with it.
   Object.assign(sent, now);
@@ -330,6 +381,7 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
       floats,
       isPinned,
       isOnRail,
+      isWide: grown?.id === id,
       surface: surface === "theme" ? undefined : surface,
       ...shapeOf(id),
       widget,
@@ -338,6 +390,8 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
     };
     return <Card {...given} />;
   };
+  const { top, right } = grown && shown && size ? besides(drawn, shown, size) : NOWHERE;
+  const way = { top: top + EDGE, right: right + EDGE };
   return (
     <div ref={host} className="host">
       {root &&
@@ -354,6 +408,7 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
               data-bare={display.cursor === false ? "" : undefined}
               data-jumps={display.glide === false ? "" : undefined}
               data-gestures={gestures ? "" : undefined}
+              data-wide={grown ? "" : undefined}
             >
               {readers && (
                 <Back {...{ source, readers, outfit, isStill: isCalm }} back={backOf(screen, shown)} told={setTones} />
@@ -363,6 +418,7 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
               {places.map(({ id, item }) => (
                 <Place key={id}>{item && draw(item, items.indexOf(item))}</Place>
               ))}
+              {grown && shown && size && <Shrink minutes={grown.minutes} {...way} {...{ units, known, shared }} />}
               <div
                 className="panels"
                 ref={(node) => {

@@ -325,6 +325,7 @@ What happens on a touch, or when a rule says so.
 - `remember`: Remember. Changes what the widget remembers.
 - `do`: Action Command. Sends a command.
 - `keys`: MoreKeys. Shows more keys to choose from.
+- `full`: FillDisplay. Has this card fill the display, or go back when it does.
 
 ## OpenPage
 
@@ -362,6 +363,12 @@ Shows more keys to choose from.
 - `title` (Template): The text on the key.
 - `icon` (IconName or text): The icon on the key.
 - `tap` (Actions, needed): What the key does.
+
+## FillDisplay
+
+Has this card fill the display, or go back when it does. A button on it and Escape close it, and so does another page or a display that dims.
+
+- `full` (whole number (0 to 1440), needed): After so many minutes without a touch it goes back by itself. 0: it stays until somebody closes it.
 
 ## Swipe
 
@@ -594,7 +601,7 @@ A colour the user picks: a role of the theme, or #rrggbb.
 
 The icons that come with Sidegrid. A theme may redraw any of them.
 
-The words: `alert`, `back`, `battery`, `bell`, `bluetooth`, `bolt`, `box`, `calendar`, `camera`, `chart`, `chat`, `check`, `clear`, `clock`, `close`, `cloud`, `coin`, `cpu`, `database`, `disk`, `down`, `download`, `drizzle`, `drop`, `eye`, `fan`, `file`, `fog`, `folder`, `game`, `gear`, `globe`, `gpu`, `headphones`, `headset`, `heart`, `heat`, `home`, `key`, `keyboard`, `laptop`, `light`, `link`, `list`, `lock`, `memory`, `mic`, `monitor`, `moon`, `mouse`, `music`, `mute`, `network`, `news`, `next`, `pause`, `phone`, `picture`, `play`, `plus`, `power`, `prev`, `rain`, `record`, `refresh`, `robot`, `scene`, `search`, `server`, `shield`, `sliders`, `snow`, `speaker`, `star`, `storm`, `sun`, `terminal`, `timer`, `train`, `trophy`, `unlock`, `up`, `upload`, `usb`, `user`, `users`, `video`, `volume`, `weather`, `wifi`, `wind`.
+The words: `alert`, `back`, `battery`, `bell`, `bluetooth`, `bolt`, `box`, `calendar`, `camera`, `chart`, `chat`, `check`, `clear`, `clock`, `close`, `cloud`, `coin`, `cpu`, `database`, `disk`, `down`, `download`, `drizzle`, `drop`, `eye`, `fan`, `file`, `fog`, `folder`, `full-screen`, `game`, `gear`, `globe`, `gpu`, `headphones`, `headset`, `heart`, `heat`, `home`, `key`, `keyboard`, `laptop`, `light`, `link`, `list`, `lock`, `memory`, `mic`, `monitor`, `moon`, `mouse`, `music`, `mute`, `network`, `news`, `next`, `pause`, `phone`, `picture`, `play`, `plus`, `power`, `prev`, `rain`, `record`, `refresh`, `robot`, `scene`, `search`, `server`, `shield`, `sliders`, `snow`, `speaker`, `star`, `storm`, `sun`, `terminal`, `timer`, `train`, `trophy`, `unlock`, `up`, `upload`, `usb`, `user`, `users`, `video`, `volume`, `weather`, `wifi`, `wind`.
 
 ### Id
 
@@ -725,4 +732,4 @@ The least size is in px. The settings are those a card can give.
 | `sidegrid/value` | Value: One reading as a number, gauge, bar, graph or line. | 120 x 90 | `value`, `name`, `style`, `picture`, `inside`, `place`, `minutes` |
 | `sidegrid/values` | Values: Multiple readings in rows, tiles or tiles with a graph. | 180 x 120 | `values`, `view`, `columns`, `bars`, `limit`, `minutes`, `change` |
 | `sidegrid/volumes` | Volumes: Adjust or mute PC outputs, microphones and apps by touch. | 220 x 160 | `view`, `show`, `channels`, `others`, `names`, `faders`, `value`, `says`, `mute`, `meter`, `surface`, `knob`, `icons`, `guess`, `sub`, `badge`, `loud`, `hollow`, `numbers`, `wide`, `blocks`, `style`, `coloring`, `amber`, `red`, `axis`, `clip`, `response`, `linger`, `floor`, `top`, `curve`, `step` |
-| `sidegrid/web-page` | Web page: Embed a website or an allowed local page. | 160 x 120 | `url`, `minutes` |
+| `sidegrid/web-page` | Web page: Embed a website or an allowed local page. | 160 x 120 | `url`, `minutes`, `full`, `stays` |

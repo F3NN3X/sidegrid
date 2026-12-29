@@ -411,7 +411,7 @@ export function Bench(props: BenchProps) {
   );
   if (!drawn) return inTop;
   return (
-    <FormProvider card={card} widget={widget} drawn={drawn}>
+    <FormProvider card={card} widget={widget} drawn={drawn} isCard>
       {inTop}
       <Layout
         isCanvas

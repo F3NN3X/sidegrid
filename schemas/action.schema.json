@@ -123,6 +123,23 @@
       "additionalProperties": false,
       "title": "MoreKeys",
       "description": "Shows more keys to choose from."
+    },
+    {
+      "type": "object",
+      "properties": {
+        "full": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1440,
+          "description": "After so many minutes without a touch it goes back by itself. 0: it stays until somebody closes it."
+        }
+      },
+      "required": [
+        "full"
+      ],
+      "additionalProperties": false,
+      "title": "FillDisplay",
+      "description": "Has this card fill the display, or go back when it does. A button on it and Escape close it, and so does another page or a display that dims."
     }
   ]
 }

@@ -126,6 +126,23 @@
           "additionalProperties": false,
           "title": "MoreKeys",
           "description": "Shows more keys to choose from."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "full": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1440,
+              "description": "After so many minutes without a touch it goes back by itself. 0: it stays until somebody closes it."
+            }
+          },
+          "required": [
+            "full"
+          ],
+          "additionalProperties": false,
+          "title": "FillDisplay",
+          "description": "Has this card fill the display, or go back when it does. A button on it and Escape close it, and so does another page or a display that dims."
         }
       ]
     },
@@ -4604,6 +4621,7 @@
         "file",
         "fog",
         "folder",
+        "full-screen",
         "game",
         "gear",
         "globe",
@@ -12446,6 +12464,30 @@
             }
           ],
           "description": "Loads the page again after so many minutes: a number or a setting. 0 or left out: never."
+        },
+        "full": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "A button on it that has the card fill the display, or a setting that says so. The page isn't loaded again for it, and gets no more rights. Left out: false."
+        },
+        "fullMinutes": {
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1440
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "After so many minutes the card goes back by itself: a number or a setting. A touch on the page itself can't be seen, so it doesn't count. 0 or left out: never."
         }
       },
       "required": [

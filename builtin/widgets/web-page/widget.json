@@ -44,6 +44,50 @@
         }
       ],
       "default": 0
+    },
+    {
+      "type": "switch",
+      "id": "full",
+      "title": "Full screen button",
+      "hint": "Fill the display with this card. Close it with the button or Escape.",
+      "default": false
+    },
+    {
+      "type": "choice",
+      "id": "stays",
+      "title": "Close full screen",
+      "hint": "Time runs from opening, or from your last touch outside the web page.",
+      "options": [
+        {
+          "value": 0,
+          "title": "Never automatically"
+        },
+        {
+          "value": 1,
+          "title": "After 1 minute"
+        },
+        {
+          "value": 5,
+          "title": "After 5 minutes"
+        },
+        {
+          "value": 15,
+          "title": "After 15 minutes"
+        },
+        {
+          "value": 30,
+          "title": "After 30 minutes"
+        },
+        {
+          "value": 60,
+          "title": "After 1 hour"
+        },
+        {
+          "value": 180,
+          "title": "After 3 hours"
+        }
+      ],
+      "default": 0
     }
   ],
   "needs": "set.url",
@@ -52,6 +96,8 @@
   "view": {
     "web": "{set.url}",
     "minutes": "set.minutes",
-    "grow": 1
+    "grow": 1,
+    "full": "set.full",
+    "fullMinutes": "set.stays"
   }
 }
