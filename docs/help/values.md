@@ -75,7 +75,7 @@ Show the readings of up to four other PCs beside those of this one, such as the 
 You can change the name or the address later: your widgets keep their values. Another address needs a new code, if Rust Panel there asks for one. If a PC is off, its values become empty and its card says why. The other PCs go on. Another PC is read every two seconds, and only while something uses its values or a list of values is open. While it doesn't answer, it is asked less often.
 
 - **What isn't shown**: heart rates. Sidegrid also leaves out texts that look like the name of a user or a PC, an e-mail address or the place of a file. It can't recognize all of them, so others can come through.
-- **Who can read these values**: your displays, as far as their screens show them, [remotes](remotes.md#let-it-read-values) that may read values, and other PCs that you let edit.
+- **Who can read these values**: your displays, as far as their screens show them, [remotes](remotes.md#let-it-read-values) that may read values, and [other PCs that you let edit](displays.md#edit-from-another-pc).
 - **How much**: the first 2,000 readings of each PC, and 50 pictures at once.
 - **Widgets such as CPU** always show this PC. For another PC, choose its values in **Value**, **Values** or your own widgets.
 - **When you remove a PC**, Sidegrid deletes its key. To end the access on the other side too, press **Take back** in Rust Panel there. If that PC is your sensor source too, the source still has a key for it, and **Take back** can end both.

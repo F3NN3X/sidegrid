@@ -2,12 +2,15 @@
 
 ## Next
 
+- Show the readings of up to four other PCs beside those of this one. Add **Sensors of another PC** under Data sources, with its address and the code that Rust Panel shows there.
+
+## 2026.1229.1-beta.1, 29 December 2026
+
 - The new **Games** widget shows the games installed on this PC from Steam, Epic and Xbox as a wall of covers. Tap one for details and **Play**, or let a tap start it. **One game** shows a single game with large artwork.
 - A display can start a game after you turn on **Start games from a display** in Settings › Safety. It is off until then, and **Start programs from a display** must be on too. You can add your own games there.
 - **Friends** can show your friends' Steam pictures. Turn on **Pictures**. Initials are shown while a picture is missing.
 - Widget authors can use the values `games`, `games.last`, `games.pick` and `games.shops`, the command `games.start`, the list `steam.faces` with the pictures of `steam.friends`, `whole`, `tint` and `across` for `image`, `even` for `repeat`, `picture` for `lamp` with `letters`, `stays` for a `choice` whose chosen row should stay when it is gone, and lists of up to 500 rows. A package can't start games with a button of its own.
 - Show values of Rust Panel and InfoPanel 2 at the same time. While both run on this PC, the value picker also lists the values of the program that isn't your sensor source. A value you choose there stays with its program.
-- Show the readings of up to four other PCs beside those of this one. Add **Sensors of another PC** under Data sources, with its address and the code that Rust Panel shows there.
 - A widget can be shown only while something is true, such as a frame rate while a game runs. Open **Show only when** in its settings. Its place stays empty, or the widgets beside it fill it.
 - Countdown can show years and months. Turn on **Years and months**.
 - Day planner can show the weather behind your events: turn on **Weather behind events**.
