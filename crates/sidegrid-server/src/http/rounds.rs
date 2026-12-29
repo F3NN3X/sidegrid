@@ -4,6 +4,7 @@ use super::network::Next;
 use super::{Shared, gate, limits, table};
 use crate::listen::{Listeners, Way};
 use crate::log;
+use crate::secure::is_tried_here;
 use crate::stop::Stop;
 use axum::Router;
 use axum::extract::Extension;
@@ -75,8 +76,12 @@ pub async fn serve(
         let (stop, port, token) = (Stop::default(), way.spot.port, Arc::clone(&way.token));
         let has_token =
             Arc::new(move |from, headers: &HeaderMap| table::is_app(from, headers, &token));
+        // On this PC alone nobody needs it, and nothing here reads what isn't http.
+        let is_offered = way.spot.others || is_tried_here();
+        let secure = Arc::clone(&shared.secure);
+        let tls = Arc::new(move || secure.config().filter(|_| is_offered));
         let all = all.clone().layer(Extension(way));
-        let serving = limits::serve(listeners, all, has_token, stop.clone(), last);
+        let serving = limits::serve(listeners, all, has_token, tls, stop.clone(), last);
         Round {
             port,
             until: None,

@@ -133,7 +133,7 @@ fn write(settings: &mut Value, spot: Spot) {
 }
 
 impl Shared {
-    fn network(&self) -> Option<NetworkSettings> {
+    pub(super) fn network(&self) -> Option<NetworkSettings> {
         serde_json::from_value(self.values.setting("network")?).ok()
     }
 

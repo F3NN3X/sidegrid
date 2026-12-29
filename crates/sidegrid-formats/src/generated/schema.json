@@ -17524,6 +17524,10 @@
           },
           "description": "Where on the user's own network a web page may be from, as origins. Left out: nowhere."
         },
+        "secure": {
+          "type": "boolean",
+          "description": "The page came by http, and could have come by https at the same address. Left out: not so."
+        },
         "units": {
           "$ref": "#/$defs/WireUnits"
         }
@@ -18565,6 +18569,92 @@
       "required": [
         "version",
         "findings"
+      ],
+      "additionalProperties": false
+    },
+    "WireSecure": {
+      "title": "WireSecure",
+      "description": "GET /api/secure, and the answer of whatever changes it: https for other devices, and the certificate they need for that.",
+      "type": "object",
+      "properties": {
+        "on": {
+          "type": "boolean",
+          "description": "It is wanted."
+        },
+        "works": {
+          "type": "boolean",
+          "description": "There is a certificate that can be used now. Other devices also have to be allowed to connect."
+        },
+        "why": {
+          "type": "string",
+          "description": "Why it doesn't work though it is on."
+        },
+        "certificate": {
+          "type": "object",
+          "title": "WireCertificate",
+          "description": "The one a device installs. Left out: there is none.",
+          "properties": {
+            "fingerprint": {
+              "type": "string",
+              "description": "SHA-256 of it, in small hexadecimal digits."
+            },
+            "until": {
+              "type": "string",
+              "description": "When it runs out, in UTC."
+            },
+            "ends": {
+              "type": "boolean",
+              "description": "That is within 60 days, or over."
+            },
+            "names": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "The names of this PC it is good for."
+            },
+            "networks": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "The networks it is good for, such as 192.168.1.0/24."
+            }
+          },
+          "required": [
+            "fingerprint",
+            "until",
+            "ends",
+            "names",
+            "networks"
+          ],
+          "additionalProperties": false
+        },
+        "leftOut": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Addresses and names of this PC now that the certificate isn't good for. Left out: none."
+        }
+      },
+      "required": [
+        "on",
+        "works"
+      ],
+      "additionalProperties": false
+    },
+    "WireSecureOn": {
+      "title": "WireSecureOn",
+      "description": "PUT /api/secure: whether other devices can come by https.",
+      "type": "object",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "on"
       ],
       "additionalProperties": false
     },

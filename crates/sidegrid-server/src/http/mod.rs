@@ -46,6 +46,7 @@ mod rounds;
 mod rules;
 mod rust_panel;
 pub mod scenes;
+mod secure;
 mod sensors;
 mod setup;
 mod several;
@@ -72,6 +73,7 @@ use crate::packages::Packages;
 use crate::pc::rust_panel::RustPanel;
 use crate::plugins::Plugins;
 use crate::programs::Programs;
+use crate::secure::Secure;
 use crate::shown::Shown;
 use crate::stop::Stop;
 use crate::store::{Refused, Store};
@@ -89,6 +91,7 @@ pub use panel::Panels;
 pub use patient::Writing;
 pub use rounds::serve;
 use scenes::Scenes;
+use secure::IsSecure;
 use serde::de::DeserializeOwned;
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -103,6 +106,7 @@ const SITE: HeaderName = HeaderName::from_static("sec-fetch-site");
 pub struct Shared {
     pub store: Arc<Store>,
     pub here: Here,
+    pub secure: Arc<Secure>,
     pub started: String,
     pub app: Arc<App>,
     pub stop: Stop,
@@ -216,6 +220,10 @@ fn asked(uri: &Uri, name: &str) -> Option<String> {
     all.find_map(|(n, value)| (n == name).then(|| value.into_owned()))
 }
 
+fn is_secure(request: &Request) -> bool {
+    request.extensions().get::<IsSecure>() == Some(&IsSecure(true))
+}
+
 fn let_in(shared: &Shared, request: &Request) -> Result<(), Wrong> {
     let door = shared.here.door();
     let from = request.extensions().get::<ConnectInfo<SocketAddr>>();
@@ -229,7 +237,10 @@ fn let_in(shared: &Shared, request: &Request) -> Result<(), Wrong> {
         value.map(|v| v.to_str().unwrap_or("?"))
     };
     let (host, site, origin) = (text(header::HOST), text(SITE), text(header::ORIGIN));
-    door.guard.check(request.method(), host, site, origin)
+    // The page at http asks that one, and there is nothing in it.
+    let is_secure = is_secure(request) && request.uri().path() != secure::HELLO;
+    door.guard
+        .check(request.method(), host, site, origin, is_secure)
 }
 
 /// What somebody is told who comes by a port that the server left: where it is now, and nothing else. None at the port where it is, for
@@ -249,7 +260,8 @@ fn elsewhere(shared: &Shared, request: &Request) -> Option<Response> {
     let is_api = pages::is_api(path);
     let rest = request.uri().path_and_query().filter(|_| !is_api);
     let rest = rest.map_or("/", |rest| rest.as_str());
-    let place = HeaderValue::from_str(&format!("http://{name}:{to}{rest}")).ok()?;
+    let how = if is_secure(request) { "https" } else { "http" };
+    let place = HeaderValue::from_str(&format!("{how}://{name}:{to}{rest}")).ok()?;
     let mut answer = if is_api {
         let say = format!("The server is at port {to} now.");
         Wrong::new(StatusCode::MISDIRECTED_REQUEST, "moved", say).into_response()

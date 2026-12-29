@@ -16,6 +16,12 @@ pub async fn reset(State(shared): State<Arc<Shared>>, body: Bytes) -> Answer {
     let done = Arc::clone(&shared).files(move |store| store.begin_anew(accept));
     let Before { before, backup } = done.await?;
     let own = Arc::clone(&shared);
+    // A key goes with it, and nobody would look for that in the backup.
+    let secure = Arc::clone(&shared.secure);
+    let gone = tokio::task::spawn_blocking(move || secure.remove()).await;
+    if !matches!(gone, Ok(Ok(()))) {
+        crate::log::say("the certificate for https couldn't be deleted");
+    }
     let _ = tokio::task::spawn_blocking(move || own.displays.send_editors_away()).await;
     shared.tell().await?;
     Ok(json(StatusCode::OK, &WireRestored { before, backup }))

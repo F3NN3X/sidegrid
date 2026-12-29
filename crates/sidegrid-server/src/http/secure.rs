@@ -1,0 +1,100 @@
+//! `/api/secure`: https for other devices, and the certificate they need for it. `/certificate.crt` is that certificate, for whoever asks:
+//! it is no secret, and it proves nothing when it comes over http. Studio says how it is compared.
+use super::answer::{Answer, Wrong, json};
+use super::{Shared, said};
+use crate::listen;
+use crate::secure::{Not, Secure};
+use axum::body::Bytes;
+use axum::extract::{Extension, State};
+use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
+use axum::response::IntoResponse;
+use sidegrid_formats::types::WireSecureOn;
+use std::sync::Arc;
+
+type App = State<Arc<Shared>>;
+
+/// Whether a request came by https.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct IsSecure(pub bool);
+
+/// A page asks this over https to find out whether its browser trusts the certificate.
+pub const HELLO: &str = "/api/secure/hello";
+
+impl From<Not> for Wrong {
+    fn from(why: Not) -> Self {
+        match why {
+            Not::Said(say) => Self::new(StatusCode::CONFLICT, "secure", say),
+            Not::Written(why) => why.into(),
+        }
+    }
+}
+
+impl Shared {
+    /// Has the certificate fit the addresses this PC has now. To be called now and then, and not from a task.
+    pub fn look_at_secure(&self) {
+        self.secure.look(&self.given_names());
+    }
+
+    fn given_names(&self) -> Vec<String> {
+        listen::names_in(self.network().as_ref())
+    }
+
+    /// Whether other devices can come by https now.
+    pub(super) fn is_secure_offered(&self) -> bool {
+        self.here.door().way.spot.others && self.secure.is_on()
+    }
+}
+
+/// Does something with the certificate where it holds up no request, and says how it is then.
+async fn change<E: Into<Wrong> + Send + 'static>(
+    shared: Arc<Shared>,
+    work: impl FnOnce(&Secure, &[String]) -> Result<(), E> + Send + 'static,
+) -> Answer {
+    let own = Arc::clone(&shared);
+    let done = tokio::task::spawn_blocking(move || work(&own.secure, &own.given_names())).await;
+    done.map_err(|_| Wrong::failed())?.map_err(Into::into)?;
+    // The displays that are at http go on to https by themselves when they hear of it.
+    let _ = shared.tell().await;
+    Ok(json(StatusCode::OK, &shared.secure.told()))
+}
+
+pub async fn read(State(shared): App) -> Answer {
+    Ok(json(StatusCode::OK, &shared.secure.told()))
+}
+
+pub async fn switch(State(shared): App, body: Bytes) -> Answer {
+    let WireSecureOn { on } = said(&body)?;
+    if !on {
+        return change(shared, |secure, _| secure.turn_off()).await;
+    }
+    change(shared, Secure::turn_on).await
+}
+
+/// A new certificate in the place of the one there is.
+pub async fn make(State(shared): App) -> Answer {
+    change(shared, Secure::make).await
+}
+
+pub async fn remove(State(shared): App) -> Answer {
+    change(shared, |secure, _| secure.remove()).await
+}
+
+pub async fn certificate(State(shared): App) -> Answer {
+    let root = shared.secure.root().ok_or_else(Wrong::missing)?;
+    // The kind by which a phone takes it for what it is, and not for a file to read.
+    Ok(([(header::CONTENT_TYPE, "application/x-x509-ca-cert")], root).into_response())
+}
+
+/// Our own page at http is another origin to a browser, and hears this only when it is told that it may. The guard has seen that it is ours.
+pub async fn hello(Extension(is): Extension<IsSecure>, headers: HeaderMap) -> Answer {
+    if is == IsSecure(false) {
+        return Err(Wrong::missing());
+    }
+    let mut answer = StatusCode::NO_CONTENT.into_response();
+    if let Some(origin) = headers.get(header::ORIGIN) {
+        let own = answer.headers_mut();
+        own.insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, origin.clone());
+        own.insert(header::VARY, HeaderValue::from_static("Origin"));
+    }
+    Ok(answer)
+}
