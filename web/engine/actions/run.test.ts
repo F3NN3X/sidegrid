@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import type { Action, WireDo } from "../../formats/types";
 import type { Scope } from "../scope";
 import type { Went } from "../source";
+import all from "../../../crates/sidegrid-server/tests/fixtures/as_kind.json";
 import { deedOf } from "./run";
 
 const CHANGED = { isDone: false, why: "Target changed. Check it before retrying." };
@@ -51,4 +52,14 @@ test("the second touch that the server asked for is for what the first one was",
   const other = await touch();
   values["made.word"] = "three";
   expect(await other?.again?.(true)).toEqual(CHANGED);
+});
+
+// The server does the same in a scene, by the same table (http/scenes.rs).
+test("a value comes to a command as the command takes it", async () => {
+  for (const { kind, value, comes } of all) {
+    const { sent, scope } = card({ "made.word": value });
+    const about = () => ({ with: { to: kind } });
+    await deedOf([go("made.a")], { ...scope, about } as unknown as Scope)?.run(false);
+    expect(sent.map((one) => one.with), JSON.stringify({ kind, value })).toEqual([{ to: comes }]);
+  }
 });

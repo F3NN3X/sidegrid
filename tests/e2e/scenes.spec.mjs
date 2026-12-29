@@ -65,22 +65,22 @@ test("a scene made in the studio is on the widget of a display, and its button r
   await expect(display.locator('.stage[data-page="film"]')).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: /Done|Ready/ })).toBeVisible();
 
+  // While it runs, a press on it is for stopping it.
+  const press = async () => {
+    await expect(display.getByText("New scene")).toBeVisible();
+    await expect(display.getByText("Step 1 of 1")).toHaveCount(0);
+    await display.getByText("New scene").click();
+  };
   const { displays } = await api("GET", "/api/displays");
   await api("POST", `/api/do?display=${displays[0].id}`, { do: "screen.next" });
-  // While it runs, a press on it is for stopping it.
-  await expect(display.getByText("New scene")).toBeVisible();
-  await expect(display.getByText("Step 1 of 1")).toHaveCount(0);
-  await display.getByText("New scene").click();
+  await press();
   await expect(display.locator('.stage[data-page="film"]')).toBeVisible();
 
   // One that runs is stopped where it was begun.
   scenes.scenes[0].steps = [{ do: { do: "screen.next" }, wait: 60 }];
   await change("/api/files/scenes", scenes);
   await api("POST", `/api/do?display=${displays[0].id}`, { do: "screen.next" });
-  // While it runs, a press on it is for stopping it.
-  await expect(display.getByText("New scene")).toBeVisible();
-  await expect(display.getByText("Step 1 of 1")).toHaveCount(0);
-  await display.getByText("New scene").click();
+  await press();
   await expect(display.getByText("Step 1 of 1")).toBeVisible();
   await expect(page.getByRole("button", { name: "Stop", exact: true })).toBeVisible();
   await display.getByText("New scene").click();

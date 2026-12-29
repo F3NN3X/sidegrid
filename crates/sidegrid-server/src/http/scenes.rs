@@ -215,7 +215,7 @@ async fn tell(
     title: String,
     mut hears: watch::Receiver<Option<End>>,
 ) {
-    if let Some(End::Failed(say)) = end_of(&mut hears).await {
+    if let Some(End::Failed(say) | End::Partly(say)) = end_of(&mut hears).await {
         let say = format!("{title}: {say}");
         shared.values.connections.failed(&display, &say);
     }
@@ -421,11 +421,35 @@ fn as_kind(value: &Value, kind: Option<&str>) -> Value {
         (Some("text"), Value::Bool(is)) => is.to_string().into(),
         (Some("number"), Value::String(text)) => {
             let number = text.trim().parse::<f64>().ok();
+            // A whole one is sent as one: a source can ask for that.
+            let sent = |n: f64| match n.fract() == 0.0 && n.abs() < 1e15 {
+                true => Value::from(n as i64),
+                false => n.into(),
+            };
             number
                 .filter(|n| n.is_finite())
-                .map_or(value.clone(), Value::from)
+                .map_or(value.clone(), sent)
         }
         (Some("bool"), Value::String(text)) => (text == "true" || text == "on").into(),
         _ => value.clone(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The page reads the same table (run.test.ts).
+    #[test]
+    fn a_value_comes_to_a_command_as_it_does_from_a_page() {
+        let all = include_str!("../../tests/fixtures/as_kind.json");
+        let all: Vec<Value> = serde_json::from_str(all).expect("a table");
+        for one in all {
+            assert_eq!(
+                as_kind(&one["value"], one["kind"].as_str()),
+                one["comes"],
+                "{one}"
+            );
+        }
     }
 }

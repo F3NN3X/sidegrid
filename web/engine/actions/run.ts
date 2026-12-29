@@ -48,7 +48,7 @@ function inText(name: string, scope: Scope): string | undefined {
 /** As the command takes it. */
 function as(word: Word, kind: Kind | undefined): Word {
   if (kind === "text") return String(word);
-  if (kind === "number" && typeof word === "string" && word !== "" && Number.isFinite(Number(word)))
+  if (kind === "number" && typeof word === "string" && word.trim() !== "" && Number.isFinite(Number(word)))
     return Number(word);
   if (kind === "bool" && typeof word === "string") return word === "true" || word === "on";
   return word;

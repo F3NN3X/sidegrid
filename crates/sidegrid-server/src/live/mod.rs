@@ -286,7 +286,8 @@ impl Connections {
     pub fn failed(&self, display: &str, say: &str) {
         for page in self.all().values_mut() {
             if matches!(&page.caller, Caller::Display { id, .. } if id == display) {
-                page.failed = Some(say.to_string());
+                let before = page.failed.take().map(|before| before + " ");
+                page.failed = Some(before.unwrap_or_default() + say);
                 page.new.notify_one();
             }
         }

@@ -227,9 +227,20 @@ fn a_scene_that_runs_ends_when_it_is_deleted_or_stopped() {
             "/api/files/scenes",
             &json!({ "format": 1, "scenes": [] }),
         );
-        // Undone at once, and pressed again: only that one runs.
+        // Undone and pressed at once: the first can still be ending, and then this isn't begun beside it.
         put(&server, "/api/files/scenes", &scenes);
+        let again = scope.spawn(|| press(&from(0, "slow")));
         assert_eq!(first.join().expect("pressed"), ended, "the deleted one");
+        let stop = json!({ "do": "scenes.stop", "with": { "scene": "slow" }, "card": "k0" });
+        let began = Instant::now();
+        while !again.is_finished() {
+            assert!(began.elapsed() < PATIENCE, "it ends");
+            // The same words on the widget are of the other card.
+            press(&json!({ "do": "scenes.stop", "with": stop["with"], "card": "all" }));
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let again = again.join().expect("pressed");
+        assert!([ended.clone(), (409, "running".into())].contains(&again), "{again:?}");
     });
     assert_eq!(shown(&server).1, "two");
 
@@ -360,20 +371,28 @@ fn a_file_that_was_changed_by_hand_runs_nothing_it_may_not() {
 fn a_long_scene_that_fails_says_so_on_the_display() {
     let server = Server::start("scenes-late");
     let nowhere = json!({ "do": { "page": "nowhere" }, "wait": 9 });
+    let on = json!({ "do": { "page": "nowhere" }, "wait": 9, "else": "go-on" });
     let scenes =
-        json!({ "format": 1, "scenes": [{ "id": "slow", "title": "Slow", "steps": [nowhere] }] });
+        json!({ "format": 1, "scenes": [{ "id": "slow", "title": "Slow", "steps": [nowhere] },
+            { "id": "partly", "title": "Rest", "steps": [on, { "do": { "page": "two" } }] }] });
     put(&server, "/api/files/scenes", &scenes);
     put(
         &server,
         "/api/files/screens/desk",
-        &screen("Desk", &["slow"]),
+        &screen("Desk", &["slow", "partly"]),
     );
     let key = paired(&server, "Desk");
     let mut page = Page::with(&server, &key, "names=clock.day");
-    assert_eq!(presses(&server, key)(&from(0, "slow")).0, 202);
-    let said = page.heard("Page not found").expect("it is told");
-    assert!(
-        said.contains("event: failed") && said.contains("Slow: Step 1 of 1"),
-        "{said}"
-    );
+    let press = presses(&server, key);
+    std::thread::scope(|scope| {
+        scope.spawn(|| assert_eq!(press(&from(0, "slow")).0, 202));
+        scope.spawn(|| assert_eq!(press(&from(1, "partly")).0, 202));
+    });
+    let mut said = String::new();
+    for text in ["Slow: Step 1 of 1", "Rest: Done, but 1 of 2 failed"] {
+        if !said.contains(text) {
+            said += &page.heard(text).expect("it is told");
+        }
+    }
+    assert!(said.contains("event: failed"), "{said}");
 }
