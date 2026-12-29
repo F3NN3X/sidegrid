@@ -29,6 +29,9 @@ pub async fn all(
             about.remove("waits");
         }
         about["connections"] = shared.values.connections.of(id).into();
+        if shared.values.connections.is_secure(id) {
+            about["secure"] = true.into();
+        }
         if let Some(port) = shared.displays.left_at(id) {
             about["left"] = port.into();
         }

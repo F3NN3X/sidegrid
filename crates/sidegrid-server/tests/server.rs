@@ -27,10 +27,12 @@ fn has_headers(reply: &Reply) {
 }
 
 /// What anyone can call. A new one is written down here too, or this fails.
-const ANYONE: [(&str, &str); 8] = [
+const ANYONE: [(&str, &str); 10] = [
     ("GET", "/"),
     ("GET", "/{*path}"),
     ("GET", "/api/status"),
+    ("GET", "/api/secure/hello"),
+    ("GET", "/certificate.crt"),
     ("POST", "/api/pair"),
     ("GET", "/api/pair"),
     ("GET", "/sign-in/back"),
@@ -55,6 +57,8 @@ fn anyone_can_call_these_and_no_others() {
             ("POST", _) => &[201],
             // Nobody waits with nothing.
             (_, "/api/pair") => &[404],
+            // They are there only while https is on, and hello only over that.
+            (_, "/api/secure/hello" | "/certificate.crt") => &[404],
             // It opens nothing without a ticket that was given.
             (_, path) if path.starts_with("/api/stream/") => &[404],
             // Nobody signs in to anything, which the next page says.

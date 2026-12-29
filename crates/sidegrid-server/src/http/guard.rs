@@ -74,7 +74,9 @@ impl Guard {
         let mut all: HashSet<String> = own.map(|n| n.to_string()).collect();
         all.extend(names.iter().filter_map(|n| name_of(n)));
         if others {
-            all.extend(name_of(pc));
+            // And what devices find it by without a router's help.
+            let pc = name_of(pc).into_iter();
+            all.extend(pc.flat_map(|pc| [format!("{pc}.local"), pc]));
         }
         Self { names: all, others }
     }
@@ -84,6 +86,11 @@ impl Guard {
         name_of(host).is_some_and(|name| self.names.contains(&name))
     }
 
+    /// Whether a page of this origin is ours, by whichever name of this PC.
+    pub fn is_from_us(&self, origin: &str) -> bool {
+        host_of(origin).is_some_and(|host| self.is_ours(&host))
+    }
+
     /// Whether the request may go on.
     pub fn check(
         &self,
@@ -91,6 +98,7 @@ impl Guard {
         host: Option<&str>,
         site: Option<&str>,
         origin: Option<&str>,
+        is_secure: bool,
     ) -> Result<(), Wrong> {
         let host = host.unwrap_or_default();
         let known = |n: &String| self.names.contains(n) || (self.others && is_address(n));
@@ -104,7 +112,9 @@ impl Guard {
         let reads = [Method::GET, Method::HEAD, Method::OPTIONS].contains(method);
         let elsewhere = !reads && site.is_some_and(|s| s != "same-origin" && s != "none");
         // A page of another place that only reads is refused too: it has no business here, whatever the browser does with the answer.
-        if elsewhere || origin.is_some_and(|o| !is_own(o, host, &name)) {
+        if elsewhere
+            || origin.is_some_and(|o| !is_own(o, host, &name) || (is_secure && !is_https(o)))
+        {
             return Err(Wrong::new(
                 StatusCode::FORBIDDEN,
                 "origin",
@@ -113,6 +123,12 @@ impl Guard {
         }
         Ok(())
     }
+}
+
+/// A page that came over http can be anybody's who stands in between, also at our own address: over https it is another place. The other
+/// way round it may be: somebody can have put a server of their own with https before this one.
+fn is_https(origin: &str) -> bool {
+    Url::parse(origin).is_ok_and(|url| url.scheme() == "https")
 }
 
 /// Whether a page of this origin is one of ours. The development server passes requests on with its own port in them, and two names
@@ -149,7 +165,7 @@ mod tests {
     fn ask(guard: &Guard, method: &str, host: &str, site: &str, origin: Option<&str>) -> u16 {
         let method = Method::from_bytes(method.as_bytes()).expect("a method");
         let site = (site != "-").then_some(site);
-        let done = guard.check(&method, Some(host), site, origin);
+        let done = guard.check(&method, Some(host), site, origin, false);
         done.err().map_or(200, |w| w.status.as_u16())
     }
 
@@ -174,6 +190,8 @@ mod tests {
             ("[::ffff:1.2.3.4]", [421, 421, 200]),
             ("[1::2::3]", [421, 421, 421]),
             ("gaming-pc:3922", [421, 421, 200]),
+            ("gaming-pc.local:3922", [421, 421, 200]),
+            ("other.local", [421, 421, 421]),
             ("panel.lan:3922", [421, 200, 421]),
             ("kiosk.local", [421, 200, 421]),
             ("lan.example", [421, 200, 421]),
@@ -187,7 +205,7 @@ mod tests {
                 }
             }
         }
-        assert!(mine().check(&Method::GET, None, None, None).is_err());
+        assert!(mine().check(&Method::GET, None, None, None, false).is_err());
     }
 
     /// The cases of 1.x, but for a foreign page that only reads: it was let in there.

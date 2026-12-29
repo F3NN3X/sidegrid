@@ -4,8 +4,8 @@ use super::{
     Shared, agents, alerts, backups, connections, control, control_values, copies, copy, decks,
     display, displays, drafts, export, files, first_start, fonts, history, library, live, logs,
     market, monitors, network, outside_picture, own, packages, pages, pair, panel, parts,
-    plugin_picture, programs, report, reset, rules, rust_panel, send, sensors, setup, shown_by,
-    shown_twice, starts, status, ticket, uses, values,
+    plugin_picture, programs, report, reset, rules, rust_panel, secure, send, sensors, setup,
+    shown_by, shown_twice, starts, status, ticket, uses, values,
 };
 use crate::connections::{BACK, DONE};
 use crate::displays::keys::same;
@@ -109,6 +109,7 @@ const CHECK: &str = "/api/check/{kind}/{id}";
 const SETTINGS_BACK: &str = "/api/settings/back";
 const FIRST_START: &str = "/api/first-start";
 const NETWORK: &str = "/api/network";
+const SECURE: &str = "/api/secure";
 const LOG: &str = "/api/logs/{program}";
 const DRAFT: &str = "/api/drafts/{kind}/{id}";
 const BACKUPS: &str = "/api/backups";
@@ -210,6 +211,12 @@ pub fn table() -> Vec<Route> {
         route(Method::POST, SETTINGS_BACK, ThisPc, files::settings_back),
         route(Method::GET, NETWORK, ThisPc, network::read),
         route(Method::POST, NETWORK, ThisPc, network::change),
+        route(Method::GET, SECURE, ThisPc, secure::read),
+        route(Method::PUT, SECURE, ThisPc, secure::switch),
+        route(Method::POST, SECURE, ThisPc, secure::make),
+        route(Method::DELETE, SECURE, ThisPc, secure::remove),
+        route(Method::GET, secure::HELLO, Anyone, secure::hello),
+        route(Method::GET, "/certificate.crt", Anyone, secure::certificate),
         route(Method::GET, LOG, ThisPc, logs::read),
         route(Method::GET, DRAFT, ThisPc, drafts::read).and_editors(),
         route(Method::PUT, DRAFT, ThisPc, drafts::keep).and_editors(),

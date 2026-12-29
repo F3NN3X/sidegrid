@@ -98,6 +98,11 @@ impl Feed {
         self.values.connections.set_far(&self.id);
     }
 
+    /// Its page came by https.
+    pub fn set_secure(&self) {
+        self.values.connections.set_secure(&self.id);
+    }
+
     pub(super) fn new(
         values: Arc<Values>,
         id: String,

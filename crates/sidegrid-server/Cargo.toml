@@ -26,6 +26,11 @@ getrandom = "0.4"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 hyper = { version = "1", features = ["http1", "server"] }
 hyper-util = { version = "0.1", features = ["service", "tokio"] }
+# The certificate for https at home (MIT or Apache-2.0; below it yasna, the same). rustls and ring are in the app already.
+# Which names nobody has for themselves, such as co.uk (MIT or Apache-2.0).
+psl = "2.1"
+rcgen = { version = "0.14", default-features = false, features = ["ring"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 # The history. SQLite itself is compiled with it, so nothing has to be installed.
 rusqlite = { version = "0.44", default-features = false, features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
@@ -41,15 +46,14 @@ sidegrid-touch = { path = "../sidegrid-touch" }
 # Rust Panel's settings, which are only read. It is in the app already, below Tauri (MIT or Apache-2.0).
 toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
 tokio = { version = "1", features = ["io-util", "net", "macros", "rt-multi-thread", "signal", "sync", "time"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
 url = "2"
-windows-sys = { version = "0.61", features = ["Win32_Devices_Display", "Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Gdi", "Win32_NetworkManagement_IpHelper", "Win32_Networking_WinSock", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_Storage_FileSystem", "Win32_System_LibraryLoader", "Win32_System_Pipes", "Win32_System_Power", "Win32_System_Registry", "Win32_System_RemoteDesktop", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_System_Time", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.61", features = ["Win32_Devices_Display", "Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Gdi", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_Storage_FileSystem", "Win32_System_LibraryLoader", "Win32_System_Pipes", "Win32_System_Power", "Win32_System_Registry", "Win32_System_RemoteDesktop", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_System_Time", "Win32_UI_WindowsAndMessaging"] }
 zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 [dev-dependencies]
 # With a root key of the made-up Themely, in tests only.
 sidegrid-formats = { path = "../sidegrid-formats", features = ["stand-in"] }
-# In the place of a server with a certificate of its own.
-rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 # Everything the sources ask for goes to a stand-in on this PC, in tests only.
 sidegrid-sources = { path = "../sidegrid-sources", features = ["stand-in"] }
 tokio = { version = "1", features = ["macros", "test-util"] }

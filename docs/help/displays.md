@@ -90,7 +90,7 @@ Another device can only connect when you allow it:
 
 ### Before you allow it
 
-What goes over your network isn't encrypted, so do this only at home.
+What goes over your network isn't encrypted, so do this only at home. You can encrypt it with [a secure connection](#a-secure-connection).
 
 Where your internet provider uses addresses from 100.64.x.x to 100.127.x.x on your line, other customers of the provider may get an answer too.
 
@@ -102,6 +102,77 @@ Select the display under [Screens](studio:screens) to find both:
 - **Keep device awake** keeps the screen on while the page is visible. On a tablet that opens an `http://` address, a black picture without sound plays behind the display for that. It is made for Chrome, Edge and Firefox. An iPhone or iPad does this only at an `https://` address. It isn't known whether Fire tablets do it. If the screen still goes dark, set the screen timeout in the device's own settings to never or the longest time.
 
 If the browser can't do what you turned on, the display says so for 15 seconds.
+
+## A secure connection
+
+With an address that starts with `https://`, nobody in your network can read what goes to a display. **Keep device awake** also works there on an iPhone or iPad with iOS 16.4 or later. Each device first needs a certificate that Sidegrid makes on this PC.
+
+> [!WARNING]
+> A device believes whoever has a certificate that you install on it. Somebody in your network who gives you a false one can read all that the device does on the internet, also with your bank. So take the file from Studio to the device yourself, and never install a certificate that you were sent.
+
+1. In [the same settings](settings:network), turn on **Let other devices connect**, and then **Secure connection (https)**.
+2. Select **Save certificate file**.
+3. Take the file to the device by cable, AirDrop, memory stick or your own email.
+4. Install it there, as described below for your device.
+5. Open the display on the device as before. If it was open already, reload the page. After a moment it goes to the `https://` address by itself. Make a new bookmark there.
+
+The secure address has the name of this PC with `.local` behind it, such as `https://desk.local:3922`, or its number. The name alone doesn't work there: a certificate for one word could also be good for addresses on the internet that end in it. If your device doesn't find the `.local` name, use the number. For the same reason, a name of one word under **Other hostnames for this PC** isn't in the certificate, nor is one that many people share, such as `co.uk`.
+
+The key of the display went over the network in the open until then. To have a new one, select the display under [Screens](studio:screens), then **Unpair**, and pair it again at the `https://` address.
+
+Addresses with `http://` go on working for every device without the certificate. In a window on this PC nothing goes over the network, so it stays as it is.
+
+### On an iPhone or iPad
+
+1. Open the file and allow the profile.
+2. Open Settings and select **Profile Downloaded** within 8 minutes, then **Install**.
+3. In Settings, go to **General**, **About**, **Certificate Trust Settings**, and turn the certificate on. Without this it doesn't count.
+
+### On Android
+
+1. Save the file on the device.
+2. In the device's settings, search for **CA certificate** and choose the file. The names differ from maker to maker. Android asks you to set a screen lock if there is none.
+3. Open the display in Chrome.
+
+Firefox on Android doesn't use certificates that you installed.
+
+### On Windows
+
+1. Open the file and select **Install Certificate**.
+2. Choose **Current User**, then **Place all certificates in the following store**, and browse to **Trusted Root Certification Authorities**.
+3. Open the display in Edge or Chrome.
+
+### Where it isn't known to work
+
+Nobody has settled yet whether it works in Samsung Internet, on Amazon Fire tablets, or in Firefox on Windows. For TVs from Samsung and LG we found no way. These stay at their `http://` address. Don't choose to go on when a browser warns of the certificate: that is how somebody in between gets in.
+
+### Get it without the file
+
+A device can also open `/certificate` at the address of this PC, such as `http://desk:3922/certificate`. Somebody in your network could swap both the page and the file on their way. So before you trust the certificate, compare its SHA-256 fingerprint on the device with the one in Settings. The first 16 characters have to be the same. If they differ, remove the certificate from the device at once.
+
+> [!WARNING]
+> If the device doesn't show this fingerprint, don't trust the certificate. Remove it and use the file from Studio.
+
+- **iPhone or iPad:** compare before you turn the certificate on under **Certificate Trust Settings**. Look in Settings, **General**, **VPN & Device Management**, the profile, **More Details**.
+- **Android:** it shows the fingerprint only after you installed the certificate, in its details. Compare at once.
+- **Windows:** its window shows another number, called thumbprint. Use the file from Studio.
+
+### When something changes
+
+- **Another router or network.** The certificate is only good for the names of this PC and for the networks it was in when the certificate was made. Settings says when an address isn't covered. Select **Make a new certificate…** and install it on each device.
+- **Another hostname.** The same, after you added it to **Other hostnames for this PC**.
+- **It runs out** after ten years. Settings says so 60 days before.
+- **Another PC or Windows user.** A backup doesn't have the certificate. Make a new one there.
+- **A device refuses it.** Look at the date and time of the device: a wrong clock makes every certificate look out of date.
+- **A web page on a card stays empty.** A display at `https://` can't show pages of your network that start with `http://`. The card says so.
+
+### Remove it again
+
+Turn off **Secure connection (https)** and the `https://` address stops working at once: displays that use it lose their connection. But the certificate stays for the next time. **Remove certificate…** deletes it with its key. Take it off each device too:
+
+- **iPhone or iPad:** Settings, **General**, **VPN & Device Management**, then the profile and **Remove Profile**.
+- **Android:** search the device's settings for **User credentials** or **Trusted credentials**.
+- **Windows:** run `certmgr.msc` and delete it under **Trusted Root Certification Authorities**, **Certificates**. Its name begins with **Sidegrid on**.
 
 ## Edit from another PC
 
