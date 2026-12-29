@@ -651,9 +651,9 @@ export function pictureOf(name: string): Promise<Blob | undefined> {
   return picture;
 }
 
-async function drawnFor(name: string): Promise<Blob | undefined> {
+async function drawnFor(name: string, isPlayed = false): Promise<Blob | undefined> {
   const sized = SIZES.find(([word]) => name.includes(word));
-  const isSeen = !sized && isCamera(name);
+  const isSeen = isPlayed || (!sized && isCamera(name));
   const [width, height] = isSeen ? CAMERA : sized ? [sized[1], sized[2]] : [240, 240];
   const canvas = new OffscreenCanvas(width, height);
   const context = canvas.getContext("2d");
@@ -680,9 +680,9 @@ async function drawnFor(name: string): Promise<Blob | undefined> {
   return canvas.convertToBlob();
 }
 
-/** The same in the place of a clip or a stream. */
+/** The same in the place of a clip or a stream, which only a camera has: its name need not say so. */
 export async function playedOf(name: string) {
-  const picture = await pictureOf(name);
+  const picture = await drawnFor(name, true);
   return picture && { address: URL.createObjectURL(picture), kind: "pictures" as const };
 }
 

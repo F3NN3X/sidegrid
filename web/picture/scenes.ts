@@ -69,14 +69,22 @@ const garage: Draw = (context) => {
 };
 
 const SCENES = [door, garage, garden, driveway];
+/** A camera that is called after a place gets that one. */
+const CALLED: [RegExp, Draw][] = [
+  [/door/i, door],
+  [/drive/i, driveway],
+  [/garage/i, garage],
+  [/garden|yard/i, garden],
+];
 
 /** A picture of a camera has a name that says so. */
 export const isCamera = (name: string) => /camera|snap|still|latest\.jpg|doorbell/i.test(name);
 
 /** The same name gets the same place, also with other words after a `?`, under which a camera is asked for again. */
 export function scene(context: OffscreenCanvasRenderingContext2D, name: string) {
-  const sum = [...name.split("?")[0]].reduce((all, letter) => (all * 31 + letter.charCodeAt(0)) >>> 0, 7);
-  SCENES[sum % SCENES.length](context);
+  const own = name.split("?")[0];
+  const sum = [...own].reduce((all, letter) => (all * 31 + letter.charCodeAt(0)) >>> 0, 7);
+  (CALLED.find(([word]) => word.test(own))?.[1] ?? SCENES[sum % SCENES.length])(context);
 }
 
 export const CAMERA: [width: number, height: number] = [WIDTH, HEIGHT];
