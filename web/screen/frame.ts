@@ -16,6 +16,9 @@ export function frameOf(address: string, listed: string[], here: URL | Location)
   }
   if (url.username || url.password) return { why: "Remove the username and password from the URL." };
   if (url.host === here.host) return { why: "Sidegrid doesn't show its own pages here." };
+  // The browser shows none of those in a page that is secure, whatever the settings say.
+  if (url.protocol === "http:" && here.protocol === "https:")
+    return { why: "This page has no https, so a display with a secure connection can't show it." };
   if (listed.includes(url.origin)) return { src: url.href };
   if (url.protocol !== "https:" || isOwn(url.hostname))
     return { why: "Use HTTPS or allow the local address in Settings › Network." };

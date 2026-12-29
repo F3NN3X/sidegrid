@@ -6,7 +6,7 @@ use super::waits::Waits;
 use crate::store::disk;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
-use sidegrid_sources::asking::{Fail, PICTURE_LARGEST, Stream, media_type};
+use sidegrid_sources::asking::{Fail, PICTURE_LARGEST, Stream, Wanted, media_type};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -20,7 +20,7 @@ const MOST_NAMED: usize = 5000;
 /// All of a picture has to be here in this time.
 const WHOLE: Duration = Duration::from_secs(60);
 /// A clip is never larger. A stream has no end.
-pub const LARGEST_CLIP: usize = 256 * 1024 * 1024;
+pub const LARGEST_CLIP: u64 = 256 * 1024 * 1024;
 /// How long a server may say nothing.
 pub const SILENT: Duration = Duration::from_secs(30);
 const CLIPS: [&str; 2] = ["video/mp4", "video/webm"];
@@ -70,8 +70,12 @@ impl Found {
 /// What a page gets.
 pub enum Media {
     Picture(&'static str, Vec<u8>),
-    /// What the server says it is, what comes, and how much that may be.
-    Stream(String, Stream, usize),
+    /// What the server says it is, and what comes, without an end.
+    Stream(String, Stream),
+    /// The same of a clip, which is the whole or a part of it.
+    Clip(String, Stream),
+    /// The clip has no such part, as its server says.
+    Beyond,
 }
 
 fn is_listed(plugin: &Value, key: &str, fits: impl Fn(&str) -> bool) -> bool {
@@ -147,7 +151,14 @@ impl Links {
     }
 
     /// Fetches it. What it is is told from its first bytes, and only what plays or moves by what the server says of it.
-    pub async fn fetch(&self, key: &str, door: &Door, waits: &Waits) -> Result<Media, No> {
+    /// `wanted` is for a clip, and nothing to anything else.
+    pub async fn fetch(
+        &self,
+        key: &str,
+        wanted: Option<Wanted>,
+        door: &Door,
+        waits: &Waits,
+    ) -> Result<Media, No> {
         let link = self.find(key, |_| true).ok_or(No::Over)?;
         // It would take the key along.
         if link.own && waits.all_wait() {
@@ -156,25 +167,30 @@ impl Links {
         // Held until all of a picture is here, and until a stream has begun.
         let _turn = door.turn().await?;
         let stream = if link.own {
-            door.stream(link.url).await?
+            door.stream(link.url, wanted).await
         } else {
-            door.stream_of_others(link.url).await?
+            door.stream_of_others(link.url, wanted).await
+        };
+        let stream = match stream {
+            Err(No::Net(Fail::Error(why))) if wanted.is_some() && why == "HTTP 416" => {
+                return Ok(Media::Beyond);
+            }
+            stream => stream?,
         };
         let kind = stream.media_type.to_ascii_lowercase();
         let kind = kind.split(';').next().unwrap_or_default().trim();
         if CLIPS.contains(&kind) || kind == LIVE {
-            let most = if kind == LIVE {
-                usize::MAX
-            } else {
-                LARGEST_CLIP
-            };
             let is_plain = stream.media_type.len() <= 200 && stream.media_type.is_ascii();
             let says = stream.media_type.clone();
-            return if is_plain {
-                Ok(Media::Stream(says, stream, most))
-            } else {
-                Err(No::Form)
+            return match (is_plain, kind == LIVE) {
+                (false, _) => Err(No::Form),
+                (_, true) => Ok(Media::Stream(says, stream)),
+                (_, false) => Ok(Media::Clip(says, stream)),
             };
+        }
+        if stream.part.is_some() {
+            // Half a picture is none.
+            return Err(No::Form);
         }
         let late = |_| No::Net(Fail::Error("it did not answer in time".into()));
         timeout(WHOLE, whole(stream)).await.map_err(late)?

@@ -29,6 +29,10 @@
             "minimum": 0,
             "description": "How many pages are connected with it now."
           },
+          "secure": {
+            "type": "boolean",
+            "description": "All of them came by https. Left out: not so, or none is connected."
+          },
           "screen": {
             "type": "string",
             "description": "The screen it shows now. Left out: none."

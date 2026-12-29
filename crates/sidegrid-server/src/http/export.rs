@@ -29,6 +29,7 @@ pub async fn make(State(shared): App, body: Bytes) -> Answer {
         }),
         title: asked.title.map(|title| title.to_string()),
         author: asked.author.map(|author| author.to_string()),
+        chosen: None,
     };
     let pc = shared.here.pc.clone();
     let told = files(&shared, move |packages| packages.give(&wanted, &pc)).await?;

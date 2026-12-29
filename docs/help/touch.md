@@ -55,6 +55,10 @@ Turn on **Interactive** for the panel that shows the display. Without it no touc
 
 Then Windows handles the touchscreen, and only has the wrong monitor for it. It needs no other driver. In Windows, search for **Calibrate the screen for pen or touch input**, open it, press **Setup**, and follow what the screens say.
 
+## When Windows opens something at the edge
+
+On a touchscreen that Windows manages, a swipe from the left edge opens the widgets of Windows 11, and one from the right edge its notifications, also over a display. To stop that, open Windows **Settings** › **Bluetooth & devices** › **Touch** › **Touch screen edge gestures** and turn off both edges. If your version doesn't have it, install the updates of Windows, or start your swipes a little away from the edge.
+
 ## Its driver
 
 Sidegrid can read USB touch directly if Windows misses taps or shifts focus away from a game. This experimental option has been tested with one manufacturer. Connect the touchscreen to this PC with a USB cable as well as its video cable.

@@ -267,6 +267,7 @@ pub fn screen(page: Option<&str>) -> Wanted {
         alerts: None,
         title: None,
         author: None,
+        chosen: None,
     }
 }
 

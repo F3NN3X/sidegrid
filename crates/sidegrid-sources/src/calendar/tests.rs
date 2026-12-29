@@ -103,6 +103,49 @@ END:VCALENDAR";
 }
 
 #[test]
+fn a_day_ends_where_the_next_begins_and_an_hour_that_comes_twice_is_the_first() {
+    let start = |line: &str, local| {
+        let ics =
+            format!("BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:a\n{line}\nEND:VEVENT\nEND:VCALENDAR");
+        let events = read(ics.as_bytes()).unwrap();
+        let (from, to) = (at("2026-01-01T00:00:00Z"), at("2026-12-31T00:00:00Z"));
+        let all = ical::occurrences(&events, from, to, local).list;
+        assert_eq!(all.len(), 1, "{line}");
+        (all[0].start, all[0].end)
+    };
+    let oslo = LocalZone::Pinned("Europe/Oslo");
+    // The day after the last one, the same day (which some write for one day), and none at all.
+    for end in [
+        "DTEND;VALUE=DATE:20260303",
+        "DTEND;VALUE=DATE:20260302",
+        "X-NONE:1",
+    ] {
+        let day = start(&format!("DTSTART;VALUE=DATE:20260302\n{end}"), oslo);
+        assert_eq!(
+            day,
+            (at("2026-03-01T23:00:00Z"), at("2026-03-02T23:00:00Z")),
+            "{end}"
+        );
+    }
+    // The clock goes back at three and at two o'clock, and on at two.
+    for (zone, wall, first) in [
+        ("Europe/Oslo", "20261025T023000", "2026-10-25T00:30:00Z"),
+        (
+            "America/New_York",
+            "20261101T013000",
+            "2026-11-01T05:30:00Z",
+        ),
+        ("Europe/Oslo", "20260329T023000", "2026-03-29T01:30:00Z"),
+        ("Europe/Oslo", "20261025T033000", "2026-10-25T02:30:00Z"),
+    ] {
+        let named = start(&format!("DTSTART;TZID={zone}:{wall}"), UTC);
+        assert_eq!(named.0, at(first), "{zone} {wall}");
+        let own = start(&format!("DTSTART:{wall}"), LocalZone::Pinned(zone));
+        assert_eq!(own.0, at(first), "{zone} {wall}, the PC's own");
+    }
+}
+
+#[test]
 fn a_calendar_that_never_answered_is_null_and_not_an_empty_list() {
     let now = at("2026-03-02T08:30:00Z");
     let silent = Feed {

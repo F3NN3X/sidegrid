@@ -46,6 +46,7 @@ mod rounds;
 mod rules;
 mod rust_panel;
 pub mod scenes;
+mod secure;
 mod send;
 mod sensors;
 mod setup;
@@ -73,6 +74,7 @@ use crate::packages::Packages;
 use crate::pc::rust_panel::RustPanel;
 use crate::plugins::Plugins;
 use crate::programs::Programs;
+use crate::secure::Secure;
 use crate::shown::Shown;
 use crate::stop::Stop;
 use crate::store::{Refused, Store};
@@ -90,6 +92,7 @@ pub use panel::Panels;
 pub use patient::Writing;
 pub use rounds::serve;
 use scenes::Scenes;
+use secure::IsSecure;
 use serde::de::DeserializeOwned;
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -104,6 +107,7 @@ const SITE: HeaderName = HeaderName::from_static("sec-fetch-site");
 pub struct Shared {
     pub store: Arc<Store>,
     pub here: Here,
+    pub secure: Arc<Secure>,
     pub started: String,
     pub app: Arc<App>,
     pub stop: Stop,
@@ -217,6 +221,10 @@ fn asked(uri: &Uri, name: &str) -> Option<String> {
     all.find_map(|(n, value)| (n == name).then(|| value.into_owned()))
 }
 
+fn is_secure(request: &Request) -> bool {
+    request.extensions().get::<IsSecure>() == Some(&IsSecure(true))
+}
+
 fn let_in(shared: &Shared, request: &Request) -> Result<(), Wrong> {
     let door = shared.here.door();
     let from = request.extensions().get::<ConnectInfo<SocketAddr>>();
@@ -230,7 +238,12 @@ fn let_in(shared: &Shared, request: &Request) -> Result<(), Wrong> {
         value.map(|v| v.to_str().unwrap_or("?"))
     };
     let (host, site, origin) = (text(header::HOST), text(SITE), text(header::ORIGIN));
-    door.guard.check(request.method(), host, site, origin)
+    // Our page at http asks that one, also by another name of this PC, and there is nothing in it.
+    let is_hello = request.uri().path() == secure::HELLO;
+    let origin = origin.filter(|origin| !(is_hello && door.guard.is_from_us(origin)));
+    let is_secure = is_secure(request) && !is_hello;
+    door.guard
+        .check(request.method(), host, site, origin, is_secure)
 }
 
 /// What somebody is told who comes by a port that the server left: where it is now, and nothing else. None at the port where it is, for
@@ -250,7 +263,8 @@ fn elsewhere(shared: &Shared, request: &Request) -> Option<Response> {
     let is_api = pages::is_api(path);
     let rest = request.uri().path_and_query().filter(|_| !is_api);
     let rest = rest.map_or("/", |rest| rest.as_str());
-    let place = HeaderValue::from_str(&format!("http://{name}:{to}{rest}")).ok()?;
+    let how = if is_secure(request) { "https" } else { "http" };
+    let place = HeaderValue::from_str(&format!("{how}://{name}:{to}{rest}")).ok()?;
     let mut answer = if is_api {
         let say = format!("The server is at port {to} now.");
         Wrong::new(StatusCode::MISDIRECTED_REQUEST, "moved", say).into_response()
@@ -271,6 +285,7 @@ async fn gate(State(shared): State<Arc<Shared>>, request: Request, next: Next) -
     let host = request.headers().get(header::HOST);
     let at_studio =
         host.is_some_and(|h| h.to_str().is_ok_and(guard::is_studio)) || pages::is_studio(&path);
+    let secure_place = host.and_then(|host| own.secure_place(host.to_str().ok()?));
     let mut answer = match told {
         Some(answer) => answer,
         // On its own, so a panic ends this answer and not the connection, and a write goes on when whoever asked is gone. The log
@@ -301,6 +316,9 @@ async fn gate(State(shared): State<Arc<Shared>>, request: Request, next: Next) -
     headers::put(&mut answer, kind);
     if let Some(frames) = frames {
         headers::put_frames(&mut answer, &frames);
+        if let Some(place) = secure_place {
+            headers::put_reach(&mut answer, &place);
+        }
     }
     answer
 }

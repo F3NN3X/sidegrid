@@ -11,6 +11,8 @@ pub struct ToLook {
     pub changes: String,
     /// The user said that it is the next version of what is there by this name.
     pub is_next: bool,
+    /// What of it goes that only the user can say yes to.
+    pub chosen: Chosen,
 }
 
 impl Shop {
@@ -92,6 +94,7 @@ impl Shop {
             mut cover,
             changes,
             is_next,
+            chosen,
         } = asked;
         let sender = &self.sender;
         let token = sender.token()?;
@@ -148,6 +151,7 @@ impl Shop {
         cover.author = publisher;
         let (own_packages, own_thing) = (Arc::clone(packages), thing.clone());
         let (own_cover, own_pc) = (cover.clone(), pc.clone());
+        let makers: Vec<String> = chosen.values().cloned().collect();
         let ready = tokio::task::spawn_blocking(move || match own_thing.kind {
             None => own_packages.ready_installed(&own_thing.name, &own_pc),
             Some(kind) => {
@@ -155,9 +159,10 @@ impl Shop {
                     page: None,
                     name: own_thing.name,
                     kind,
-                    alerts: None,
+                    alerts: (kind == Kind::Screens).then_some(Which::Own),
                     title: Some(own_cover.title.clone()),
                     author: Some(own_cover.author.clone()),
+                    chosen: Some(chosen),
                 };
                 own_packages.ready(&wanted, own_cover, &own_pc)
             }
@@ -189,10 +194,12 @@ impl Shop {
                 let credits = own_cover.credits.iter();
                 all.extend(credits.map(|line| ("Made by others", line.as_str())));
             }
+            all.extend(makers.iter().map(|by| ("Who made a picture", by.as_str())));
             own_packages.search(&pc).map(|own| own.texts(&all))
         };
         let typed = tokio::task::spawn_blocking(look);
         let typed = typed.await.map_err(|_| Not::Failed)??;
+        let waits = ready.waits;
         let own = Own {
             of: thing.word(),
             title: ready.manifest["title"].as_str().unwrap_or_default().into(),
@@ -222,7 +229,11 @@ impl Shop {
         if now.token.as_ref() != Some(&token) {
             return Err(Not::NoSender);
         }
-        now.draft = Some(draft);
+        if waits {
+            told["waits"] = true.into();
+        } else {
+            now.draft = Some(draft);
+        }
         Ok(told)
     }
 
@@ -327,6 +338,7 @@ fn names_from(thing: &Thing, own: &Own) -> Names {
     let (_, before) = own.of.split_once(' ').unwrap_or_default();
     let all = match thing.kind {
         Some(Kind::Widgets) => &mut names.widgets,
+        Some(Kind::Screens) => &mut names.screens,
         _ => &mut names.themes,
     };
     if before != thing.name
@@ -340,10 +352,12 @@ fn names_from(thing: &Thing, own: &Own) -> Names {
 /// The names in the version that people have, for when nobody here knows them any more. An error: it isn't one of this thing.
 fn names_there(thing: &Thing, title: &str, known: &Known, has_plugin: bool) -> Result<Names, Not> {
     let (own, others) = match thing.kind {
-        Some(Kind::Widgets) => (&known.widgets, known.themes.len()),
-        _ => (&known.themes, known.widgets.len()),
+        // Its widgets and themes go with it, and get their names by their titles again.
+        Some(Kind::Screens) => (&known.screens, 0),
+        Some(Kind::Widgets) => (&known.widgets, known.themes.len() + known.screens.len()),
+        _ => (&known.themes, known.widgets.len() + known.screens.len()),
     };
-    let is_like_it = own.len() == 1 && others == 0 && known.screens.is_empty() && !has_plugin;
+    let is_like_it = own.len() == 1 && others == 0 && !has_plugin;
     let (true, Some(name)) = (is_like_it, own.keys().next()) else {
         let say = format!(
             "What is on Themely as {} has other things in it than “{title}”, and whoever has it would lose those. Choose another name.",
@@ -355,6 +369,10 @@ fn names_there(thing: &Thing, title: &str, known: &Known, has_plugin: bool) -> R
     Ok(match thing.kind {
         Some(Kind::Widgets) => Names {
             widgets: names,
+            ..Names::default()
+        },
+        Some(Kind::Screens) => Names {
+            screens: names,
             ..Names::default()
         },
         _ => Names {
@@ -390,12 +408,6 @@ fn looked(
         let file = file.to_lowercase();
         OF_SOMEBODY.iter().any(|ending| file.ends_with(ending))
     });
-    let only_screens =
-        kinds("screens/") && !["plugin/", "widgets/", "themes/"].into_iter().any(kinds);
-    if only_screens {
-        let say = "Themely doesn't take a package with nothing but screens yet.";
-        return Err(Not::Say(say.into()));
-    }
     // As Themely has it: whatever isn't in the folder of something else is about the theme.
     let is_of_theme = |file: &str| {
         let elsewhere = ["plugin/", "widgets/", "screens/"];
@@ -435,6 +447,11 @@ fn looked(
         "may": sentences(&ready.report.access), "findings": findings, "stops": stops, "others": is_of_others,
         "costs": costs, "goes": comes.goes, "more": sentences(&comes.more),
     });
+    for (key, all) in [("choices", ready.choices), ("texts", ready.texts)] {
+        if !all.is_empty() {
+            told[key] = all.into();
+        }
+    }
     if is_as_it_is {
         told["files"] = json!(ready.files);
     }

@@ -1,6 +1,7 @@
 //! Runs a source, and runs it again when it ends. Each source has a task of its own, so none can hold up another.
 use crate::host::{Context, Host, Source};
 use crate::reading::{Asked, Command, State, Stop, Went};
+use crate::wake::Wakes;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::{mpsc, oneshot, watch};
@@ -94,6 +95,7 @@ impl Running {
 
 async fn keep_running(source: Arc<dyn Source>, context: Arc<Context>) {
     let mut ends = 0;
+    let mut wakes = Wakes::default();
     while !context.stopping() {
         context.state(State::Waiting);
         let (started, last) = (Instant::now(), source.last());
@@ -124,8 +126,11 @@ async fn keep_running(source: Arc<dyn Source>, context: Arc<Context>) {
         if started.elapsed() >= GOOD_RUN {
             ends = 0;
         }
-        if !context.pause(AFTER[ends.min(AFTER.len() - 1)]).await {
-            return;
+        tokio::select! {
+            goes_on = context.pause(AFTER[ends.min(AFTER.len() - 1)]) => if !goes_on {
+                return;
+            },
+            () = wakes.next() => {}
         }
         ends += 1;
     }

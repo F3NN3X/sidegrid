@@ -216,16 +216,16 @@ impl Search {
     }
 }
 
-/// A widget or a theme of the user's own as it would be given away: without what is only theirs.
+/// A widget, a theme or a screen of the user's own as it would be given away: without what is only theirs.
 pub fn cleaned(store: &Store, pc: &str, kind: Kind, doc: &Value) -> Result<Value, Not> {
     let all = all(store);
     let known = with_ours(&all);
     let (own, parts) = (own::words(store, pc, &known, true)?, Parts::of(&known));
     let mut doc = doc.clone();
-    let title = if kind == Kind::Themes {
-        "Theme"
-    } else {
-        "Widget"
+    let title = match kind {
+        Kind::Themes => "Theme",
+        Kind::Screens => "Screen",
+        _ => "Widget",
     };
     Cleaner::new(&own, &known, &parts).clean(title, &mut doc);
     Ok(doc)

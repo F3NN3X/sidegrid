@@ -16,7 +16,7 @@ mod version;
 mod vouched;
 mod wrap;
 
-pub use give::{Ready, Search, Wanted, Which, cleaned};
+pub use give::{Chosen, Ready, Search, Wanted, Which, cleaned};
 pub use list::{for_backup, read as installed_now};
 pub use offer::{is_new_enough, own_version};
 pub use swap::notes_in;
@@ -494,6 +494,7 @@ impl Packages {
         let mut files = files_in(package.path());
         files.sort();
         Ok(Ready {
+            waits: false,
             id: id.to_string(),
             bytes,
             inside: inside_of(&Known::read(&folder, id), folder.join("plugin").is_dir()),
@@ -503,6 +504,8 @@ impl Packages {
             manifest,
             names: sent::Names::default(),
             report,
+            choices: Vec::new(),
+            texts: Vec::new(),
         })
     }
 

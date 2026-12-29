@@ -1121,6 +1121,16 @@ fn find_cycles(graph: &BTreeMap<String, Vec<String>>) -> Vec<Vec<String>> {
     found
 }
 
+/// Every file that a name in this theme can be, when options are filled in it.
+pub fn every_name(doc: &Value, name: &str) -> Vec<String> {
+    expand(&option_values(doc), name).unwrap_or_default()
+}
+
+/// The drawings that something in the theme uses.
+pub fn drawings_used(doc: &Value) -> BTreeSet<String> {
+    drawings_named(doc).0
+}
+
 /// The drawings a theme names, and those it deals out as gauges.
 pub(crate) fn drawings_named(doc: &Value) -> (BTreeSet<String>, BTreeSet<String>) {
     fn collect(value: &Value, found: &mut BTreeSet<String>) {

@@ -59,6 +59,14 @@ pub async fn look(State(shared): App, body: Bytes) -> Answer {
         cover,
         changes: own.changes.trim().to_string(),
         is_next: own.next == Some(true),
+        chosen: own
+            .chosen
+            .iter()
+            .map(|one| {
+                let by = one.by.as_ref().map(|by| by.to_string());
+                (one.id.to_string(), by.unwrap_or_default())
+            })
+            .collect(),
     };
     let pc = shared.here.pc.clone();
     let told = shared.market.look_at_send(&shared.packages, asked, pc);
