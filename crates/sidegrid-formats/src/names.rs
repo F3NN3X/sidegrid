@@ -45,6 +45,15 @@ fn distance(a: &str, b: &str) -> usize {
     row[b.len()]
 }
 
+/// A word as one part of a name, such as the key of a row: small letters and digits, and one dash for all that is between them. Empty when
+/// it has none of those. As `safe` in names.ts (`tests/cases/parts.json`).
+pub fn safe(word: &str) -> String {
+    let word = word.to_lowercase();
+    let parts = word.split(|c: char| !c.is_ascii_lowercase() && !c.is_ascii_digit());
+    let parts: Vec<&str> = parts.filter(|part| !part.is_empty()).collect();
+    parts.join("-")
+}
+
 /// `a, b and c` as the text of a fix.
 pub fn list<'a>(words: impl IntoIterator<Item = &'a str>) -> String {
     let words: Vec<&str> = words.into_iter().collect();

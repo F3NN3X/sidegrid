@@ -4,8 +4,10 @@
 //! called while it is being changed. A page asks often enough, and the watcher in `super` does too.
 #![allow(unsafe_code)]
 // The calls of WebView2 and of Windows' composition.
+use super::client::Client;
 use super::guard::{self, Refused, Rules, Turned};
-use super::{MOST, Place, Spot, sign_in};
+use super::{MOST, Place, Site, Spot, sign_in};
+use crate::running::May;
 use crate::windows::own_web_folder;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -16,7 +18,8 @@ use std::path::Path;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
-    COREWEBVIEW2_COLOR, COREWEBVIEW2_MOUSE_EVENT_KIND,
+    COREWEBVIEW2_COLOR, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW,
+    COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL, COREWEBVIEW2_MOUSE_EVENT_KIND,
     COREWEBVIEW2_MOUSE_EVENT_KIND_HORIZONTAL_WHEEL, COREWEBVIEW2_MOUSE_EVENT_KIND_LEAVE,
     COREWEBVIEW2_MOUSE_EVENT_KIND_LEFT_BUTTON_DOWN, COREWEBVIEW2_MOUSE_EVENT_KIND_LEFT_BUTTON_UP,
     COREWEBVIEW2_MOUSE_EVENT_KIND_MOVE, COREWEBVIEW2_MOUSE_EVENT_KIND_WHEEL,
@@ -25,7 +28,7 @@ use webview2_com::Microsoft::Web::WebView2::Win32::{
     COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED,
     COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED, COREWEBVIEW2_WEB_ERROR_STATUS,
     COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED, COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN,
-    CreateCoreWebView2EnvironmentWithOptions, ICoreWebView2, ICoreWebView2_2,
+    CreateCoreWebView2EnvironmentWithOptions, ICoreWebView2, ICoreWebView2_2, ICoreWebView2_19,
     ICoreWebView2CallDevToolsProtocolMethodCompletedHandler, ICoreWebView2CompositionController,
     ICoreWebView2Controller, ICoreWebView2Controller2, ICoreWebView2Environment3,
     ICoreWebView2EnvironmentOptions,
@@ -55,8 +58,17 @@ pub struct Want {
     pub spot: Spot,
     pub at: Place,
     /// None: it may not, or nobody could be asked yet.
-    pub address: Option<String>,
+    pub site: Option<Site>,
     pub is_asked: bool,
+}
+
+/// All that a window shows.
+pub struct Wanted {
+    pub cards: Vec<Want>,
+    /// What of its screen may be there, seen or not.
+    pub may: May,
+    /// None: nobody has said any yet, and those before hold.
+    pub rules: Option<Rules>,
 }
 
 /// How a card is, for our page.
@@ -174,6 +186,11 @@ impl Drop for Parts {
 
 struct View {
     address: String,
+    client: Client,
+    /// In percent. None: as the engine begins.
+    zoom: Option<f64>,
+    /// It goes on while nobody sees it.
+    runs: bool,
     made: Made<Parts>,
     state: State,
     visual: IDCompositionVisual,
@@ -242,10 +259,11 @@ pub fn show(
     label: &str,
     (parent, scale): (isize, f64),
     root: &Path,
-    wants: &[Want],
-    rules: Option<Rules>,
+    wanted: Wanted,
     is_page: bool,
 ) -> (Vec<Said>, bool) {
+    let Wanted { cards, may, rules } = wanted;
+    let wants = cards.as_slice();
     let waits = Said {
         is: Is::Waits,
         refused: None,
@@ -264,7 +282,7 @@ pub fn show(
             // They were of a window that has gone.
             house.forget(label);
         }
-        house.tidy(label, wants);
+        house.tidy(label, wants, &may);
         let one = |want: &Want| {
             let said = house.one(label, (parent, scale), root, want);
             let key = (label.to_owned(), want.spot.clone());
@@ -282,7 +300,7 @@ pub fn show(
 
 impl House {
     /// Takes away what isn't wanted any more: at once when it may not, and what nobody sees after a while.
-    fn tidy(&mut self, label: &str, wants: &[Want]) {
+    fn tidy(&mut self, label: &str, wants: &[Want], may: &May) {
         let is_over = |engine: &Engine| {
             let has_failed = matches!(*engine.made.borrow(), Some(Err(_)));
             engine.is_over.get() || has_failed && engine.since.elapsed() >= AGAIN
@@ -304,14 +322,14 @@ impl House {
             let Some(view) = self.views.get_mut(&key) else {
                 continue;
             };
-            if want.is_some() {
-                view.come_back(&self.rules);
-            }
+            view.come_back(&self.rules);
             let is_over = match want {
-                Some(want) => want.address.as_ref() != Some(&view.address),
+                Some(want) => !view.is_of(want.site.as_ref()),
                 None => {
+                    let site = may.get(&key.1);
+                    view.runs = site.is_some_and(|site| site.runs);
                     view.hide();
-                    view.unseen.elapsed() >= UNSEEN
+                    !view.is_of(site) || !view.runs && view.unseen.elapsed() >= UNSEEN
                 }
             };
             let has_ended = view.state.is.get() == Is::Ended;
@@ -333,13 +351,16 @@ impl House {
         self.make_room(label, wants);
     }
 
-    /// Of those that nobody sees, the ones that were seen last stay, as many as there is room for beside those that are wanted now.
+    /// Of those that nobody sees, first those that are to go on stay, and then the ones that were seen last, as many as there is room for
+    /// beside those that are wanted now.
     fn make_room(&mut self, label: &str, wants: &[Want]) {
         let is_wanted = |spot: &Spot| wants.iter().any(|want| want.spot == *spot);
         let own = self.views.iter();
         let own = own.filter(|((of, spot), _)| of == label && !is_wanted(spot));
-        let unseen = own.map(|(key, view)| (view.unseen, key.clone())).collect();
-        let shown = wants.iter().filter(|want| want.address.is_some()).count();
+        let unseen = own
+            .map(|(key, view)| ((view.runs, view.unseen), key.clone()))
+            .collect();
+        let shown = wants.iter().filter(|want| want.site.is_some()).count();
         for key in too_many(shown, unseen) {
             if let Some(view) = self.views.remove(&key) {
                 self.leave(label, view);
@@ -358,15 +379,15 @@ impl House {
     fn one(&mut self, label: &str, on: (HWND, f64), root: &Path, want: &Want) -> Said {
         let said = |is| Said { is, refused: None };
         let key = (label.to_owned(), want.spot.clone());
-        let Some(address) = &want.address else {
+        let Some(site) = &want.site else {
             return said(if want.is_asked { Is::No } else { Is::Waits });
         };
         if self.ended.contains(&key) {
             return said(Is::Ended);
         }
-        let done = self.make(&key, on, root, (address, want.at));
+        let done = self.make(&key, on, root, (site, want.at));
         let done = done.and_then(|is_made| match self.views.get_mut(&key) {
-            Some(view) if is_made => view.put(want.at, on.1, self.roots.get(label)),
+            Some(view) if is_made => view.put(site.zoom, want.at, on.1, self.roots.get(label)),
             _ => Ok(()),
         });
         if let Err(e) = done {
@@ -387,7 +408,7 @@ impl House {
         key: &(String, Spot),
         (parent, scale): (HWND, f64),
         folder: &Path,
-        (address, at): (&str, Place),
+        (site, at): (&Site, Place),
     ) -> Result<bool> {
         if self.engine.is_none() {
             self.engine = Some(start(folder));
@@ -420,7 +441,10 @@ impl House {
             visual
         };
         let view = View {
-            address: address.to_owned(),
+            address: site.address.clone(),
+            client: site.client.clone(),
+            zoom: None,
+            runs: site.runs,
             made: Rc::default(),
             state: State::new(),
             visual,
@@ -472,9 +496,10 @@ impl House {
     }
 }
 
-/// Which of these go, so that with those that are shown there are no more than a window may have: those that nobody has seen for longest.
-fn too_many<T>(shown: usize, mut unseen: Vec<(Instant, T)>) -> impl Iterator<Item = T> {
-    unseen.sort_by_key(|(since, _)| std::cmp::Reverse(*since));
+/// Which of these go, so that with those that are shown there are no more than a window may have: those that nobody has seen for longest, and
+/// last of all those that are to go on.
+fn too_many<T>(shown: usize, mut unseen: Vec<((bool, Instant), T)>) -> impl Iterator<Item = T> {
+    unseen.sort_by_key(|(how, _)| std::cmp::Reverse(*how));
     let gone = unseen.into_iter().skip(MOST.saturating_sub(shown));
     gone.map(|(_, one)| one)
 }
@@ -556,6 +581,11 @@ impl View {
         }
     }
 
+    /// Whether it is what this card shows.
+    fn is_of(&self, site: Option<&Site>) -> bool {
+        site.is_some_and(|site| site.address == self.address && site.client == self.client)
+    }
+
     fn ask(
         &self,
         engine: &ICoreWebView2Environment3,
@@ -566,6 +596,7 @@ impl View {
         // Whoever wants it can be gone by then.
         let (made, state) = (Rc::downgrade(&self.made), self.state.clone());
         let (visual, address) = (self.visual.clone(), self.address.clone());
+        let client = self.client.clone();
         let done = CreateCoreWebView2CompositionControllerCompletedHandler::create(Box::new(
             move |how, input| {
                 let input = how.and_then(|()| input.ok_or_else(|| E_FAIL.into()));
@@ -596,7 +627,7 @@ impl View {
                             own.set(Is::Failed);
                         }
                     };
-                    guard::set(&parts.core, &rules, &state.turned, None, goes)
+                    guard::set(&parts.core, &rules, &state.turned, &client, None, goes)
                 };
                 let begun = begin();
                 match (begun, made.upgrade()) {
@@ -616,7 +647,7 @@ impl View {
     }
 
     /// Puts it there and has it seen. A site that couldn't be reached is tried again now and then.
-    fn put(&mut self, at: Place, scale: f64, root: Option<&Root>) -> Result<()> {
+    fn put(&mut self, zoom: f64, at: Place, scale: f64, root: Option<&Root>) -> Result<()> {
         let made = self.made.borrow();
         let (Some(Ok(parts)), Some(root)) = (&*made, root) else {
             return Ok(());
@@ -632,7 +663,12 @@ impl View {
                 root.device.Commit()?;
                 self.rect = Some(rect);
             }
+            if self.zoom != Some(zoom) {
+                parts.controller.SetZoomFactor(zoom / 100.0)?;
+                self.zoom = Some(zoom);
+            }
             if !self.is_seen {
+                parts.rest(false);
                 parts.controller.SetIsVisible(true)?;
                 self.is_seen = true;
             }
@@ -652,6 +688,7 @@ impl View {
         if let Some(Ok(parts)) = &*self.made.borrow() {
             // SAFETY: it is ours and alive. One whose engine is gone only gives an error.
             let _ = unsafe { parts.controller.SetIsVisible(false) };
+            parts.rest(!self.runs);
         }
     }
 }
@@ -676,6 +713,20 @@ impl Parts {
             self.controller.SetIsVisible(false)?;
             self.input.SetRootVisualTarget(visual)
         }
+    }
+
+    /// While nobody sees it, it gives back the memory it can do without. It goes on, only a little slower at first.
+    fn rest(&self, is: bool) {
+        let level = if is {
+            COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW
+        } else {
+            COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL
+        };
+        // SAFETY: the engine is alive. An older one has no such thing.
+        let _ = self
+            .core
+            .cast::<ICoreWebView2_19>()
+            .and_then(|core| unsafe { core.SetMemoryUsageTargetLevel(level) });
     }
 
     /// Hears how it goes on.
@@ -758,14 +809,18 @@ pub fn touch(
         let parts = made.as_ref()?.as_ref().ok()?;
         // One that has just been hidden still hears that the fingers are gone.
         let is_open = view.is_seen || call["type"] == "touchCancel";
-        is_open.then(|| (parts.core.clone(), view.at))
+        let zoom = view.zoom.unwrap_or(100.0) / 100.0;
+        is_open.then(|| (parts.core.clone(), view.at, zoom))
     });
-    let (core, (left, top, right, bottom)) =
+    let (core, (left, top, right, bottom), zoom) =
         found.flatten().ok_or_else(windows_core::Error::empty)?;
     for point in call["touchPoints"].as_array_mut().into_iter().flatten() {
         let on = |key: &str, from: f64, to: f64| {
             let at = point[key].as_f64()?;
-            (from - 1.0..=to + 1.0).contains(&at).then_some(at - from)
+            // The engine counts these in px of the site, and a mouse in those of the window.
+            (from - 1.0..=to + 1.0)
+                .contains(&at)
+                .then_some((at - from) / zoom)
         };
         let (Some(x), Some(y)) = (on("x", left, right), on("y", top, bottom)) else {
             return Err(E_FAIL.into());
@@ -777,8 +832,13 @@ pub fn touch(
     unsafe { core.CallDevToolsProtocolMethod(w!("Input.dispatchTouchEvent"), &call, done) }
 }
 
-/// What the mouse does on a site. Nothing when it isn't seen, or that isn't on it.
-pub fn mouse(label: &str, spot: &Spot, mouse: &Mouse) {
+/// The site of this card may be made again, after it ended.
+pub fn once_more(label: &str, spot: Spot) {
+    with(|house| house.ended.remove(&(label.to_owned(), spot)));
+}
+
+/// What the mouse does on a site, and the shape it has there. Nothing when it isn't seen, or that isn't on it.
+pub fn mouse(label: &str, spot: &Spot, mouse: &Mouse) -> &'static str {
     let found = with(|house| {
         let view = house.views.get(&(label.to_owned(), spot.clone()))?;
         let made = view.made.borrow();
@@ -787,12 +847,12 @@ pub fn mouse(label: &str, spot: &Spot, mouse: &Mouse) {
         Some((parts.input.clone(), view.at, rect))
     });
     let Some((input, (left, top, right, bottom), rect)) = found.flatten() else {
-        return;
+        return USUAL;
     };
     let is_on = (left..=right).contains(&mouse.x) && (top..=bottom).contains(&mouse.y);
     // What was pressed on it can be let go beside it.
     if !is_on && !matches!(mouse.is, Does::Up | Does::Leave) {
-        return;
+        return USUAL;
     }
     let scale = f64::from(rect.right - rect.left) / (right - left);
     let point = POINT {
@@ -830,6 +890,33 @@ pub fn mouse(label: &str, spot: &Spot, mouse: &Mouse) {
     };
     // SAFETY: the engine is alive, and everything is handed over by value.
     let _ = unsafe { input.SendMouseInput(kind, keys, i32::from(by) as u32, point) };
+    let mut shape = 0;
+    // The engine tells its page of the mouse first, so this can still be the one of a moment ago: ours asks once more.
+    // SAFETY: as above, and the number outlives the call. One that the site has drawn itself has none.
+    let _ = unsafe { input.SystemCursorId(&mut shape) };
+    shape_of(shape)
+}
+
+const USUAL: &str = "default";
+
+/// What CSS calls the mouse with this number of Windows'.
+fn shape_of(number: u32) -> &'static str {
+    match number {
+        32513 => "text",
+        32514 => "wait",
+        32515 => "crosshair",
+        32516 => "n-resize",
+        32642 => "nwse-resize",
+        32643 => "nesw-resize",
+        32644 => "ew-resize",
+        32645 => "ns-resize",
+        32646 => "move",
+        32648 => "not-allowed",
+        32649 => "pointer",
+        32650 => "progress",
+        32651 => "help",
+        _ => USUAL,
+    }
 }
 
 fn held(is: bool) -> COREWEBVIEW2_MOUSE_EVENT_VIRTUAL_KEYS {
@@ -929,7 +1016,7 @@ pub fn end() {
 fn a_window_keeps_what_was_seen_last_and_no_more_than_it_may_have() {
     let now = Instant::now();
     let all = |many: u64| {
-        let one = |i| (now + Duration::from_secs(i), i);
+        let one = |i| ((false, now + Duration::from_secs(i)), i);
         // The one that was seen last isn't the last in the list.
         (0..many).rev().map(one).collect::<Vec<_>>()
     };
@@ -938,11 +1025,25 @@ fn a_window_keeps_what_was_seen_last_and_no_more_than_it_may_have() {
     assert_eq!(gone(1, 8), [0]);
     assert_eq!(gone(3, 7), [1, 0]);
     assert_eq!(gone(8, 2), [1, 0]);
+    let mut music = all(3);
+    music.push(((true, now), 9));
+    assert_eq!(
+        too_many(6, music).collect::<Vec<_>>(),
+        [1, 0],
+        "that goes on"
+    );
 }
 
 #[test]
 fn a_window_that_hears_nothing_of_the_server_takes_no_rules_from_the_others() {
-    let shows = |label: &str, rules| show(label, (0, 1.0), Path::new(""), &[], rules, true);
+    let shows = |label: &str, rules| {
+        let wanted = Wanted {
+            cards: Vec::new(),
+            may: May::new(),
+            rules,
+        };
+        show(label, (0, 1.0), Path::new(""), wanted, true)
+    };
     let port = || with(|house| house.rules.borrow().as_ref().map(|rules| rules.port)).flatten();
     shows("a", None);
     assert_eq!(port(), None);

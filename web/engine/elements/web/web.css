@@ -5,20 +5,28 @@
   min-height: 40px;
   overflow: hidden;
 }
-.web > iframe {
+.web > .framed {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
+}
+.framed > iframe {
+  /* Smaller or larger than it comes, as much of the page is there as fills its place then. */
+  width: calc(100% / var(--zoom, 1));
+  display: block;
+  height: calc(100% / var(--zoom, 1));
   border: 0;
   color-scheme: light;
 }
+.framed > iframe[style] {
+  transform: scale(var(--zoom));
+  transform-origin: 0 0;
+}
 /* As a browser shows a page that says nothing of its background. Until all of it has come what is said of it is seen through it, where the page
    itself has drawn nothing yet. */
-.web[data-is="there"] > iframe {
+.web[data-is="there"] iframe {
   background: #fff;
 }
-.web[data-is="refused"] > iframe {
+.web[data-is="refused"] iframe {
   visibility: hidden;
 }
 /* Where a page would be: on a picture nothing is loaded. */
@@ -40,6 +48,7 @@
   position: absolute;
   inset: 0;
   touch-action: none;
+  cursor: var(--cursor, auto);
 }
 /* What is said beside a page that is there: below it, on the card's own. */
 .web:has(> .low) {
@@ -52,9 +61,17 @@
   order: 1;
   margin-top: auto;
 }
-.web:has(> .low) > iframe {
+.web:has(> .low) > .framed {
   position: relative;
   flex: 1;
-  height: auto;
   min-height: 0;
+}
+/* In the middle of what the words below leave. */
+.web > .again {
+  position: relative;
+  flex: none;
+  margin: auto;
+}
+.web:has(> .again) > .said.low {
+  margin-top: 0;
 }

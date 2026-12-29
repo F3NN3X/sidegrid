@@ -9,6 +9,9 @@
 - When another sensor app takes over, the list to choose a value from shows its values at once. Before, it kept those of the app before until the page was loaded again.
 - Graphics that are part of the processor are no longer counted twice in the total power and the power breakdown. On such a PC the total goes down, and the row for graphics is gone when the processor reports its own power.
 - The new widget **Voice channels** shows who is in the Discord channels you choose, with buttons to join them. Joining takes two taps, and it asks before it takes you out of another call. **Buttons** has a preset with mute, deafen and leave for Discord, and any button can now be lit while a value is on.
+- The **Web page** widget can show sites that refuse to be shown in a card, and keep you signed in to them. Turn on **Show in Sidegrid's own browser** on the card and allow the site. It works on a display that is a window of the Sidegrid app. **Settings › Safety › Signed-in web pages** lists the sites and signs you out of all of them.
+- For such a page you choose what the site sees, such as an iPhone for a layout that fits a narrow card, and whether it goes on while another page of the screen is shown, so its music doesn't stop. If it stops, a button on the card loads it again.
+- The **Web page** widget has a **Zoom** setting, from 50 to 150 %.
 - The new widget **News headlines** shows the latest headlines of the sites you choose. Add the address of their RSS or Atom feed under Data sources › **News feed**. Tap a headline for its summary.
 - The **Web page** widget can keep you signed in to a site, on a display that is a window of the Sidegrid app. Turn on **Keep me signed in** on the card, allow the site and sign in. **Settings › Safety › Signed-in web pages** lists the sites and signs you out of all of them.
 

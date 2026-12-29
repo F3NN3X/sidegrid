@@ -4,13 +4,15 @@
 //! The page of a display says again and again which cards are where, with the key of that display, and hears how each is. It never says an
 //! address: that and whether the site is allowed are asked of the server. A page that says nothing more shows none any more.
 //! `guard` is what a site may not do, `view` the engine itself, on the thread of the windows.
+mod client;
 mod guard;
 mod sign_in;
 mod view;
 
 use crate::displays::{self, Displays};
-use crate::running::{self, Origins};
+use crate::running::{self, May, Origins};
 use crate::server::Keeper;
+use client::Client;
 use guard::Rules;
 use serde::Deserialize;
 use sidegrid_server::{log, store};
@@ -19,7 +21,7 @@ use std::sync::mpsc::channel;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, Url, WebviewWindow};
-use view::{Mouse, Said, Want};
+use view::{Mouse, Said, Want, Wanted};
 pub use view::{end, touch};
 
 /// So many are in one window, also those that nobody sees now. Each costs as much memory as a tab of a browser.
@@ -42,6 +44,24 @@ pub struct Spot {
     card: String,
 }
 
+/// What a card shows, as the server says it.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Site {
+    address: String,
+    /// In percent.
+    #[serde(default = "usual_zoom")]
+    zoom: f64,
+    /// It goes on while nobody sees it.
+    #[serde(default)]
+    runs: bool,
+    #[serde(flatten)]
+    client: Client,
+}
+
+fn usual_zoom() -> f64 {
+    100.0
+}
+
 /// Left, top, right and bottom, in px of the page.
 pub type Place = (f64, f64, f64, f64);
 
@@ -59,9 +79,9 @@ struct Own {
     mark: Arc<()>,
     placed: Vec<Placed>,
     heard: Option<Instant>,
-    /// The cards the server was asked about, and the addresses of those that may.
+    /// The cards the server was asked about, and what those show that may, also on the other pages of the screen.
     asked: HashSet<Spot>,
-    may: HashMap<Spot, String>,
+    may: May,
 }
 
 impl Own {
@@ -102,6 +122,11 @@ impl Now {
         self.failed = if is_done { 0 } else { self.failed + 1 };
         self.again = (!is_done).then(|| Instant::now() + pause(self.failed));
         self.failed == 1
+    }
+
+    /// There is nothing to delete, whoever did it. The next time begins anew.
+    fn is_done(&mut self) {
+        (self.failed, self.again) = (0, None);
     }
 
     /// Whether it may be tried by itself now.
@@ -184,7 +209,12 @@ pub fn site_place(
 /// Opens a window to sign in to the site of this address. Only the settings on the disk say whether it may, not the page that asks. An error
 /// is a sentence for the user.
 #[tauri::command(async)]
-pub fn site_sign_in(window: WebviewWindow, address: String) -> Result<(), String> {
+pub fn site_sign_in(
+    window: WebviewWindow,
+    address: String,
+    client: Option<Client>,
+) -> Result<(), String> {
+    let client = client.unwrap_or_default();
     const NO: &str = "This site isn't allowed on this PC.";
     const FAILED: &str = "The sign-in window couldn't be opened. Restart Sidegrid and try again.";
     let app = window.app_handle();
@@ -200,6 +230,7 @@ pub fn site_sign_in(window: WebviewWindow, address: String) -> Result<(), String
     loop {
         let (says, said) = channel();
         let (root, address, rules) = (root.clone(), address.clone(), rules.clone());
+        let client = client.clone();
         let own = app.clone();
         let asked = window.run_on_main_thread(move || {
             let opened = if own.state::<Sites>().now().is_shut {
@@ -208,9 +239,8 @@ pub fn site_sign_in(window: WebviewWindow, address: String) -> Result<(), String
                 Ok(Opened::Full)
             } else {
                 view::engine(&root).and_then(|engine| match engine {
-                    Some(engine) => {
-                        sign_in::open(&engine, parent, &address, rules).map(|()| Opened::There)
-                    }
+                    Some(engine) => sign_in::open(&engine, parent, (&address, client), rules)
+                        .map(|()| Opened::There),
                     None => Ok(Opened::Later),
                 })
             };
@@ -329,7 +359,11 @@ fn forget(app: &AppHandle) -> std::io::Result<()> {
 pub fn look(app: &AppHandle) {
     let keeper = app.state::<Keeper>();
     let root = keeper.root();
-    if app.state::<Sites>().now().is_time() && store::sites::is_marked(root) {
+    let is_marked = store::sites::is_marked(root);
+    if !is_marked {
+        app.state::<Sites>().now().is_done();
+    }
+    if is_marked && app.state::<Sites>().now().is_time() {
         let app = app.clone();
         // It waits for the engine, and says so in the log when that keeps the files.
         std::thread::spawn(move || clear_all(&app));
@@ -347,20 +381,35 @@ pub fn look(app: &AppHandle) {
     let _ = app.run_on_main_thread(move || sign_in::keep_only(&may));
 }
 
-/// What the mouse does on a site, at a place in px of the page.
+/// Shows the site of this card once more, after what drew it ended.
+#[tauri::command(async)]
+pub fn site_again(window: WebviewWindow, key: String, site: Spot) -> Result<(), &'static str> {
+    if !is_own(&window, &key) {
+        return Err("no");
+    }
+    let label = window.label().to_owned();
+    let asked = window.run_on_main_thread(move || view::once_more(&label, site));
+    asked.map_err(|_| "no")
+}
+
+/// What the mouse does on a site, at a place in px of the page. Gives the shape it has there, as CSS calls it.
 #[tauri::command(async)]
 pub fn site_mouse(
     window: WebviewWindow,
     key: String,
     site: Spot,
     mouse: Mouse,
-) -> Result<(), &'static str> {
+) -> Result<&'static str, &'static str> {
     if !is_own(&window, &key) {
         return Err("no");
     }
     let label = window.label().to_owned();
-    let asked = window.run_on_main_thread(move || view::mouse(&label, &site, &mouse));
-    asked.map_err(|_| "no")
+    let (says, said) = channel();
+    let asked = window.run_on_main_thread(move || {
+        let _ = says.send(view::mouse(&label, &site, &mouse));
+    });
+    asked.map_err(|_| "no")?;
+    said.recv_timeout(ANSWERS).map_err(|_| "no")
 }
 
 /// Asks the server which cards of this window may, and what they show. Nothing changes when it doesn't answer.
@@ -390,7 +439,7 @@ fn show(window: &WebviewWindow, is_page: bool) -> Option<Vec<Said>> {
     let scale = window.scale_factor().ok()?;
     let parent = window.hwnd().ok()?.0 as isize;
     let root = window.state::<Keeper>().root().to_owned();
-    let (wants, rules, mark) = {
+    let (wanted, mark) = {
         let state = window.state::<Sites>();
         let now = state.now();
         if now.is_shut {
@@ -399,14 +448,18 @@ fn show(window: &WebviewWindow, is_page: bool) -> Option<Vec<Said>> {
         let own = now.windows.get(&label)?;
         let is_heard = own.is_heard();
         let one = |one: &Placed| Want {
-            address: own.may.get(&one.spot).cloned(),
+            site: own.may.get(&one.spot).cloned(),
             is_asked: own.asked.contains(&one.spot),
             spot: one.spot.clone(),
             at: one.at,
         };
         let placed = own.placed.iter().filter(|_| is_heard);
-        let wants: Vec<_> = placed.map(one).collect();
-        (wants, now.rules.clone(), Arc::clone(&own.mark))
+        let wanted = Wanted {
+            cards: placed.map(one).collect(),
+            may: own.may.clone(),
+            rules: now.rules.clone(),
+        };
+        (wanted, Arc::clone(&own.mark))
     };
     let (says, said) = channel();
     let own = window.clone();
@@ -415,7 +468,7 @@ fn show(window: &WebviewWindow, is_page: bool) -> Option<Vec<Said>> {
         if !own.state::<Sites>().now().is_there(&label, &mark) {
             return;
         }
-        let (all, is_there) = view::show(&label, (parent, scale), &root, &wants, rules, is_page);
+        let (all, is_there) = view::show(&label, (parent, scale), &root, wanted, is_page);
         clear(&own, is_there);
         let _ = says.send((all, is_there));
     });
@@ -593,6 +646,8 @@ fn a_deletion_that_fails_waits_longer_each_time_and_is_said_once() {
     assert!(!now.is_time() && !now.went(false));
     assert!(!now.went(true) && now.is_time());
     assert!(now.went(false), "and after a good one again");
+    now.is_done();
+    assert!(now.is_time() && now.went(false), "somebody else did it");
     let waits = [1, 2, 3, 20].map(|failed| pause(failed).as_secs());
     assert_eq!(waits, [30, 60, 120, 3600]);
 }

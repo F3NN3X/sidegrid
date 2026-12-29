@@ -60,6 +60,38 @@
         }
       ],
       "description": "Keeps the user signed in to the site: true, or a setting that says so. Only Sidegrid's own Web page widget may have it, and only for sites in settings.json under safety.sites. It is shown in a display window of the app on this PC and nowhere else. Left out: false."
+    },
+    "sees": {
+      "$ref": "../value-name.schema.json",
+      "description": "With keep: the setting that says which device the site is told that it is on: pc, iphone, android, ipad, android-tablet, tv, or own for agent. Only Sidegrid's own Web page widget may have it. Left out: this PC."
+    },
+    "agent": {
+      "$ref": "../value-name.schema.json",
+      "description": "With sees at own: the setting with the text that the site gets as the name of the browser. Only Sidegrid's own Web page widget may have it."
+    },
+    "runs": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "$ref": "../value-name.schema.json"
+        }
+      ],
+      "description": "With keep: the site goes on while nobody sees it, such as one with music: true, or a setting that says so. Only Sidegrid's own Web page widget may have it. Left out: false, and it is closed after 5 minutes."
+    },
+    "zoom": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 50,
+          "maximum": 150
+        },
+        {
+          "$ref": "../value-name.schema.json"
+        }
+      ],
+      "description": "How large the page is drawn, in percent: a number or a setting. A video has its own size. Left out: 100."
     }
   },
   "required": [

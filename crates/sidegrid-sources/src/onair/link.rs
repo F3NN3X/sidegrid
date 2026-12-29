@@ -15,7 +15,7 @@ use std::net::SocketAddr;
 use std::time::Duration;
 use tokio::net::TcpStream;
 use tokio::sync::mpsc;
-use tokio::time::timeout;
+use tokio::time::{Instant, timeout};
 use tokio_tungstenite::{
     WebSocketStream, client_async_with_config,
     tungstenite::{Message, protocol::WebSocketConfig},
@@ -30,6 +30,13 @@ pub(crate) const RETRY: Duration = Duration::from_secs(30);
 pub(crate) const RETRY: Duration = Duration::from_millis(300);
 /// The same right after a line that was good: most often the program was closed, and that is known with the next try.
 const SOON: Duration = Duration::from_millis(if cfg!(test) { 50 } else { 2000 });
+/// A line was good when it lasted this long. A program that ends each one at once is not asked every other second.
+const LASTED: Duration = Duration::from_secs(30);
+
+/// How long until the next try, after a line that lasted this long.
+pub(super) fn again(lasted: Duration) -> Duration {
+    if lasted < LASTED { RETRY } else { SOON }
+}
 /// The largest message. Meld Studio sends all its scenes with all their layers in one.
 const LARGEST: usize = 4 << 20;
 /// So many commands can wait for a session.
@@ -216,12 +223,13 @@ async fn run<P: Program>(ctx: &Context, air: &Air, saved: Option<&Connection>) {
                     asked,
                 };
                 air.open(which, asks);
+                let began = Instant::now();
                 let _ = P::session(&mut desk, &mut socket, mic, greeting).await;
+                retry = again(began.elapsed());
             }
             nothing();
-            // It was closed, most likely. The next try says if it is something else, and comes soon: until then it can be on.
+            // It was closed, most likely. The next try says if it is something else, and comes soon after a line that lasted: until then it can be on.
             air.expect(P::WHICH);
-            retry = SOON;
             tell(match is_here {
                 true => not_running(),
                 false => stopped(P::WHICH.away()),

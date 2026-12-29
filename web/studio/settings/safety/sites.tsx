@@ -24,7 +24,7 @@ export function Sites({ row }: { row: Row }) {
           ))}
         </Rows>
       ) : (
-        doc && <Note>No sites yet. Turn on Keep me signed in on a Web page widget in Edit.</Note>
+        doc && <Note>No sites yet. In Edit, turn on Show in Sidegrid's own browser on a Web page widget.</Note>
       )}
       {inApp && <Clear />}
     </Part>

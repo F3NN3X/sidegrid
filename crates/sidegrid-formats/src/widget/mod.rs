@@ -13,7 +13,7 @@ mod zones;
 
 use crate::explain::join;
 use crate::finding::{Level, Rule, Sink};
-use crate::names::{PLUGIN, Scope, nearest};
+use crate::names::{PLUGIN, Scope, nearest, safe};
 use crate::package::embedded_known;
 use crate::screen::Scene;
 use crate::used::Used;
@@ -457,18 +457,4 @@ pub(crate) fn plain(value: &Value) -> String {
         Value::String(s) => s.clone(),
         other => other.to_string(),
     }
-}
-
-/// A word made safe to be one part of a name: small letters and digits, every other character a dash.
-pub(crate) fn safe(word: &str) -> String {
-    word.to_lowercase()
-        .chars()
-        .map(|c| {
-            if c.is_ascii_lowercase() || c.is_ascii_digit() {
-                c
-            } else {
-                '-'
-            }
-        })
-        .collect()
 }
