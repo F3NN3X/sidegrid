@@ -36,11 +36,12 @@ pub async fn of_display(State(shared): State<Arc<Shared>>, Path(id): Path<String
         let all = all.filter_map(Value::as_str);
         all.filter(|one| is_allowed(one)).collect()
     };
+    let shown = told.screen.as_ref().map(|screen| &screen.name);
     let mut sites = own.map_or_else(Vec::new, |screen| kept(&screen.shown.screen));
     sites.retain(|site| site["address"].as_str().is_some_and(is_allowed));
     Ok(json(
         StatusCode::OK,
-        &value!({ "sites": sites, "pages": pages, "allowed": all }),
+        &value!({ "screen": shown, "sites": sites, "pages": pages, "allowed": all }),
     ))
 }
 

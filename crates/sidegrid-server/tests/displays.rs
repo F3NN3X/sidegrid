@@ -1233,6 +1233,7 @@ fn only_an_allowed_site_on_a_screen_of_the_users_own_keeps_them_signed_in() {
     assert_eq!(
         sites(),
         json!({
+            "screen": "mine/desk",
             "sites": all,
             "pages": ["http://nas.lan:8080"],
             // The display's page stays on these, so none is there that can't be shown.
