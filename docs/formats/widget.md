@@ -592,8 +592,10 @@ How a fader is drawn on this widget. What is left out is as the theme has it, an
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `style` | `round`, `cap` or `segments` or [ValueName](README.md#valuename) | round has a round knob and cap a flat one, as on a mixer. segments has no knob: it is a column of cells that are lit up to the value, the theme's own where its bars have some. | no |
+| `style` | `round`, `cap`, `segments`, `fill` or `dial` or [ValueName](README.md#valuename) | round has a round knob and cap a flat one, as on a mixer. segments has no knob: it is a column of cells that are lit up to the value, the theme's own where its bars have some. fill is a field as wide as there is room, filled up to the value. dial is round: a finger turns it along its ring from where it is, and a tap on it does nothing. | no |
 | `hollow` | [SwitchOrName](README.md#switchorname) | Of round and cap: the track isn't filled up to the knob. | no |
+| `number` | [SwitchOrName](README.md#switchorname) | Of fill and dial: the value is written on it. | no |
+| `track` | `warmth` or [ValueName](README.md#valuename) | warmth shows the colours of white light along the whole of it, from the lowest to the highest the value can be: for a value in kelvin, with min and max as the lamp has them. Where no style is said, it has a round knob. | no |
 
 ## Pick
 

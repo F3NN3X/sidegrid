@@ -13,6 +13,7 @@ import clock from "./elements/clock/clock.css?inline";
 import compass from "./elements/compass/compass.css?inline";
 import divider from "./elements/divider/divider.css?inline";
 import draw from "./elements/draw/draw.css?inline";
+import faces from "./elements/fader/faces.css?inline";
 import fader from "./elements/fader/fader.css?inline";
 import gauge from "./elements/gauge/gauge.css?inline";
 import heading from "./elements/heading/heading.css?inline";
@@ -72,6 +73,7 @@ const ALL = [
   spectrum,
   button,
   fader,
+  faces,
   rings,
   clock,
   compass,
