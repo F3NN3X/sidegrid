@@ -4,12 +4,13 @@ use crate::connection::{Connection, Secret};
 use crate::host::{Context, Run, Source};
 use crate::onair::link::{self, Desk, Fail, LIMIT, Program, SILENT, Socket, receive, send};
 use crate::onair::{Air, Which};
-use crate::reading::{Command, Reading, finite};
+use crate::reading::{Asked, Command, Reading, Went, finite};
 use crate::ticker::every;
 use base64::prelude::*;
 use futures_util::StreamExt;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::time::Instant;
@@ -42,6 +43,9 @@ impl Source for Obs {
     }
     fn declares(&self) -> &'static [&'static str] {
         &["obs"]
+    }
+    fn answers(&self) -> bool {
+        true
     }
     fn run<'a>(&'a self, ctx: &'a Context) -> Run<'a> {
         Box::pin(link::keep::<Self>(ctx, &self.0))
@@ -114,26 +118,73 @@ async fn greet(socket: &mut Socket, config: &Connection) -> Result<(), Fail> {
 }
 
 async fn request(socket: &mut Socket, kind: &str, data: Value) -> Result<(), ()> {
-    let mut d = json!({"requestType":kind,"requestId":kind});
+    request_as(socket, kind, kind, data).await
+}
+
+/// The same with a name of its own, by which its answer is known.
+async fn request_as(socket: &mut Socket, id: &str, kind: &str, data: Value) -> Result<(), ()> {
+    let mut d = json!({"requestType":kind,"requestId":id});
     if !data.is_null() {
         d["requestData"] = data;
     }
     send(socket, json!({"op":6,"d":d})).await
 }
 
-fn action(cmd: &Command, mic: Option<&str>, live: &Live) -> Option<(&'static str, Value)> {
-    Some(match cmd.name.as_str() {
-        "obs.mic" => ("ToggleInputMute", json!({"inputName":mic?})),
-        "obs.scene" => (
-            "SetCurrentProgramScene",
-            live.scene(cmd.with["scene"].as_str()?)?,
-        ),
+/// What is sent for a command. What it is already is sent too: what OBS said last can be old, and it answers that it is so.
+fn action(
+    cmd: &Command,
+    mic: Option<&str>,
+    live: &Live,
+) -> Result<(&'static str, Value), &'static str> {
+    // To the other way, to on, and to off.
+    let turn = |[other, on, off]: [&'static str; 3]| match cmd.on() {
+        Some(true) => (on, Value::Null),
+        Some(false) => (off, Value::Null),
+        None => (other, Value::Null),
+    };
+    Ok(match cmd.name.as_str() {
+        "obs.mic" => {
+            let name = mic.ok_or("Choose the microphone of OBS under Data sources.")?;
+            match cmd.on() {
+                Some(on) => ("SetInputMute", json!({"inputName":name,"inputMuted":on})),
+                None => ("ToggleInputMute", json!({"inputName":name})),
+            }
+        }
+        "obs.scene" => {
+            let scene = cmd.with["scene"].as_str().and_then(|name| live.scene(name));
+            let scene = scene.ok_or("OBS doesn't have this scene now.")?;
+            ("SetCurrentProgramScene", scene)
+        }
         "obs.replay" => ("SaveReplayBuffer", Value::Null),
-        "obs.stream" => ("ToggleStream", Value::Null),
-        "obs.record" => ("ToggleRecord", Value::Null),
-        "obs.pause" => ("ToggleRecordPause", Value::Null),
-        _ => return None,
+        "obs.stream" => turn(["ToggleStream", STARTS, STOPS]),
+        "obs.record" => turn(["ToggleRecord", "StartRecord", "StopRecord"]),
+        "obs.pause" => turn(["ToggleRecordPause", "PauseRecord", "ResumeRecord"]),
+        _ => return Err("OBS can't do this."),
     })
+}
+
+const STARTS: &str = "StartStream";
+const STOPS: &str = "StopStream";
+/// A stream that OBS said it starts, and that isn't live yet, can still become so for this long. OBS calls it not running until then.
+const CONNECTING: Duration = Duration::from_secs(30);
+
+/// How what was asked went, by the answer to it. `is_starting`: a stream that isn't live yet can still be on its way.
+fn went(kind: &str, status: &Value, is_starting: bool) -> Went {
+    if status["result"] == true {
+        return Ok(());
+    }
+    match (kind, status["code"].as_u64()) {
+        (STOPS, Some(501)) if is_starting => {
+            Err("OBS is still starting the stream. Stop it once it's live.".into())
+        }
+        // It was so already: running, not running, paused or not paused. What isn't recorded isn't paused either.
+        (STARTS | "StartRecord", Some(500))
+        | (STOPS | "StopRecord", Some(501))
+        | ("PauseRecord", Some(502))
+        | ("ResumeRecord", Some(501 | 503)) => Ok(()),
+        ("PauseRecord", Some(501)) => Err("OBS isn't recording.".into()),
+        _ => Err("OBS refused this.".into()),
+    }
 }
 
 async fn session(desk: &mut Desk<'_>, socket: &mut Socket, mic: Option<&str>) -> Result<(), ()> {
@@ -154,17 +205,26 @@ async fn session(desk: &mut Desk<'_>, socket: &mut Socket, mic: Option<&str>) ->
     let mut last = Instant::now();
     let mut probe = last;
     let mut meters = false;
+    // Who waits to hear how it went, by the name of the request.
+    let mut waiting: HashMap<String, (Asked, &'static str, Instant)> = HashMap::new();
+    let mut starting: Option<Instant> = None;
+    let mut asks = 0_u64;
     loop {
         tokio::select! {
-            Some(command) = desk.command() => {
-                if let Some((kind, data)) = action(&command, mic, &live) {
-                    request(socket, kind, data).await?;
+            Some(asked) = desk.asked() => match action(&asked.command, mic, &live) {
+                Ok((kind, data)) => {
+                    asks += 1;
+                    let id = format!("do-{asks}");
+                    request_as(socket, &id, kind, data).await?;
+                    waiting.insert(id, (asked, kind, Instant::now()));
                 }
-            }
+                Err(why) => asked.answer(Err(why.into())),
+            },
             _ = tick.tick() => {
                 if last.elapsed() >= SILENT {
                     return Err(());
                 }
+                waiting.retain(|_, (_, _, at)| at.elapsed() < SILENT);
                 if probe.elapsed() >= LIMIT {
                     request(socket, "GetVersion", Value::Null).await?;
                     probe = Instant::now();
@@ -192,13 +252,33 @@ async fn session(desk: &mut Desk<'_>, socket: &mut Socket, mic: Option<&str>) ->
                 let msg = msg?;
                 last = Instant::now();
                 let d = &msg["d"];
+                let id = d["requestId"].as_str().filter(|_| msg["op"] == 7);
+                if let Some((asked, kind, _)) = id.and_then(|id| waiting.remove(id)) {
+                    let status = &d["requestStatus"];
+                    let is_starting = starting.is_some_and(|at| at.elapsed() < CONNECTING);
+                    if status["result"] == true && matches!(kind, STARTS | STOPS) {
+                        starting = (kind == STARTS).then(Instant::now);
+                    }
+                    asked.answer(went(kind, status, is_starting));
+                }
                 match msg["op"].as_u64() {
                     // Kept until the next second, not sent on as they come.
                     Some(5) if d["eventType"] == "InputVolumeMeters" => {
                         live.meter(&d["eventData"]["inputs"], mic.unwrap_or_default());
                         continue;
                     }
-                    Some(5) => event(socket, &mut live, mic, d).await?,
+                    Some(5) => {
+                        event(socket, &mut live, mic, d).await?;
+                        let state = d["eventData"]["outputState"].as_str().unwrap_or_default();
+                        if d["eventType"] == "StreamStateChanged" {
+                            // Also one that a toggle, a hotkey or somebody at OBS starts.
+                            if state.ends_with("_STARTING") {
+                                starting = Some(Instant::now());
+                            } else if ["_STARTED", "_STOPPED"].iter().any(|end| state.ends_with(end)) {
+                                starting = None;
+                            }
+                        }
+                    }
                     Some(7) if d["requestStatus"]["result"] == true => live.reply(d),
                     // An OBS with no replay buffer says so by refusing this.
                     Some(7) if d["requestId"] == "GetReplayBufferStatus" => continue,

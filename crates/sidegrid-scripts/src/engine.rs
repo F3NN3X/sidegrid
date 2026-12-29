@@ -9,8 +9,8 @@
 use crate::count::counted;
 use crate::job::own_time;
 use crate::{
-    Asker, Extras, LARGEST_JSON, LONGEST_NAME, Limits, MOST_ASKS, MOST_NOTES, Outcome, Trouble,
-    clean,
+    Asker, Extras, LARGEST_JSON, LONGEST_NAME, Limits, MOST_ASKS, MOST_KEPT, MOST_NOTES, Outcome,
+    Trouble, clean,
 };
 use rquickjs::loader::{BuiltinLoader, BuiltinResolver};
 use rquickjs::{Context, Ctx, Error, Function, Module, Object, Promise, Runtime, Value};
@@ -91,7 +91,7 @@ impl Engine {
     ) -> Result<Outcome, Trouble> {
         let input = serde_json::json!({
             "args": args, "last": extras.last, "fields": extras.fields, "watched": extras.watched,
-            "notes": self.notes,
+            "notes": self.notes, "kept": extras.kept,
         })
         .to_string();
         if input.len() > LARGEST_JSON {
@@ -99,7 +99,7 @@ impl Engine {
         }
         let (outcome, notes) = self.engine(|ctx, run| {
             let text = converse(&ctx, run, function, &input, asker)?;
-            let result = parse_result(text, function)?;
+            let result = parse_result(text, function, extras.kept.is_object())?;
             // The time is checked once more when the call is over: a call that ran out of it and still returned has failed.
             if run.wait.timed_out.load(Ordering::SeqCst) || run.spent() > self.limits.time {
                 return Err(Trouble::Time(self.limits.time));
@@ -354,7 +354,7 @@ fn converse<'js>(
 }
 
 /// What the prelude wrote, as an outcome and the notes to keep. Every limit is held here too: this text is made by the script.
-fn parse_result(text: String, function: &str) -> Result<(Outcome, Json), Trouble> {
+fn parse_result(text: String, function: &str, keeps: bool) -> Result<(Outcome, Json), Trouble> {
     if text.len() > LARGEST_JSON {
         return Err(Trouble::Big);
     }
@@ -367,6 +367,9 @@ fn parse_result(text: String, function: &str) -> Result<(Outcome, Json), Trouble
     }
     if let Some(bytes) = result.get("notesTooBig").and_then(Json::as_u64) {
         return Err(Trouble::Notes(bytes as usize));
+    }
+    if let Some(bytes) = result.get("keptTooBig").and_then(Json::as_u64) {
+        return Err(Trouble::Kept(bytes as usize));
     }
     let lines: Vec<String> = result
         .get("log")
@@ -399,9 +402,17 @@ fn parse_result(text: String, function: &str) -> Result<(Outcome, Json), Trouble
         .get_mut("notes")
         .map(Json::take)
         .unwrap_or(Json::Null);
-    let kept = notes.to_string().len();
-    if kept > MOST_NOTES {
-        return Err(Trouble::Notes(kept));
+    let bytes = notes.to_string().len();
+    if bytes > MOST_NOTES {
+        return Err(Trouble::Notes(bytes));
+    }
+    let mut kept = Json::Null;
+    if keeps {
+        kept = result.get_mut("kept").map(Json::take).unwrap_or(kept);
+        let bytes = kept.to_string().len();
+        if bytes > MOST_KEPT {
+            return Err(Trouble::Kept(bytes));
+        }
     }
     let value = result
         .get_mut("value")
@@ -412,6 +423,7 @@ fn parse_result(text: String, function: &str) -> Result<(Outcome, Json), Trouble
             value,
             log: lines,
             earlier,
+            kept,
         },
         notes,
     ))

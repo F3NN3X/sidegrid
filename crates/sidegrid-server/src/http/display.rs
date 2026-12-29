@@ -5,6 +5,8 @@ use super::control::within;
 use super::live::not_on_it;
 use super::{Shared, asked, display, pages, said};
 use crate::displays::Caller;
+use crate::displays::before::Rest;
+use crate::displays::may::is_sent;
 use crate::logic::{Act, MOST_MUTED, No, SCRIPT, script, words};
 use crate::programs::{GAME, PROGRAM, START, START_GAME};
 use crate::store::{Refused, disk};
@@ -18,6 +20,7 @@ use serde_json::{Map, Value, json as value};
 use sidegrid_formats::installed::{self, Use};
 use sidegrid_formats::screen::part_folder;
 use sidegrid_formats::types::{WireDo, WireTouch};
+use sidegrid_formats::used::Next;
 use sidegrid_sources::Host;
 use std::path::{Path as FilePath, PathBuf};
 use std::sync::Arc;
@@ -202,11 +205,8 @@ pub async fn touch(State(shared): App, Extension(caller): Who, uri: Uri, body: B
     let display = display(&caller, &uri)?;
     let touch: WireTouch = said(&body)?;
     let act = if let Some(screen) = &touch.screen {
-        let screen = screen.to_string();
-        if shared.may(&caller).is_some_and(|may| !may.screen(&screen)) {
-            return Err(not_on_it());
-        }
-        Act::Screen(Some(screen))
+        show(&shared, &caller, &display, screen).await?;
+        return Ok(StatusCode::NO_CONTENT.into_response());
     } else if let Some(page) = &touch.page {
         Act::Page {
             page: page.to_string(),
@@ -217,18 +217,49 @@ pub async fn touch(State(shared): App, Extension(caller): Who, uri: Uri, body: B
     } else {
         Act::Touch
     };
-    let is_screen = touch.screen.is_some();
-    match shared.logic.act(Some(&display), act).await {
-        // The user can delete one that this one opens.
-        Err(No::Missing) if is_screen => {
-            let say = "Screen missing. Select another screen.";
-            Err(Wrong::new(StatusCode::NOT_FOUND, "missing", say))
-        }
-        done => {
-            done?;
-            Ok(StatusCode::NO_CONTENT.into_response())
-        }
+    shared.logic.act(Some(&display), act).await?;
+    Ok(StatusCode::NO_CONTENT.into_response())
+}
+
+/// What still follows on the key that had this display show another screen, when this is the next of it.
+fn next_of(shared: &Shared, caller: &Caller, is_it: impl Fn(&Next) -> bool) -> Option<Vec<Rest>> {
+    let Caller::Display { key, .. } = caller else {
+        return None;
+    };
+    shared.before.take(key, is_it)
+}
+
+/// Shows another screen on a display, when the one that is there says so or what was touched before did. What follows that is kept.
+async fn show(shared: &Shared, caller: &Caller, display: &str, screen: &str) -> Result<(), Wrong> {
+    let saves = shared.before.saves();
+    let told = shared.logic.told(display);
+    let may = shared.may(caller).is_none_or(|may| may.screen(screen));
+    let was = next_of(
+        shared,
+        caller,
+        |next| matches!(next, Next::Screen(next) if next == screen),
+    );
+    if !may && was.is_none() {
+        return Err(not_on_it());
     }
+    let act = Act::Screen(Some(screen.to_string()));
+    match shared.logic.act(Some(display), act).await {
+        // The user can delete one that this one opens.
+        Err(No::Missing) => {
+            let say = "Screen missing. Select another screen.";
+            return Err(Wrong::new(StatusCode::NOT_FOUND, "missing", say));
+        }
+        done => done?,
+    }
+    if let Caller::Display { key, .. } = caller {
+        let mut rests = was.unwrap_or_default();
+        rests.iter_mut().for_each(|rest| drop(rest.remove(0)));
+        let own = told.and_then(|told| Some(told.screen.as_ref()?.may.rests(screen)));
+        rests.extend(own.unwrap_or_default());
+        rests.retain(|rest| !rest.is_empty());
+        shared.before.leave(key, rests, saves);
+    }
+    Ok(())
 }
 
 /// The commands that go live.
@@ -280,11 +311,19 @@ fn finger_of(
 pub async fn command(State(shared): App, Extension(caller): Who, uri: Uri, body: Bytes) -> Answer {
     let asked: WireDo = said(&body)?;
     let command = asked.do_.to_string();
-    let mut with = match value!(asked.with) {
+    let with = match value!(asked.with) {
         Value::Object(with) => with,
         _ => Map::new(),
     };
+    let card = asked.card.as_ref().map(|card| card.as_str());
+    let is_only = |command: &str| shared.values.connections_for(command) <= 1;
+    let is_it = |next: &Next| match next {
+        Next::Sent(all) => is_sent(all, (&command, &with, card), is_only),
+        Next::Screen(_) => false,
+    };
     if unlocks(&command, &with) {
+        // It may always be done, and is ticked off all the same, for what comes after it.
+        next_of(&shared, &caller, is_it);
         let display = display(&caller, &uri)?;
         shared
             .logic
@@ -293,12 +332,13 @@ pub async fn command(State(shared): App, Extension(caller): Who, uri: Uri, body:
         return Ok(StatusCode::ACCEPTED.into_response());
     }
     let finger = finger_of(&shared, &caller, &asked)?;
+    let mut was = None;
     // What was pressed can always go up again: also when the screen is another one by now, or it was switched off.
     if finger.as_ref().is_none_or(|(finger, _)| finger != "up") {
+        // Also when the screen that is there now has it too, so that what comes after it is the next.
+        was = next_of(&shared, &caller, is_it);
         let may = shared.may(&caller);
-        let card = asked.card.as_ref().map(|card| card.as_str());
-        let is_only = |command: &str| shared.values.connections_for(command) <= 1;
-        if may.is_some_and(|may| !may.command(&command, &with, card, is_only)) {
+        if was.is_none() && may.is_some_and(|may| !may.command(&command, &with, card, is_only)) {
             return Err(not_on_it());
         }
         if !is_on(&shared, &caller, &command) {
@@ -311,29 +351,53 @@ pub async fn command(State(shared): App, Extension(caller): Who, uri: Uri, body:
         }
     }
     let confirmed = asked.confirmed == Some(true);
+    let done = done(
+        &shared,
+        (&caller, &uri),
+        &command,
+        with,
+        (finger, confirmed),
+    )
+    .await;
+    if let (Err(wrong), Caller::Display { key, .. }, Some(was)) = (&done, &caller, was)
+        && wrong.status == StatusCode::PRECONDITION_REQUIRED
+    {
+        shared.before.give_back(key, was);
+    }
+    done
+}
+
+/// Has it done, once it is known that it may.
+async fn done(
+    shared: &Arc<Shared>,
+    (caller, uri): (&Caller, &Uri),
+    command: &str,
+    mut with: Map<String, Value>,
+    (finger, confirmed): (Option<(String, String)>, bool),
+) -> Answer {
     if command.starts_with("pkg.") {
         // Who touched it hears how it went, so this waits for the server.
-        shared.plugins.command(&command, with, confirmed).await?;
+        shared.plugins.command(command, with, confirmed).await?;
         return Ok(StatusCode::ACCEPTED.into_response());
     }
-    let source = check(&command, &with, confirmed)?;
+    let source = check(command, &with, confirmed)?;
     if let Some((finger, by)) = finger {
         with.insert("finger".into(), finger.into());
         with.insert("by".into(), by.into());
     }
     if command == START || command == START_GAME {
-        return start(shared, &caller, &command, &with).await;
+        return start(Arc::clone(shared), caller, command, &with).await;
     }
     if source == "app" {
-        let act = of_display(&command, &with)?;
+        let act = of_display(command, &with)?;
         let display = match act {
             // It is for all of them, whoever asks.
-            Act::TurnMute(_) => None,
-            _ => Some(display(&caller, &uri)?),
+            Act::TurnMute(_) | Act::Mute(_) | Act::Unmute => None,
+            _ => Some(display(caller, uri)?),
         };
         shared.logic.act(display.as_deref(), act).await?;
     } else {
-        shared.values.ask(source, &command, with).await?;
+        shared.values.ask(source, command, with).await?;
     }
     Ok(StatusCode::ACCEPTED.into_response())
 }
@@ -371,13 +435,21 @@ async fn start(
 /// What a command of the display itself does.
 fn of_display(command: &str, with: &Map<String, Value>) -> Result<Act, Wrong> {
     let number = |key: &str, most| within(with.get(key).and_then(Value::as_f64), key, most);
+    let on = with.get("on").and_then(Value::as_bool);
     Ok(match command {
-        "screen.lock" => Act::Lock(None),
+        "screen.lock" => Act::Lock(on),
         "screen.next" => Act::Next,
         "screen.back" => Act::Back,
         "screen.brightness" => Act::Dim(number("value", 100.0)?.ok_or_else(Wrong::missing)?),
-        "screen.island" => Act::Island(None),
-        "screen.mute" => Act::TurnMute(number("minutes", MOST_MUTED)?),
+        "screen.island" => Act::Island(on),
+        "screen.mute" => {
+            let minutes = number("minutes", MOST_MUTED)?;
+            match on {
+                Some(true) => Act::Mute(minutes),
+                Some(false) => Act::Unmute,
+                None => Act::TurnMute(minutes),
+            }
+        }
         _ => return Err(Wrong::missing()),
     })
 }

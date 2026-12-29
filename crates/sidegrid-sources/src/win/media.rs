@@ -324,6 +324,8 @@ fn unix_ms() -> i64 {
 fn act(session: &Session, act: Act) {
     match act {
         Act::PlayPause => drop(session.TryTogglePlayPauseAsync()),
+        Act::Play => drop(session.TryPlayAsync()),
+        Act::Pause => drop(session.TryPauseAsync()),
         Act::Next => drop(session.TrySkipNextAsync()),
         Act::Back => drop(session.TrySkipPreviousAsync()),
         Act::Seek(seconds) => {

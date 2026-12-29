@@ -50,7 +50,10 @@
   "commands": {
     "screen.lock": {
       "title": "Lock or unlock the page",
-      "about": "While it's locked, rules don't change the page."
+      "about": "While it's locked, rules don't change the page.",
+      "with": {
+        "on": { "type": "bool", "about": "On locks the page, off unlocks it." }
+      }
     },
     "screen.next": {
       "title": "Next page"
@@ -65,12 +68,16 @@
       }
     },
     "screen.island": {
-      "title": "Show or hide the island"
+      "title": "Show or hide the island",
+      "with": {
+        "on": { "type": "bool", "about": "On shows the island, off hides it." }
+      }
     },
     "screen.mute": {
       "title": "Mute or unmute alerts",
       "with": {
-        "minutes": "number"
+        "minutes": "number",
+        "on": { "type": "bool", "about": "On mutes alerts, off unmutes them." }
       }
     }
   }

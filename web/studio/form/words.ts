@@ -1,7 +1,7 @@
 // What an action does and where a picture is from, in words.
 import { own } from "../../engine/own.ts";
 import type { Actions } from "../../formats/types.ts";
-import { commandOf } from "../pick/action/steps.ts";
+import { commandOf, ON } from "../pick/action/steps.ts";
 import { calledBy, PROGRAM, START } from "../pick/program/list.ts";
 import type { FormAround } from "./around.tsx";
 
@@ -26,6 +26,7 @@ function doneBy(action: One, { pages, screens, can, names, programs }: FormAroun
     return title === undefined ? `references missing screen “${screen}”` : `shows the screen ${title}`;
   }
   if ("keys" in action) return `opens ${action.keys.length} more ${action.keys.length === 1 ? "button" : "buttons"}`;
+  if ("full" in action) return "fills the display with this card";
   if ("do" in action) {
     if (action.do === START) {
       const id = String(action.with?.[PROGRAM] ?? "");
@@ -33,7 +34,10 @@ function doneBy(action: One, { pages, screens, can, names, programs }: FormAroun
       return `starts ${programs.get(id) ?? `“${calledBy(id)}”, which isn't allowed`}`;
     }
     const title = commandOf(can, names.command(action.do) ?? action.do)?.command.title;
-    return title === undefined ? `uses unavailable action “${action.do}”` : `does “${title}”`;
+    if (title === undefined) return `uses unavailable action “${action.do}”`;
+    const to = action.with?.[ON];
+    // In front, where a narrow row doesn't cut it off.
+    return typeof to === "boolean" ? `${to ? "on" : "off"}: “${title}”` : `does “${title}”`;
   }
   return `changes what the widget remembers: ${Object.keys(action.remember).map(inWords).join(", ")}`;
 }
@@ -46,13 +50,14 @@ const KINDS: Record<string, string> = {
   do: "string",
   keys: "object",
   remember: "object",
+  full: "number",
 };
 /** Whether there are words for it: a newer version can have made it. */
 const isKnown = (step: unknown): step is One =>
   typeof step === "object" &&
   step !== null &&
   Object.entries(step).some(
-    ([key, value]) => value && KINDS[key] === typeof value && (key !== "keys" || Array.isArray(value)),
+    ([key, value]) => (value || value === 0) && KINDS[key] === typeof value && (key !== "keys" || Array.isArray(value)),
   );
 
 /** `isWhole`: all of it is known here, and nothing more is in it. */

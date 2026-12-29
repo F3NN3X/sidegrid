@@ -73,7 +73,7 @@ export function PutBack({ backup, inside, now, onClose }: Props) {
             </tr>
           ))}
           <tr>
-            <th scope="row">Settings, except Safety</th>
+            <th scope="row">Settings, except Safety and the backup schedule</th>
             <td>{inside.settings ? "From backup" : "Defaults"}</td>
             <td>{now && !now.settings ? "Defaults" : "Current settings"}</td>
           </tr>
@@ -104,7 +104,7 @@ function NotInIt({ backup: { why, packages, left, more } }: { backup: WireBackup
           Connections keep credentials saved on this PC only if the address matches. Re-enter other passwords and keys.
         </li>
         <li>Displays paired on this PC stay paired. Pair other displays again with a code.</li>
-        <li>Safety settings and editing access for other PCs stay unchanged.</li>
+        <li>Safety settings, the backup schedule and editing access for other PCs stay unchanged.</li>
         {why === "file" && (
           <>
             <li>Imported backups keep this PC's network, startup, update and notification permissions unchanged.</li>

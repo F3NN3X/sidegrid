@@ -66,9 +66,15 @@ function useOptions(setting: ChoiceSetting, chosen: Scalar[]): Option[] {
 }
 
 /** One of several: beside each other when they are few and short, and otherwise from a list. */
-export function OneOf(props: { setting: ChoiceSetting; value?: Scalar; onValue: (value: Scalar) => void }) {
-  const { setting, value = "", onValue } = props;
-  const options = useOptions(setting, value === "" ? [] : [value]);
+export function OneOf(props: {
+  setting: ChoiceSetting;
+  value?: Scalar;
+  onValue: (value: Scalar) => void;
+  used?: ReadonlySet<unknown>;
+}) {
+  const { setting, value = "", onValue, used } = props;
+  const all = useOptions(setting, value === "" ? [] : [value]);
+  const options = used ? all.filter((one) => one.value === value || !used.has(one.value)) : all;
   const shown = options.map((one) => ({ value: String(one.value), title: one.title }));
   const choose = (text: string) => onValue(options.find((one) => String(one.value) === text)?.value ?? text);
   const isShort = options.length <= FEW && options.reduce((sum, { title }) => sum + title.length, 0) <= LETTERS;

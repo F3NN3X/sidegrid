@@ -18,6 +18,8 @@ const RESTS = 80;
 const RESTS_IN_SWIPE = 120;
 /** How long a word stays that only says how. */
 const HINT = 2500;
+/** The same of why something failed whose key is gone. */
+const LATE = 5000;
 
 /** What a touch does. */
 export interface Deed {
@@ -158,11 +160,19 @@ export class Key implements Touched {
     }
     clearTimeout(soon);
     if (turn === this.#turn) this.#isRunning = false;
-    if (isGone()) return;
+    if (isGone()) return this.#late(went);
     this.#marks.clear();
     if (went.asks) this.#wait({ ...deed, run: went.again ?? deed.run }, went.asks);
     else if (!went.isDone) this.#marks.show("failed", { say: went.why ?? "Action failed. Check the connection." });
     else if (deed.isSent) this.#marks.show("done");
+  }
+
+  /** The key isn't there any more, as after another screen: what came to nothing is said on the page. */
+  #late({ isDone, asks, why }: Went) {
+    const { layer } = this.#fingers;
+    if (isDone || !layer) return;
+    const unsure = "This action needs confirmation, so it was skipped. Use a button of its own.";
+    new Marks(layer, this.#fingers).say(asks ? unsure : (why ?? "Action failed. Check the connection."), true, LATE);
   }
 
   /** Down once the finger rests, and up with it. A short tap is a down and an up. */

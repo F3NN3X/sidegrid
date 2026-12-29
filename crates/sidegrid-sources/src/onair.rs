@@ -6,7 +6,7 @@ pub(crate) mod link;
 mod tests;
 
 use crate::host::{Context, Run, Source};
-use crate::reading::{Command, Reading, State, Went};
+use crate::reading::{Asked, Command, Reading, State};
 use crate::ticker::every;
 use serde_json::Value;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -78,7 +78,7 @@ impl Which {
         }
     }
 
-    fn not_connected(self) -> &'static str {
+    pub(crate) fn not_connected(self) -> &'static str {
         match self {
             Self::Obs => "OBS isn't connected now.",
             Self::Meld => "Meld Studio isn't connected now.",
@@ -104,7 +104,7 @@ impl Which {
 struct Side {
     values: Vec<Reading>,
     /// The way to its session, as long as there is one.
-    asks: Option<mpsc::Sender<Command>>,
+    asks: Option<mpsc::Sender<Asked>>,
 }
 
 impl Side {
@@ -147,7 +147,7 @@ impl Air {
         self.is_new.notify_one();
     }
 
-    fn open(&self, which: Which, asks: mpsc::Sender<Command>) {
+    fn open(&self, which: Which, asks: mpsc::Sender<Asked>) {
         self.sides()[which as usize].asks = Some(asks);
     }
 
@@ -174,8 +174,25 @@ impl Air {
         all.into_iter().flat_map(of).collect()
     }
 
-    /// Hands a command to the program it names, now or never.
-    fn hand(&self, command: &Command) -> Went {
+    /// Hands a command to the program it names, now or never. That one says how it went.
+    fn hand(&self, asked: Asked) {
+        match Self::meant(&asked.command) {
+            Ok((which, command)) => {
+                let asked = asked.with_command(command);
+                let left = match &self.sides()[which as usize].asks {
+                    Some(asks) => asks.try_send(asked).err().map(|e| e.into_inner()),
+                    None => Some(asked),
+                };
+                if let Some(asked) = left {
+                    asked.answer(Err(which.not_connected().into()));
+                }
+            }
+            Err(why) => asked.answer(Err(why)),
+        }
+    }
+
+    /// The program it names, and the command as that one has it.
+    fn meant(command: &Command) -> Result<(Which, Command), String> {
         let which = Which::ALL
             .into_iter()
             .find(|which| command.with["program"] == which.id());
@@ -187,12 +204,7 @@ impl Air {
             with.remove("program");
         }
         let name = format!("{}.{what}", which.id());
-        let sides = self.sides();
-        let asks = sides[which as usize].asks.as_ref();
-        let is_taken = asks.is_some_and(|asks| asks.try_send(Command { name, with }).is_ok());
-        is_taken
-            .then_some(())
-            .ok_or_else(|| which.not_connected().into())
+        Ok((which, Command { name, with }))
     }
 }
 
@@ -234,10 +246,7 @@ impl Source for OnAir {
                 tokio::select! {
                     biased;
                     () = ctx.stopped() => return Ok(()),
-                    Some(asked) = ctx.asked() => {
-                        let went = self.0.hand(&asked.command);
-                        asked.answer(went);
-                    }
+                    Some(asked) = ctx.asked() => self.0.hand(asked),
                     () = self.0.is_new.notified() => {}
                     _ = beat.tick() => {}
                 }

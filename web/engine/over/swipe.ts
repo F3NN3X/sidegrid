@@ -25,19 +25,25 @@ const inward = (edge: Edge, [x, y]: [number, number], [dx, dy]: [number, number]
 
 /**
  * `edges` are those with something to swipe in. `turn` goes to the next page: for one finger only where `hasOne`. `fingers` knows which
- * finger drags something or did something already, and where a swipe isn't the display's. Gives the edge that is open.
+ * finger drags something or did something already, and where a swipe isn't the display's. While `isHeld`, as when one of its cards fills the display, what was swiped in
+ * stays, and its time begins again after that. Gives the edge that is open.
  */
 export function useSwipe(
   host: Element | null,
   edges: Edge[],
   { turn, hasOne }: { turn: (by: 1 | -1) => void; hasOne: boolean },
   fingers: Fingers,
+  isHeld: boolean,
 ) {
   const [open, setOpen] = useState<Edge>();
-  const now = useRef({ edges, turn, hasOne });
+  const now = useRef({ edges, turn, hasOne, isHeld });
+  const again = useRef(() => {});
   useLayoutEffect(() => {
-    now.current = { edges, turn, hasOne };
+    now.current = { edges, turn, hasOne, isHeld };
   });
+  useLayoutEffect(() => {
+    if (!isHeld) again.current();
+  }, [isHeld]);
   useEffect(() => {
     if (!host) return;
     const stop = new AbortController();
@@ -50,8 +56,9 @@ export function useSwipe(
     const close = () => setOpen(undefined);
     const stay = () => {
       clearTimeout(timer);
-      timer = setTimeout(close, STAYS);
+      timer = setTimeout(() => now.current.isHeld || close(), STAYS);
     };
+    again.current = stay;
     const down = (event: PointerEvent) => {
       const { clientX: x, clientY: y, timeStamp, pointerId } = event;
       const count = strokes.down(pointerId, { x, y }, timeStamp, fingers.tuning, event.isPrimary);
@@ -105,6 +112,7 @@ export function useSwipe(
     return () => {
       stop.abort();
       clearTimeout(timer);
+      again.current = () => {};
       close();
     };
   }, [host, fingers]);

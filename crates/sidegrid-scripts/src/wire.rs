@@ -86,7 +86,7 @@ pub fn trouble_to_wire(trouble: &Trouble) -> Json {
     let kind = trouble.kind();
     match trouble {
         Trouble::Time(t) => json!({ "kind": kind, "ms": t.as_millis() as u64 }),
-        Trouble::Memory(n) | Trouble::Stack(n) | Trouble::Notes(n) => {
+        Trouble::Memory(n) | Trouble::Stack(n) | Trouble::Notes(n) | Trouble::Kept(n) => {
             json!({ "kind": kind, "n": n })
         }
         Trouble::Thrown { message, line } => json!({ "kind": kind, "text": message, "line": line }),
@@ -118,6 +118,7 @@ pub fn trouble_from_wire(wire: &Json) -> Trouble {
         "memory" => Trouble::Memory(n()),
         "stack" => Trouble::Stack(n()),
         "notes" => Trouble::Notes(n()),
+        "kept" => Trouble::Kept(n()),
         "thrown" => Trouble::Thrown {
             message: clean(&text()),
             line: wire["line"].as_u64().and_then(|l| u32::try_from(l).ok()),

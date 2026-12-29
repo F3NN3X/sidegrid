@@ -9,7 +9,7 @@ use crate::limit;
 use crate::names::{PLUGIN, Scope};
 use crate::outside;
 use crate::package::{embedded_catalog, embedded_known, embedded_screens, read_json};
-use crate::used::{Given, Sent, Used};
+use crate::used::{Follow, Given, Next, Sent, Used};
 use crate::widget;
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
@@ -24,6 +24,8 @@ pub struct Uses {
     pub commands: Vec<Sent>,
     /// The screens a touch can show instead of this one.
     pub screens: BTreeSet<String>,
+    /// What is done after one of those is shown, on the same touch.
+    pub follows: Vec<Follow>,
     /// The pictures it names, as they are written: `files/desk.webp` beside it, `mine/desk.webp` from the library.
     pub files: BTreeSet<String>,
     /// The pictures from the internet it names, as they are written. Nobody fetches any other.
@@ -163,6 +165,7 @@ fn shown_of(root: &Path, owner: Option<&str>, mut doc: Value) -> Shown {
         values: walk.used.names,
         commands: walk.used.sent,
         screens: walk.used.screens,
+        follows: walk.used.follows,
         pictures: walk.used.pictures,
         ..Uses::default()
     };
@@ -300,12 +303,26 @@ impl Walk<'_> {
         let whose = self.whose;
         let is_kept = |sent: &Sent| sent.card.is_some() || may_send(whose, &sent.command);
         self.used.sent.retain(is_kept);
+        self.hold(0, is_kept);
+    }
+
+    /// Of what still follows once another screen is there, from this one on, only what is kept.
+    fn hold(&mut self, from: usize, is_kept: impl Fn(&Sent) -> bool) {
+        for follow in &mut self.used.follows[from..] {
+            follow.then.retain_mut(|next| match next {
+                Next::Sent(all) => {
+                    all.retain(&is_kept);
+                    !all.is_empty()
+                }
+                Next::Screen(_) => true,
+            });
+        }
     }
 
     /// What a card sends is noted as of that card, and held to who made the card and who made its widget. What isn't theirs to send was
     /// taken out of their files before: this is for a way to write it that nobody thought of there.
     fn card(&mut self, card: &Value) {
-        let before = self.used.sent.len();
+        let (before, followed) = (self.used.sent.len(), self.used.follows.len());
         self.all_of_card(card);
         let sent = self.used.sent.split_off(before);
         let name = text(card, "widget");
@@ -326,8 +343,16 @@ impl Walk<'_> {
             (false, false) => false,
         };
         let mut sent: Vec<_> = sent.into_iter().filter(is_kept).collect();
-        for one in &mut sent {
-            one.card = Some(text(card, "id").to_string());
+        self.hold(followed, |one| sent.contains(one));
+        let own = Some(text(card, "id").to_string());
+        let then = self.used.follows[followed..].iter_mut();
+        let then = then.flat_map(|follow| &mut follow.then);
+        let then = then.filter_map(|next| match next {
+            Next::Sent(all) => Some(all),
+            Next::Screen(_) => None,
+        });
+        for one in then.flatten().chain(&mut sent) {
+            one.card.clone_from(&own);
         }
         self.used.sent.extend(sent);
     }

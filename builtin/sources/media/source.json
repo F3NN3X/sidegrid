@@ -46,7 +46,10 @@
   },
   "commands": {
     "media.play": {
-      "title": "Play or pause"
+      "title": "Play or pause",
+      "with": {
+        "on": { "type": "bool", "about": "On plays, off pauses, in the player that Windows shows as current." }
+      }
     },
     "media.next": {
       "title": "Next track"

@@ -125,6 +125,27 @@ impl One {
         }
     }
 
+    /// These of its values are still so.
+    pub fn still(&self, names: &BTreeSet<String>) {
+        let alive = lock(&self.alive);
+        if alive.is_on {
+            self.values.still(&self.source, names);
+        }
+    }
+
+    /// Nobody knows any more whether these are still so: they are shown as old, and are gone when nothing new comes for so long.
+    pub fn lose(&self, names: &BTreeSet<String>, keep: Duration) {
+        let alive = lock(&self.alive);
+        if alive.is_on {
+            self.values.lose(&self.source, names, keep);
+        }
+    }
+
+    /// Whether a page, a remote, a rule or an island reads any of its values now.
+    pub fn is_looked_at(&self) -> bool {
+        self.values.is_looked_at(&self.source)
+    }
+
     /// How it is doing, when that is another way than before. `shows`: a certificate that nobody accepted.
     pub fn say(&self, state: State, shows: Option<&str>) {
         let mut alive = lock(&self.alive);

@@ -155,3 +155,57 @@
 .stage.stage.stage .ask-on > * {
   color: inherit;
 }
+
+/* A card that fills the display: over the page and its rail, and under what is opened from it, the island and alerts. The others keep their
+   places and what is on them. What is behind the page is behind it too, so a card without a surface is on nothing else. */
+.stage .card[data-wide] {
+  z-index: 4;
+  isolation: isolate;
+}
+.stage[data-wide] :is(.card:not([data-wide]), .rail) {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+.stage[data-wide] > .effects > [data-layer="cards"] {
+  display: none;
+}
+/* The button that has a card fill the display, on that card, and the one that ends it. */
+.sizes {
+  position: absolute;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--own-text) 40%, transparent);
+  border-radius: 50%;
+  background: linear-gradient(var(--own-card), var(--own-card)) var(--own-background, #000);
+  color: var(--own-text);
+  box-shadow: 0 2px 10px #0008;
+  cursor: pointer;
+}
+/* In the color of the text, whatever a theme gives its icons: this button is the way back. */
+.stage .sizes > [data-part="icon"] {
+  color: var(--own-text);
+  width: 24px;
+  height: 24px;
+}
+.sizes[data-pressed] {
+  filter: invert(1);
+}
+.stage .sizes:focus-visible {
+  outline: 2px solid var(--shape-accent);
+}
+.grow {
+  inset: 6px 6px auto auto;
+}
+[data-wide] .grow {
+  visibility: hidden;
+}
+/* What is on a rail can't fill the display. */
+[data-on-rail] .grow {
+  display: none;
+}

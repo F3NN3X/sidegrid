@@ -1,7 +1,7 @@
 //! Backups on a schedule: each day or each Monday at noon. However many of those times passed while the PC was off or asleep, one backup
 //! makes up for them.
+use super::backup::{Lack, LackWhy};
 use super::{Made, Refused, Store, Why, backup, lock};
-use crate::pc::background::Background;
 use crate::pc::file::free;
 use crate::{clock, log};
 use serde::{Deserialize, Serialize};
@@ -17,7 +17,7 @@ const AGAIN: u64 = 3600;
 /// So much of the disk stays free: it is most often the one that Windows is on.
 const SPARE: u64 = 256 * MB;
 const MB: u64 = 1024 * 1024;
-/// So many names are said of what a backup lacks.
+/// So many names are said of what a backup lacks, for each reason.
 const SAID: usize = 3;
 
 pub struct Schedule {
@@ -46,10 +46,13 @@ struct Times {
     is_weekly: bool,
     /// The day of the last noon that is no reason for a backup: there was one, or nobody wanted any.
     day: u64,
+    /// What the last one lacks. It is still so after a restart.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    lacks: Option<Trouble>,
 }
 
 /// What is wrong with the backups on a schedule.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
 pub struct Trouble {
     /// When it began: it is another one after a good backup.
     pub since: u64,
@@ -78,6 +81,7 @@ impl Store {
             };
             schedule.times = found.and_then(|json| serde_json::from_slice(&json).ok());
             schedule.is_read = true;
+            self.trouble_is(schedule.times.as_ref().and_then(|t| t.lacks.clone()));
         }
         let Some(is_weekly) = is_weekly else {
             if schedule.times.take().is_some() {
@@ -88,7 +92,11 @@ impl Store {
             return;
         };
         let day = clock::day_of_noon(now, is_weekly);
-        let begins = Times { is_weekly, day };
+        let mut begins = Times {
+            is_weekly,
+            day,
+            lacks: None,
+        };
         // On a trip to the west the last one can be the next one here. One that is later than that is of a clock that was wrong.
         let next = day + if is_weekly { 7 } else { 1 };
         let counts = |t: &Times| t.is_weekly == is_weekly && t.day <= next;
@@ -102,7 +110,7 @@ impl Store {
         if day <= times.day {
             // The clock was set back, and the one that failed isn't due any more.
             if schedule.failed.take().is_some() {
-                self.trouble_is(None);
+                self.trouble_is(times.lacks);
             }
             return;
         }
@@ -113,15 +121,16 @@ impl Store {
         match self.back_up_on_schedule(kept.unwrap_or(KEPT), schedule.free) {
             Ok(made) => {
                 log::say(&format!("the backup {} was made on schedule", made.name));
-                self.keep_times(Some(&begins));
-                schedule.times = Some(begins);
                 schedule.failed = None;
                 let lacks = said(&made.lacks).map(|lacks| Trouble {
                     since: now,
-                    say: format!("The last scheduled backup is incomplete. Linked or unreadable: {lacks}. No older backup is deleted until one is complete."),
+                    say: format!("The last scheduled backup is incomplete. {lacks} No older backup is deleted until one is complete."),
                     is_made: true,
                 });
                 self.trouble_is(lacks);
+                begins.lacks = self.trouble();
+                self.keep_times(Some(&begins));
+                schedule.times = Some(begins);
             }
             // That is said already, and goes on by itself.
             Err(Refused::Halfway) => {}
@@ -172,12 +181,7 @@ impl Store {
             );
             return Err(Refused::Failed(why));
         }
-        // Not before the documents are in it: whoever saves one waits as long as it is read.
-        let mut behind = None;
-        let have_documents = || behind = Some(Background::begin());
-        let made = self.change(|| self.make_backup(Why::Schedule, None, have_documents));
-        drop(behind);
-        let made = made?;
+        let made = self.change(|| self.make_backup(Why::Schedule, None, || {}))?;
         // The older ones can have what this one lacks.
         if made.lacks.is_empty() {
             backup::prune_scheduled(&self.root, kept);
@@ -200,11 +204,27 @@ impl Store {
     }
 }
 
-/// The first of these names, and how many more there are. None: there are none.
-fn said(names: &[String]) -> Option<String> {
-    let first = names.iter().take(SAID).cloned().collect::<Vec<_>>();
-    let more = names.len() - first.len();
-    let more = (more > 0).then(|| format!("{more} more"));
-    let all: Vec<_> = first.into_iter().chain(more).collect();
-    (!all.is_empty()).then(|| all.join(", "))
+/// What is lacking, with the reason in front: the first names of each, and how many more there are. None: nothing is.
+fn said(lacks: &[Lack]) -> Option<String> {
+    let whys = [
+        (LackWhy::Link, "Linked"),
+        (LackWhy::Name, "Name too long or not allowed"),
+        (LackWhy::Unreadable, "Damaged or unreadable"),
+    ];
+    let one = |(why, word): (LackWhy, &str)| {
+        let names = lacks.iter().filter(|(one, _)| *one == why);
+        let names: Vec<_> = names.map(|(_, name)| name.as_str()).collect();
+        let mut said = names
+            .iter()
+            .take(SAID)
+            .copied()
+            .collect::<Vec<_>>()
+            .join(", ");
+        if names.len() > SAID {
+            said += &format!(", {} more", names.len() - SAID);
+        }
+        (!names.is_empty()).then(|| format!("{word}: {said}."))
+    };
+    let all: Vec<_> = whys.into_iter().filter_map(one).collect();
+    (!all.is_empty()).then(|| all.join(" "))
 }

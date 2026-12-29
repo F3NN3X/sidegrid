@@ -22,6 +22,14 @@ Meld Studio reports less than OBS: not the bitrate, frame or dropped frame count
 3. Under **On tap**, select **Choose action**, or **Next action** for one more step.
 4. Choose **Go to a page**, **Run action**, **Start a program**, **Open more buttons** or **Show another screen**.
 
+Actions run in the order of the list, also after **Show another screen**. If one fails, the rest are skipped, and the button says why. When the button is no longer shown, the display says it at the bottom.
+
+These actions have **Set to**: mute, solo, stream, record, pause a recording, play, lock the page, show the island and mute alerts. **Toggle** changes whatever it is now. **On** and **Off** always lead to the same result, so use them when a button does several things. Some plugins only offer a toggle.
+
+- Play and pause go to the player that Windows shows as current, which is the one in **Now playing**.
+- Muting alerts for some minutes starts that time again each time.
+- Meld Studio can only be told to toggle. Until it confirms a change, another press changes nothing and says so.
+
 **On hold** gives a button a second action. Other widgets have the same under **Tap, hold and swipe**, as **On tap** and **On hold**. Under **Presets**, **OBS** replaces the buttons with OBS buttons.
 
 For a button on every page, put it on [the page rail](pinned.md#the-page-rail).

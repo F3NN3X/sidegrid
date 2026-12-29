@@ -24,6 +24,15 @@ impl Room {
         self.0.contains_key(name) || self.0.len() < MOST_NAMES
     }
 
+    /// These are held until then.
+    pub fn still(&mut self, names: &BTreeSet<String>, until: Instant) {
+        for name in names {
+            if let Some((_, own)) = self.0.get_mut(name) {
+                *own = Some(until);
+            }
+        }
+    }
+
     /// How much is held now. What isn't any more is let go of first.
     fn taken(&mut self, now: Instant) -> usize {
         self.0

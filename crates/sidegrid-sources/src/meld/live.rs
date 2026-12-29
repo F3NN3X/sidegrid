@@ -7,8 +7,8 @@ use std::collections::HashMap;
 pub(super) struct Live {
     /// What each property is called, by its number.
     names: HashMap<String, String>,
-    streaming: Option<bool>,
-    recording: Option<bool>,
+    pub streaming: Option<bool>,
+    pub recording: Option<bool>,
     stream_start: Option<i64>,
     record_start: Option<i64>,
     /// The scenes and tracks, by their ids.
@@ -113,6 +113,10 @@ impl Live {
         named.first().map(|(id, _)| id.as_str())
     }
 
+    pub fn muted(&self, mic: Option<&str>) -> Option<bool> {
+        self.items[self.track(mic)?]["muted"].as_bool()
+    }
+
     pub fn readings(&self, connected: bool, mic: Option<&str>) -> Vec<Reading> {
         let (state, since) = match (self.streaming, self.recording) {
             (Some(true), _) => ("live", self.stream_start),
@@ -129,9 +133,7 @@ impl Live {
         };
         let scenes = self.scenes().into_iter().filter_map(row).take(MOST_SCENES);
         let scenes: Vec<_> = scenes.collect();
-        let muted = self
-            .track(mic)
-            .and_then(|id| self.items[id]["muted"].as_bool());
+        let muted = self.muted(mic);
         vec![
             Reading::new("meld.connected", connected),
             Reading::new("meld.streaming", self.streaming),
