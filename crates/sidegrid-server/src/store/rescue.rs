@@ -217,6 +217,30 @@ mod tests {
     }
 
     #[test]
+    fn a_reset_that_went_through_is_not_undone_by_the_next_one() {
+        let root = folder("twice");
+        let signed_in = "cache/sites/EBWebView/Cookies";
+        put(&root, FILE, OWN);
+        put(&root, signed_in, "who=me");
+        let store = Store::open(&root, "1");
+        let hold = |file: &str| {
+            let mut open = File::options();
+            open.read(true).share_mode(1).open(root.join(file))
+        };
+        let used = hold(signed_in).expect("as the app has it");
+        store.begin_anew(true).expect("done");
+        assert!(sites::is_marked(&root) && root.join(signed_in).is_file());
+        put(&root, FILE, OWN);
+        let last = hold("state/restored").expect("there");
+        assert!(store.begin_anew(true).is_err());
+        drop((last, used));
+        assert!(sites::is_marked(&root));
+        sites::finish(&root).expect("gone");
+        assert!(!root.join(signed_in).exists());
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
     fn nothing_begins_anew_without_a_backup() {
         let root = folder("anew");
         const PICTURE: &str = "mine/files/a.txt";

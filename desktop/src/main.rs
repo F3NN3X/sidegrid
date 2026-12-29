@@ -149,6 +149,7 @@ fn main() -> ExitCode {
             fingers::touch_frame,
             sites::site_place,
             sites::site_mouse,
+            sites::site_again,
             sites::site_sign_in,
             sites::site_whole,
             sites::sites_clear,
@@ -353,7 +354,7 @@ fn a_page_only_calls_what_its_window_may() {
         }
     }
     // What the page of a display may.
-    let hers = ["touch_frame", "site_place", "site_mouse"];
+    let hers = ["touch_frame", "site_place", "site_mouse", "site_again"];
     for window in ["studio", "settings", "help", "rescue"] {
         for page in [PAGE, "http://localhost:3932/", "http://rescue.localhost/"] {
             for cmd in hers {

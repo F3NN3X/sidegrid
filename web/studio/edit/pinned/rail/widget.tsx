@@ -49,8 +49,8 @@ export function WidgetFields(props: { edit: Editing; item: RailWidget; setOne: S
         id="rail.settings"
         settings={widget?.settings ?? NONE}
         chosen={item.settings as Chosen | undefined}
-        // Only a card keeps somebody signed in.
-        hidden={item.widget === WEB_PAGE ? ["keep"] : undefined}
+        // Only a card is shown in Sidegrid's own browser.
+        hidden={item.widget === WEB_PAGE ? ["keep", "runs", "sees", "agent"] : undefined}
         onChange={setSettings}
       />
       <Does item={item} on="tap" label="On tap" none="Default widget action." setOne={setOne} />

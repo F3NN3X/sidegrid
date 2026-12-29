@@ -60,6 +60,7 @@ pub mod table;
 mod ticket;
 mod uses;
 mod values;
+mod web_page;
 
 use crate::agents::Agents;
 use crate::app::App;

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { Web } from "../../../formats/types";
 import { touches } from "../../actions/use";
 import { Icon } from "../../icons/icon";
@@ -44,7 +44,15 @@ const SAID = {
 
 type Is = "there" | keyof typeof SAID;
 
-function Frame({ src, video, told }: { src: string; video: string | undefined; told: (is: Is) => void }) {
+interface Framed {
+  src: string;
+  video: string | undefined;
+  /** How large a page is drawn: 1 is as it comes. */
+  zoom: number;
+  told: (is: Is) => void;
+}
+
+function Frame({ src, video, zoom, told }: Framed) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const loads = useRef(0);
   useEffect(() => {
@@ -65,6 +73,7 @@ function Frame({ src, video, told }: { src: string; video: string | undefined; t
       {...(video ? VIDEO : PAGE)}
       {...FORGETFUL}
       src={video ?? src}
+      style={video || zoom === 1 ? undefined : ({ "--zoom": zoom } as CSSProperties)}
       onLoad={() => {
         clearTimeout(timer.current);
         loads.current++;
@@ -73,6 +82,22 @@ function Frame({ src, video, told }: { src: string; video: string | undefined; t
         told(video && loads.current > 1 ? "left" : "there");
       }}
     />
+  );
+}
+
+/** Loads the page again. */
+function Again({ again, scope }: { again: () => void; scope: Scope }) {
+  const ref = useMemo(() => {
+    const run = async () => {
+      again();
+      return { isDone: true as const };
+    };
+    return touches(scope.fingers, { tap: () => ({ run }) });
+  }, [scope, again]);
+  return (
+    <button type="button" className="sizes again" aria-label="Load again" ref={ref}>
+      <Icon name="refresh" scope={scope} />
+    </button>
   );
 }
 
@@ -103,6 +128,14 @@ const minutesOf = (minutes: Web["minutes"] = 0, scope: Scope): Read<number> => {
   return (look) => Math.max(Number(read(look).value) || 0, 0);
 };
 
+/** How large a page is drawn, or the setting that says it. As the schema has it: a value can say more. */
+const zoomOf = (zoom: Web["zoom"] = 100, scope: Scope): Read<number> => {
+  const within = (percent: unknown) => Math.min(Math.max(Number(percent) || 100, 50), 150) / 100;
+  if (typeof zoom === "number") return () => within(zoom);
+  const read = scope.raw(zoom);
+  return (look) => within(read(look).value);
+};
+
 /** A web page in a closed frame, or a site that keeps the user signed in. It is there only while somebody can see it. */
 export function WebElement({ spec, scope }: { spec: Web; scope: Scope }) {
   const node = useRef<HTMLDivElement>(null);
@@ -118,6 +151,10 @@ export function WebElement({ spec, scope }: { spec: Web; scope: Scope }) {
   const [address, minutes] = [useRead(scope, readAddress), useRead(scope, readMinutes)];
   const [stays, isFull] = [useRead(scope, readStays), useRead(scope, readFull)];
   const keeps = useRead(scope, readKeep);
+  const zoom = useRead(
+    scope,
+    useMemo(() => zoomOf(spec.zoom, scope), [spec.zoom, scope]),
+  );
   const [times, askAgain] = useReducer((last: number) => last + 1, 0);
   useEffect(() => {
     const stop = scope.source.onFrames?.(askAgain);
@@ -185,7 +222,12 @@ export function WebElement({ spec, scope }: { spec: Web; scope: Scope }) {
           <Line key={low} part="label" template={low} align="center" lines={2} scope={scope} />
         </div>
       )}
-      {src && !isSite && isSeen && is !== "left" && <Frame key={of} src={src} video={videoAt(address)} told={told} />}
+      {src && !isSite && isSeen && is !== "left" && (
+        <div className="framed">
+          <Frame key={of} src={src} video={videoAt(address)} zoom={zoom} told={told} />
+        </div>
+      )}
+      {isSite && kept.again && <Again again={kept.again} scope={scope} />}
       {isFull && (isSite ? sites !== undefined : why === undefined) && (
         <Grow minutes={Math.min(stays, LONGEST)} scope={scope} />
       )}

@@ -502,6 +502,6 @@ You choose: Scenes, Names, Buttons per row.
 
 Embed a website or an allowed local page.
 
-You choose: Address, Reload interval, Full screen button, Close full screen, Keep me signed in.
+You choose: Address, Reload interval, Zoom, Full screen button, Close full screen, Show in Sidegrid's own browser, Keep running when not shown, Site sees, Browser name.
 
 <!-- end -->

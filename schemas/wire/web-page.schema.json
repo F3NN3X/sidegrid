@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireWebPage",
+  "description": "GET /api/web-page?address=: whether this web page can be shown in a frame, as it says itself.",
+  "type": "object",
+  "properties": {
+    "refuses": {
+      "type": "boolean",
+      "description": "It doesn't let itself be shown in a frame. Left out: nobody knows."
+    }
+  },
+  "additionalProperties": false
+}
