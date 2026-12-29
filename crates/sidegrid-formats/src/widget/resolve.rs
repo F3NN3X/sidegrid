@@ -547,6 +547,12 @@ impl Check<'_> {
             let inner = &raw[from + 1..to - 1];
             known &= self.name(inner, at).is_some();
             let set = inner.strip_prefix("set.");
+            // The words that were picked in a setting, once the card is known: then only what is of those is read.
+            if let Some(picked) = self.picked_items().filter(|_| inner == "item") {
+                let words = picked.iter().map(|word| super::safe(word));
+                ways.push(Some(words.collect()));
+                continue;
+            }
             ways.push(set.and_then(|id| self.filled_in(id)).or_else(|| {
                 set.and_then(|id| self.settings.get(id))
                     .and_then(|(_, options, _)| options.clone())
@@ -581,7 +587,10 @@ impl Check<'_> {
             let literal = &raw[at_end..*from];
             at_end = *to;
             let words: Vec<String> = match way {
-                Some(options) if names.len() * options.len() <= MOST_COMBINATIONS => {
+                // One list alone makes no more names than it has words, and what was picked is never anything else.
+                Some(options)
+                    if names.len() == 1 || names.len() * options.len() <= MOST_COMBINATIONS =>
+                {
                     options.clone()
                 }
                 _ => vec!["*".to_string()],
@@ -640,11 +649,10 @@ impl Check<'_> {
             let mut why = None;
             let found = found.or_else(|| match self.lookup(name) {
                 Ok(found) => {
-                    let items = self.picked_items();
                     let is_item = raw[parts[0].0..parts[0].1] == *"{item}" && parts.len() == 1;
-                    let is_known = is_item && !items.is_empty();
-                    let items = items.iter().map(|item| super::safe(item)).collect();
-                    self.record_of(name, is_known.then_some(items));
+                    let items = self.picked_items().filter(|_| is_item);
+                    let items = items.map(|all| all.iter().map(|item| super::safe(item)).collect());
+                    self.record_of(name, items);
                     Some(found)
                 }
                 Err(miss) => {

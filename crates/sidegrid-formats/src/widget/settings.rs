@@ -3,6 +3,7 @@ use super::Check;
 use super::info::{Info, Kind};
 use crate::explain::join;
 use crate::finding::Rule;
+use crate::foreign::is_personal;
 use serde_json::{Map, Value};
 use std::collections::HashMap;
 
@@ -44,7 +45,7 @@ impl Check<'_> {
         if let Some(condition) = setting.get("if") {
             self.condition(condition, &join(at, "if"));
         }
-        let wholes = self.reach.wholes.clone();
+        let (wholes, names) = (self.reach.wholes.clone(), self.reach.names.clone());
         if let Some(from) = setting.get("from").and_then(Value::as_str)
             && let Some(info) = self.chosen_name(from, &join(at, "from"))
         {
@@ -57,9 +58,20 @@ impl Check<'_> {
                 &join(at, "from"),
             );
         }
+        if let Some(says) = setting.get("says").and_then(Value::as_str)
+            && let Some(info) = self.chosen_name(says, &join(at, "says"))
+        {
+            let here = join(at, "says");
+            self.require(&info, &[Kind::Text], "shows a text", "choice", says, &here);
+        }
         if setting.get("auto").is_none() {
             // Only who chooses reads what there is to choose from.
             self.reach.wholes = wholes;
+            let from = setting.get("from").and_then(Value::as_str);
+            if self.chosen.is_some() && from.is_some_and(is_personal) {
+                // On a card only what was chosen is shown: a display isn't told which servers the user is on.
+                self.reach.names = names;
+            }
         }
         if let Some(auto) = setting.get("auto").and_then(Value::as_str) {
             self.auto_row(setting, auto, &join(at, "auto"));
@@ -437,6 +449,9 @@ pub(super) fn fits(setting: &Value, value: &Value, shaped: bool) -> Result<(), S
                 }
                 (false, one) => vec![one],
             };
+            if let Some(most) = number("most").filter(|most| picks.len() as f64 > *most) {
+                return Err(format!("has more than {most} choices"));
+            }
             let options = setting.get("options").and_then(Value::as_array);
             for pick in picks {
                 if !pick.is_string() && !pick.is_number() {

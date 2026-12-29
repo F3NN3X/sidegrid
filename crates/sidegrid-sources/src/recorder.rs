@@ -199,6 +199,15 @@ impl Host for Recorder {
             && (only.is_empty() || only.iter().any(|name| fits(name, pattern)))
     }
 
+    fn named(&self, _source: &str, under: &str) -> Vec<String> {
+        let only = self.only.lock().unwrap_or_else(PoisonError::into_inner);
+        let is_below = |name: &&String| {
+            let rest = name.strip_prefix(under);
+            rest.is_some_and(|rest| rest.starts_with('.'))
+        };
+        only.iter().filter(is_below).cloned().collect()
+    }
+
     /// Only what a test names: that all is wanted names nothing.
     fn seen(&self, _source: &str, name: &str) -> bool {
         let only = self.only.lock().unwrap_or_else(PoisonError::into_inner);

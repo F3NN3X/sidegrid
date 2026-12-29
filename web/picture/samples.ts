@@ -87,6 +87,9 @@ const OWN: Record<string, [usual: number, largest: number]> = {
   "steam.playing": [3, 99],
   "steam.total": [48, 2000],
   "discord.count": [4, 25],
+  "discord.room.sidegrid-1.count": [4, 25],
+  "discord.room.sidegrid-2.count": [0, 25],
+  "discord.room.sidegrid-3.count": [2, 25],
   "steam.games": [212, 29_999],
   "steam.recent.sessions": [14, 180],
   // Hours, days and years of play.
@@ -147,7 +150,11 @@ const TIMES: Record<string, (i: number) => number> = {
   "weather.sunset": () => new Date(NOW).setHours(18, 55, 0, 0),
 };
 /** What stands for any name is one of these. */
-const namedOf = (name: string) => name.replace("*", name.startsWith("calendar.month.") ? "now" : "sidegrid-1");
+const namedOf = (name: string) => {
+  // Several channels are chosen at once.
+  const all = name.startsWith("discord.room.") ? CHOSEN_ROWS : ["sidegrid-1"];
+  return (name.startsWith("calendar.month.") ? ["now"] : all).map((one) => name.replace("*", one));
+};
 /** Lists that are always this long. */
 const ROWS: Record<string, number> = { "calendar.weekdays": 7, "weather.days": 7 };
 /** Lists of many small things. */
@@ -310,6 +317,10 @@ const TEXTS: Record<string, string[]> = {
   "spotify.devices.name": ["Living room", "This PC", "Phone"],
   "spotify.queue.title": ["Tin Rockets", "Meadow Keeper", "Low Orbit"],
   "spotify.queue.artist": ["Low Tide", "Old Lantern", "The Harbour Lights"],
+  "discord.room.sidegrid-1.name": ["Harbour bar"],
+  "discord.room.sidegrid-2.name": ["Quiet corner"],
+  "discord.room.sidegrid-3.name": ["Game night"],
+  ...Object.fromEntries(CHOSEN_ROWS.map((one) => [`discord.room.${one}.server`, ["Lantern club"]])),
   "calendar.next": ["Team lunch"],
   "calendar.month": ["September 2026"],
   "scenes.list.name": ["Start streaming", "Good night", "Film"],
@@ -502,6 +513,8 @@ const peopleOf = (sample: Sample) =>
 const OFF: Record<string, readonly Sample[]> = {
   "discord.hidden": ["usual", "long", "largest"],
   "discord.muted": ["usual", "largest"],
+  "discord.room.sidegrid-2.here": ["usual", "long", "largest"],
+  "discord.room.sidegrid-3.here": ["usual", "long", "largest"],
   "discord.deafened": ["usual", "long", "largest"],
   "spotify.explicit": ["usual"],
   // A song on most of them, and an episode on one.
@@ -511,6 +524,11 @@ const OFF: Record<string, readonly Sample[]> = {
 };
 /** Texts that are there only now and then: on these pictures. */
 const SOMETIMES: Record<string, readonly Sample[]> = { "spotify.says": ["trouble"], "spotify.told": ["long"] };
+/** The same in a chosen channel, where nobody can say who talks. */
+const roomOf = (count: number) => (sample: Sample) =>
+  peopleOf(sample)
+    .slice(0, sample === "largest" ? undefined : count)
+    .map(({ talks: _, ...one }) => one);
 const CHANNELS = ["Game", "Music", "Browser", "Voice chat", "System"];
 /** Lists that only make sense as a whole. */
 const WHOLE: Record<string, (sample: Sample) => unknown[]> = {
@@ -534,6 +552,9 @@ const WHOLE: Record<string, (sample: Sample) => unknown[]> = {
   "calendar.month.now.days": monthOf,
   "pc.sensors": sensorsOf,
   "discord.people": peopleOf,
+  "discord.room.sidegrid-1.people": roomOf(4),
+  "discord.room.sidegrid-2.people": roomOf(0),
+  "discord.room.sidegrid-3.people": roomOf(2),
   "wavelink.sends": sendsOf,
 };
 
@@ -756,7 +777,9 @@ export async function playedOf(name: string) {
 /** Every value there is, of one kind. `needs` are those without which a widget only says that there is nothing to show. */
 export function valuesOf(sources: SourceFile[], sample: Sample, needs: string[]): Map<string, unknown> {
   const known: Known = Object.fromEntries(
-    sources.flatMap(({ values = {} }) => Object.entries(values).map(([name, value]) => [namedOf(name), value])),
+    sources.flatMap(({ values = {} }) =>
+      Object.entries(values).flatMap(([name, value]) => namedOf(name).map((one) => [one, value])),
+    ),
   );
   const one = ([name, value]: [string, Value]): [string, unknown] => {
     if (UNSAID.includes(name)) return [name, null];
@@ -771,15 +794,17 @@ export function valuesOf(sources: SourceFile[], sample: Sample, needs: string[])
 /** What every value is, as the server says it. */
 export const knownOf = (sources: SourceFile[]): WireValue[] =>
   sources.flatMap((source) =>
-    Object.entries(source.values ?? {}).map(
-      ([id, value]) =>
-        ({
-          ...value,
-          id: namedOf(id),
-          source: "sample",
-          label: value.label ?? id,
-          type: value.type ?? "number",
-        }) as WireValue,
+    Object.entries(source.values ?? {}).flatMap(([id, value]) =>
+      namedOf(id).map(
+        (one) =>
+          ({
+            ...value,
+            id: one,
+            source: "sample",
+            label: value.label ?? id,
+            type: value.type ?? "number",
+          }) as WireValue,
+      ),
     ),
   );
 
