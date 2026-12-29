@@ -487,7 +487,7 @@ It is one of:
 
 - `type` (`text`, `number` or `bool`, needed): What it takes.
 - `required` (`true` or `false`): true: the command isn't sent without it. false: it does without. Left out: the same as false, and the checker asks about it when send uses it.
-- `is` (`color`): What the text holds. color: one color, such as #ff8800. It stays when a layout is shared, where other text is taken out.
+- `is` (`color`): What the text holds. color: one color, such as #ff8800. It stays when a layout is shared, where other text is taken out. This is for Sidegrid's own commands: in a package it changes nothing, and versions of Sidegrid that don't know it refuse the package.
 - `about` (text): What it is.
 
 ## SendRequest

@@ -72,6 +72,25 @@ impl Desk {
             .expect("in time");
     }
 
+    /// Until it is connected for so many times.
+    async fn line(&self, count: usize) {
+        self.until(|desk| {
+            let room = desk.server.room();
+            room.ids.iter().filter(|id| **id == 40).count() == count
+        })
+        .await;
+        self.until(|desk| desk.recorder.values()["openrgb.connected"] == true)
+            .await;
+    }
+
+    /// What stands at the connection.
+    fn note(&self) -> Option<String> {
+        match self.recorder.connection_states().pop() {
+            Some((_, State::Ok { note })) => note,
+            _ => None,
+        }
+    }
+
     async fn ask(&self, name: &str, with: Value) -> Went {
         let name = format!("openrgb.{name}");
         let hears = self.running.asks().ask(Command { name, with });
@@ -215,6 +234,94 @@ async fn give_back_and_turn_off_are_not_undone_by_a_brightness_that_waited() {
     desk.running.stop().await;
 }
 
+/// Every order of three of these, on lights with these flags: all at once while the light has to wait, and one by one on another desk.
+async fn same_together_and_one_by_one(flags: u32, orders: Vec<[usize; 3]>) {
+    let steps = [
+        ("off", json!({})),
+        ("back", json!({})),
+        ("color", json!({ "color": "#00ff00" })),
+        ("brightness", json!({ "value": 0 })),
+        ("brightness", json!({ "value": 40 })),
+    ];
+    let modes = || vec![mode("Static", flags, OWN, &[RED])];
+    let devices = (0..orders.len()).map(|at| device(&format!("Strip {at}"), 2, modes()));
+    let devices: Vec<_> = devices.collect();
+    let ids: Vec<_> = devices.iter().map(Device::id).collect();
+    let slow = Desk::open(5, devices.clone()).await;
+    let fast = Desk::open(5, devices).await;
+    let ask = async |desk: &Desk, at: usize, (name, with): &(&str, Value)| {
+        let mut with = with.clone();
+        with["device"] = ids[at].clone().into();
+        assert_eq!(desk.ask(name, with).await, Ok(()));
+    };
+    let first = ("brightness", json!({ "value": 60 }));
+    for (at, order) in orders.iter().enumerate() {
+        ask(&slow, at, &first).await;
+        ask(&fast, at, &first).await;
+        for step in order {
+            ask(&fast, at, &steps[*step]).await;
+        }
+    }
+    for turn in 0..3 {
+        sleep(SAVES).await;
+        for (at, order) in orders.iter().enumerate() {
+            ask(&slow, at, &steps[order[turn]]).await;
+        }
+    }
+    sleep(SAVES * 2).await;
+    let ends = |desk: &Desk| desk.server.room().devices.clone();
+    let (slow_ends, fast_ends) = (ends(&slow), ends(&fast));
+    for (at, order) in orders.iter().enumerate() {
+        let order = order.map(|step| &steps[step]);
+        assert_eq!(fast_ends[at], slow_ends[at], "{order:?}");
+    }
+    slow.running.stop().await;
+    fast.running.stop().await;
+}
+
+#[tokio::test]
+async fn what_waits_ends_as_when_each_is_sent_by_itself() {
+    let orders: Vec<_> = (0..125).map(|at| [at / 25, at / 5 % 5, at % 5]).collect();
+    let mut all = tokio::task::JoinSet::new();
+    // One that can be dimmed, and one that gets darker colors.
+    for flags in [OWN_FLAG | DIM | SAVING, OWN_FLAG | SAVING] {
+        for some in orders.chunks(13) {
+            all.spawn(same_together_and_one_by_one(flags, some.to_vec()));
+        }
+    }
+    while let Some(went) = all.join_next().await {
+        went.expect("they end the same");
+    }
+}
+
+#[tokio::test]
+async fn a_line_that_is_cut_between_two_writes_leaves_what_was_there_before() {
+    let desk = Desk::open(5, vec![keyboard()]).await;
+    // The mode has come, and the colors never do.
+    link::CUT.set(Some(1050));
+    let went = desk.ask("color", json!({ "color": "#0000ff" })).await;
+    assert_eq!(went, Err(Fail::Lost.say().into()));
+    desk.line(2).await;
+    assert_eq!(desk.server.room().devices[0].active, Some(1));
+    assert_eq!(desk.ask("back", json!({})).await, Ok(()));
+    assert_eq!(desk.server.room().devices[0].active, Some(0));
+    desk.running.stop().await;
+}
+
+#[tokio::test]
+async fn a_give_back_that_waited_and_is_refused_is_told_at_the_connection() {
+    let desk = Desk::open(5, vec![strip()]).await;
+    let color = json!({ "color": "#0000ff" });
+    assert_eq!(desk.ask("color", color.clone()).await, Ok(()));
+    assert_eq!(desk.ask("back", json!({})).await, Ok(()));
+    desk.server.room().devices[0].colors.push(RED);
+    let why = format!("Strip: {}", lights::CHANGED);
+    desk.until(|desk| desk.note().as_ref() == Some(&why)).await;
+    assert_eq!(desk.ask("color", color).await, Ok(()));
+    assert_eq!(desk.note(), None);
+    desk.running.stop().await;
+}
+
 #[tokio::test]
 async fn a_light_that_is_another_one_by_now_is_not_given_back() {
     let desk = Desk::open(5, vec![keyboard()]).await;
@@ -228,19 +335,13 @@ async fn a_light_that_is_another_one_by_now_is_not_given_back() {
     other.modes[0] = mode("Wave", 1, 0, &[]);
     for (lines, now) in [(2, longer), (3, other)] {
         desk.server.room().devices = vec![now.clone()];
-        desk.server.room().is_cut = true;
+        desk.server.room().cut = Some(1);
         assert!(
             desk.ask("brightness", json!({ "value": 100 }))
                 .await
                 .is_err()
         );
-        desk.until(|desk| {
-            let room = desk.server.room();
-            room.ids.iter().filter(|id| **id == 40).count() == lines
-        })
-        .await;
-        desk.until(|desk| desk.recorder.values()["openrgb.connected"] == true)
-            .await;
+        desk.line(lines).await;
         desk.sent();
         assert_eq!(desk.ask("back", json!({})).await, changed);
         assert_eq!(desk.sent(), []);
@@ -294,7 +395,14 @@ async fn all_lights_says_how_many_were_not_changed_and_gives_hidden_ones_back() 
     let desk = Desk::open(5, before.clone()).await;
     let went = desk.ask("color", json!({ "color": "#0000ff" })).await;
     let why = "1 of 2 lights not changed. This light can't be set to one color.";
-    assert_eq!(went, Err(why.into()));
+    assert_eq!(went, Ok(()), "a scene goes on");
+    assert_eq!(desk.note().as_deref(), Some(why));
+    let id = desk.row("Effect")["id"].clone();
+    let with = json!({ "device": id, "color": "#0000ff" });
+    let why = "This light can't be set to one color.";
+    assert_eq!(desk.ask("color", with).await, Err(why.into()));
+    // With one that isn't as bright, all of them can still be dimmed.
+    assert_eq!(desk.row("All lights")["brightness"], 100);
 
     let mut lit = before.clone();
     lit[2].active = Some(1);

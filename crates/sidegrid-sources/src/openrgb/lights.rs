@@ -31,38 +31,34 @@ const KINDS: [&str; 21] = [
     "monitor",
 ];
 
+/// What somebody wants of a device.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub enum Look {
+pub enum Want {
     Color(u32),
+    /// 0 to 100.
+    Level(f64),
     Off,
     /// As it was before the first change.
     Back,
 }
 
+/// Puts this behind what waits. What it makes no difference to any more goes, such as all but the last of a slider.
+pub fn wait(waits: &mut Vec<Want>, want: Want) {
+    let is_over = |last: &mut Want| match (*last, want) {
+        // One that is off is on again by any brightness but 0, and then keeps its color.
+        (Want::Level(last), Want::Level(now)) => last <= 0.0 || now > 0.0,
+        (Want::Color(_), Want::Color(_)) | (Want::Off, Want::Off) | (Want::Back, Want::Back) => {
+            true
+        }
+        _ => false,
+    };
+    while waits.pop_if(is_over).is_some() {}
+    waits.push(want);
+}
+
 /// Why a light isn't given back: what is remembered isn't of what is there now.
 pub const CHANGED: &str = "This light has changed in OpenRGB. Load a profile.";
 const UNKNOWN: &str = "OpenRGB didn't say how this light was before. Load a profile.";
-
-/// What somebody wants of a device. What is asked later is put on top of what still waits.
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
-pub struct Want {
-    pub look: Option<Look>,
-    /// 0 to 100.
-    pub level: Option<f64>,
-}
-
-impl Want {
-    pub fn then(self, later: Self) -> Self {
-        // These say all of it: a brightness from before would light it again.
-        if matches!(later.look, Some(Look::Off | Look::Back)) {
-            return later;
-        }
-        Self {
-            look: later.look.or(self.look),
-            level: later.level.or(self.level),
-        }
-    }
-}
 
 /// What is remembered of a device that was changed from here, until it is given back.
 #[derive(Debug, Clone)]
@@ -207,14 +203,35 @@ impl Device {
         self.now().is_some_and(Mode::saves_itself)
     }
 
-    /// It with this done, or why that can't be.
-    pub fn with(&self, want: Want, kept: &mut Kept) -> Result<Self, &'static str> {
+    /// It with all of these done, one after another as if each was sent, and what is remembered of it then. Of each: why it can't be.
+    pub fn with(
+        &self,
+        wants: &[Want],
+        mut kept: Option<Kept>,
+        twins: usize,
+    ) -> (Self, Option<Kept>, Vec<Result<(), &'static str>>) {
+        let mut next = self.clone();
+        let one = |want: &Want| {
+            if *want == Want::Back && kept.is_none() {
+                // What was never changed from here is as it was.
+                return Ok(());
+            }
+            let mut now = kept.clone().unwrap_or_else(|| Kept::new(&next, twins));
+            next = next.with_one(*want, &mut now)?;
+            kept = (*want != Want::Back).then_some(now);
+            Ok(())
+        };
+        let went = wants.iter().map(one).collect();
+        (next, kept, went)
+    }
+
+    fn with_one(&self, want: Want, kept: &mut Kept) -> Result<Self, &'static str> {
         let mut next = self.clone();
         if kept.left != self.shown() {
             kept.forget(self);
         }
-        match want.look {
-            Some(Look::Back) => {
+        match want {
+            Want::Back => {
                 let at = kept.before.active.ok_or(UNKNOWN)?;
                 if !kept.fits(self) {
                     return Err(CHANGED);
@@ -222,36 +239,33 @@ impl Device {
                 next.active = Some(at);
                 next.modes[at].clone_from(&kept.before.modes[at]);
                 next.colors.clone_from(&kept.before.colors);
-                kept.forget(&next);
             }
-            Some(look) => {
+            Want::Color(color) => {
+                let lights = next.plain_lights()?;
+                kept.full = Some(vec![color; lights]);
+                let level = kept.level.filter(|level| *level > 0.0).unwrap_or(100.0);
+                next.show(dimmed(&vec![color; lights], level));
+                kept.level = Some(level);
+            }
+            Want::Off => {
                 let full = kept.full.take().unwrap_or_else(|| self.shown().to_vec());
-                if !next.turn_plain() {
-                    return Err("This light can't be set to one color.");
-                }
-                let lights = next.shown().len();
-                if let Look::Color(color) = look {
-                    kept.full = Some(vec![color; lights]);
-                    let level = kept.level.filter(|level| *level > 0.0).unwrap_or(100.0);
-                    next.show(dimmed(&vec![color; lights], level));
-                    kept.level = Some(level);
-                } else {
-                    let is_same = full.len() == lights && next.active == self.active;
-                    kept.full = is_same.then_some(full);
-                    next.show(vec![BLACK; lights]);
-                }
+                let lights = next.plain_lights()?;
+                let is_same = full.len() == lights && next.active == self.active;
+                kept.full = is_same.then_some(full);
+                next.show(vec![BLACK; lights]);
             }
-            None => {}
-        }
-        if let Some(level) = want.level {
-            let went = next.dim(level, kept);
-            // It is given back also when what it did before can't be dimmed.
-            if want.look != Some(Look::Back) {
-                went?;
-            }
+            Want::Level(level) => next.dim(level, kept)?,
         }
         kept.left = next.shown().to_vec();
         Ok(next)
+    }
+
+    /// Turns to the mode that shows what it is told, and says how many colors that has.
+    fn plain_lights(&mut self) -> Result<usize, &'static str> {
+        match self.turn_plain() {
+            true => Ok(self.shown().len()),
+            false => Err("This light can't be set to one color."),
+        }
     }
 
     fn dim(&mut self, level: f64, kept: &mut Kept) -> Result<(), &'static str> {
@@ -328,7 +342,11 @@ fn same<T: PartialEq + Copy>(mut all: impl Iterator<Item = Option<T>>) -> Option
 
 fn row(id: &str, name: &str, own: &[(&Device, Option<&Kept>)]) -> Value {
     let color = same(own.iter().map(|(device, _)| only(device.shown())));
-    let level = same(own.iter().map(|(device, kept)| device.level(*kept)));
+    // Of several the middle of those that are known, so that all of them can be dimmed from there.
+    let levels = own.iter().filter_map(|(device, kept)| device.level(*kept));
+    let levels: Vec<_> = levels.collect();
+    let level =
+        (!levels.is_empty()).then(|| (levels.iter().sum::<f64>() / levels.len() as f64).round());
     let is_off = |device: &Device| only(device.shown()).map(|color| color == BLACK);
     let is_off = same(own.iter().map(|(device, _)| is_off(device)));
     let known = |device: &Device| !device.shown().is_empty();

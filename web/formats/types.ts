@@ -4286,7 +4286,7 @@ export interface Parameter {
    */
   required?: boolean;
   /**
-   * What the text holds. color: one color, such as #ff8800. It stays when a layout is shared, where other text is taken out.
+   * What the text holds. color: one color, such as #ff8800. It stays when a layout is shared, where other text is taken out. This is for Sidegrid's own commands: in a package it changes nothing, and versions of Sidegrid that don't know it refuse the package.
    */
   is?: "color";
   /**

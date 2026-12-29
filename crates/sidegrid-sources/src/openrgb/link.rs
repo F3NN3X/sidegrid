@@ -40,6 +40,13 @@ impl Fail {
     }
 }
 
+#[cfg(test)]
+thread_local! {
+    /// The line is cut once, right before a packet with this number is sent. Windows takes what is sent to one that has just gone, so a
+    /// server can't show this.
+    pub static CUT: std::cell::Cell<Option<u32>> = const { std::cell::Cell::new(None) };
+}
+
 pub struct Link {
     stream: TcpStream,
     /// What has come and isn't a whole packet yet.
@@ -118,7 +125,13 @@ impl Link {
     }
 
     pub async fn put(&mut self, device: usize, what: &Put<'_>) -> Result<(), Fail> {
-        self.send(&what.packet(device as u32)).await
+        let bytes = what.packet(device as u32);
+        #[cfg(test)]
+        if CUT.get().is_some_and(|id| number(&bytes[8..]) == Some(id)) {
+            CUT.set(None);
+            return Err(Fail::Lost);
+        }
+        self.send(&bytes).await
     }
 
     /// The device with this place in the list, by itself.

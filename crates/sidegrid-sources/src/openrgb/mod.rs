@@ -17,7 +17,7 @@ mod stand_in;
 mod tests;
 mod wire;
 
-use lights::{ALL, Kept, Look, Want};
+use lights::{ALL, Kept, Want};
 use link::{Fail, Link};
 use wire::{Device, Put};
 
@@ -112,7 +112,7 @@ async fn keep(ctx: &Context, saved: Option<&Connection>, memory: &mut Memory) {
             Ok(link) => {
                 ctx.connection(&saved.id, State::Ok { note: None });
                 wait = AGAIN[0];
-                let why = Session::new(ctx, link, memory).run().await;
+                let why = Session::new(ctx, &saved.id, link, memory).run().await;
                 nothing();
                 why
             }
@@ -151,30 +151,18 @@ async fn refuse<T>(ctx: &Context, say: &str, until: impl Future<Output = T>) -> 
 fn want_of(command: &Command) -> Result<(String, Want), &'static str> {
     let text = |key: &str| command.with[key].as_str().unwrap_or_default();
     let id = Some(text("device")).filter(|id| !id.is_empty());
-    let look = |look| Want {
-        look: Some(look),
-        level: None,
-    };
     let want = match command.name.as_str() {
         "openrgb.color" => {
             let color = lights::color_of(text("color"));
-            look(Look::Color(
-                color.ok_or("Choose a color, such as #ff8800.")?,
-            ))
+            Want::Color(color.ok_or("Choose a color, such as #ff8800.")?)
         }
         "openrgb.brightness" => {
             let level = command.with["value"].as_f64().filter(|l| l.is_finite());
-            Want {
-                look: None,
-                level: Some(
-                    level
-                        .ok_or("Choose a brightness from 0 to 100.")?
-                        .clamp(0.0, 100.0),
-                ),
-            }
+            let level = level.ok_or("Choose a brightness from 0 to 100.")?;
+            Want::Level(level.clamp(0.0, 100.0))
         }
-        "openrgb.off" => look(Look::Off),
-        "openrgb.back" => look(Look::Back),
+        "openrgb.off" => Want::Off,
+        "openrgb.back" => Want::Back,
         _ => return Err("OpenRGB can't do this."),
     };
     Ok((id.unwrap_or(ALL).to_string(), want))
@@ -182,12 +170,15 @@ fn want_of(command: &Command) -> Result<(String, Want), &'static str> {
 
 struct Session<'a> {
     ctx: &'a Context,
+    /// Of the connection, and what stands there now.
+    id: &'a str,
+    note: Option<String>,
     link: Link,
     memory: &'a mut Memory,
     devices: Vec<Device>,
     profiles: Vec<String>,
     /// What waits until its device may be changed again.
-    waits: BTreeMap<(String, usize), Want>,
+    waits: BTreeMap<(String, usize), Vec<Want>>,
     /// When each that saves by itself was changed last.
     saved: HashMap<(String, usize), Instant>,
     /// When all is read again.
@@ -212,9 +203,11 @@ fn twins(devices: &[Device], id: &str) -> usize {
 }
 
 impl<'a> Session<'a> {
-    fn new(ctx: &'a Context, link: Link, memory: &'a mut Memory) -> Self {
+    fn new(ctx: &'a Context, id: &'a str, link: Link, memory: &'a mut Memory) -> Self {
         Self {
             ctx,
+            id,
+            note: None,
             link,
             memory,
             devices: Vec::new(),
@@ -256,9 +249,13 @@ impl<'a> Session<'a> {
             .cloned()
             .collect();
         for key in ready {
-            if let Some(want) = self.waits.remove(&key) {
+            if let Some(wants) = self.waits.remove(&key) {
                 // Whoever asked has gone. The next look says how it is.
-                let _ = self.change(&key, want).await?;
+                if let Err(why) = self.change(&key, &wants).await? {
+                    let device = self.devices.iter().find(|device| device.id() == key.0);
+                    let name = device.map(|device| format!("{}: ", device.name));
+                    self.note(Some(name.unwrap_or_default() + &why));
+                }
             }
         }
         if self.looks <= Instant::now() {
@@ -329,7 +326,7 @@ impl<'a> Session<'a> {
         if self.link.is_changed || self.devices.is_empty() {
             self.look().await?;
         }
-        let is_back = want.look == Some(Look::Back);
+        let is_back = want == Want::Back;
         let found = keys(&self.devices).into_iter().zip(&self.devices);
         let found = found.filter(|(key, device)| match id == ALL {
             // A profile changes the hidden ones too.
@@ -345,21 +342,27 @@ impl<'a> Session<'a> {
         }
         let (all, mut failed, mut first) = (found.len(), 0, None);
         for key in found {
-            let want = self.waits.remove(&key).unwrap_or_default().then(want);
+            let mut wants = self.waits.remove(&key).unwrap_or_default();
+            lights::wait(&mut wants, want);
             if !self.may(&key) {
-                self.waits.insert(key, want);
+                self.waits.insert(key, wants);
                 continue;
             }
-            if let Err(why) = self.change(&key, want).await? {
+            if let Err(why) = self.change(&key, &wants).await? {
                 failed += 1;
                 first = first.or(Some(why));
             }
         }
-        Ok(match first {
-            None => Ok(()),
-            Some(why) if all == 1 => Err(why),
-            Some(why) => Err(format!("{failed} of {all} lights not changed. {why}")),
-        })
+        let say = first.map(|why| match all {
+            1 => why,
+            _ => format!("{failed} of {all} lights not changed. {why}"),
+        });
+        // Of all lights some can't do it, and what a button or a scene does next is still done.
+        if let Some(why) = say.clone().filter(|_| id != ALL || failed == all) {
+            return Ok(Err(why));
+        }
+        self.note(say);
+        Ok(Ok(()))
     }
 
     /// The device with this key as it is now, and its place. It is read right before it is changed: by its place alone, what is sent could
@@ -387,32 +390,21 @@ impl<'a> Session<'a> {
         Ok(None)
     }
 
-    async fn change(&mut self, key: &(String, usize), mut want: Want) -> Result<Went, Fail> {
+    /// Does all of these in one, and says how the last of them went. Whoever asked for the others has gone.
+    async fn change(&mut self, key: &(String, usize), wants: &[Want]) -> Result<Went, Fail> {
         let Some(at) = self.find(key).await? else {
             return Ok(Err("OpenRGB doesn't have this light now.".into()));
         };
         let device = &self.devices[at];
-        // What was never changed from here is as it was.
-        if want.look == Some(Look::Back) && !self.memory.contains_key(key) {
-            want.look = None;
-            if want.level.is_none() {
-                return Ok(Ok(()));
-            }
-        }
-        // One that is dimmed after that is changed from here again.
-        let is_back = want.look == Some(Look::Back) && want.level.is_none();
-        let mut kept = self
-            .memory
-            .get(key)
-            .cloned()
-            .unwrap_or_else(|| Kept::new(device, twins(&self.devices, &key.0)));
-        let next = match device.with(want, &mut kept) {
-            Ok(next) => next,
-            Err(why) => return Ok(Err(why.into())),
-        };
+        let twins = twins(&self.devices, &key.0);
+        let (next, kept, mut went) = device.with(wants, self.memory.get(key).cloned(), twins);
         let puts = next.puts(Some(device));
+        let last = went.pop().unwrap_or(Ok(()));
+        let why = went.into_iter().find_map(Result::err);
+        let why = why.map(|why| format!("{}: {why}", device.name));
         // Before anything is sent: the line can be cut in the middle of it.
-        if !is_back {
+        let is_back = kept.is_none();
+        if let Some(kept) = kept {
             self.memory.insert(key.clone(), kept);
         }
         for put in &puts {
@@ -425,7 +417,18 @@ impl<'a> Session<'a> {
             self.memory.remove(key);
         }
         self.devices[at] = next;
-        Ok(Ok(()))
+        if why.is_some() {
+            self.note(why);
+        }
+        Ok(last.map_err(Into::into))
+    }
+
+    /// What nobody else is told stands at the connection, until something goes well.
+    fn note(&mut self, note: Option<String>) {
+        if self.note != note {
+            self.note.clone_from(&note);
+            self.ctx.connection(self.id, State::Ok { note });
+        }
     }
 
     /// Has OpenRGB load a profile. That changes only its own picture of the devices, and then each of them has to be told.
@@ -447,14 +450,18 @@ impl<'a> Session<'a> {
         self.link.put(0, &Put::LoadProfile(name)).await?;
         self.look().await?;
         let was: HashMap<_, _> = keys(&was).into_iter().zip(was).collect();
-        for (at, key) in keys(&self.devices).into_iter().enumerate() {
-            let saves = self.devices.get(at).is_some_and(Device::saves_itself);
-            if let Some(last) = self.saved.get(&key).filter(|_| saves) {
+        for key in keys(&self.devices) {
+            let mut found = self.find(&key).await?;
+            while let Some(at) = found {
+                let last = self.saved.get(&key).filter(|_| !self.may(&key));
+                let Some(last) = last.filter(|_| self.devices[at].saves_itself()) else {
+                    break;
+                };
                 sleep_until(*last + SAVES).await;
+                // The list can be another one by now.
+                found = self.find(&key).await?;
             }
-            let Some(at) = self.find(&key).await? else {
-                continue;
-            };
+            let Some(at) = found else { continue };
             let device = &self.devices[at];
             // One that writes each change to its own memory is told only what is another thing.
             let was = was.get(&key).filter(|_| device.saves_itself());

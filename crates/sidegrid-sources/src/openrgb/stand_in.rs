@@ -17,8 +17,8 @@ pub struct Room {
     pub ids: Vec<u32>,
     /// Another list, from the moment a device was read so many times. The server says so right after its answer.
     pub turns: Option<(usize, Vec<Device>)>,
-    /// The line is cut at the next thing that comes.
-    pub is_cut: bool,
+    /// The line is cut once, in the place of an answer to a packet with this number.
+    pub cut: Option<u32>,
     /// It sends this in the place of a device.
     pub broken: Option<Vec<u8>>,
 }
@@ -190,10 +190,10 @@ impl StandIn {
                     let mut came = Vec::with_capacity(HEADER);
                     loop {
                         while let Some(asked) = first(&mut came, LARGEST).expect("a packet") {
-                            if std::mem::take(&mut own.room().is_cut) {
+                            let said = own.room().answer(&asked);
+                            if own.room().cut.take_if(|id| *id == asked.id).is_some() {
                                 return;
                             }
-                            let said = own.room().answer(&asked);
                             // In two parts, as a line can cut it.
                             for part in said.chunks(said.len().div_ceil(2).max(1)) {
                                 stream.write_all(part).await.unwrap();
