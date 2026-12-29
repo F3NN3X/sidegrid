@@ -59,8 +59,6 @@ Then Windows handles the touchscreen, and only has the wrong monitor for it. It 
 
 Sidegrid can read USB touch directly if Windows misses taps or shifts focus away from a game. This experimental option has been tested with one manufacturer. Connect the touchscreen to this PC with a USB cable as well as its video cable.
 
-Touches read this way don't get into [web pages on a card](own-widgets.md#full-screen). Leave the touchscreen to Windows if you want to scroll or press something there.
-
 For that the touchscreen needs the driver **WinUSB**. Sidegrid installs no driver. You do it once for each touchscreen, with the free program Zadig:
 
 1. Get Zadig from [zadig.akeo.ie](https://zadig.akeo.ie/), and start it. Windows asks whether it may make changes: answer **Yes**.
@@ -75,6 +73,22 @@ If Zadig lists the same ID several times, check whether setup identifies a compo
 
 > [!WARNING]
 > Choose no other device. A keyboard or a mouse that gets this driver stops working at once.
+
+## Touch on web pages
+
+You can tap, scroll and use two fingers in a [web page on a card](own-widgets.md#a-web-page-in-it), also when Sidegrid reads the touchscreen over USB. For USB touch, the display must be a window of the Sidegrid app (**Another monitor**). In a browser or Rust Panel, web pages don't get USB touch. The rest of the display works there.
+
+Some touches on a web page stay with Sidegrid:
+
+- Gestures with three fingers.
+- A swipe from an edge that has a pinned item to swipe in.
+- The first tap on a dimmed display, which only wakes it.
+
+Swipes with one or two fingers on a web page are for that page and don't turn the page of your screen. Start beside the web page to turn it.
+
+If an alert appears on the web page while you touch it, or the display dims or changes page, the touch ends without pressing anything.
+
+If the display says that web pages don't respond to touch, restart Sidegrid. If that doesn't help, use a mouse there, or [restore the Windows driver](#restore-the-windows-driver).
 
 ## When another device got the driver
 

@@ -208,7 +208,7 @@ export function Shown({ gone }: { gone: () => void }) {
   const cannot = useDevice(display);
   const hasPanel = setup ? setup.reads === true : display.panel !== undefined;
   const isTapTaken = display.gestures?.three?.tap !== undefined;
-  const panel = usePanel(hasPanel && status === "open", { ...tuning, isTapTaken });
+  const { panel, isRefused } = usePanel(hasPanel && status === "open", { ...tuning, isTapTaken });
   const trouble = useTrouble(panel, own?.units.clock);
   const [holds] = useState<Holds>(() => ({}));
   // A widget says in its own place that it's gone. The rest is the screen this display was given.
@@ -247,6 +247,9 @@ export function Shown({ gone }: { gone: () => void }) {
         {cannot.map((say) => (
           <p key={say}>{say}</p>
         ))}
+        {isRefused && !isShut && (
+          <p>Web pages don't respond to touch on this display. Restart Sidegrid to try again.</p>
+        )}
         {trouble && !setup && !isShut && <p>{trouble}</p>}
       </aside>
       <Fault

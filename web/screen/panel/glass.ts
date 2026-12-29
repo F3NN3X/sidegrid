@@ -4,6 +4,8 @@
 import { type After, clocks, type Point } from "../../engine/actions/fingers.ts";
 import type { Tuning } from "../../engine/actions/strokes.ts";
 import type { WirePanel, WirePanelFinger } from "../../formats/types.ts";
+import type { Frames } from "../frames/frames.ts";
+import { above, under } from "../under.ts";
 
 /** Far from the numbers that browsers give, so no finger is taken for one of theirs. */
 const FIRST = 1_000_000;
@@ -40,23 +42,13 @@ interface Contact {
   isAhead: boolean;
   /** The list that it scrolls: then it is nothing else any more. */
   scrolls?: Element;
+  /** It is on a web page in a frame, and that has it. */
+  isInside: boolean;
   /** It slid and went. It has gone for good once this has run out. */
   going?: () => void;
 }
 
 const far = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
-
-/** The innermost there, also in what the engine shuts off from the rest. */
-function under({ x, y }: Point): Element | undefined {
-  let found = document.elementFromPoint(x, y);
-  for (;;) {
-    const inner = found?.shadowRoot?.elementFromPoint(x, y);
-    if (!inner || inner === found) return found ?? undefined;
-    found = inner;
-  }
-}
-
-const above = (node: Element) => node.assignedSlot ?? node.parentElement ?? (node.getRootNode() as ShadowRoot).host;
 
 /** What a browser would scroll when a finger on this goes that way: what lies on the way can forbid it. */
 function scrolled(target: Element, [x, y]: [number, number]): Element | undefined {
@@ -83,6 +75,12 @@ export class Glass {
   readonly #due = new Set<{ at: number; run: () => void }>();
   /** How far the page's clock is ahead of the touchscreen's: as little as was ever between the two. */
   #ahead = Number.POSITIVE_INFINITY;
+  /** Where web pages in a frame can have fingers. */
+  readonly #frames?: Frames;
+
+  constructor(frames?: Frames) {
+    this.#frames = frames;
+  }
 
   hear({ state, width, height, fingers = [], ms }: WirePanel) {
     if (state) {
@@ -121,6 +119,7 @@ export class Glass {
     const all = [...this.#all.values()];
     this.#all.clear();
     for (const contact of all) this.#cancel(contact);
+    this.#frames?.letGo();
     this.#due.clear();
   }
 
@@ -162,11 +161,32 @@ export class Glass {
       isOfThree: false,
       isNew: false,
       isAhead: false,
+      isInside: false,
     };
     this.#all.set(id, contact);
     const near = [...this.#all.values()].filter((one) => ms - one.since <= this.reading.together);
-    if (this.reading.isTapTaken && near.length > 2) for (const one of near) one.isOfThree = true;
+    const isThree = near.length > 2;
+    if (this.reading.isTapTaken && isThree) for (const one of near) one.isOfThree = true;
+    if (isThree) this.#takeBack(near);
     this.#send("pointerdown", contact);
+    if (isThree || !this.#frames?.down(contact.pointer, target, at)) return;
+    // It was a touch, for whoever waits for one, and it presses nothing here.
+    contact.isInside = true;
+    this.#send("pointercancel", contact);
+  }
+
+  /** Three are for the display itself, and two of them were on a web page until now: it is as if they came down here. */
+  #takeBack(all: Contact[]) {
+    const inside = all.filter((one) => one.isInside && !one.going);
+    if (inside.length === 0) return;
+    this.#frames?.letGo();
+    for (const contact of inside) {
+      const { from, at, since, ms } = contact;
+      Object.assign(contact, { isInside: false, isMoved: false, pointer: this.#next++, at: from, ms: since });
+      this.#send("pointerdown", contact);
+      Object.assign(contact, { at, ms, isNew: true });
+    }
+    this.#soon();
   }
 
   move(id: number, at: Point, ms: number) {
@@ -174,6 +194,10 @@ export class Glass {
     if (!contact) return;
     contact.seen = [...contact.seen.filter((one) => ms - one.ms <= SEEN), { at, ms }];
     [contact.at, contact.ms] = [at, ms];
+    if (contact.isInside) {
+      contact.isMoved ||= far(contact.from, at) > this.reading.slop;
+      return this.#frames?.move(contact.pointer, at);
+    }
     contact.isNew = true;
     // At once when it moves off: by the next picture it can be back where it came down.
     if (!contact.isMoved && far(contact.from, at) > this.reading.slop) this.#tell();
@@ -184,7 +208,8 @@ export class Glass {
     const contact = this.#all.get(id);
     if (!contact) return;
     [contact.at, contact.ms] = [at, ms];
-    contact.isNew ||= contact.isMoved;
+    if (contact.isInside) this.#frames?.move(contact.pointer, at);
+    else contact.isNew ||= contact.isMoved;
     this.#tell();
     if (!contact.isMoved) return this.#end(id, contact);
     contact.going = this.#after(ms, LOST, () => this.#end(id, contact));
@@ -192,6 +217,7 @@ export class Glass {
 
   #end(id: number, contact: Contact) {
     this.#all.delete(id);
+    if (contact.isInside) return this.#frames?.up(contact.pointer);
     if (contact.scrolls) return;
     this.#send("pointerup", contact);
     const { target, isMoved, isOfThree, since, ms, at } = contact;
@@ -204,7 +230,8 @@ export class Glass {
 
   #cancel(contact: Contact) {
     contact.going?.();
-    if (!contact.scrolls) this.#send("pointercancel", contact);
+    if (contact.isInside) this.#frames?.letGo();
+    else if (!contact.scrolls) this.#send("pointercancel", contact);
   }
 
   /** It moves about a hundred times a second, and the page draws less often. */

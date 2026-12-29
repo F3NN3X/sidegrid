@@ -9,9 +9,11 @@ mod covered;
 mod displays;
 mod engine;
 mod fault;
+mod fingers;
 mod install;
 mod installed;
 mod login;
+mod numbers;
 mod one;
 mod places;
 mod quit;
@@ -30,6 +32,7 @@ mod windows;
 use closing::Closing;
 use displays::Displays;
 use engine::Engine;
+use fingers::Fingers;
 use places::Places;
 use rescue::Rescue;
 use server::{Keeper, Wanted};
@@ -127,9 +130,10 @@ fn main() -> ExitCode {
         .manage(Rescue::default())
         .manage(windows::Making::default())
         .manage(Displays::default())
+        .manage(Fingers::default())
         .register_uri_scheme_protocol(rescue::SCHEME, |_, asked| rescue::file(asked.uri().path()))
-        .register_uri_scheme_protocol(displays::SCHEME, |_, asked| {
-            displays::number(asked.uri().path())
+        .register_uri_scheme_protocol(numbers::SCHEME, |_, asked| {
+            numbers::number(asked.uri().path())
         })
         .invoke_handler(tauri::generate_handler![
             windows::open_settings,
@@ -139,8 +143,9 @@ fn main() -> ExitCode {
             windows::settings_changed,
             windows::open_tools,
             engine::open_tasks,
+            fingers::touch_frame,
             windows::restart_server,
-            displays::number_monitors,
+            numbers::number_monitors,
             browser::open_folder,
             browser::open_widget,
             closing::closing,
@@ -331,6 +336,11 @@ fn a_page_only_calls_what_its_window_may() {
             assert!(all().all(|cmd| !may(window, page, cmd)), "{page}");
         }
     }
+    for window in ["studio", "settings", "help", "rescue"] {
+        for page in [PAGE, "http://localhost:3932/", "http://rescue.localhost/"] {
+            assert!(!may(window, page, "touch_frame"), "{window} {page}");
+        }
+    }
     // What helps when nothing else is there: only that window's own page, which is in the app.
     const HELPS: &str = "http://rescue.localhost/";
     let helps = [
@@ -366,7 +376,8 @@ fn a_page_only_calls_what_its_window_may() {
         assert!(!may("rescue", HELPS, cmd), "{cmd}");
     }
 
-    // A display's window can have a stranger's page in it: whatever is in there, and whatever the display is called, it has no command.
+    // A display's window can have a stranger's page in it: whatever is in there, and whatever the display is called, it has no command. The
+    // display's own page has one, and says its key with it, which a page in a frame doesn't have.
     let engine = [
         "plugin:window|destroy",
         "plugin:window|set_focus",
@@ -397,6 +408,8 @@ fn a_page_only_calls_what_its_window_may() {
             for cmd in all().chain(helps).chain(engine) {
                 assert!(!may(window, page, cmd), "{window} {page} {cmd}");
             }
+            let is_own = window != "number-1" && page == "http://localhost:3932/";
+            assert_eq!(may(window, page, "touch_frame"), is_own, "{window} {page}");
         }
     }
 }

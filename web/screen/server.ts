@@ -7,6 +7,7 @@ const LOOK = 2000;
 const LATER = 5000;
 
 export const hasKey = () => location.hash.length > 1;
+export const ownKey = () => location.hash.slice(1);
 
 const as = (given: string, options: RequestInit) => {
   const headers = new Headers(options.headers);
@@ -15,7 +16,7 @@ const as = (given: string, options: RequestInit) => {
 };
 
 /** Asks the server, as this display. */
-export const ask = (path: string, options: RequestInit = {}) => fetch(path, as(location.hash.slice(1), options));
+export const ask = (path: string, options: RequestInit = {}) => fetch(path, as(ownKey(), options));
 
 export const send = (path: string, body: unknown, options: RequestInit = {}) =>
   ask(path, {
