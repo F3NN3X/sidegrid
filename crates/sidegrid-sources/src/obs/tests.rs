@@ -221,3 +221,42 @@ async fn a_recording_beside_a_stream_says_when_it_began() {
     .await
     .unwrap();
 }
+
+#[tokio::test]
+async fn told_to_be_on_or_off_it_never_turns_the_other_way_and_says_what_was_refused() {
+    timeout(Duration::from_secs(10), async {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let recorder = Arc::new(Recorder::new());
+        let address = format!("ws://{}", listener.local_addr().unwrap());
+        let connection = Connection::new("one", "OBS").with_address(&address);
+        recorder.set_connections("obs", vec![connection.with_secret("password", "correct")]);
+        let running = start(Arc::new(Obs::default()), recorder.clone());
+        let mut socket = ready(&listener).await;
+        let ask = |name: &str, on: bool| {
+            let (name, with) = (name.to_string(), json!({ "on": on }));
+            running.asks().ask(Command { name, with }).unwrap().unwrap()
+        };
+        // It is off, and nobody has said so yet: what is asked is still what was meant.
+        let hears = ask("obs.record", true);
+        let asked = receive(&mut socket).await.unwrap()["d"].clone();
+        assert_eq!(asked["requestType"], "StartRecord");
+        let reply = |result: bool, id: &Value, data: Value| json!({"op":7,"d":{"requestStatus":{"result":result},"requestId":id,"responseData":data}});
+        send(&mut socket, reply(false, &asked["requestId"], Value::Null)).await.unwrap();
+        assert_eq!(hears.await.unwrap(), Err("OBS refused this.".into()));
+
+        let data = json!({"outputActive":true,"outputDuration":5_000});
+        send(&mut socket, reply(true, &json!("GetRecordStatus"), data)).await.unwrap();
+        until(|| recorder.values().get("obs.recording").is_some_and(|v| *v == true)).await;
+        // It records already, so the next thing it hears is the other one.
+        assert_eq!(ask("obs.record", true).await.unwrap(), Ok(()));
+        let hears = ask("obs.record", false);
+        let asked = receive(&mut socket).await.unwrap()["d"].clone();
+        assert_eq!(asked["requestType"], "StopRecord");
+        send(&mut socket, reply(true, &asked["requestId"], Value::Null)).await.unwrap();
+        assert_eq!(hears.await.unwrap(), Ok(()));
+        assert!(ask("obs.mic", true).await.unwrap().is_err(), "none was chosen");
+        running.stop().await;
+    })
+    .await
+    .unwrap();
+}

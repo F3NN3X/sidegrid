@@ -6,9 +6,10 @@ use crate::onair::link::{
     self, Desk, Fail, LIMIT, Program, SILENT, Socket, receive, receive_any, send, send_message,
 };
 use crate::onair::{Air, Which};
-use crate::reading::{Command, Reading};
+use crate::reading::{Command, Reading, Went};
 use crate::ticker::every;
 use serde_json::{Value, json};
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::time::Instant;
@@ -51,6 +52,9 @@ impl Source for Meld {
     }
     fn declares(&self) -> &'static [&'static str] {
         &["meld"]
+    }
+    fn answers(&self) -> bool {
+        true
     }
     fn run<'a>(&'a self, ctx: &'a Context) -> Run<'a> {
         Box::pin(link::keep::<Self>(ctx, &self.0))
@@ -100,6 +104,41 @@ fn number_of(all: &Value, name: &str) -> Option<Value> {
     found.get(1).filter(|number| number.is_u64()).cloned()
 }
 
+/// So long at most what was asked for counts as what it is, until Meld Studio says so itself.
+const SETTLING: Duration = Duration::from_secs(3);
+
+/// It can only be told to turn something over, and says a moment later that it did. A second press meanwhile would turn it back.
+#[derive(Default)]
+struct Turned(HashMap<&'static str, (bool, Instant)>);
+
+impl Turned {
+    /// Whether it has to be turned over, for this to come of it. `is`: as Meld Studio said last.
+    fn turns(
+        &mut self,
+        what: &'static str,
+        is: Option<bool>,
+        on: Option<bool>,
+    ) -> Result<bool, &'static str> {
+        let asked = self
+            .0
+            .get(what)
+            .filter(|(to, at)| at.elapsed() < SETTLING && is != Some(*to));
+        let now = asked.map(|(to, _)| *to).or(is);
+        let to = match (on, now) {
+            (None, None) => return Ok(true),
+            (Some(_), None) => {
+                return Err("Meld Studio doesn't say whether it is on. Nothing was changed.");
+            }
+            (on, Some(now)) => on.unwrap_or(!now),
+        };
+        if now == Some(to) {
+            return Ok(false);
+        }
+        self.0.insert(what, (to, Instant::now()));
+        Ok(true)
+    }
+}
+
 /// What is sent, and with which numbers.
 struct Channel {
     object: Value,
@@ -107,6 +146,10 @@ struct Channel {
 }
 
 impl Channel {
+    fn has(&self, name: &str) -> bool {
+        number_of(&self.object["methods"], name).is_some()
+    }
+
     async fn invoke(&mut self, socket: &mut Socket, name: &str, args: Value) -> Result<(), ()> {
         // One that this Meld Studio doesn't have.
         let Some(method) = number_of(&self.object["methods"], name) else {
@@ -139,20 +182,37 @@ impl Channel {
     }
 }
 
-fn action(command: &Command, mic: Option<&str>, live: &Live) -> Option<(&'static str, Value)> {
-    Some(match command.name.as_str() {
-        "meld.scene" => (
-            "showScene",
-            json!([live.scene(command.with["scene"].as_str()?)?]),
-        ),
-        "meld.mic" => ("toggleMute", json!([live.track(mic)?])),
-        "meld.record" => ("toggleRecord", json!([])),
-        "meld.stream" => ("toggleStream", json!([])),
+/// What is called for a command. None: it is so already.
+fn action(
+    command: &Command,
+    mic: Option<&str>,
+    live: &Live,
+    turned: &mut Turned,
+) -> Result<Option<(&'static str, Value)>, &'static str> {
+    let mut turn = |what, is, call| {
+        let turns = turned.turns(what, is, command.on())?;
+        Ok(turns.then_some(call))
+    };
+    Ok(Some(match command.name.as_str() {
+        "meld.scene" => {
+            let scene = command.with["scene"]
+                .as_str()
+                .and_then(|name| live.scene(name));
+            let scene = scene.ok_or("Meld Studio doesn't have this scene now.")?;
+            ("showScene", json!([scene]))
+        }
+        "meld.mic" => {
+            let track = live.track(mic);
+            let track = track.ok_or("Choose the microphone of Meld Studio under Data sources.")?;
+            return turn("mic", live.muted(mic), ("toggleMute", json!([track])));
+        }
+        "meld.record" => return turn("record", live.recording, ("toggleRecord", json!([]))),
+        "meld.stream" => return turn("stream", live.streaming, ("toggleStream", json!([]))),
         // As long as it can be.
         "meld.replay" => ("sendCommand", json!(["meld.recordClip"])),
         "meld.screenshot" => ("sendCommand", json!(["meld.screenshot"])),
-        _ => return None,
-    })
+        _ => return Err("Meld Studio can't do this."),
+    }))
 }
 
 async fn session(
@@ -170,12 +230,20 @@ async fn session(
     let mut last = Instant::now();
     let mut probe = last;
     let mut observed: Option<String> = None;
+    let mut turned = Turned::default();
     loop {
         tokio::select! {
-            Some(command) = desk.command() => {
-                if let Some((method, args)) = action(&command, mic, &live) {
-                    channel.invoke(socket, method, args).await?;
-                }
+            Some(asked) = desk.asked() => {
+                let went: Went = match action(&asked.command, mic, &live, &mut turned) {
+                    Ok(None) => Ok(()),
+                    Ok(Some((method, args))) if channel.has(method) => {
+                        channel.invoke(socket, method, args).await?;
+                        Ok(())
+                    }
+                    Ok(Some(_)) => Err("This version of Meld Studio can't do this.".into()),
+                    Err(why) => Err(why.into()),
+                };
+                asked.answer(went);
             }
             _ = tick.tick() => {
                 if last.elapsed() >= SILENT {

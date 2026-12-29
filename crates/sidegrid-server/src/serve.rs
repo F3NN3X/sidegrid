@@ -3,6 +3,7 @@ use crate::agents::Agents;
 use crate::app::App;
 use crate::connections::{LAST_TOKEN, Saved};
 use crate::displays::Displays;
+use crate::displays::before::Before;
 use crate::folder::{self, Taken};
 use crate::history::{History, Writer};
 use crate::http::{self, Here, Panels, Shared, Tickets, limits::Bodies};
@@ -163,6 +164,7 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
         values,
         history,
         displays: Arc::new(displays),
+        before: Before::default(),
         logic: Arc::new(Logic::default()),
         market,
         packages,

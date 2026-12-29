@@ -5,6 +5,7 @@ use super::control::within;
 use super::live::not_on_it;
 use super::{Shared, asked, display, pages, said};
 use crate::displays::Caller;
+use crate::displays::may::May;
 use crate::logic::{Act, MOST_MUTED, No, SCRIPT, script, words};
 use crate::programs::{PROGRAM, START};
 use crate::store::{Refused, disk};
@@ -218,6 +219,9 @@ pub async fn touch(State(shared): App, Extension(caller): Who, uri: Uri, body: B
         Act::Touch
     };
     let is_screen = touch.screen.is_some();
+    // Only what the screen itself names: what fingers do on the display holds on the next one too, for as long as the user has it so.
+    let before = shared.logic.told(&display).filter(|_| is_screen);
+    let before = before.and_then(|told| told.screen.as_ref().map(|screen| Arc::clone(&screen.may)));
     match shared.logic.act(Some(&display), act).await {
         // The user can delete one that this one opens.
         Err(No::Missing) if is_screen => {
@@ -226,6 +230,9 @@ pub async fn touch(State(shared): App, Extension(caller): Who, uri: Uri, body: B
         }
         done => {
             done?;
+            if let (Caller::Display { key, .. }, Some(before)) = (&caller, before) {
+                shared.before.leave(key, before);
+            }
             Ok(StatusCode::NO_CONTENT.into_response())
         }
     }
@@ -297,7 +304,12 @@ pub async fn command(State(shared): App, Extension(caller): Who, uri: Uri, body:
     if finger.as_ref().is_none_or(|(finger, _)| finger != "up") {
         let may = shared.may(&caller);
         let is_only = |command: &str| shared.values.connections_for(command) <= 1;
-        if may.is_some_and(|may| !may.command(&command, &with, is_only)) {
+        let before = match &caller {
+            Caller::Display { key, .. } => shared.before.may(key),
+            _ => None,
+        };
+        let is_on_it = |may: &May| may.command(&command, &with, is_only);
+        if may.is_some_and(|may| !is_on_it(&may) && !before.is_some_and(|may| is_on_it(&may))) {
             return Err(not_on_it());
         }
         if !is_on(&shared, &caller, &command) {
@@ -327,7 +339,7 @@ pub async fn command(State(shared): App, Extension(caller): Who, uri: Uri, body:
         let act = of_display(&command, &with)?;
         let display = match act {
             // It is for all of them, whoever asks.
-            Act::TurnMute(_) => None,
+            Act::TurnMute(_) | Act::Mute(_) | Act::Unmute => None,
             _ => Some(display(&caller, &uri)?),
         };
         shared.logic.act(display.as_deref(), act).await?;
@@ -361,13 +373,21 @@ async fn start(shared: Arc<Shared>, caller: &Caller, with: &Map<String, Value>) 
 /// What a command of the display itself does.
 fn of_display(command: &str, with: &Map<String, Value>) -> Result<Act, Wrong> {
     let number = |key: &str, most| within(with.get(key).and_then(Value::as_f64), key, most);
+    let on = with.get("on").and_then(Value::as_bool);
     Ok(match command {
-        "screen.lock" => Act::Lock(None),
+        "screen.lock" => Act::Lock(on),
         "screen.next" => Act::Next,
         "screen.back" => Act::Back,
         "screen.brightness" => Act::Dim(number("value", 100.0)?.ok_or_else(Wrong::missing)?),
-        "screen.island" => Act::Island(None),
-        "screen.mute" => Act::TurnMute(number("minutes", MOST_MUTED)?),
+        "screen.island" => Act::Island(on),
+        "screen.mute" => {
+            let minutes = number("minutes", MOST_MUTED)?;
+            match on {
+                Some(true) => Act::Mute(minutes),
+                Some(false) => Act::Unmute,
+                None => Act::TurnMute(minutes),
+            }
+        }
         _ => return Err(Wrong::missing()),
     })
 }

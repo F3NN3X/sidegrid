@@ -59,6 +59,7 @@ mod values;
 
 use crate::agents::Agents;
 use crate::app::App;
+use crate::displays::before::Before;
 use crate::displays::may::May;
 use crate::displays::{Caller, Displays};
 use crate::history::History;
@@ -104,6 +105,7 @@ pub struct Shared {
     pub values: Arc<Values>,
     pub history: Arc<History>,
     pub displays: Arc<Displays>,
+    pub before: Before,
     pub logic: Arc<Logic>,
     pub market: Shop,
     pub packages: Arc<Packages>,
@@ -132,6 +134,7 @@ impl Shared {
 impl Shared {
     /// Has the displays told of something that was saved.
     pub async fn tell(&self) -> Result<(), Wrong> {
+        self.before.forget();
         // Whoever may not edit any more is out before anything else.
         let (values, displays) = (Arc::clone(&self.values), Arc::clone(&self.displays));
         let look = move || {

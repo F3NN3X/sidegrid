@@ -46,7 +46,10 @@
   },
   "commands": {
     "media.play": {
-      "title": "Play or pause"
+      "title": "Play or pause",
+      "with": {
+        "on": { "type": "bool", "about": "On plays, off pauses." }
+      }
     },
     "media.next": {
       "title": "Next track"

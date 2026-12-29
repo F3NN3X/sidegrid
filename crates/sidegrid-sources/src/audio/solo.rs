@@ -71,6 +71,11 @@ pub fn press(
     changes(channels, target)
 }
 
+/// Whether the solo of this channel is on.
+pub fn is_on(id: &str, memories: &Memories) -> bool {
+    memories.iter().any(|m| m.id == id)
+}
+
 /// The channel that sounds alone now, by the newest solo there is, and how many others are muted by it.
 pub fn alone<'a>(channels: &[Channel], memories: &'a Memories) -> Option<(&'a str, usize)> {
     let memory = memories.last()?;

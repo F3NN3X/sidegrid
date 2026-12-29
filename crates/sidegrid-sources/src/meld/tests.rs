@@ -207,3 +207,31 @@ fn a_track_that_is_no_track_any_more_is_left_alone() {
     live.gain(&json!([MIC, 0.5, true]), Some(MIC));
     assert_eq!(live.level, Some(50.0));
 }
+
+#[tokio::test]
+async fn told_to_be_on_it_is_turned_over_once_and_never_when_nobody_knows_what_it_is() {
+    timeout(Duration::from_secs(20), async {
+        let (listener, recorder, running) = begin().await;
+        let mut socket = greet(&listener, false).await;
+        until(&recorder, "meld.connected", |v| *v == true).await;
+        let ask = |name: &str, on: bool| {
+            let (name, with) = (name.to_string(), json!({ "on": on }));
+            running.asks().ask(Command { name, with }).unwrap().unwrap()
+        };
+        // Twice before Meld Studio has said that it is muted now. The second would unmute it.
+        assert_eq!(ask("meld.mic", true).await.unwrap(), Ok(()));
+        assert_eq!(ask("meld.mic", true).await.unwrap(), Ok(()));
+        assert_eq!(ask("meld.stream", false).await.unwrap(), Ok(()));
+        assert_eq!(called(&mut socket).await, (json!(11), json!([MIC])));
+
+        change(&mut socket, json!({ "2": "yes" })).await;
+        until(&recorder, "meld.streaming", Value::is_null).await;
+        assert!(ask("meld.stream", true).await.unwrap().is_err());
+        // Nothing of the three went out: this is what comes next.
+        ask("meld.record", true).await.unwrap().unwrap();
+        assert_eq!(called(&mut socket).await.0, 12);
+        running.stop().await;
+    })
+    .await
+    .unwrap();
+}

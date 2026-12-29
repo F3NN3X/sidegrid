@@ -4,12 +4,13 @@ use crate::connection::{Connection, Secret};
 use crate::host::{Context, Run, Source};
 use crate::onair::link::{self, Desk, Fail, LIMIT, Program, SILENT, Socket, receive, send};
 use crate::onair::{Air, Which};
-use crate::reading::{Command, Reading, finite};
+use crate::reading::{Asked, Command, Reading, finite};
 use crate::ticker::every;
 use base64::prelude::*;
 use futures_util::StreamExt;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::time::Instant;
@@ -42,6 +43,9 @@ impl Source for Obs {
     }
     fn declares(&self) -> &'static [&'static str] {
         &["obs"]
+    }
+    fn answers(&self) -> bool {
+        true
     }
     fn run<'a>(&'a self, ctx: &'a Context) -> Run<'a> {
         Box::pin(link::keep::<Self>(ctx, &self.0))
@@ -114,26 +118,62 @@ async fn greet(socket: &mut Socket, config: &Connection) -> Result<(), Fail> {
 }
 
 async fn request(socket: &mut Socket, kind: &str, data: Value) -> Result<(), ()> {
-    let mut d = json!({"requestType":kind,"requestId":kind});
+    request_as(socket, kind, kind, data).await
+}
+
+/// The same with a name of its own, by which its answer is known.
+async fn request_as(socket: &mut Socket, id: &str, kind: &str, data: Value) -> Result<(), ()> {
+    let mut d = json!({"requestType":kind,"requestId":id});
     if !data.is_null() {
         d["requestData"] = data;
     }
     send(socket, json!({"op":6,"d":d})).await
 }
 
-fn action(cmd: &Command, mic: Option<&str>, live: &Live) -> Option<(&'static str, Value)> {
-    Some(match cmd.name.as_str() {
-        "obs.mic" => ("ToggleInputMute", json!({"inputName":mic?})),
-        "obs.scene" => (
-            "SetCurrentProgramScene",
-            live.scene(cmd.with["scene"].as_str()?)?,
+/// What is sent for a command. OBS refuses to start what runs already, so that is asked for only when it doesn't.
+fn action(cmd: &Command, mic: Option<&str>, live: &Live) -> Result<Do, &'static str> {
+    // To the other way, to on, and to off; and what it is now, when that is known.
+    let turn = |[other, on, off]: [&'static str; 3], is: Option<bool>| match cmd.on() {
+        Some(to) if is == Some(to) => Do::Nothing,
+        Some(true) => Do::Send(on, Value::Null),
+        Some(false) => Do::Send(off, Value::Null),
+        None => Do::Send(other, Value::Null),
+    };
+    Ok(match cmd.name.as_str() {
+        "obs.mic" => {
+            let name = mic.ok_or("Choose the microphone of OBS under Data sources.")?;
+            match cmd.on() {
+                Some(on) => Do::Send("SetInputMute", json!({"inputName":name,"inputMuted":on})),
+                None => Do::Send("ToggleInputMute", json!({"inputName":name})),
+            }
+        }
+        "obs.scene" => {
+            let scene = cmd.with["scene"].as_str().and_then(|name| live.scene(name));
+            let scene = scene.ok_or("OBS doesn't have this scene now.")?;
+            Do::Send("SetCurrentProgramScene", scene)
+        }
+        "obs.replay" => Do::Send("SaveReplayBuffer", Value::Null),
+        "obs.stream" => turn(
+            ["ToggleStream", "StartStream", "StopStream"],
+            live.streaming,
         ),
-        "obs.replay" => ("SaveReplayBuffer", Value::Null),
-        "obs.stream" => ("ToggleStream", Value::Null),
-        "obs.record" => ("ToggleRecord", Value::Null),
-        "obs.pause" => ("ToggleRecordPause", Value::Null),
-        _ => return None,
+        "obs.record" => turn(
+            ["ToggleRecord", "StartRecord", "StopRecord"],
+            live.recording,
+        ),
+        "obs.pause" => turn(
+            ["ToggleRecordPause", "PauseRecord", "ResumeRecord"],
+            live.paused.as_bool(),
+        ),
+        _ => return Err("OBS can't do this."),
     })
+}
+
+/// What a command comes to.
+enum Do {
+    /// It is so already.
+    Nothing,
+    Send(&'static str, Value),
 }
 
 async fn session(desk: &mut Desk<'_>, socket: &mut Socket, mic: Option<&str>) -> Result<(), ()> {
@@ -154,17 +194,26 @@ async fn session(desk: &mut Desk<'_>, socket: &mut Socket, mic: Option<&str>) ->
     let mut last = Instant::now();
     let mut probe = last;
     let mut meters = false;
+    // Who waits to hear how it went, by the name of the request.
+    let mut waiting: HashMap<String, (Asked, Instant)> = HashMap::new();
+    let mut asks = 0_u64;
     loop {
         tokio::select! {
-            Some(command) = desk.command() => {
-                if let Some((kind, data)) = action(&command, mic, &live) {
-                    request(socket, kind, data).await?;
+            Some(asked) = desk.asked() => match action(&asked.command, mic, &live) {
+                Ok(Do::Nothing) => asked.answer(Ok(())),
+                Ok(Do::Send(kind, data)) => {
+                    asks += 1;
+                    let id = format!("do-{asks}");
+                    request_as(socket, &id, kind, data).await?;
+                    waiting.insert(id, (asked, Instant::now()));
                 }
-            }
+                Err(why) => asked.answer(Err(why.into())),
+            },
             _ = tick.tick() => {
                 if last.elapsed() >= SILENT {
                     return Err(());
                 }
+                waiting.retain(|_, (_, at)| at.elapsed() < SILENT);
                 if probe.elapsed() >= LIMIT {
                     request(socket, "GetVersion", Value::Null).await?;
                     probe = Instant::now();
@@ -192,6 +241,11 @@ async fn session(desk: &mut Desk<'_>, socket: &mut Socket, mic: Option<&str>) ->
                 let msg = msg?;
                 last = Instant::now();
                 let d = &msg["d"];
+                let id = d["requestId"].as_str().filter(|_| msg["op"] == 7);
+                if let Some((asked, _)) = id.and_then(|id| waiting.remove(id)) {
+                    let is_done = d["requestStatus"]["result"] == true;
+                    asked.answer(is_done.then_some(()).ok_or_else(|| "OBS refused this.".into()));
+                }
                 match msg["op"].as_u64() {
                     // Kept until the next second, not sent on as they come.
                     Some(5) if d["eventType"] == "InputVolumeMeters" => {

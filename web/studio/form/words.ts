@@ -1,7 +1,7 @@
 // What an action does and where a picture is from, in words.
 import { own } from "../../engine/own.ts";
 import type { Actions } from "../../formats/types.ts";
-import { commandOf } from "../pick/action/steps.ts";
+import { commandOf, ON } from "../pick/action/steps.ts";
 import { calledBy, PROGRAM, START } from "../pick/program/list.ts";
 import type { FormAround } from "./around.tsx";
 
@@ -33,7 +33,9 @@ function doneBy(action: One, { pages, screens, can, names, programs }: FormAroun
       return `starts ${programs.get(id) ?? `“${calledBy(id)}”, which isn't allowed`}`;
     }
     const title = commandOf(can, names.command(action.do) ?? action.do)?.command.title;
-    return title === undefined ? `uses unavailable action “${action.do}”` : `does “${title}”`;
+    if (title === undefined) return `uses unavailable action “${action.do}”`;
+    const to = action.with?.[ON];
+    return `does “${title}”${typeof to === "boolean" ? `: ${to ? "on" : "off"}` : ""}`;
   }
   return `changes what the widget remembers: ${Object.keys(action.remember).map(inWords).join(", ")}`;
 }

@@ -8,6 +8,10 @@
 - Weather has two new views: **Wind**, with a compass, and **Sun**, with the path of the sun.
 - **Spacing** in the page settings sets the space between widgets and around the page at once: compact, standard, spacious, or to the edge of the screen.
 - A display in a browser can go full screen on the first tap, and keep its device awake where the browser allows it. At an `http://` address, as on a tablet in your network, browsers don't: turn off the tablet's screen timeout instead.
+- Actions that mute, record, stream, play or lock can now be set to **On** or **Off** instead of toggling. Pressing the button again then changes nothing.
+- Buttons for sound, music, OBS and Meld Studio now say why an action failed instead of showing it as done.
+- A button that shows another screen and then does more now does all of it. Actions after the screen change were refused.
+- Widget authors can give those commands `on`: true or false. Left out, they toggle as before.
 - Widget authors can use the elements `compass` and `sunpath`, `behind` in a `timeline`, and the formats `calendar`, `y`, `mo` and `md` for a moment. A card in a screen can have `when` and `closes`.
 - **Status tracker** says how many values are OK, such as "4 of 5 OK". **Drives** says how many are almost full, and **Drive health** how many are healthy.
 - The new **Sensors** widget shows every temperature, fan and power reading of your PC, found automatically.

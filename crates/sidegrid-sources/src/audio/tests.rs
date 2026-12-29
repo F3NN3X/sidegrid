@@ -123,6 +123,9 @@ async fn a_made_up_machine_is_read_commanded_and_measured_only_while_wanted() {
     );
     command("audio.mute", json!({ "channel": "app:b.exe" }));
     command("audio.solo", json!({ "channel": "app:a.exe" }));
+    // It is on already.
+    command("audio.solo", json!({ "channel": "app:a.exe", "on": true }));
+    command("audio.mute", json!({ "channel": "app:b.exe", "on": true }));
     command("audio.use", json!({ "channel": "output:one" }));
     command("audio.use", json!({ "channel": "app:a.exe" }));
     command("audio.level", json!({ "channel": "app:gone", "value": 1 }));
@@ -140,6 +143,11 @@ async fn a_made_up_machine_is_read_commanded_and_measured_only_while_wanted() {
                 muted: false
             },
             // What was asked is what b is, though Windows has not said so: the solo mutes it again.
+            Act::Mute {
+                id: "app:b.exe".into(),
+                muted: true
+            },
+            // And so again: it is told what to be, not to turn over.
             Act::Mute {
                 id: "app:b.exe".into(),
                 muted: true
