@@ -228,9 +228,10 @@ test("a small gauge with a setting of its own is built part by part, and a card 
   await expect(studio.getByRole("dialog")).toContainText("Shelf (First)");
   await studio.getByRole("dialog").getByRole("button", { name: "Delete setting" }).click();
   await expect(shown).toContainText("42");
-  expect((await own()).settings).toBeUndefined();
-  const [left] = (await (await pc.ask("GET", "api/files/screens/shelf")).json()).pages[0].cards;
-  expect(left.settings).toBeUndefined();
+  // The page shows it before it is saved.
+  await expect.poll(async () => (await own()).settings).toBeUndefined();
+  const cards = async () => (await (await pc.ask("GET", "api/files/screens/shelf")).json()).pages[0].cards;
+  await expect.poll(async () => (await cards())[0].settings).toBeUndefined();
 });
 
 test("a gauge is made from nothing, put on a page, and its card chooses what it shows; its file is changed as text", async ({
