@@ -1,20 +1,24 @@
 //! One ask of a plugin: what is listed under `get` is asked for, the script makes values of it, and may ask for what is listed under
 //! `then` on the way.
+use super::device::Device;
 use super::door::No;
 use super::one::One;
 use super::sending::Sends;
+use super::worker::SOON;
 use crate::values::plugins::Watched;
 use serde_json::{Map, Value, json};
 use sidegrid_scripts::{Extras, Helper, Limits, Load, Outcome, Script, Trouble};
 use sidegrid_sources::asking::Fail;
 use std::borrow::Cow;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::time::Duration;
 use tokio::runtime::Handle;
 use tokio::time::timeout;
 
 /// All that an ask gets before the script runs has to be there in this time.
 const GETTING: Duration = Duration::from_secs(60);
+/// The same of a device, which answers in a moment or not at all.
+const READING: Duration = Duration::from_secs(30);
 const MISTAKE: &str = "Plugin error. Check Sidegrid's log for details.";
 
 const NOT_SHUT_IN: &str =
@@ -79,6 +83,8 @@ pub struct Runs<'a> {
     pub script: Option<Script>,
     /// An answer was held back since this was looked at last, because it had a key in it.
     pub repeats: Cell<bool>,
+    /// What there is to say of the answers in the log.
+    pub cuts: RefCell<Vec<String>>,
     /// A request got a yes since this was looked at last.
     pub yes: Cell<bool>,
 }
@@ -98,6 +104,7 @@ impl<'a> Runs<'a> {
             net,
             script: None,
             repeats: Cell::default(),
+            cuts: RefCell::default(),
             yes: Cell::default(),
         }
     }
@@ -140,10 +147,42 @@ impl<'a> Runs<'a> {
         load.json(&text).map_err(too_much)
     }
 
+    /// The same of a device.
+    async fn device(
+        &self,
+        device: &Device,
+        name: &str,
+        (request, every): (&Value, f64),
+        load: &Load,
+    ) -> Result<Value, No> {
+        let got = tokio::select! {
+            () = self.one.ends() => return Err(No::Over),
+            got = device.ask(name, request, every) => got?,
+        };
+        if let Some(cut) = got.cut {
+            self.cuts.borrow_mut().push(format!("{name}: {cut}"));
+        }
+        let read = self.read(got.value.to_string().as_bytes(), false, load);
+        if read == Err(No::Key) {
+            self.repeats.set(true);
+        }
+        read
+    }
+
     /// The answers of an ask, by the names plugin.json gives them. One that may be missing is null then.
-    async fn get(&self, ask: &Value, load: &Load) -> Result<Map<String, Value>, No> {
+    async fn get(&self, whose: &str, ask: &Value, load: &Load) -> Result<Map<String, Value>, No> {
         let mut got = Map::new();
+        let every = ask["every"].as_f64().unwrap_or(SOON.as_secs_f64());
         for (name, request) in ask["get"].as_object().into_iter().flatten() {
+            if let Some(device) = &self.one.door.device {
+                let own = format!("{whose}.{name}");
+                let answer = match self.device(device, &own, (request, every), load).await {
+                    Err(no) if request["mayFail"] == true && no.is_only_this() => Value::Null,
+                    answer => answer?,
+                };
+                got.insert(name.clone(), answer);
+                continue;
+            }
             let path = request.as_str().or_else(|| request["path"].as_str());
             let as_text = request["as"] == "text";
             let fields = &self.one.door.fields;
@@ -209,7 +248,8 @@ impl<'a> Runs<'a> {
         // Before anything is asked for: without the script nobody would read it.
         self.script().map_err(|why| Wrong::script(&why))?;
         let (net, load) = (self.net.clone(), Load::default());
-        let got = net.block_on(async { timeout(GETTING, self.get(ask, &load)).await });
+        let longest = one.door.device.as_ref().map_or(GETTING, |_| READING);
+        let got = net.block_on(async { timeout(longest, self.get(name, ask, &load)).await });
         let late = |_| No::Net(Fail::Error("it did not answer in time".into()));
         let got = got.map_err(late).and_then(|got| got);
         let got = Value::Object(got.map_err(|no| Wrong::asked(&no))?);

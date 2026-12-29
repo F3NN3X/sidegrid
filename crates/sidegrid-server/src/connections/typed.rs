@@ -1,4 +1,5 @@
 //! What somebody typed for a connection, held against what its kind asks for. What is said about it never has any of it in it.
+use super::device;
 use super::kinds::{Address, Kind, LINK};
 use serde::Deserialize;
 use serde_json::{Map, Value};
@@ -7,7 +8,7 @@ use sidegrid_sources::asking::is_fingerprint;
 use std::collections::BTreeMap;
 use url::Url;
 
-const LONGEST: usize = 300;
+pub(super) const LONGEST: usize = 300;
 const LONGEST_SECRET: usize = 4000;
 const LONGEST_WORD: usize = 60;
 
@@ -181,6 +182,7 @@ impl Typed {
                 return Err("This has no address.".into());
             }
             (Address::Yours, None) => return Err("Enter an address.".into()),
+            (Address::Yours, Some(typed)) if kind.device => Some(device::address(typed.expose())?),
             (Address::Yours, Some(typed)) => Some(plain(typed.expose())?),
             (Address::Link, Some(typed)) => {
                 let url = parsed(typed.expose())?;
@@ -203,11 +205,15 @@ impl Typed {
         {
             return Err("Can't trust this certificate. Verify it on the server.".into());
         }
+        let fields = fields(kind, self.fields)?;
+        if kind.device {
+            device::check(&fields, |name| secrets.get(name))?;
+        }
         Ok(Good {
             title,
             address,
             certificate,
-            fields: fields(kind, self.fields)?,
+            fields,
             secrets,
         })
     }
