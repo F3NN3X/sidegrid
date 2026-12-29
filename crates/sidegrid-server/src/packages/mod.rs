@@ -742,6 +742,9 @@ impl Packages {
                 let is_here = own.was_here() && folder.is_dir() && !disk::is_link_itself(&folder);
                 told["shared"] = is_shared(id).into();
                 told["needs"] = json!([]);
+                if is_here && !is_shared(id) && matches!(vouched::whose(root, id, own), Word::Nobodys) {
+                    told["sends"] = true.into();
+                }
                 if is_here {
                     let about = self.about(&folder, id, own);
                     told["needs"] = needed_now(root, &list, &about.needs);

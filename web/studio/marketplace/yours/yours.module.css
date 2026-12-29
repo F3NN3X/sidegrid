@@ -1,0 +1,17 @@
+.yours {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.head > h2 {
+  flex: 1;
+  font-size: 16px;
+}

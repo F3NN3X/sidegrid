@@ -11862,6 +11862,10 @@ export interface WirePackage {
    * The other packages it uses.
    */
   needs: WirePackageNeed[];
+  /**
+   * true: it was installed from a folder or a file that nobody signed, so whoever made it can send it to Themely.
+   */
+  sends?: boolean;
 }
 export interface WirePackageNeed {
   id: string;

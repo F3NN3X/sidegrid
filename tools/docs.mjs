@@ -189,7 +189,7 @@ const PAGES = [
       "",
       "A plugin and a script run when Themely has signed the package, or when whoever installs it says so: a plugin only from its folder, and a script also from a file, by pressing and holding. Only Themely signs.",
       "",
-      "A file that Sidegrid's **Export** made is a zip with one folder, named `shared.` and a name of its own. `shared` is no publisher. To make a package under your name of it:",
+      "A file that Sidegrid's **Export** made is a zip with one folder, named `shared.` and a name of its own. `shared` is no publisher. **File › Send to Themely…** in Sidegrid makes one under your name of a widget or a theme, and sends it. By hand:",
       "",
       "1. Unpack it, and name the folder `yourname.name`, in small letters, digits and dashes.",
       "2. Its files name each other with the old name, such as `shared.desk-1a2b3c4d/widget-1`. Put the new name in each of those places. The folders of the widgets and themes can be named anew too, together with what names them.",
