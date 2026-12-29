@@ -69,6 +69,14 @@ impl Saved {
         all.find(|panel| panel.at.as_ref() == Some(&at))
     }
 
+    /// Whether there is a key here for the same address as this connection has.
+    pub fn has_panel_key_of(&self, id: &str) -> bool {
+        let known = Arc::clone(&lock(&self.known));
+        let own = known.iter().find(|one| one.id == id);
+        let panel = own.and_then(|one| self.panel_at(one.address.as_deref()?));
+        panel.is_some_and(|panel| panel.key.is_some())
+    }
+
     /// The one that is chosen, or else was the last time: a newer one was never saved as the choice.
     pub fn panel(&self, chosen: Option<&str>) -> Option<Panel> {
         let now = chosen.and_then(|chosen| self.panel_at(chosen));

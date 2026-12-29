@@ -3,7 +3,7 @@ use crate::connection::Connection;
 use crate::host::{Host, PictureFile, Unread};
 use crate::reading::{Described, Notice, Reading, State};
 use serde_json::Value;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
@@ -64,6 +64,11 @@ impl Recorder {
     /// The last picture of a name: its media type and bytes.
     pub fn picture_of(&self, name: &str) -> Option<(String, Vec<u8>)> {
         self.kept().pictures.get(name).cloned()
+    }
+
+    /// The names of which there is a picture.
+    pub fn pictures(&self) -> Vec<String> {
+        self.kept().pictures.keys().cloned().collect()
     }
 
     pub fn with_setting(mut self, path: &str, value: Value) -> Self {
@@ -203,6 +208,16 @@ impl Host for Recorder {
         kept.pictures
             .insert(name.to_string(), (media_type.to_string(), bytes));
         Some(format!("/pictures/{name}?n={}", kept.picture_count))
+    }
+
+    fn leave_pictures(&self, _source: &str, under: &str, kept: &HashSet<String>) {
+        let is_below = |name: &str| {
+            let rest = name.strip_prefix(under);
+            rest.is_some_and(|rest| rest.starts_with('.'))
+        };
+        let mut all = self.kept();
+        all.pictures
+            .retain(|name, _| !is_below(name) || kept.contains(name));
     }
 
     fn picture_file(&self, _source: &str, name: &str, _file: PictureFile) -> Option<String> {

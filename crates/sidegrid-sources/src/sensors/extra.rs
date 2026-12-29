@@ -68,6 +68,13 @@ impl Share {
         *self.main() = None;
     }
 
+    /// What the main one has heard of this place, when that is no older than this.
+    pub(super) fn fresh_at(&self, place: &str, most: Duration) -> Option<(Arc<wire::Answer>, Api)> {
+        let main = self.main().clone()?;
+        let is_it = is_same(&main.place, place) && main.at.elapsed() < most;
+        is_it.then_some((main.answer, main.api?))
+    }
+
     pub(super) fn has_infopanel(&self) -> bool {
         self.has_infopanel.load(Ordering::SeqCst)
     }
@@ -76,7 +83,7 @@ impl Share {
 /// A sensor program under its own name.
 pub struct Extra {
     /// Never the main one: that is [`super::SensorApi`].
-    who: Front,
+    who: Front<'static>,
     share: Arc<Share>,
     every: Duration,
     idle: Duration,
@@ -125,7 +132,7 @@ impl Extra {
         Self::of(Front::InfoPanel, share)
     }
 
-    fn of(who: Front, share: Arc<Share>) -> Self {
+    fn of(who: Front<'static>, share: Arc<Share>) -> Self {
         Self {
             who,
             share,
@@ -161,7 +168,7 @@ impl Extra {
     fn place(&self) -> Option<String> {
         match self.who {
             Front::InfoPanel => Some(infopanel::PLACE.to_string()),
-            Front::RustPanel | Front::Main => self.at.clone().or_else(usual_first),
+            Front::RustPanel | Front::Main | Front::Pc(_) => self.at.clone().or_else(usual_first),
         }
     }
 
@@ -187,7 +194,7 @@ impl Extra {
 
     fn not_there(&self) -> Stop {
         match self.who {
-            Front::RustPanel | Front::Main => Stop::new("not-found", NO_RUST_PANEL),
+            Front::RustPanel | Front::Main | Front::Pc(_) => Stop::new("not-found", NO_RUST_PANEL),
             Front::InfoPanel => Stop::new("not-running", NO_INFOPANEL),
         }
     }
@@ -196,14 +203,14 @@ impl Extra {
 impl Source for Extra {
     fn id(&self) -> &'static str {
         match self.who {
-            Front::RustPanel | Front::Main => "sensors-rust-panel",
+            Front::RustPanel | Front::Main | Front::Pc(_) => "sensors-rust-panel",
             Front::InfoPanel => "sensors-infopanel",
         }
     }
 
     fn declares(&self) -> &'static [&'static str] {
         match self.who {
-            Front::RustPanel | Front::Main => &["sensors-rust-panel"],
+            Front::RustPanel | Front::Main | Front::Pc(_) => &["sensors-rust-panel"],
             Front::InfoPanel => &["sensors-infopanel"],
         }
     }
@@ -272,6 +279,7 @@ impl Extra {
         if !kept.described.is_empty() {
             context.describe(Vec::new());
         }
+        pictures::leave_all(context, self.who);
         *kept = Kept {
             kinds: std::mem::take(&mut kept.kinds),
             ..Kept::default()
@@ -445,7 +453,7 @@ impl Extra {
         }
         if answer.sensors.is_empty() {
             let who = match self.who {
-                Front::RustPanel | Front::Main => RUST_PANEL,
+                Front::RustPanel | Front::Main | Front::Pc(_) => RUST_PANEL,
                 Front::InfoPanel => "InfoPanel 2",
             };
             return Stop::new("empty", empty(Some(who.into()))).into_state();

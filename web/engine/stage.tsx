@@ -236,17 +236,18 @@ function useFingers(
 }
 
 /** Which card fills the display. Another page or screen ends it, and so does a display that dims, or a card that goes. */
-function useWide(wide: Wide, of: string, items: Item[], isShut: boolean) {
+function useWide(wide: Wide, screen: string | undefined, page: string | undefined, items: Item[], isShut: boolean) {
   const now = useSyncExternalStore(wide.listen, () => wide.now);
-  const ids = useMemo(
-    () => new Set(items.filter(({ spots, isOnRail }) => !spots && !isOnRail).map(({ card }) => card.id)),
-    [items],
-  );
-  const isLeft = now !== undefined && (now.of !== of || isShut || !ids.has(now.id));
+  const on = useMemo(() => {
+    const all = items.filter(({ spots, isOnRail }) => !spots && !isOnRail);
+    const idsOf = (some: Item[]) => new Set(some.map(({ card }) => card.id));
+    return { screen, page, ids: idsOf(all), pinned: idsOf(all.filter(({ isPinned }) => isPinned)) };
+  }, [screen, page, items]);
+  const isLeft = now !== undefined && (now.of !== `${screen} ${page}` || isShut || !on.ids.has(now.id));
   useLayoutEffect(() => {
-    wide.on = { of, ids };
+    wide.on = on;
     if (isLeft) wide.close();
-  }, [wide, of, ids, isLeft]);
+  }, [wide, on, isLeft]);
   return isLeft ? undefined : now;
 }
 
@@ -318,7 +319,7 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
     const cutsCorners = (surface: Pinned["surface"]) => whole !== undefined && !takes(whole, surface).corners;
     return place(screen, shown, size, { display, widgets: own.widgets, open, cutsCorners, away });
   }, [screen, shown, size, display, own.widgets, open, whole, away]);
-  const grown = useWide(wide, `${own.name} ${shown?.id}`, placed, isShut === true);
+  const grown = useWide(wide, own.name, shown?.id, placed, isShut === true);
   const items = useMemo(() => {
     if (!grown || !size) return placed;
     const box = { left: 0, top: 0, ...size };
