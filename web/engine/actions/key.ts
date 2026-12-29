@@ -14,6 +14,8 @@ const AGAIN = 4000;
 const DOUBLE = 500;
 /** Two touches that come so soon after each other, in ms, are one: a finger that bounces, and nobody taps as fast. */
 const BOUNCE = 80;
+/** The same from when the first was let go: a finger that is lifted bounces as well, however long it was down. */
+const LIFTED = 40;
 /** After this long a command that has no answer yet says that it is running: most have one before. */
 const SOON = 200;
 /** A key of a deck goes down this much after the finger: one that swipes has moved by then. */
@@ -63,8 +65,9 @@ export class Key implements Touched {
   /** When the tap came that is on its way, and whether another one waits for it. */
   #tapped = Number.NEGATIVE_INFINITY;
   #isNext = false;
-  /** When the finger came that tapped it last. */
+  /** When the finger came that tapped it last, and when it was let go. */
   #touched = Number.NEGATIVE_INFINITY;
+  #lifted = Number.NEGATIVE_INFINITY;
   /** What waits for the second touch, or for a hold. */
   #waits: { deed: Deed; how: "hold" | "twice" } | undefined;
   #timer: ReturnType<typeof setTimeout> | undefined;
@@ -103,8 +106,8 @@ export class Key implements Touched {
 
   start(): Press | undefined {
     const { came } = this.#fingers;
-    const since = came - this.#touched;
-    const isBounce = since >= 0 && since < BOUNCE;
+    const isSoon = (since: number, least: number) => since >= 0 && since < least;
+    const isBounce = isSoon(came - this.#touched, BOUNCE) || isSoon(came - this.#lifted, LIFTED);
     if (isBounce || this.#node.matches(":disabled")) return undefined;
     if (this.#runs && (this.#isNext || came - this.#tapped > DOUBLE)) return undefined;
     const now = [this.does.tap?.(), this.does.hold?.()];
@@ -123,7 +126,7 @@ export class Key implements Touched {
       ...press,
       end: (how, say) => {
         // After one that was let go nothing bounces.
-        if (how === "up") this.#touched = came;
+        if (how === "up") [this.#touched, this.#lifted] = [came, this.#fingers.went];
         pressed(this.#node, false);
         press.end(how, say);
       },

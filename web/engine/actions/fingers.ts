@@ -118,6 +118,8 @@ export class Fingers {
   after = byPage;
   /** When the finger came that comes down now, by the clock of its events. */
   came = Number.NEGATIVE_INFINITY;
+  /** When the last one was let go, by the same clock. */
+  went = Number.NEGATIVE_INFINITY;
   /** When it was touched last, by the page's own clock. */
   last = Number.NEGATIVE_INFINITY;
   /** Nobody can press anything now. A finger that comes down does nothing at all, also when that is over before it goes. */
@@ -267,6 +269,7 @@ export class Fingers {
       window,
       "pointerup",
       (event) => {
+        this.went = event.timeStamp;
         this.#move(event.pointerId, of(event));
         const held = this.#held?.id === event.pointerId ? this.#held : undefined;
         if (held) this.#leave();
@@ -296,6 +299,7 @@ export class Fingers {
       (event) => {
         if (!isKey(event) || !this.#down.has(TYPED)) return;
         event.preventDefault();
+        this.went = event.timeStamp;
         this.#end(TYPED, "up");
       },
       true,
@@ -309,6 +313,7 @@ export class Fingers {
       const at = this.#at(event.composedPath());
       this.last = performance.now();
       this.after = byPage;
+      [this.came, this.went] = [event.timeStamp, event.timeStamp];
       at?.[1].start({ x: 0, y: 0 }, true)?.end("up");
     });
     // A finger that is held would open the browser's own menu, and be taken away.

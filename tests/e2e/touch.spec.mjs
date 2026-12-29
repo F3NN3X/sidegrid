@@ -255,13 +255,18 @@ test("a double tap counts twice, also while the first command is on its way, and
   const { display, at, button, done, waits, words } = await opened(page);
   const client = await page.context().newCDPSession(page);
   const began = Date.now();
+  let lasts = 30;
   /** Taps so many ms after the start by their own clock, however slow this PC is. */
   const taps = async (name, ...times) => {
     const point = await at(button(name));
     for (const time of times) {
       const timestamp = (began + time) / 1000;
       await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point], timestamp });
-      await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [], timestamp: timestamp + 0.03 });
+      await client.send("Input.dispatchTouchEvent", {
+        type: "touchEnd",
+        touchPoints: [],
+        timestamp: timestamp + lasts / 1000,
+      });
     }
   };
   /** How many commands these come to when the first has no answer until all were there. */
@@ -284,6 +289,11 @@ test("a double tap counts twice, also while the first command is on its way, and
     // A finger that bounces, and a program that would be there twice.
     expect(await come("Good", 7000, 7050)).toBe(1);
     expect(await come("Open", 9000, 9200)).toBe(1);
+    // One that bounces as it is lifted, however long it was down, and one that taps as fast as somebody can.
+    lasts = 100;
+    expect(await come("Good", 9500, 9620)).toBe(1);
+    expect(await come("Good", 10_000, 10_160)).toBe(2);
+    lasts = 30;
 
     // A second finger doesn't take away what says that the first command is running.
     const answers = waits();
@@ -293,6 +303,15 @@ test("a double tap counts twice, also while the first command is on its way, and
     await expect(button("Good")).toHaveAttribute("data-doing", "running");
     answers();
     await expect(button("Good")).not.toHaveAttribute("data-doing", "running");
+
+    // A screen reader clicks without a finger, as often as somebody wants.
+    for (let i = 0; i < 2; i++) {
+      const sent = done().length;
+      await pause(100);
+      await button("Good").evaluate((node) => node.click());
+      await expect.poll(() => done().length).toBe(sent + 1);
+      await expect(button("Good")).not.toHaveAttribute("data-doing", "running");
+    }
 
     // What came to nothing takes the second one with it.
     const before = done().length;
