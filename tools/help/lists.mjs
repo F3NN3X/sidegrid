@@ -14,6 +14,11 @@ const builtin = (what, file) =>
     .filter((entry) => entry.isDirectory())
     .map(({ name }) => ({ id: name, ...JSON.parse(readFileSync(`builtin/${what}/${name}/${file}.json`, "utf8")) }));
 
+/** Settings the studio doesn't show yet (web/studio/edit/card/panel.tsx), so nobody could find them. */
+const NOT_SHOWN = { "web-page": ["keep"] };
+
+const asked = (id, all) => (all.get(id)?.settings ?? []).filter((one) => !NOT_SHOWN[id]?.includes(one.id));
+
 /** The built-in widgets as the studio lists them: by kind and by title. */
 export function widgets({ widgetsOf }) {
   const sources = builtin("sources", "source");
@@ -24,7 +29,7 @@ export function widgets({ widgetsOf }) {
   const parts = new Map([...all].map(([id, doc]) => [`sidegrid/${id}`, { name: `sidegrid/${id}`, doc }]));
   return widgetsOf({ widgets: parts, known, sources, packages: {} }).map((one) => ({
     ...one,
-    asks: (all.get(one.name.split("/")[1])?.settings ?? []).map(({ title }) => title),
+    asks: asked(one.name.split("/")[1], all).map(({ title }) => title),
   }));
 }
 

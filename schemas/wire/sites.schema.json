@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireSites",
+  "description": "GET /api/displays/{id}/sites: which cards of this display may keep the user signed in, for the app alone.",
+  "type": "object",
+  "properties": {
+    "sites": {
+      "type": "array",
+      "items": {
+        "title": "WireSite",
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "string",
+            "description": "The page it is on. Left out: it is pinned, and on every page."
+          },
+          "card": {
+            "type": "string",
+            "description": "The id of the card."
+          },
+          "address": {
+            "type": "string",
+            "description": "What it shows."
+          }
+        },
+        "required": [
+          "card",
+          "address"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "pages": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The origins on the user's own network that web pages may be from, as in network.pages. Never Sidegrid's own."
+    }
+  },
+  "required": [
+    "sites",
+    "pages"
+  ],
+  "additionalProperties": false
+}

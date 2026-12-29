@@ -1221,6 +1221,7 @@ It starts with the word `web`.
 - `minutes` (number (0 to 1440) or ValueName): Loads the page again after so many minutes: a number or a setting. 0 or left out: never.
 - `full` (`true` or `false` or ValueName): A button on it that has the card fill the display, or a setting that says so. The page isn't loaded again for it, and gets no more rights. Left out: false.
 - `fullMinutes` (number (0 to 1440) or ValueName): After so many minutes the card goes back by itself: a number or a setting. A touch on the page itself can't be seen, so it doesn't count. 0 or left out: never.
+- `keep` (`true` or `false` or ValueName): Keeps the user signed in to the site: true, or a setting that says so. Only Sidegrid's own Web page widget may have it, and only for sites in settings.json under safety.sites. It is shown in a display window of the app on this PC and nowhere else. Left out: false.
 
 It also takes everything in ElementCommon.
 

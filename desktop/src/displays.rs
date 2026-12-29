@@ -1,12 +1,13 @@
 //! Our own windows on monitors: a display that is a `window` has one, which fills its monitor with the display's page. Which there should be
 //! follows from the displays and the monitors alone (`wanted`), and is looked at again and again, so one is back after a crash, a restart
 //! or a cable that was out. The key of its page is another one each time, and is only in the page's address. In such a page a stranger's
-//! can be, so no window here has anything in `capabilities/` but one command, which asks for that key: see `fingers`.
+//! can be, so no window here has anything in `capabilities/` but what asks for that key: see `fingers` and `sites`.
 use crate::engine;
 use crate::fingers;
 use crate::numbers;
 use crate::running;
 use crate::server::Keeper;
+use crate::sites;
 use crate::still::{self, Rect};
 use crate::windows;
 use serde_json::Value;
@@ -287,6 +288,18 @@ impl Displays {
     }
 }
 
+/// The display that this window is for.
+pub fn id_of(label: &str) -> Option<&str> {
+    label.strip_prefix(FRONT)
+}
+
+/// The size of the page in this window, in its px.
+pub fn size(window: &WebviewWindow) -> Option<(f64, f64)> {
+    let (size, scale) = (window.inner_size().ok()?, window.scale_factor().ok()?);
+    let size = size.to_logical::<f64>(scale);
+    Some((size.width, size.height))
+}
+
 /// Whether a window is one of these. They aren't the user's to work with: nothing that is for the others is for them.
 pub fn is_one(label: &str) -> bool {
     label.starts_with(FRONT) || label.starts_with(numbers::FRONT)
@@ -452,6 +465,7 @@ fn hide(displays: &Displays, id: &str, window: &WebviewWindow) {
         is.is_hidden = true;
     }
     fingers::let_go(window);
+    sites::hide(window);
     still::hide(window);
 }
 
@@ -536,13 +550,15 @@ fn create(
     engine::watch(&window);
     engine::shows_no_menu(&window);
     let (of, name) = (window.clone(), id.to_string());
-    window.on_window_event(move |event| {
-        if let WindowEvent::Moved(_)
+    window.on_window_event(move |event| match event {
+        WindowEvent::Moved(_)
         | WindowEvent::Resized(_)
-        | WindowEvent::ScaleFactorChanged { .. } = event
-        {
+        | WindowEvent::ScaleFactorChanged { .. } => {
             stray(&of.state::<Displays>(), &name, &of);
         }
+        // Also when nobody here had it go.
+        WindowEvent::Destroyed => sites::leave(of.app_handle(), of.label()),
+        _ => {}
     });
     Ok(place(displays, id, &window, one.at, how))
 }

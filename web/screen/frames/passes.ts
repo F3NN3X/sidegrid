@@ -1,5 +1,6 @@
 // The way of touches to whoever gives them to a web page: one after the other, as that way promises no order. While one is on its way,
 // moves become one. A down or an up is never left out. It knows nothing of frames. No React.
+import type { Spot } from "../sites/spot.ts";
 import type { Place } from "./sight.ts";
 
 export interface Finger {
@@ -14,6 +15,8 @@ export interface Pass {
   /** What none of them is outside of. */
   frame?: Place;
   fingers?: Finger[];
+  /** The site that keeps the user signed in which they are on. Left out: a frame of our page. */
+  site?: Spot;
 }
 
 /** What fingers are on, from the first one until none is there. It outlives them here, as long as something of them waits. */

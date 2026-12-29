@@ -1,10 +1,13 @@
 //! A server that runs already: whether it is this app's, and what is asked of it.
+use crate::sites::Spot;
+use serde::Deserialize;
 use serde_json::{Value, json};
 use sidegrid_server::folder::{self, Taken};
 use sidegrid_server::http::own::Me;
 use sidegrid_server::pc::{port, process::Process};
 use sidegrid_server::run_file::{self, Run};
 use sidegrid_server::{client, log};
+use std::collections::HashMap;
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -108,6 +111,35 @@ pub fn window_key(run: &Run, id: &str) -> Result<String, String> {
     let key = said.as_ref().and_then(|said| said["key"].as_str());
     let key = key.filter(|_| reply.status == 201).map(str::to_string);
     key.ok_or_else(|| format!("the server gives it no key ({})", reply.status))
+}
+
+/// The cards of this display that may keep the user signed in, each with its address, and the origins on the user's own network that pages
+/// may be from. None when the server doesn't say.
+pub fn sites(run: &Run, id: &str) -> Option<(HashMap<Spot, String>, Vec<String>)> {
+    #[derive(Deserialize)]
+    struct Site {
+        #[serde(flatten)]
+        spot: Spot,
+        address: String,
+    }
+    #[derive(Deserialize)]
+    struct All {
+        sites: Vec<Site>,
+        pages: Vec<String>,
+    }
+    let token = format!("Bearer {}", run.token);
+    let headers = [("Authorization", token.as_str())];
+    let path = format!("/api/displays/{id}/sites");
+    let reply = client::ask(run.port, "GET", &path, &headers, b"", SAYS).ok()?;
+    if reply.status == 404 {
+        // It shows no screen any more.
+        return Some(Default::default());
+    }
+    let All { sites, pages } = serde_json::from_slice(&reply.body)
+        .ok()
+        .filter(|_| reply.status == 200)?;
+    let all = sites.into_iter().map(|one| (one.spot, one.address));
+    Some((all.collect(), pages))
 }
 
 /// Says which displays have a window, and whether each is on its monitor. Which of them may have none now. None when the server doesn't say,
