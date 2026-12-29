@@ -1,7 +1,7 @@
-//! Looks at the folder of a package as Themely does when it is sent in: packs it, unpacks that again, and says what the catalog has of it.
-//! The file is written to the place that is given. For the made-up Themely in tools/themely.
+//! Looks at a package as Themely does when it is sent in: packs its folder, unpacks that again, and says what the catalog has of it.
+//! The file is written to the place that is given. A package that is a file already is looked at as it is. For the made-up Themely in tools/themely.
 //!
-//! cargo run -p sidegrid-formats --example looked_at -- <package folder> <file>
+//! cargo run -p sidegrid-formats --example looked_at -- <package folder or file> <file>
 use serde_json::{Value, json};
 use sidegrid_formats::{Helper, Refused, Setup, packed, unpack_in};
 use std::error::Error;
@@ -14,10 +14,14 @@ const SCRIPT_HELPER: &str = "--script-helper";
 fn look(folder: &Path, file: &Path) -> Result<Value, Box<dyn Error>> {
     let helper = Helper::this_program("the made-up Themely", SCRIPT_HELPER)?;
     let setup = Setup::new(helper.passing()).answers(false);
-    let bytes = packed(folder, &setup).map_err(|why| match why {
-        Refused::Mistakes(report) => report.to_text(),
-        Refused::Cannot(why) => why,
-    })?;
+    let bytes = if folder.is_file() {
+        std::fs::read(folder)?
+    } else {
+        packed(folder, &setup).map_err(|why| match why {
+            Refused::Mistakes(report) => report.to_text(),
+            Refused::Cannot(why) => why,
+        })?
+    };
     let beside = file.parent().ok_or("the file has no folder")?;
     let package = unpack_in(&bytes, beside).map_err(|why| why.to_text())?;
     let report = package.check(&[], &setup);
@@ -38,7 +42,7 @@ fn main() -> ExitCode {
         [helper] if helper == SCRIPT_HELPER => return sidegrid_scripts::serve(),
         [folder, file] => (Path::new(folder), Path::new(file)),
         _ => {
-            eprintln!("usage: looked_at <package folder> <file>");
+            eprintln!("usage: looked_at <package folder or file> <file>");
             return ExitCode::from(2);
         }
     };

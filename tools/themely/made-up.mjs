@@ -1,5 +1,6 @@
 // The made-up Themely without its addresses: its keys, the packages it has, one account, and what each button does.
 import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
@@ -14,6 +15,12 @@ export function buildProgram() {
   const what = ["build", "--quiet", "--locked", "-p", "sidegrid-formats", "--example", "looked_at"];
   execFileSync("cargo", what, { stdio: "inherit" });
   return resolve(PROGRAM);
+}
+
+/** Which of two versions is higher, by their three numbers. */
+function byNumber(one, other) {
+  const [a, b] = [one, other].map((version) => version.split("-")[0].split(".").map(Number));
+  return a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
 }
 
 /** One package: where it is from, how it is changed, and its versions, the newest first. */
@@ -33,11 +40,21 @@ class Package {
   /** How often what it may do was said in other words. */
   #worded = 0;
 
-  constructor(folder, program) {
-    this.#folder = resolve(folder);
+  /** Its author has shown it to nobody yet. */
+  isDraft = false;
+
+  /** `folder`: where it is from. One that was sent has only its `id`. */
+  constructor({ folder, id }, program) {
     this.#program = program;
-    this.id = basename(this.#folder);
+    this.id = id ?? basename(folder);
+    if (!folder) return;
+    this.#folder = resolve(folder);
     this.#add(this.#manifest().version, "The first one.", "reviewed");
+  }
+
+  /** A version that was sent, with what was found in it. */
+  take(own, changes, reviewLevel) {
+    this.versions.unshift({ ...own, reviewLevel, changes, at: new Date() });
   }
 
   get latest() {
@@ -73,6 +90,7 @@ class Package {
 
   /** `how`: it wants "more", or the same and says it in other words ("worded"). Left out: nothing but the number is another. */
   newer(how) {
+    if (!this.#folder) return;
     // Higher than all there ever were, or a pulled one would come back as something else.
     const all = [...this.versions, ...this.pulled].map((own) => own.version.split("-")[0].split(".").map(Number));
     const [a, b, c] = all.sort((x, y) => y[0] - x[0] || y[1] - x[1] || y[2] - x[2])[0];
@@ -155,13 +173,22 @@ export class MadeUp {
   liked = new Map();
   got = new Map();
   codes = new Map();
+  /** The account as an author: it can be none, and can have no publisher name yet. */
+  publisher = "acme";
+  isAuthor = true;
+  /** It is asked too often. */
+  isBusy = false;
+  /** What was sent, by what each is called. */
+  submissions = new Map();
+  #program;
   isOld = false;
   isAway = false;
 
   constructor(folders, program) {
+    this.#program = program;
     this.packages = new Map();
     for (const folder of folders) {
-      const own = new Package(folder, program);
+      const own = new Package({ folder }, program);
       own.sign(own.latest, this.#key);
       this.packages.set(own.id, own);
     }
@@ -212,12 +239,107 @@ export class MadeUp {
     const sequence = this.catalogs.size + 1;
     // An old one is of forty days ago, and was good for thirty.
     const at = new Date(Date.now() - (this.isOld ? 40 * DAY : 0));
-    const packages = [...this.packages.values()].map((own) => own.listed());
+    const packages = [...this.packages.values()].filter((own) => !own.isDraft).map((own) => own.listed());
     this.catalogs.set(sequence, catalog({ sequence, key: this.#key, packages, at }));
   }
 
   #rotate() {
     this.keys = [{ key: newKey(), status: "active" }, ...this.keys.map(({ key }) => ({ key, status: "retired" }))];
+  }
+
+  /** What is in the file of a package, or why it is none. */
+  #look(bytes) {
+    const scratch = mkdtempSync(join(tmpdir(), "sidegrid-themely-"));
+    try {
+      const [came, file] = [join(scratch, "came.sidegrid"), join(scratch, "package.sidegrid")];
+      writeFileSync(came, bytes);
+      return JSON.parse(execFileSync(this.#program, [came, file], { encoding: "utf8", stdio: "pipe" }));
+    } catch (error) {
+      return { wrong: String(error.stderr ?? error).slice(0, 500) };
+    } finally {
+      rmSync(scratch, { recursive: true, force: true, maxRetries: 5 });
+    }
+  }
+
+  waitingOf = (id) => [...this.submissions.values()].find((own) => own.id === id && own.status === "pending");
+
+  /** The highest there ever was, or none. */
+  highest(id) {
+    const own = this.packages.get(id);
+    const sent = [...this.submissions.values()].filter((one) => one.id === id);
+    const all = [...(own?.versions ?? []), ...(own?.pulled ?? []), ...sent].map(({ version }) => version);
+    return all.sort(byNumber).at(-1) ?? null;
+  }
+
+  /** Takes a package in. Gives what it is called, or why it isn't taken: `{ status, code, message, issues }`. */
+  submit(bytes, changes) {
+    const sum = sha256(bytes);
+    const again = [...this.submissions.entries()].find(([, own]) => own.sha256 === sum);
+    if (again) return { name: again[0], isNew: false };
+    const looked = this.#look(bytes);
+    if (looked.wrong) {
+      const issues = [{ severity: "error", rule: "format", message: looked.wrong }];
+      return { status: 422, code: "invalid_package", message: "The package has errors.", issues };
+    }
+    const { id, manifest, may, kinds } = looked;
+    const { version } = manifest;
+    if (id.split(".")[0] !== this.publisher)
+      return { status: 403, code: "namespace_denied", message: `${id} isn't by ${this.publisher}.` };
+    if (kinds.every((kind) => kind === "screens")) {
+      const message = "A package with nothing but screens can't be on Themely yet.";
+      return {
+        status: 422,
+        code: "invalid_package",
+        message,
+        issues: [{ severity: "error", rule: "themely", message }],
+      };
+    }
+    const waiting = this.waitingOf(id);
+    if (waiting) {
+      const message = `Version ${waiting.version} still waits. Withdraw it first.`;
+      return { status: 409, code: "version_rejected", message };
+    }
+    const highest = this.highest(id);
+    if (highest && byNumber(version, highest) <= 0) {
+      const message = `The version has to be higher than ${highest}.`;
+      return { status: 409, code: "version_rejected", message };
+    }
+    const before = this.packages.get(id)?.latest;
+    const known = new Map(before?.may.map((one) => [one.id, one]));
+    const isReworded = ({ id, title, detail }) => known.get(id)?.title !== title || known.get(id)?.detail !== detail;
+    let because = null;
+    if (!before) because = "first";
+    else if (this.packages.get(id).isDraft) because = "unpublished";
+    else if (may.some((one) => !known.has(one.id))) because = "more";
+    else if (may.some(isReworded)) because = "reworded";
+    const name = randomUUID();
+    const own = { ...looked, version, bytes, sha256: sum, changes, because, status: "pending", isChecked: false };
+    this.submissions.set(name, own);
+    return { name, isNew: true };
+  }
+
+  /** It is among the packages from now on. One that is the first of its kind is seen by nobody until its author wants that. */
+  #accept(own) {
+    own.status = "live";
+    if (!this.packages.has(own.id)) {
+      const made = new Package({ id: own.id }, this.#program);
+      [made.isDraft, made.isMine] = [true, true];
+      this.packages.set(own.id, made);
+    }
+    const { status: _, because, isChecked: __, note: ___, ...version } = own;
+    const into = this.packages.get(own.id);
+    into.take(version, own.changes, because ? "reviewed" : "automated");
+    into.sign(into.latest, this.#key);
+    this.#signCatalog();
+  }
+
+  /** How one stands. Its checks are over when it is asked for the second time, and then it can go live by itself. */
+  submission(name) {
+    const own = this.submissions.get(name);
+    if (own?.isChecked && own.status === "pending" && !own.because) this.#accept(own);
+    if (own) own.isChecked = own.isAsked ?? false;
+    if (own) own.isAsked = true;
+    return own;
   }
 
   /** What each button does. Those of a package are given it. */
@@ -261,9 +383,29 @@ export class MadeUp {
       for (const code of this.codes.values()) code.until = 0;
     },
     forget: () => this.tokens.clear(),
+    // The person at Themely who looks at what was sent, and then its author.
+    accept: () => {
+      for (const own of this.submissions.values()) if (own.status === "pending") this.#accept(own);
+    },
+    refuse: () => {
+      for (const own of this.submissions.values())
+        if (own.status === "pending") [own.status, own.note] = ["rejected", "The title is somebody else's name."];
+    },
+    publish: (own) => {
+      own.isDraft = false;
+    },
+    author: () => {
+      this.isAuthor = !this.isAuthor;
+    },
+    publisher: () => {
+      this.publisher = this.publisher ? null : "acme";
+    },
+    busy: () => {
+      this.isBusy = !this.isBusy;
+    },
     // As a sign-in from before there was a library.
     narrow: () => {
-      for (const token of this.tokens.keys()) this.tokens.set(token, "download");
+      for (const [token, scope] of this.tokens) if (scope !== "publish") this.tokens.set(token, "download");
     },
   };
 
@@ -275,7 +417,7 @@ export class MadeUp {
     button(own);
     if (own?.latest && !own.latest.signed) own.sign(own.latest, this.#key);
     if (["rotate", "revoke"].includes(name)) this.#signKeys();
-    if (["newer", "more", "worded", "pull", "rotate", "revoke", "old"].includes(name)) this.#signCatalog();
+    if (["newer", "more", "worded", "pull", "rotate", "revoke", "old", "publish"].includes(name)) this.#signCatalog();
     return true;
   }
 

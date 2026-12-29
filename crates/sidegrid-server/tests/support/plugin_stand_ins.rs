@@ -16,6 +16,8 @@ pub struct Asked {
     pub path: String,
     /// Everything that came, as text.
     pub all: String,
+    /// The same behind the headers, as it came.
+    pub body: Vec<u8>,
 }
 
 impl Asked {
@@ -75,12 +77,13 @@ impl StandIn {
     }
 
     fn answer(&self, mut stream: TcpStream, answer: &dyn Fn(&Asked) -> Reply) {
-        let all = whole(&mut stream);
+        let (all, body) = whole(&mut stream);
         let mut words = all.split(' ').map(str::to_string);
         let asked = Asked {
             method: words.next().unwrap_or_default(),
             path: words.next().unwrap_or_default(),
             all,
+            body,
         };
         self.asked.lock().expect("kept").push(asked.clone());
         let Some((status, body)) = answer(&asked) else {
@@ -96,22 +99,25 @@ impl StandIn {
 }
 
 /// All of what was asked, with what came along.
-fn whole(stream: &mut TcpStream) -> String {
+fn whole(stream: &mut TcpStream) -> (String, Vec<u8>) {
     let (mut all, mut buffer) = (Vec::new(), [0u8; 4096]);
     loop {
         let read = stream.read(&mut buffer).unwrap_or(0);
         all.extend_from_slice(&buffer[..read]);
-        let text = String::from_utf8_lossy(&all).to_string();
+        let head = all.windows(4).position(|part| part == b"\r\n\r\n");
+        let body = head.map(|at| &all[at + 4..]);
         let length = |head: &str| {
             let head = head.to_ascii_lowercase();
             let (_, after) = head.split_once("content-length: ")?;
             after.lines().next()?.parse::<usize>().ok()
         };
-        let is_whole = text
-            .split_once("\r\n\r\n")
-            .is_some_and(|(head, body)| body.len() >= length(head).unwrap_or(0));
+        let is_whole = body.is_some_and(|body| {
+            let head = String::from_utf8_lossy(&all[..all.len() - body.len()]);
+            body.len() >= length(&head).unwrap_or(0)
+        });
         if read == 0 || is_whole {
-            return text;
+            let text = String::from_utf8_lossy(&all).to_string();
+            return (text, body.unwrap_or_default().to_vec());
         }
     }
 }

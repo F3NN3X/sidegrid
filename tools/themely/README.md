@@ -11,6 +11,7 @@ all. Beside it lies a made-up Themely that speaks it, for tests and for trying t
 - [What is shown: the shelf](#what-is-shown-the-shelf)
 - [The file](#the-file)
 - [The account](#the-account)
+- [Sending a package](#sending-a-package)
 - [Installing, in order](#installing-in-order)
 - [The signed examples](#the-signed-examples)
 
@@ -45,13 +46,16 @@ Its page has a button for each thing that can happen. A test presses them with `
 | `away`                   | The app gets no answer, or gets one again. The buttons go on working                                  |
 | `late`                   | The codes that nobody said yes to run out                                                             |
 | `forget`                 | The sign-in is taken back                                                                             |
+| `accept`, `refuse`       | A person at Themely says yes or no to everything that was sent and waits                              |
+| `publish`                | A package whose first version was sent is there for everybody. Before that only its author sees it    |
+| `author`, `publisher`    | The account is no author, or has no publisher name. Pressed again, it is `acme`                       |
+| `busy`                   | An author's app asks too often, or may ask again                                                      |
 | `narrow`                 | The sign-in may only download, as one from before there was a library                                 |
 
 Sidegrid believes the real root key only. A build with the feature `stand-in` of `sidegrid-formats` can be given another one, by its
 program and not by a setting. No build that anybody gets has that.
 
-It has no limits on how often it is asked, takes no submissions, and knows one account, whose user types the
-code at `/device` and presses "Yes" there.
+It knows one account, whose user types the code at `/device` and presses "Yes" there.
 
 ## What is signed
 
@@ -317,6 +321,61 @@ get now, each once, the newest first, at most 500 of each. `403` with `insuffici
 has to sign in again. `401` without a good token.
 
 Buying is on Themely, at the shelf's `url`. No money and no card is ever in the app.
+
+## Sending a package
+
+An author's app sends a package with a token of its own, which can do nothing else. All of this is asked with it, and `401` and `403` are as
+for [the account](#the-account).
+
+1. Signing in as above, with `client_id=sidegrid` and the scope `publish`, alone. The token begins with `thm_pub_`, and is over after a day
+   (`expires_in` 86400). Whoever has it can send an update that goes live by itself, and that apps then install by themselves: the app keeps
+   it in memory only.
+2. `GET /api/v1/author` gives `{ "author": { "id", "name", "publisherName", "verified", "verificationStatus", "isAdmin" } }`. `403` with
+   `insufficient_scope`: the account is no author yet. `publisherName` is `null` until the author has chosen one, and then nothing can be sent.
+3. `GET /api/v1/author/packages/{id}?version=1.2.0`, before it is sent:
+
+   ```json
+   {
+     "package": {
+       "id": "acme.desk",
+       "exists": true,
+       "productUrl": "https://themely.dev/product/desk",
+       "editUrl": "https://themely.dev/author/products/6f…/edit",
+       "signed": { "version": "1.1.0", "may": [{ "id": "code", "title": "…", "detail": "…" }] },
+       "waiting": null,
+       "highest": "1.1.0",
+       "nextGoesLive": "itself"
+     }
+   }
+   ```
+
+   | Field          | What it says                                                                                                                                                                                                                   |
+   | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+   | `exists`       | Whether there is a product. Without one the two addresses are left out                                                                                                                                                         |
+   | `productUrl`   | `null` until its author has published the product                                                                                                                                                                              |
+   | `signed`       | The version a new one is compared with: the last one that was signed and not pulled. `null` when there is none                                                                                                                 |
+   | `waiting`      | `{ "id", "version" }` of a version that isn't live yet. No other one is taken in before                                                                                                                                        |
+   | `highest`      | A new version has to be higher. `null` when there is none                                                                                                                                                                      |
+   | `nextGoesLive` | `itself`, or `person` when somebody looks at it first. It is meant for a version that may do what `signed` may and calls it the same: an `id` in `may` that is new, or one with another `title` or `detail`, makes it `person` |
+
+   `400` for a version that is none, `422 invalid_package` for an id that is none, `403 namespace_denied` for one that can't be this author's.
+4. `POST /api/v1/submissions`, `multipart/form-data` with the file as `file` and what is new as `changelog` (at most 10,000 characters), and
+   a `Content-Length`. `202` with `{ "submission", "statusUrl" }`. The same bytes again are the same submission. Else
+   `{ "error": { "code", "message" } }`: `409 version_rejected` (one waits already, or the version isn't higher), `403 namespace_denied`,
+   `413 too_large`, `429 rate_limited`, `503`, or `422 invalid_package` with a `report` beside it, whose `issues` say what is wrong:
+   `{ "severity", "rule", "file", "field", "message" }`, `file` and `field` only when they are known.
+5. `GET /api/v1/submissions/{id}`, the same `submission` as it is now. Beside what it has for every package:
+
+   | Field                   | What it says                                                                                                                                             |
+   | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | `productUrl`, `editUrl` | As above                                                                                                                                                 |
+   | `goesLive`              | While its `status` is `pending` and its checks could look at it: `itself` or `person`. Else `null`                                                       |
+   | `waitsBecause`          | Why a person looks at it: `first`, `unpublished` (the product), `more` (it may do more), `reworded`, `approval`. `null` when none of these is the reason |
+
+   `pending` with `goesLive: "person"`, a `check.status` of `passed` and a `scan.status` of `clean` or `skipped`: it waits for that person. `rejected` has
+   the reason in `reviewNote`.
+
+A first version makes a product that is a draft. Its author adds pictures, text and a price at `editUrl`, and publishes it.
 
 ## Installing, in order
 

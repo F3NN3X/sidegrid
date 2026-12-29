@@ -8,6 +8,7 @@ mod list;
 mod loose;
 mod needed;
 mod offer;
+pub mod sent;
 mod swap;
 #[cfg(test)]
 mod tests;
@@ -15,12 +16,13 @@ mod version;
 mod vouched;
 mod wrap;
 
-pub use give::{Wanted, Which};
+pub use give::{Ready, Wanted, Which};
 pub use list::{for_backup, read as installed_now};
 pub use offer::{is_new_enough, own_version};
 pub use swap::notes_in;
 pub use version::compare;
 pub use vouched::{Signed, Word, keep as keep_word, whose as whose_word};
+pub use wrap::{Cover, short};
 
 use crate::connections::{self, Saved};
 use crate::displays::keys;
@@ -36,7 +38,7 @@ use serde_json::{Value, json};
 use sidegrid_formats::installed::{self, List, Record};
 use sidegrid_formats::names::is_package;
 use sidegrid_formats::signed::{Off, State};
-use sidegrid_formats::{Finding, Known, Unpacked, clear_unpacked};
+use sidegrid_formats::{Finding, Known, Unpacked, check_with, clear_unpacked};
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
@@ -69,6 +71,8 @@ pub enum Not {
     Loose(&'static str, Vec<Finding>, usize),
     /// The same of something of the user's own that they give away.
     Export(Vec<Finding>, usize),
+    /// Themely doesn't take it: why.
+    Refused(Vec<Finding>, usize),
     /// It is a file with a plugin, and nobody signed that.
     Unsigned {
         id: String,
@@ -155,6 +159,40 @@ fn said_off(off: &Off) -> (Value, Value) {
 /// It was made with Export or around a file, and has no publisher.
 fn is_shared(id: &str) -> bool {
     id.split('.').next() == Some(wrap::SHARED)
+}
+
+/// The files below this folder, with what is before each.
+fn files_in(folder: &Path) -> Vec<String> {
+    let entries = std::fs::read_dir(folder).into_iter().flatten().flatten();
+    let one = |entry: std::fs::DirEntry| {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        match entry.path().is_dir() {
+            true => files_in(&entry.path())
+                .into_iter()
+                .map(|file| format!("{name}/{file}"))
+                .collect(),
+            false => vec![name],
+        }
+    };
+    entries.flat_map(one).collect()
+}
+
+/// A line for each thing in a package, as `WireMay`.
+fn inside_of(known: &Known, has_plugin: bool) -> Vec<Value> {
+    let kinds = [
+        ("widget", &known.widgets),
+        ("theme", &known.themes),
+        ("screen", &known.screens),
+    ];
+    let named = kinds.into_iter().flat_map(|(kind, all)| {
+        let one = move |(id, doc): (&String, &Value)| {
+            format!("The {kind} “{}”", doc["title"].as_str().unwrap_or(id))
+        };
+        all.iter().map(one)
+    });
+    let plugin = has_plugin.then(|| "A data source, with its script".to_string());
+    let all = plugin.into_iter().chain(named);
+    all.map(|say| json!({ "say": say })).collect()
 }
 
 /// The packages that one needs, and whether each can be used now.
@@ -399,6 +437,56 @@ impl Packages {
         Ok(told)
     }
 
+    /// The same for Themely, as the package that `cover` says it is.
+    pub fn ready(&self, wanted: &Wanted, cover: Cover, pc: &str) -> Result<Ready, Not> {
+        give::ready(&self.store, wanted, Some(cover), pc)
+    }
+
+    /// What one says of itself that nobody signed, and that has a name for others: only such a one can be sent to Themely.
+    pub fn to_send(&self, id: &str) -> Result<Value, Not> {
+        let list = self.store.within(list::read)?;
+        let own = list.packages.get(id).ok_or(Not::Missing)?;
+        self.store.within(|root| {
+            let is_nobodys = matches!(vouched::whose(root, id, own), Word::Nobodys);
+            match is_nobodys && own.was_here() && !is_shared(id) {
+                true => Ok(offer::manifest(&root.join(PACKAGES).join(id))),
+                false => Err(Not::Missing),
+            }
+        })
+    }
+
+    /// One that was installed from a folder, as it is now, for Themely.
+    pub fn ready_installed(&self, id: &str) -> Result<Ready, Not> {
+        let manifest = self.to_send(id)?;
+        let root = self.store.root();
+        let list = self.store.within(list::read)?;
+        if installed::state(root, id) != installed::Use::Yes {
+            let say =
+                "Its files aren't what was installed. Install it from its folder again first.";
+            return Err(Not::Say(say.into()));
+        }
+        let folder = root.join(PACKAGES).join(id);
+        let needs = manifest["needs"]["packages"]
+            .as_object()
+            .into_iter()
+            .flatten();
+        let given: Vec<_> = needs
+            .filter(|(other, _)| list.packages.contains_key(*other))
+            .map(|(other, _)| Known::read(&root.join(PACKAGES).join(other), other))
+            .collect();
+        let report = check_with(&folder, &[], &given, &offer::setup());
+        Ok(Ready {
+            id: id.to_string(),
+            bytes: offer::packed_folder(&folder)?,
+            inside: inside_of(&Known::read(&folder, id), folder.join("plugin").is_dir()),
+            left: Vec::new(),
+            files: files_in(&folder),
+            manifest,
+            names: sent::Names::default(),
+            report,
+        })
+    }
+
     /// What to call it, and its bytes. It is given once.
     pub fn given(&self, name: &str) -> Result<(String, Vec<u8>), Not> {
         let mut given = lock(&self.given);
@@ -566,7 +654,12 @@ impl Packages {
 
     /// A backup was put back that had these packages. The list keeps those that aren't here, so the user sees what is missing. What is
     /// here stays as it is, whatever the backup says.
-    pub fn expect(&self, packages: &[Value]) {
+    pub fn expect(&self, packages: &[Value], sent: &Value) {
+        if let Err(why) = sent::from_backup(&self.store, sent) {
+            log::say(&format!(
+                "what the backup says was sent to Themely isn't kept: {why:?}"
+            ));
+        }
         let added = self.store.alone(|root| {
             let old = list::read(root)?;
             let mut list = old.clone();

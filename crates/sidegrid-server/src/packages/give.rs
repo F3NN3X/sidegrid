@@ -8,7 +8,8 @@ mod theme;
 pub use alerts::Which;
 
 use super::Not;
-use super::wrap::{Wrapped, errors, short, texts};
+use super::sent::{self, Names};
+use super::wrap::{Cover, Packed, Wrapped, errors, short, texts};
 use crate::store::{Doc, Kind, Refused, Store, beside, disk};
 use pictures::Pictures;
 use serde_json::{Value, json};
@@ -54,6 +55,20 @@ pub struct Given {
     pub told: Value,
 }
 
+/// It can be sent, or saved.
+pub struct Ready {
+    pub id: String,
+    pub bytes: Vec<u8>,
+    /// What is in it and what was left out, each as `WireMay`.
+    pub inside: Vec<Value>,
+    pub left: Vec<Value>,
+    /// The files in it, from its folder down.
+    pub files: Vec<String>,
+    pub manifest: Value,
+    pub names: Names,
+    pub report: Report,
+}
+
 /// One line about something, and what is small under it.
 pub struct Line(String, Option<String>);
 
@@ -61,6 +76,8 @@ struct Making<'a> {
     store: &'a Store,
     wanted: &'a Wanted,
     title: String,
+    /// It is for Themely, so what is in it keeps its names. None: they are numbers.
+    names: Option<Names>,
     own: Own,
     known: Vec<&'a Known>,
     /// What the shared files are called that somebody else gave the user, by the ids of their packages.
@@ -85,11 +102,30 @@ struct Made {
     themes: BTreeMap<(String, Option<String>), String>,
     /// What the widgets are called in the package, by their whole names here: those say what the user calls them.
     widgets: BTreeMap<String, String>,
+    /// What everything in it is called from now on.
+    names: Names,
     /// The widgets that can't go, found on the way.
     without: BTreeMap<String, String>,
 }
 
+/// Something for others, simply to be given to them.
 pub fn give(store: &Store, wanted: &Wanted, pc: &str) -> Result<Given, Not> {
+    let ready = ready(store, wanted, None, pc)?;
+    let title = ready.manifest["title"].as_str().unwrap_or_default();
+    let file = format!("{}.{EXTENSION}", short(title, "shared"));
+    let told = json!({
+        "file": file, "id": ready.id, "title": title, "bytes": ready.bytes.len(),
+        "inside": ready.inside, "left": ready.left,
+    });
+    Ok(Given {
+        file,
+        bytes: ready.bytes,
+        told,
+    })
+}
+
+/// Puts it together and checks it. `cover`: as what it goes to Themely.
+pub fn ready(store: &Store, wanted: &Wanted, cover: Option<Cover>, pc: &str) -> Result<Ready, Not> {
     let (mine, installed) = store.within(|root| {
         (
             Known::read(&root.join("mine"), "mine"),
@@ -111,6 +147,7 @@ pub fn give(store: &Store, wanted: &Wanted, pc: &str) -> Result<Given, Not> {
         store,
         wanted,
         title: String::new(),
+        names: cover.as_ref().map(|cover| cover.names.clone()),
         own: own::words(store, pc, &known, true)?,
         known,
         shared: shared.map(|(id, own)| (id, own.title)).collect(),
@@ -127,14 +164,15 @@ pub fn give(store: &Store, wanted: &Wanted, pc: &str) -> Result<Given, Not> {
             return Err(Not::Say(say));
         }
     }
+    let cover = cover.unwrap_or_else(|| Cover::shared(&making.title, author));
     for _ in 0..MOST_TRIES {
         let made = making.made()?;
         if !made.without.is_empty() {
             making.without.extend(made.without);
             continue;
         }
-        let report = match made.all.pack(store, &making.title, author)? {
-            Ok((id, bytes)) => return making.given(made, &id, bytes),
+        let report = match made.all.pack(store, &cover)? {
+            Ok(packed) => return making.done(made, packed),
             Err(report) => report,
         };
         // Whatever is wrong with a widget is no reason to give nothing.
@@ -265,7 +303,10 @@ impl Making<'_> {
     }
 
     fn made(&self) -> Result<Made, Not> {
-        let mut made = Made::default();
+        let mut made = Made {
+            names: self.names.clone().unwrap_or_default(),
+            ..Made::default()
+        };
         match self.wanted.kind {
             Kind::Themes => self.only_theme(&mut made)?,
             Kind::Widgets => self.only_widget(&mut made)?,
@@ -281,7 +322,12 @@ impl Making<'_> {
     /// The widget by itself. One that somebody else gave the user is theirs to give.
     fn only_widget(&self, made: &mut Made) -> Result<(), Not> {
         self.own_id()?;
-        let done = self.widget(made, &self.wanted.name, "widget-1");
+        let name = &self.wanted.name;
+        let new = match &self.names {
+            Some(_) => sent::name(&mut made.names.widgets, name, &short(&self.title, "widget")),
+            None => "widget-1".into(),
+        };
+        let done = self.widget(made, name, &new);
         done.map_err(|why| Not::Say(format!("Nothing was exported: {why}")))
     }
 
@@ -334,7 +380,10 @@ impl Making<'_> {
         let only = only.and_then(|_| Some(doc["pages"][0]["id"].as_str()?.to_string()));
         let font = self.fonts(made, &mut doc);
 
-        let id = short(&self.title, "screen");
+        let mut id = short(&self.title, "screen");
+        if self.names.is_some() {
+            id = sent::name(&mut made.names.screens, &self.wanted.name, &id);
+        }
         let folder = format!("screens/{id}");
         let new = format!("mine/{id}");
         let mut pictures = Pictures::new(self, (Kind::Screens, &self.wanted.name), &folder, 0);
@@ -373,7 +422,15 @@ impl Making<'_> {
         });
         let numbered = widgets.into_iter().enumerate();
         made.widgets = numbered
-            .map(|(at, name)| (name, format!("widget-{}", at + 1)))
+            .map(|(at, name)| {
+                let mut new = format!("widget-{}", at + 1);
+                if self.names.is_some() {
+                    let title = self.widget_of(&name).and_then(|doc| text(doc, "title"));
+                    let wish = short(title.unwrap_or("widget"), "widget");
+                    new = sent::name(&mut made.names.widgets, &name, &wish);
+                }
+                (name, new)
+            })
             .collect();
         texts(&mut doc, "", &mut |key, name| {
             if is_one(key, name) {
@@ -504,7 +561,7 @@ impl Making<'_> {
         Ok(())
     }
 
-    fn given(&self, mut made: Made, id: &str, bytes: Vec<u8>) -> Result<Given, Not> {
+    fn done(&self, mut made: Made, packed: Packed) -> Result<Ready, Not> {
         for (widget, why) in &self.without {
             let doc = self.widget_of(widget);
             let title = doc.and_then(|doc| text(doc, "title")).unwrap_or(widget);
@@ -529,12 +586,22 @@ impl Making<'_> {
             };
             all.iter().map(one).collect()
         };
-        let file = format!("{}.{EXTENSION}", self.file_name());
-        let told = json!({
-            "file": file, "id": id, "title": self.title, "bytes": bytes.len(),
-            "inside": lines(&made.inside), "left": lines(&left),
-        });
-        Ok(Given { file, bytes, told })
+        Ok(Ready {
+            id: packed.id,
+            bytes: packed.bytes,
+            inside: lines(&made.inside),
+            left: lines(&left),
+            files: made
+                .all
+                .docs
+                .keys()
+                .chain(made.all.files.keys())
+                .cloned()
+                .collect(),
+            manifest: packed.manifest,
+            names: made.names,
+            report: packed.report,
+        })
     }
 }
 

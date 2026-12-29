@@ -8354,6 +8354,130 @@
       ],
       "additionalProperties": false
     },
+    "Sent": {
+      "title": "Sent",
+      "description": "state/sent.json: what was sent to Themely from this PC, and what everything in it is called there. The app writes it.",
+      "type": "object",
+      "properties": {
+        "format": {
+          "const": 1,
+          "description": "The version of the format."
+        },
+        "packages": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,47}\\.[a-z0-9][a-z0-9-]{0,47}$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/SentPackage"
+          },
+          "description": "By the id of the package."
+        }
+      },
+      "required": [
+        "format",
+        "packages"
+      ],
+      "additionalProperties": false
+    },
+    "SentLast": {
+      "type": "object",
+      "description": "The last version that Themely took, and how it went as far as anybody knows here.",
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "submission": {
+          "type": "string",
+          "description": "What Themely calls it."
+        },
+        "at": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "In milliseconds since 1970."
+        },
+        "state": {
+          "type": "string"
+        },
+        "why": {
+          "type": "string"
+        },
+        "productUrl": {
+          "type": "string"
+        },
+        "editUrl": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "submission",
+        "at",
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    "SentNames": {
+      "type": "object",
+      "description": "By what each is called here: its name in the package. A name is never given to another one, also when what had it is gone.",
+      "properties": {
+        "widgets": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Id"
+          }
+        },
+        "themes": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Id"
+          }
+        },
+        "screens": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Id"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "SentPackage": {
+      "type": "object",
+      "properties": {
+        "of": {
+          "type": "string",
+          "description": "What it is of here: widgets mine/load, themes mine/blue or packages acme.box."
+        },
+        "title": {
+          "type": "string"
+        },
+        "about": {
+          "type": "string"
+        },
+        "license": {
+          "type": "string"
+        },
+        "credits": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "names": {
+          "$ref": "#/$defs/SentNames"
+        },
+        "last": {
+          "$ref": "#/$defs/SentLast"
+        }
+      },
+      "required": [
+        "of",
+        "names"
+      ],
+      "additionalProperties": false
+    },
     "SeriesRole": {
       "title": "SeriesRole",
       "description": "The colour of a line in a graph.",

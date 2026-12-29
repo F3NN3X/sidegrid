@@ -189,6 +189,8 @@ pub struct Restored {
     pub backup: String,
     /// The packages the backup says there were.
     pub packages: Vec<Value>,
+    /// What it says was sent to Themely.
+    pub sent: Value,
 }
 
 pub struct Store {
@@ -1129,7 +1131,11 @@ impl Store {
         let _one = self.my_turn();
         self.can_change()?;
         let file = backup::find(&self.root, name)?;
-        let About { left, packages } = self.change(|| restore::unpack(&self.root, &file))?;
+        let About {
+            left,
+            packages,
+            sent,
+        } = self.change(|| restore::unpack(&self.root, &file))?;
         if !accept && left.iter().any(|left| left != SECRETS) {
             restore::forget(&self.root);
             return Err(Refused::LeavesOut(left));
@@ -1166,6 +1172,7 @@ impl Store {
             before,
             backup: made.name,
             packages,
+            sent,
         })
     }
 }

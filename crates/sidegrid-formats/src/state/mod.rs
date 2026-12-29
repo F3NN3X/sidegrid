@@ -21,12 +21,13 @@ use std::fs;
 use std::path::Path;
 
 /// The files that may be in `state/` and are checked, with the format each is held to.
-const FILES: [(&str, &str); 5] = [
+const FILES: [(&str, &str); 6] = [
     ("alerts", "Alerts"),
     ("displays", "Displays"),
     ("connections", "Connections"),
     ("settings", "Settings"),
     ("library", "Library"),
+    ("sent", "Sent"),
 ];
 
 /// What the checks of one file read around it: the data folder, and what an alert's names may stand for.
@@ -137,6 +138,8 @@ fn check_file(name: &str, doc: &Value, ctx: &Ctx<'_>, sink: &mut Sink) {
             let ids = files.map(|(i, file)| (format!("files[{i}].id"), text(file, "id").into()));
             unique("file", &ids.collect::<Vec<_>>(), sink);
         }
+        // Its format says all there is.
+        "sent" => {}
         _ => settings::check(doc, ctx.root, sink),
     }
 }

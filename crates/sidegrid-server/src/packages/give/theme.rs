@@ -1,5 +1,6 @@
 //! A theme that goes with a screen, or by itself: as it looks here, with what the user changed in it.
 use super::super::Not;
+use super::super::sent;
 use super::super::wrap::{object, short};
 use super::{Line, Made, Making, OF_YOURS, text};
 use crate::store::{Face, Kind, bare, built_in_files};
@@ -270,7 +271,15 @@ impl Making<'_> {
             return Some(CLASSIC.into());
         }
         // What its folder is called was made from what the user calls it.
-        let own = format!("theme-{}", made.themes.len() + 1);
+        let mut own = format!("theme-{}", made.themes.len() + 1);
+        if self.names.is_some() {
+            // The same theme with another font is another one.
+            let name = key
+                .1
+                .iter()
+                .fold(name.to_string(), |all, font| format!("{all} {font}"));
+            own = sent::name(&mut made.names.themes, &name, &short(&title, "theme"));
+        }
         made.themes.insert(key, own.clone());
         let folder = format!("themes/{own}");
         let mut theme = baked(&theme, &changed, &whole.listed, &parts);
@@ -494,11 +503,6 @@ impl Making<'_> {
         };
         self.unchanged.insert(name.clone(), format!("{problem}."));
         true
-    }
-
-    /// A name for the file that is saved.
-    pub fn file_name(&self) -> String {
-        short(&self.title, "shared")
     }
 }
 

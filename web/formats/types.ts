@@ -7135,6 +7135,78 @@ export interface AllCards {
   opacity?: number;
 }
 /**
+ * state/sent.json: what was sent to Themely from this PC, and what everything in it is called there. The app writes it.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Sent".
+ */
+export interface Sent {
+  /**
+   * The version of the format.
+   */
+  format: 1;
+  /**
+   * By the id of the package.
+   */
+  packages: {
+    [k: string]: SentPackage;
+  };
+}
+/**
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "SentPackage".
+ */
+export interface SentPackage {
+  /**
+   * What it is of here: widgets mine/load, themes mine/blue or packages acme.box.
+   */
+  of: string;
+  title?: string;
+  about?: string;
+  license?: string;
+  credits?: string[];
+  names: SentNames;
+  last?: SentLast;
+}
+/**
+ * By what each is called here: its name in the package. A name is never given to another one, also when what had it is gone.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "SentNames".
+ */
+export interface SentNames {
+  widgets?: {
+    [k: string]: Id;
+  };
+  themes?: {
+    [k: string]: Id;
+  };
+  screens?: {
+    [k: string]: Id;
+  };
+}
+/**
+ * The last version that Themely took, and how it went as far as anybody knows here.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "SentLast".
+ */
+export interface SentLast {
+  version: string;
+  /**
+   * What Themely calls it.
+   */
+  submission: string;
+  /**
+   * In milliseconds since 1970.
+   */
+  at: number;
+  state: string;
+  why?: string;
+  productUrl?: string;
+  editUrl?: string;
+}
+/**
  * state/settings.json: how the app itself behaves.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
