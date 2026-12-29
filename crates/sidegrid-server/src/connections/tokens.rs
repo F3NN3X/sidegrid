@@ -127,13 +127,14 @@ fn open(sealed: &Sealed, belongs: &str, id: &str) -> Option<Tokens> {
         refresh: one(REFRESH)?,
         until: access["until"].as_i64()?,
         since: access["since"].as_i64(),
+        rights: access["rights"].as_str().map(str::to_string),
     })
 }
 
 /// Seals both, each for where it goes.
 pub fn seal(sealed: &mut Sealed, belongs: &str, id: &str, tokens: &Tokens) -> Result<(), Refused> {
-    let access =
-        json!({ "token": tokens.access.expose(), "until": tokens.until, "since": tokens.since });
+    let access = json!({ "token": tokens.access.expose(), "until": tokens.until, "since": tokens.since,
+        "rights": tokens.rights });
     let access = Secret::new(access.to_string());
     for (name, secret) in [(ACCESS, &access), (REFRESH, &tokens.refresh)] {
         let no_place = || Refused::Failed("This has no sign-in.".into());
@@ -263,6 +264,11 @@ impl Saved {
         self.signed.of(id)?.since
     }
 
+    /// What they allowed then.
+    pub fn rights(&self, id: &str) -> Option<String> {
+        self.signed.of(id)?.rights
+    }
+
     /// Whether a token is on its way.
     pub fn is_busy(&self) -> bool {
         *self.signed.busy.borrow() > 0
@@ -318,6 +324,7 @@ impl Saved {
             // It is still the same sign-in.
             Ok(new) => Some(Tokens {
                 since: old.since,
+                rights: new.rights.clone().or(old.rights),
                 ..new
             }),
             Err(NotRenewed::Refused) => None,

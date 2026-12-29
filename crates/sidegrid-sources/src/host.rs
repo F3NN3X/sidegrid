@@ -79,6 +79,10 @@ pub trait Host: Send + Sync + 'static {
     fn signed_in(&self, _source: &str, _id: &str) -> Option<i64> {
         None
     }
+    /// What the user allowed at that sign-in, in the service's own words. None: it isn't known.
+    fn rights(&self, _source: &str, _id: &str) -> Option<String> {
+        None
+    }
     /// What the source kept the last time, on the disk. An error: it can't be read right now. The disk is waited for, so this and
     /// [`Host::keep`] are never called from a task.
     fn kept(&self, _source: &str) -> Result<Option<Value>, Unread> {
@@ -327,6 +331,10 @@ impl Context {
 
     pub fn signed_in(&self, id: &str) -> Option<i64> {
         self.host.signed_in(self.source, id)
+    }
+
+    pub fn rights(&self, id: &str) -> Option<String> {
+        self.host.rights(self.source, id)
     }
 
     /// What the source kept the last time. An error: it can't be read right now, and nothing may be kept over it.

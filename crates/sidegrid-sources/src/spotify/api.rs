@@ -27,8 +27,13 @@ pub const PRESS: Duration = Duration::from_secs(5);
 const NOT_DONE: &str = "Spotify can't be reached. This wasn't done.";
 const UNKNOWN: &str = "Spotify didn't say whether this was done. Look before you try again.";
 
+/// Below this are the playlists, whoever made them.
+pub const PLAYLISTS: &str = "/playlists/";
+
 const NO_PREMIUM: &str = "Spotify allows this only with Premium.";
 const NOT_ALLOWED: &str = "This Spotify account can't use your app. Add it in your app, under User Management, or use the account you made the app with.";
+/// What Spotify made itself is closed to apps.
+const CLOSED: &str = "Spotify doesn't show apps what is in this playlist. Play still works.";
 const NOT_NOW: &str = "Spotify doesn't allow this right now.";
 pub const NOWHERE: &str = "Spotify isn't open on any device. Open it, or choose a device.";
 
@@ -106,7 +111,8 @@ fn why(said: &Said) -> Not {
 }
 
 impl Api<'_> {
-    /// Asks, unless Spotify wants a break. None: it answered with nothing, which is an answer too.
+    /// Asks, unless Spotify wants a break. None: it answered with nothing, which is an answer too. `path` is below what is the user's, or
+    /// begins with `/`.
     pub async fn call(
         &self,
         how: How<'_>,
@@ -139,7 +145,8 @@ impl Api<'_> {
             return Err(Not::Said(said(left)));
         }
         let bad = |_| Not::Said("This can't be asked of Spotify.".into());
-        let mut url = Url::parse(&format!("{API}/v1/me/{path}")).map_err(bad)?;
+        let below = if path.starts_with('/') { "" } else { "/me/" };
+        let mut url = Url::parse(&format!("{API}/v1{below}{path}")).map_err(bad)?;
         if !query.is_empty() {
             url.query_pairs_mut().extend_pairs(query);
         }
@@ -179,6 +186,7 @@ impl Api<'_> {
                 let left = self.rest.left(self.client).unwrap_or(USUAL);
                 Err(Not::Said(said(left)))
             }
+            404 if path.starts_with(PLAYLISTS) => Err(Not::Said(CLOSED.into())),
             _ => Err(why(&answer)),
         }
     }

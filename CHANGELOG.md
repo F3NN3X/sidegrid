@@ -21,6 +21,7 @@
 - When one button does several things, the question after the first tap names each of them that has to be confirmed. For a scene too it says what will be done, also when a gesture with several fingers runs it. A button that has to be held names them as well.
 - A menu in Studio keeps its rows in place while it is open. In **Preview another size**, sizes that came late moved them, and a click could land beside the menu and close it.
 - A right-click in Sidegrid's own windows no longer opens the browser menu with Back, Refresh, Save as and Print. In text fields and on selected text it still offers cut, copy and paste.
+- The new widget **Playlists from Spotify** has your playlists and Liked Songs: touch one to look into it, and a song to play from there.
 
 ## 2026.1229.2-beta.1, 29 December 2026
 

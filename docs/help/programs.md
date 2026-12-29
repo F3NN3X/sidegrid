@@ -6,7 +6,7 @@ A display button can control OBS or Meld Studio, press a Stream Deck key, contro
 
 - **OBS Studio**, **Meld Studio** and **Stream Deck** are added under [Data sources](connections.md).
 - **Discord** is added there too: see [Your Discord call](#your-discord-call).
-- **Spotify** too: see [Music from Spotify](#music-from-spotify).
+- **Spotify** too: see [Music from Spotify](#music-from-spotify), and [your playlists](#playlists-from-spotify).
 - **Streamer.bot** is added there: see [Streamer.bot](#streamerbot).
 - **Twitch** can do more than show your stream: see [Your Twitch channel](#your-twitch-channel).
 - Music and volumes come from Windows, and **Wave Link** is found while it runs.
@@ -45,6 +45,18 @@ The widget **Now playing** shows any player of this PC and needs nothing from yo
 - What plays is kept only in memory, and there is no history of it.
 
 Sidegrid isn't made or approved by Spotify. Spotify's name and logo belong to Spotify AB. The app you made there is yours, under Spotify's terms, and Spotify can end it. To stop using it, remove Spotify under [Data sources](studio:sources), and then your app at [spotify.com/account/apps](https://www.spotify.com/account/apps/), because Sidegrid can't do that for you.
+
+## Playlists from Spotify
+
+The widget **Playlists from Spotify** has your playlists and Liked Songs. Touch one to look into it, then a song to play from there, or the play button for all of it. It uses the same connection and has the same rules as **Music from Spotify**.
+
+- If you signed in to Spotify before Sidegrid had playlists, the widget asks you to sign in again [under Data sources](studio:sources). Spotify then also asks for your playlists. Liked Songs and **Music from Spotify** work without it, so you only need to if you want your playlists here.
+- There are 20 on a page, because Spotify wants no more at once. The arrows at the bottom go to the ones before and after, and **Open Spotify** opens Spotify, with the playlist you are looking into. Under Liked Songs and the list of playlists it opens only Spotify.
+- Spotify needs a device to play on. If it isn't open anywhere, touch **Open Spotify** first.
+- A song from Liked Songs plays, and then those after it, 50 in all. A playlist plays to its end.
+- Spotify doesn't show apps what is in the playlists it makes itself. They still play.
+- Files of your own in a playlist aren't listed. They still play when Spotify comes to them.
+- Whoever can touch the display can read the names of your playlists and start them.
 
 ## Your Discord call
 

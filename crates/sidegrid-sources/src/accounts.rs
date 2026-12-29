@@ -39,6 +39,8 @@ pub struct Tokens {
     pub until: i64,
     /// When the user signed in, by the same clock. A new token of the same sign-in has the old day. None: it was before this was kept.
     pub since: Option<i64>,
+    /// What the user allowed, in the service's own words. None: it isn't kept for this service, or wasn't yet.
+    pub rights: Option<String>,
 }
 
 /// Why there is no new token.
@@ -159,6 +161,7 @@ fn tokens(answer: &Value, old: Option<&Secret>) -> Option<Tokens> {
         refresh: new("refresh_token").or_else(|| old.cloned())?,
         until: now() + seconds.clamp(60, 90 * 86_400) * 1000,
         since: Some(now()),
+        rights: None,
     })
 }
 

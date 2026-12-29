@@ -200,6 +200,7 @@ The least size is in px. The settings are those a card can give.
 | `sidegrid/picture` | Picture: Show a local or online picture. | 80 x 60 | `picture`, `fit`, `position`, `caption` |
 | `sidegrid/ping` | Ping: Response times and missed replies for a host such as a router or website. | 160 x 90 | none |
 | `sidegrid/playing` | Current track: Track title over cover art. | — | none |
+| `sidegrid/playlists-spotify` | Playlists from Spotify: Your Spotify playlists and Liked Songs. | 260 x 320 | `count` |
 | `sidegrid/playtime` | Last two weeks: Playtime by game over the last two weeks. | 220 x 120 | `average`, `all` |
 | `sidegrid/power` | Power: Combined and individual CPU and GPU power use. | 180 x 110 | `limit`, `stats` |
 | `sidegrid/processes` | Processes: Programs using the most CPU or memory, with usage per program. | 200 x 80 | `view`, `order`, `show`, `most`, `count`, `warm` |

@@ -3,6 +3,7 @@
 use super::{NotRenewed, Ticket, Tokens, challenge, only_over, send, text, tokens};
 use crate::connection::{Connection, Secret};
 use crate::net::Pace;
+use serde_json::Value;
 use url::Url;
 
 const PAGE: &str = "https://accounts.spotify.com/authorize";
@@ -10,9 +11,10 @@ pub const TOKEN: &str = "https://accounts.spotify.com";
 pub const API: &str = "https://api.spotify.com";
 /// The user's app: a plain field.
 pub const CLIENT: &str = "client";
-/// What plays, the buttons, and the user's own Liked Songs. No name and no e-mail address.
-const SCOPE: &str =
-    "user-read-playback-state user-modify-playback-state user-library-read user-library-modify";
+/// What plays, the buttons, the user's own Liked Songs and their playlists. No name and no e-mail address.
+const SCOPE: &str = "user-read-playback-state user-modify-playback-state user-library-read user-library-modify playlist-read-private";
+/// The one for playlists. A sign-in from before there were any here hasn't got it, and goes on without.
+pub const PLAYLISTS: &str = "playlist-read-private";
 /// A sign-in is over so long after it, however often it was renewed.
 pub const LASTS: i64 = 180 * DAY;
 /// So long before that it is said.
@@ -60,10 +62,19 @@ pub async fn trade(
     let said = said.map_err(|_| "Spotify can't be reached. Sign in again.")?;
     let answer = said.json();
     match (said.status, text(&answer, "error")) {
-        (200, _) => tokens(&answer, None).ok_or("Unexpected answer from Spotify. Sign in again."),
+        (200, _) => tokens(&answer, None)
+            // It doesn't have to say so when it is all that was asked for.
+            .map(|new| with_rights(new, &answer, Some(SCOPE)))
+            .ok_or("Unexpected answer from Spotify. Sign in again."),
         (_, "invalid_client") => Err(WRONG_CLIENT),
         _ => Err("Spotify sign-in failed. Try again."),
     }
+}
+
+fn with_rights(new: Tokens, answer: &Value, or: Option<&str>) -> Tokens {
+    let said = answer["scope"].as_str().filter(|said| said.len() < 1000);
+    let rights = said.or(or).map(str::to_string);
+    Tokens { rights, ..new }
 }
 
 pub(super) async fn renew(connection: &Connection, refresh: &Secret) -> Result<Tokens, NotRenewed> {
@@ -75,5 +86,6 @@ pub(super) async fn renew(connection: &Connection, refresh: &Secret) -> Result<T
     let url = format!("{TOKEN}/api/token");
     let said = send("Spotify", &url, &form, Pace::Own).await;
     let said = said.map_err(NotRenewed::Later)?;
-    only_over("Spotify", WRONG_CLIENT, &said, refresh)
+    let new = only_over("Spotify", WRONG_CLIENT, &said, refresh)?;
+    Ok(with_rights(new, &said.json(), None))
 }

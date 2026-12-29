@@ -149,11 +149,18 @@ const TIMES: Record<string, (i: number) => number> = {
   "weather.sunrise": () => new Date(NOW).setHours(7, 12, 0, 0),
   "weather.sunset": () => new Date(NOW).setHours(18, 55, 0, 0),
 };
+/** What a widget has open before anybody touches it. */
+const OPENED = [
+  ["calendar.month.", "now"],
+  ["spotify.lists.", "all"],
+  ["spotify.songs.", "liked"],
+];
 /** What stands for any name is one of these. */
 const namedOf = (name: string) => {
   // Several channels are chosen at once.
   const all = name.startsWith("discord.room.") ? CHOSEN_ROWS : ["sidegrid-1"];
-  return (name.startsWith("calendar.month.") ? ["now"] : all).map((one) => name.replace("*", one));
+  const first = OPENED.find(([front]) => name.startsWith(front));
+  return (first ? [first[1]] : all).map((one) => name.replace("*", one));
 };
 /** Lists that are always this long. */
 const ROWS: Record<string, number> = { "calendar.weekdays": 7, "weather.days": 7 };
@@ -329,6 +336,14 @@ const TEXTS: Record<string, string[]> = {
   "spotify.no-queue": ["Spotify wants a break until 14:20."],
   "spotify.no-devices": ["Spotify wants a break until 14:20."],
   "spotify.devices.name": ["Living room", "This PC", "Phone"],
+  "spotify.lists.all.rows.title": ["Rainy evening", "Long drive", "Kitchen", "Focus", "Old favourites"],
+  "spotify.lists.all.place": ["1–20 of 48"],
+  "spotify.lists.all.says": ["Spotify wants a break until 14:20."],
+  "spotify.songs.liked.title": ["Liked Songs"],
+  "spotify.songs.liked.rows.title": ["Tin Rockets", "Meadow Keeper", "Low Orbit"],
+  "spotify.songs.liked.rows.artist": ["Low Tide", "Old Lantern", "The Harbour Lights"],
+  "spotify.songs.liked.place": ["1–20 of 212"],
+  "spotify.songs.liked.says": ["Spotify wants a break until 14:20."],
   "spotify.queue.title": ["Tin Rockets", "Meadow Keeper", "Low Orbit"],
   "spotify.queue.artist": ["Low Tide", "Old Lantern", "The Harbour Lights"],
   "discord.room.sidegrid-1.name": ["Harbour bar"],
@@ -542,6 +557,8 @@ const OFF: Record<string, readonly Sample[]> = {
 const SOMETIMES: Record<string, readonly Sample[]> = {
   "spotify.says": ["trouble"],
   "spotify.told": ["long"],
+  "spotify.lists.all.says": ["trouble"],
+  "spotify.songs.liked.says": ["trouble"],
   "spotify.no-queue": ["trouble"],
   "spotify.no-devices": ["trouble"],
 };

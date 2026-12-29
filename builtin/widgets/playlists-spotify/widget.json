@@ -1,0 +1,326 @@
+{
+  "format": 1,
+  "title": "Playlists from Spotify",
+  "about": "Your Spotify playlists and Liked Songs. Touch one to look into it, and a song to play from there.",
+  "icon": "list",
+  "source": "spotify",
+  "size": {
+    "min": {
+      "width": 260,
+      "height": 320
+    },
+    "usual": {
+      "width": 360,
+      "height": 400
+    }
+  },
+  "needs": {
+    "any": [
+      {
+        "value": "this.on",
+        "is": [
+          true,
+          false
+        ]
+      },
+      "this.says"
+    ]
+  },
+  "idle": "Spotify isn't connected",
+  "hint": "Add Spotify in Data sources",
+  "alarms": false,
+  "settings": [
+    {
+      "type": "switch",
+      "id": "count",
+      "title": "Number of songs",
+      "default": true
+    }
+  ],
+  "my": {
+    "show": "lists",
+    "lists": "all",
+    "songs": "liked"
+  },
+  "rest": 120,
+  "view": {
+    "col": [
+      {
+        "col": [
+          {
+            "row": [
+              {
+                "symbol": "music",
+                "logo": "spotify",
+                "size": "S"
+              },
+              {
+                "text": "Playlists",
+                "style": "title",
+                "grow": 1,
+                "drop": 1
+              },
+              {
+                "button": "Liked Songs",
+                "size": "S",
+                "tap": {
+                  "remember": {
+                    "show": "songs",
+                    "songs": "liked"
+                  }
+                }
+              }
+            ],
+            "gap": 8,
+            "align": "center",
+            "justify": "between"
+          },
+          {
+            "text": "{this.lists.{my.lists}.says}",
+            "style": "label",
+            "size": "S",
+            "lines": 6,
+            "if": "this.lists.{my.lists}.says"
+          },
+          {
+            "repeat": "this.lists.{my.lists}.rows",
+            "gap": 6,
+            "grow": 1,
+            "overflow": "scroll",
+            "as": {
+              "row": [
+                {
+                  "text": "{item.title}",
+                  "size": "S",
+                  "grow": 1,
+                  "lines": 3
+                },
+                {
+                  "text": "{item.count}",
+                  "style": "label",
+                  "size": "S",
+                  "if": {
+                    "all": [
+                      "set.count",
+                      "item.count"
+                    ]
+                  },
+                  "drop": 1
+                }
+              ],
+              "box": "tile",
+              "gap": 8,
+              "align": "center",
+              "tap": {
+                "remember": {
+                  "show": "songs",
+                  "songs": "{item.id}"
+                }
+              }
+            }
+          },
+          {
+            "row": [
+              {
+                "button": "",
+                "icon": "up",
+                "size": "S",
+                "tap": {
+                  "remember": {
+                    "lists": "{this.lists.{my.lists}.before}"
+                  }
+                },
+                "if": "this.lists.{my.lists}.before"
+              },
+              {
+                "text": "{this.lists.{my.lists}.place}",
+                "style": "label",
+                "size": "S",
+                "align": "center",
+                "if": "this.lists.{my.lists}.place",
+                "drop": 1
+              },
+              {
+                "button": "",
+                "icon": "down",
+                "size": "S",
+                "tap": {
+                  "remember": {
+                    "lists": "{this.lists.{my.lists}.after}"
+                  }
+                },
+                "if": "this.lists.{my.lists}.after"
+              },
+              {
+                "button": "Open Spotify",
+                "size": "S",
+                "tap": {
+                  "do": "this.open",
+                  "with": {
+                    "from": "{my.lists}"
+                  }
+                },
+                "grow": 1
+              }
+            ],
+            "gap": 8,
+            "align": "center"
+          }
+        ],
+        "gap": 8,
+        "grow": 1,
+        "if": {
+          "value": "my.show",
+          "is": "lists"
+        }
+      },
+      {
+        "col": [
+          {
+            "row": [
+              {
+                "button": "",
+                "icon": "back",
+                "size": "S",
+                "tap": {
+                  "remember": {
+                    "show": "lists"
+                  }
+                }
+              },
+              {
+                "symbol": "music",
+                "logo": "spotify",
+                "size": "S"
+              },
+              {
+                "text": "{this.songs.{my.songs}.title}",
+                "style": "title",
+                "grow": 1,
+                "lines": 3
+              },
+              {
+                "button": "",
+                "icon": "play",
+                "size": "S",
+                "tap": {
+                  "do": "this.start",
+                  "with": {
+                    "from": "{my.songs}"
+                  }
+                }
+              }
+            ],
+            "gap": 8,
+            "align": "center"
+          },
+          {
+            "text": "{this.songs.{my.songs}.says}",
+            "style": "label",
+            "size": "S",
+            "lines": 6,
+            "if": "this.songs.{my.songs}.says"
+          },
+          {
+            "repeat": "this.songs.{my.songs}.rows",
+            "gap": 6,
+            "grow": 1,
+            "overflow": "scroll",
+            "as": {
+              "col": [
+                {
+                  "text": "{item.title}",
+                  "size": "S",
+                  "lines": 3
+                },
+                {
+                  "row": [
+                    {
+                      "text": "E",
+                      "style": "chip",
+                      "size": "XS",
+                      "if": "item.explicit"
+                    },
+                    {
+                      "text": "{item.artist}",
+                      "style": "label",
+                      "size": "S",
+                      "grow": 1,
+                      "lines": 2
+                    }
+                  ],
+                  "gap": 6,
+                  "align": "center",
+                  "if": "item.artist"
+                }
+              ],
+              "box": "tile",
+              "gap": 2,
+              "tap": {
+                "do": "this.start",
+                "with": {
+                  "from": "{my.songs}",
+                  "song": "{item.id}"
+                }
+              }
+            }
+          },
+          {
+            "row": [
+              {
+                "button": "",
+                "icon": "up",
+                "size": "S",
+                "tap": {
+                  "remember": {
+                    "songs": "{this.songs.{my.songs}.before}"
+                  }
+                },
+                "if": "this.songs.{my.songs}.before"
+              },
+              {
+                "text": "{this.songs.{my.songs}.place}",
+                "style": "label",
+                "size": "S",
+                "align": "center",
+                "if": "this.songs.{my.songs}.place",
+                "drop": 1
+              },
+              {
+                "button": "",
+                "icon": "down",
+                "size": "S",
+                "tap": {
+                  "remember": {
+                    "songs": "{this.songs.{my.songs}.after}"
+                  }
+                },
+                "if": "this.songs.{my.songs}.after"
+              },
+              {
+                "button": "Open Spotify",
+                "size": "S",
+                "tap": {
+                  "do": "this.open",
+                  "with": {
+                    "from": "{my.songs}"
+                  }
+                },
+                "grow": 1
+              }
+            ],
+            "gap": 8,
+            "align": "center"
+          }
+        ],
+        "gap": 8,
+        "grow": 1,
+        "if": {
+          "value": "my.show",
+          "is": "songs"
+        }
+      }
+    ],
+    "gap": 8
+  }
+}

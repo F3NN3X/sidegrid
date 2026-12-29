@@ -567,6 +567,10 @@ impl Host for Values {
         self.saved.signed_in(id)
     }
 
+    fn rights(&self, _source: &str, id: &str) -> Option<String> {
+        self.saved.rights(id)
+    }
+
     fn kept(&self, source: &str) -> Result<Option<Value>, Unread> {
         self.read_kept(source)
     }
