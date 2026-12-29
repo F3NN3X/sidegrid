@@ -11,7 +11,7 @@ pub struct ToLook {
     pub changes: String,
     /// The user said that it is the next version of what is there by this name.
     pub is_next: bool,
-    /// What of a screen or a theme goes that only the user can say yes to.
+    /// What of it goes that only the user can say yes to.
     pub chosen: Chosen,
 }
 
@@ -162,7 +162,7 @@ impl Shop {
                     alerts: (kind == Kind::Screens).then_some(Which::Own),
                     title: Some(own_cover.title.clone()),
                     author: Some(own_cover.author.clone()),
-                    chosen: matches!(kind, Kind::Screens | Kind::Themes).then_some(chosen),
+                    chosen: Some(chosen),
                 };
                 own_packages.ready(&wanted, own_cover, &own_pc)
             }
@@ -199,6 +199,7 @@ impl Shop {
         };
         let typed = tokio::task::spawn_blocking(look);
         let typed = typed.await.map_err(|_| Not::Failed)??;
+        let waits = ready.waits;
         let own = Own {
             of: thing.word(),
             title: ready.manifest["title"].as_str().unwrap_or_default().into(),
@@ -228,7 +229,11 @@ impl Shop {
         if now.token.as_ref() != Some(&token) {
             return Err(Not::NoSender);
         }
-        now.draft = Some(draft);
+        if waits {
+            told["waits"] = true.into();
+        } else {
+            now.draft = Some(draft);
+        }
         Ok(told)
     }
 

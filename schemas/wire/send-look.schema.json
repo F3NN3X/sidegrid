@@ -44,14 +44,18 @@
       "items": {
         "$ref": "send-choice.schema.json"
       },
-      "description": "Of a screen: what goes only when its author says yes to it. Left out: there is nothing of that."
+      "description": "What goes only when its author says yes to it. Left out: there is nothing of that."
+    },
+    "waits": {
+      "type": "boolean",
+      "description": "true: it isn't right without a choice that doesn't go. This is how it would be with all of them, and it can't be sent."
     },
     "texts": {
       "type": "array",
       "items": {
         "$ref": "may.schema.json"
       },
-      "description": "Of a screen: every text on it that somebody typed, and where it is, to be read before it is sent."
+      "description": "Every text in it that somebody typed, and where it is, to be read before it is sent."
     },
     "own": {
       "type": "array",

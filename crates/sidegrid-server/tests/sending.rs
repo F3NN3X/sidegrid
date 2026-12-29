@@ -607,7 +607,10 @@ fn a_screen_takes_along_only_what_its_author_says_yes_to() {
         .iter()
         .filter_map(|own| own["say"].as_str())
         .collect();
-    assert_eq!(texts, ["Desk", "Emma's room", "Home", "Load", "Main"]);
+    assert_eq!(
+        texts,
+        ["Desk", "Emma's room", "Home", "Load", "Main", "two"]
+    );
     assert_eq!(none["others"], false);
     let drawn = none["drawn"].to_string();
     assert!(drawn.contains("cpu.load") && !drawn.contains("piece") && !drawn.contains("tile"));
@@ -764,8 +767,10 @@ fn what_goes_with_a_screen_is_asked_about_and_told_too() {
     let play = |to: &str| json!({ "button": to, "tap": { "do": "openrgb.brightness", "with": { "value": 47 } } });
     let widget = json!({
         "format": 1, "title": "Anna NAS", "icon": "cpu",
-        "settings": [{ "type": "text", "id": "code", "title": "Code", "hint": "Under the cradle", "default": "#4711" }],
-        "layouts": { "small": { "text": "home/emma-bedroom" } },
+        "settings": [{ "type": "text", "id": "code", "title": "Code", "hint": "Under the cradle", "default": "#4711" }, { "type": "number", "id": "door", "title": "Door", "default": 4711 }],
+        "presets": [{ "id": "cradle-look", "title": "Night", "settings": { "door": 815 } }],
+        "pick": [{ "below": { "width": 90 }, "use": "emma-s-room" }],
+        "layouts": { "emma-s-room": { "text": "Hush" }, "small": { "text": "home/emma-bedroom" } },
         "view": { "col": [{ "number": "cpu.load" }, { "text": "+47 900 00 000" }, play("Louder"),
             { "button": "Play", "tap": { "do": "media.play" } }] },
     });
@@ -780,7 +785,7 @@ fn what_goes_with_a_screen_is_asked_about_and_told_too() {
         "format": 1, "title": "Desk", "size": { "width": 1920, "height": 480 },
         "grid": { "columns": 4, "rows": 2, "gap": 8, "pad": 8 }, "theme": "mine/night",
         "pages": [{ "id": "one", "title": "Main", "cards": [
-            { "id": "a", "widget": "mine/nas", "at": [0, 0, 1, 1] },
+            { "id": "a", "widget": "mine/nas", "at": [0, 0, 1, 1], "settings": { "door": 12 } },
             { "id": "b", "widget": "sidegrid/clock", "at": [1, 0, 1, 1], "settings": { "zone": "Europe/Oslo" },
               "tap": { "do": "openrgb.brightness", "with": { "value": 30 } } },
             web("c", 2, "https://example.com/?host=192.168.1.20"),
@@ -852,6 +857,11 @@ fn what_goes_with_a_screen_is_asked_about_and_told_too() {
         "From cradle 47",
         "Under the cradle",
         "home/emma-bedroom",
+        "emma-s-room",
+        "cradle-look",
+        "Door: 4711",
+        "Door: 815",
+        "Door: 12",
     ] {
         assert!(texts.contains(&text), "{text} not in {texts:?}");
     }
@@ -927,4 +937,44 @@ fn a_theme_alone_goes_with_the_pictures_its_author_says_yes_to() {
         all.contains("picture-1.png") && !all.contains("emma"),
         "{files:?}"
     );
+}
+
+#[test]
+fn a_widget_alone_is_asked_about_as_one_on_a_screen_is() {
+    let maker = Maker::open("sending-widget");
+    let widget = json!({
+        "format": 1, "title": "Load", "icon": "cpu",
+        "settings": [{ "type": "text", "id": "code", "title": "Code", "default": "#4711" }],
+        "layouts": { "emma-s-room": { "text": "Hush" } },
+        "view": { "button": "Play", "tap": { "do": "media.play" } },
+    });
+    put(
+        &maker,
+        "mine/widgets/load/widget.json",
+        widget.to_string().as_bytes(),
+    );
+    maker.signs_in();
+    // Without its only touch there is nothing left of it. It is asked about all the same, and isn't sent.
+    let none = maker.sees("1.0.0");
+    assert_eq!(
+        (choices(&none), &none["waits"]),
+        (vec![("touch media.play", false)], &json!(true))
+    );
+    let texts = says(&none, "texts", "say");
+    for text in ["#4711", "Hush", "emma-s-room"] {
+        assert!(texts.contains(&text), "{text} not in {texts:?}");
+    }
+    let (status, told) = maker.send(&none);
+    assert_eq!(
+        (status, &told["error"]["code"]),
+        (409, &json!("send-look")),
+        "{told}"
+    );
+    let more = json!({ "chosen": [{ "id": "touch media.play" }] });
+    let (_, one) = maker.look_with("mine/load", "load", "1.0.0", &more);
+    assert!(
+        choices(&one) == [("touch media.play", true)] && one.get("waits").is_none(),
+        "{one}"
+    );
+    assert_eq!(maker.send(&one).0, 200);
 }

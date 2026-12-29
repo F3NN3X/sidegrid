@@ -42,6 +42,7 @@ const READ_IT: &str = "Read its script yourself: Sidegrid doesn't list the texts
 const GONE: &str = "It isn't there any more, or it can't be read.";
 
 /// What is to be given away.
+#[derive(Clone)]
 pub struct Wanted {
     /// Of a screen only this page.
     pub page: Option<String>,
@@ -81,8 +82,10 @@ pub struct Ready {
     pub report: Report,
     /// What the user can say yes to, and whether they did, each as `WireSendChoice`.
     pub choices: Vec<Value>,
-    /// Every text in it that somebody typed on the screen, each as `WireMay`.
+    /// Every text in it that somebody typed, each as `WireMay`.
     pub texts: Vec<Value>,
+    /// It isn't right without something that nobody said yes to. This is how it would be with all of that, and it can't be sent.
+    pub waits: bool,
 }
 
 /// One line about something, and what is small under it.
@@ -145,6 +148,41 @@ pub fn give(store: &Store, wanted: &Wanted, pc: &str) -> Result<Given, Not> {
 
 /// Puts it together and checks it. `cover`: as what it goes to Themely.
 pub fn ready(store: &Store, wanted: &Wanted, cover: Option<Cover>, pc: &str) -> Result<Ready, Not> {
+    let mut left = BTreeSet::new();
+    let mut whole = wanted.clone();
+    loop {
+        // What it is about can be what isn't said yes to, such as the touch of a widget with one button. That has to be asked about then.
+        let mut asked = Choices::default();
+        let made = tried(store, &whole, cover.clone(), pc, &mut asked);
+        let more = asked.unsaid();
+        let chosen = whole.chosen.as_mut();
+        match (made, chosen.filter(|_| !more.is_empty())) {
+            (Err(Not::Export(..)), Some(chosen)) => {
+                chosen.extend(more.iter().map(|id| (id.clone(), String::new())));
+                left.extend(more);
+            }
+            (made, _) => {
+                let mut ready = made?;
+                ready.waits = !left.is_empty();
+                for one in &mut ready.choices {
+                    if one["id"].as_str().is_some_and(|id| left.contains(id)) {
+                        one["goes"] = false.into();
+                    }
+                }
+                return Ok(ready);
+            }
+        }
+    }
+}
+
+/// Puts it together with what was said yes to, and leaves what is asked about in `asked` when that is wrong.
+fn tried(
+    store: &Store,
+    wanted: &Wanted,
+    cover: Option<Cover>,
+    pc: &str,
+    asked: &mut Choices,
+) -> Result<Ready, Not> {
     let (mine, installed) = store.within(|root| {
         (
             Known::read(&root.join("mine"), "mine"),
@@ -185,7 +223,6 @@ pub fn ready(store: &Store, wanted: &Wanted, cover: Option<Cover>, pc: &str) -> 
     }
     let cover = cover.unwrap_or_else(|| Cover::shared(&making.title, author));
     // A widget can stay here only because something in it wasn't said yes to, so that is asked about all the same.
-    let mut asked = Choices::default();
     for _ in 0..MOST_TRIES {
         let mut made = making.made()?;
         if !made.without.is_empty() {
@@ -195,7 +232,7 @@ pub fn ready(store: &Store, wanted: &Wanted, cover: Option<Cover>, pc: &str) -> 
         }
         let report = match made.all.pack(store, &cover)? {
             Ok(packed) => {
-                made.choices.append(&mut asked);
+                made.choices.append(asked);
                 return making.done(made, packed);
             }
             Err(report) => report,
@@ -701,6 +738,7 @@ impl Making<'_> {
             report: packed.report,
             choices: made.choices.told(),
             texts: choose::lines(made.typed),
+            waits: false,
         })
     }
 }

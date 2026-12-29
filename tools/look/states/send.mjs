@@ -244,6 +244,15 @@ export const states = [
     await p.getByRole("checkbox", { name: /holiday/ }).check();
     await p.getByLabel("Who made holiday.png").scrollIntoViewIfNeeded();
   }),
+  // A widget with one button, whose touch isn't ticked.
+  looked("look-waits", {
+    waits: true,
+    choices: choices.filter(({ kind }) => kind === "touch"),
+    texts: [
+      { say: "emma-s-room", more: "the widget “Load tile”" },
+      { say: "Door: 4711", more: "the widget “Load tile”" },
+    ],
+  }),
   looked("look-pulled", { goes: "person", because: "pulled", before: undefined }),
   looked("look-reworded", { goes: "person", because: "reworded" }),
   looked("look-stops", {

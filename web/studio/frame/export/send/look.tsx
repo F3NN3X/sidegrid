@@ -100,7 +100,7 @@ interface Props {
 }
 
 export function Look({ look, isMine, onMine, chosen, isOld, onChoose }: Props) {
-  const { id, title, author, before, version, bytes, inside, left, own, files, may, more } = look;
+  const { id, title, author, before, version, bytes, inside, left, own, files, may, more, waits } = look;
   const { findings, stops, others, costs, drawn, choices = NO_CHOICES, texts = [] } = look;
   return (
     <>
@@ -172,12 +172,18 @@ export function Look({ look, isMine, onMine, chosen, isOld, onChoose }: Props) {
       </Note>
       <section className={styles.outcome} aria-label="What happens then">
         {isOld && <p>You changed what goes along. Look again before you send it.</p>}
-        {!isOld && others && (
+        {!isOld && waits && (
+          <p>
+            It doesn't work without something that isn't ticked. Tick what may go, and look again. Until then the
+            picture shows it with all of that, and it can't be sent.
+          </p>
+        )}
+        {!isOld && !waits && others && (
           <Tick checked={isMine} onChange={({ target }) => onMine(target.checked)}>
             I made the pictures, videos and fonts in it, or I may share them and have named who made them.
           </Tick>
         )}
-        {!isOld && <Outcome look={look} />}
+        {!isOld && !waits && <Outcome look={look} />}
       </section>
     </>
   );

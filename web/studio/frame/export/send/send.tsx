@@ -51,7 +51,7 @@ export default function SendToThemely({ thing, onClose }: { thing: Thing; onClos
   const [filled, setFilled] = useState<Filled>();
   const [look, setLook] = useState<WireSendLook>();
   const [isMine, setMine] = useState(false);
-  /** What of a screen or a theme goes that only its author can say yes to: as it is ticked now, and as it was looked at. */
+  /** What of it goes that only its author can say yes to: as it is ticked now, and as it was looked at. */
   const [chosen, setChosen] = useState<Chosen>(NOTHING);
   const [seen, setSeen] = useState<Chosen>(NOTHING);
   const [sent, setSent] = useState<WireSent>();
@@ -129,7 +129,7 @@ export default function SendToThemely({ thing, onClose }: { thing: Thing; onClos
     const { credits, ...rest } = filled;
     const lines = credits.split("\n").map((line) => line.trim());
     const short = rest.short.trim();
-    const own = (kind === "screen" || kind === "theme") && { chosen: asAsked(chosen) };
+    const own = kind !== "package" && { chosen: asAsked(chosen) };
     const asked = { kind, name, ...rest, short, credits: lines.filter(Boolean), next: next === short, ...own };
     setNext(next);
     setMine(false);
@@ -177,7 +177,7 @@ export default function SendToThemely({ thing, onClose }: { thing: Thing; onClos
             <Button
               ref={main}
               kind="main"
-              disabled={isBusy || look.stops || (look.others && !isMine)}
+              disabled={isBusy || look.stops || look.waits || (look.others && !isMine)}
               onClick={() => void onSend()}
             >
               {isBusy ? "Sending…" : sendsAs(look)}

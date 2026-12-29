@@ -494,6 +494,7 @@ impl Packages {
         let mut files = files_in(package.path());
         files.sort();
         Ok(Ready {
+            waits: false,
             id: id.to_string(),
             bytes,
             inside: inside_of(&Known::read(&folder, id), folder.join("plugin").is_dir()),

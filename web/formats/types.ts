@@ -11875,7 +11875,7 @@ export interface WireLookAtSend {
    */
   next?: boolean;
   /**
-   * Of a screen or a theme: the choices its author says yes to, by their ids. What isn't here is left out.
+   * The choices its author says yes to, by their ids. What isn't here is left out.
    *
    * @maxItems 500
    */
@@ -13399,7 +13399,7 @@ export interface WireSent {
   edit?: string;
 }
 /**
- * Something on a screen, or a picture in a theme, that goes to everybody only when its author says yes to it.
+ * Something on a screen, or in a widget or a theme, that goes to everybody only when its author says yes to it.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "WireSendChoice".
@@ -13459,11 +13459,15 @@ export interface WireSendLook {
    */
   left: WireMay[];
   /**
-   * Of a screen: what goes only when its author says yes to it. Left out: there is nothing of that.
+   * What goes only when its author says yes to it. Left out: there is nothing of that.
    */
   choices?: WireSendChoice[];
   /**
-   * Of a screen: every text on it that somebody typed, and where it is, to be read before it is sent.
+   * true: it isn't right without a choice that doesn't go. This is how it would be with all of them, and it can't be sent.
+   */
+  waits?: boolean;
+  /**
+   * Every text in it that somebody typed, and where it is, to be read before it is sent.
    */
   texts?: WireMay[];
   /**

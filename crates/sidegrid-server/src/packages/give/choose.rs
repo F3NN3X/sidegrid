@@ -63,6 +63,12 @@ impl Choices {
         }
     }
 
+    /// Those that the user didn't say yes to.
+    pub fn unsaid(&self) -> Vec<String> {
+        let all = self.0.iter().filter(|(_, own)| !own.goes);
+        all.map(|(id, _)| id.clone()).collect()
+    }
+
     /// Notes it, and says whether it goes.
     fn add(
         &mut self,

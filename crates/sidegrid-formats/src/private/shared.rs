@@ -1,7 +1,7 @@
 //! What goes to everybody, as a screen on Themely does: some of it only the user can say yes to, and every text of theirs is told, because
 //! nobody else can know that "Emma's room" is private.
 use super::shape::Shape;
-use super::text::{Kind, is_between, is_four_numbers, kind_of_word};
+use super::text::{Kind, is_between, is_four_numbers, kind_of_word, plain};
 use super::{Cleaner, Parts};
 use crate::package::embedded_catalog;
 use crate::path::percent_decode;
@@ -47,8 +47,13 @@ const AT_HOME: [&str; 15] = [
     "private",
     "router",
 ];
-/// Which page or screen a touch opens. It is a name, unless it is more than that.
-const PLACES: [&str; 2] = ["page", "screen"];
+/// The names that Sidegrid gives, also with a number behind them.
+const MADE: [&str; 14] = [
+    "alert", "body", "card", "key", "layout", "look", "main", "mono", "one", "page", "part",
+    "rule", "setting", "view",
+];
+/// An address that was written so more often than this is none that anybody means.
+const ROUNDS: usize = 4;
 /// Those of a theme's files that go by another name, or are asked about one by one.
 const OF_A_THEME: [&str; 2] = ["font", "image"];
 
@@ -80,17 +85,30 @@ pub fn acts(map: &Map<String, Value>) -> Option<(String, String)> {
     ))
 }
 
-/// The text without `%2e` and the like, however often it was written so.
-fn decoded(text: &str) -> String {
+/// The text without `%2e` and the like, also when it was written so several times. None: more often than anybody does.
+fn decoded(text: &str) -> Option<String> {
     let mut text = text.to_string();
-    while text.contains('%') {
+    for _ in 0..ROUNDS {
         let next = percent_decode(&text);
         if next == text {
-            break;
+            return Some(text);
         }
         text = next;
     }
-    text
+    None
+}
+
+/// Whether the name of a part says more than what stands beside it. It is made from the title it had first, and keeps that.
+fn says_more(id: &str, beside: &str) -> bool {
+    let words: Vec<&str> = id.split('-').filter(|word| !word.is_empty()).collect();
+    let is_count = |word: &str| word.len() < 3 && word.bytes().all(|b| b.is_ascii_digit());
+    let words = match words.split_last() {
+        Some((last, front)) if is_count(last) => front,
+        _ => &words[..],
+    };
+    let beside = plain(beside);
+    let is_told = |word: &&str| word.len() < 2 || beside.contains(&format!(" {word} "));
+    !matches!(words, [own] if MADE.contains(own)) && !words.iter().all(is_told)
 }
 
 /// Whether this is a place in a network that not everybody is in. An address can be sent on to one.
@@ -152,7 +170,7 @@ fn is_public(text: &str) -> bool {
 }
 
 /// Whether anybody would read this, and somebody wrote it: not only values, and not the name of one. What nobody can say is read.
-fn is_read(shape: &Shape, key: &str, text: &str, parts: &Parts, is_told: bool) -> bool {
+fn is_read(shape: &Shape, key: &str, text: &str, parts: &Parts) -> bool {
     let mut deep = 0usize;
     let has_word = text.chars().any(|c| {
         match c {
@@ -164,12 +182,7 @@ fn is_read(shape: &Shape, key: &str, text: &str, parts: &Parts, is_told: bool) -
         }
         false
     });
-    if is_told {
-        return has_word;
-    }
-    let is_place = PLACES.contains(&key) && crate::names::is_id(text);
     has_word
-        && !is_place
         && !OF_A_THEME.contains(&key)
         && !parts.is_whole_name(text)
         && shape.is_written(parts.is_name(text))
@@ -195,16 +208,50 @@ impl Cleaner<'_> {
 
     /// Whether it is a web address that can be asked about. Any other never goes.
     pub(super) fn is_page(&self, text: &str) -> bool {
-        let whole = decoded(text);
+        let Some(whole) = decoded(text) else {
+            return false;
+        };
         let says_who = |text: &str| self.own.is_in_code(text, self.parts);
         !text.contains(' ') && is_public(&whole) && !says_who(text) && !says_who(&whole)
     }
 
     pub(super) fn reads(&mut self, shape: &Shape, key: &str, text: &str) {
+        let is_page = key == "page" && self.pages.contains(text);
+        let is_told = self.is_told && text.contains(char::is_alphanumeric);
+        if is_told || (!is_page && is_read(shape, key, text, self.parts)) {
+            self.tell(text.to_string());
+        }
+    }
+
+    /// Tells it as a text of the user's, when somebody hears of it.
+    pub(super) fn tell(&mut self, text: String) {
         let here = self.here();
-        let is_read = is_read(shape, key, text, self.parts, self.is_told);
-        if let Some(asks) = self.asks.as_mut().filter(|_| is_read) {
-            asks.texts.entry(text.to_string()).or_default().insert(here);
+        if let Some(asks) = self.asks.as_mut() {
+            asks.texts.entry(text).or_default().insert(here);
+        }
+    }
+
+    /// The same of the name of a part, when it says more than what stands beside it.
+    pub(super) fn names(&mut self, id: &str, beside: &str) {
+        if says_more(id, beside) {
+            self.tell(id.to_string());
+        }
+    }
+
+    /// The names of parts in what a card or a screen chooses: those that the widget or theme itself doesn't have any more. It tells its own.
+    pub(super) fn names_of(&mut self, whose: Option<&Value>, all: Option<&Value>) {
+        let all: Vec<&str> = match all {
+            Some(Value::String(one)) => vec![one],
+            Some(Value::Array(all)) => all.iter().filter_map(Value::as_str).collect(),
+            Some(Value::Object(all)) => all.keys().map(String::as_str).collect(),
+            _ => return,
+        };
+        let there = whose.map(Value::to_string).unwrap_or_default();
+        for id in all
+            .into_iter()
+            .filter(|id| !there.contains(&format!("\"{id}\"")))
+        {
+            self.names(id, "");
         }
     }
 }
@@ -218,7 +265,7 @@ fn only_a_page_that_anybody_can_open_is_asked_about() {
         "https://example.com/home/local.html?at=59.91,10.75&time=10:30",
         "https://example.com/a%20b?v=1.2.3.4&by=example.org",
     ] {
-        assert!(is_public(&decoded(yes)), "{yes}");
+        assert!(decoded(yes).is_some_and(|yes| is_public(&yes)), "{yes}");
     }
     for no in [
         "http://192.168.1.20/x",
@@ -244,6 +291,28 @@ fn only_a_page_that_anybody_can_open_is_asked_about() {
         "ftp://example.com",
         "example.com",
     ] {
-        assert!(!is_public(&decoded(no)), "{no}");
+        assert!(!decoded(no).is_some_and(|no| is_public(&no)), "{no}");
+    }
+    let deep = format!("https://example.com/%{}41", "25".repeat(50_000));
+    assert_eq!(decoded(&deep), None);
+}
+
+#[test]
+fn a_name_is_told_when_it_says_more_than_the_title() {
+    for (id, beside) in [
+        ("emma-s-room", "Small"),
+        ("emma-s-room", ""),
+        ("door-4711", "Door"),
+        ("look-of-emma", "Look"),
+    ] {
+        assert!(says_more(id, beside), "{id}");
+    }
+    for (id, beside) in [
+        ("emma-s-room-2", "Emma's room"),
+        ("page-12", "Kitchen"),
+        ("a", ""),
+        ("clock-2", "sidegrid/clock"),
+    ] {
+        assert!(!says_more(id, beside), "{id}");
     }
 }

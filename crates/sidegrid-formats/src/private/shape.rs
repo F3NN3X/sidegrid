@@ -170,11 +170,13 @@ impl Way {
             || patterns.any(|own| !LOOSE.iter().any(|sign| own.contains(sign)))
     }
 
-    /// Whether the keys are held to something. Any other can be what somebody wrote.
-    pub fn has_named_keys(&self) -> bool {
-        self.parts
+    /// What the keys are that somebody made up. None: they can be anything.
+    pub fn keys(&self) -> Option<Shape> {
+        let mut keys = self
+            .parts
             .iter()
-            .any(|part| part.get("propertyNames").is_some())
+            .filter_map(|part| part.get("propertyNames"));
+        keys.next().map(|keys| Shape(ways(keys)))
     }
 
     pub fn at(&self, key: &str) -> (Shape, bool) {

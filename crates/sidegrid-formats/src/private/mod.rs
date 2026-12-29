@@ -66,8 +66,13 @@ const COMES: [&str; 3] = ["when", "until", "notice"];
 /// What is only so when that is so.
 const ONLY_THEN: [&str; 2] = ["if", "when"];
 
+/// Where a page is named.
+const PAGES: [&str; 3] = ["page", "pages", "under"];
 /// The keys in these are parts of a theme, its options, and what a command takes.
 const NAMED_BY_THE_APP: [&str; 3] = ["styles", "values", "with"];
+
+/// The keys in these name what the widget or the theme has, which tells them itself.
+const NAMED_ELSEWHERE: [&str; 3] = ["settings", "opens", "options"];
 
 /// Whether a script says something that is only the user's.
 pub fn is_private_script(code: &str, own: &Own, parts: &Parts) -> bool {
@@ -100,6 +105,8 @@ pub struct Cleaner<'a> {
     settings: Vec<Value>,
     /// This is what a command is told, and all of that is the user's.
     is_told: bool,
+    /// The pages that go with it, by their ids.
+    pages: BTreeSet<String>,
 }
 
 /// What stands in the place of a name that can't be missing.
@@ -163,6 +170,7 @@ impl<'a> Cleaner<'a> {
             place: Vec::new(),
             settings: Vec::new(),
             is_told: false,
+            pages: BTreeSet::new(),
         }
     }
 
@@ -170,6 +178,11 @@ impl<'a> Cleaner<'a> {
     pub fn clean(&mut self, title: &str, doc: &mut Value) {
         let settings = doc.get("settings").and_then(Value::as_array);
         self.settings = settings.cloned().unwrap_or_default();
+        let pages = doc.get("pages").and_then(Value::as_array);
+        let pages = pages.into_iter().flatten();
+        self.pages = pages
+            .filter_map(|page| Some(page["id"].as_str()?.to_string()))
+            .collect();
         if let Value::Object(map) = doc {
             self.object(&Shape::of(title), map, "");
         }
@@ -200,6 +213,11 @@ impl<'a> Cleaner<'a> {
             Value::Object(map) => {
                 let had = map.len();
                 self.object(shape, map, key) && (had == 0 || !map.is_empty())
+            }
+            // What a choice stands for, which is told as a text is.
+            Value::Number(number) if key == "value" => {
+                self.tell(number.to_string());
+                true
             }
             _ => true,
         }
@@ -256,6 +274,7 @@ impl<'a> Cleaner<'a> {
             self.leave(Left::Page);
             return false;
         }
+        self.parts_in(way, map, widget);
         let mut gone: Vec<String> = Vec::new();
         if self.is_of_a_thing(map) {
             self.leave(Left::Touch);
@@ -294,8 +313,12 @@ impl<'a> Cleaner<'a> {
             let (shape, is_listed) = way.at(&key);
             if !is_listed && !way.is_keyed_by("ValueName") {
                 self.id(&key);
-                if !way.has_named_keys() && !NAMED_BY_THE_APP.contains(&at) {
-                    self.reads(&Shape::default(), "", &key);
+                match way.keys().filter(|_| !NAMED_ELSEWHERE.contains(&at)) {
+                    Some(keys) if !keys.has_word(&key) => self.names(&key, ""),
+                    None if !NAMED_BY_THE_APP.contains(&at) => {
+                        self.reads(&Shape::default(), "", &key);
+                    }
+                    _ => {}
                 }
             }
             let stays = match (key.as_str(), &mut value) {
@@ -348,6 +371,34 @@ impl<'a> Cleaner<'a> {
         }
         self.empty(way, map);
         true
+    }
+
+    /// Tells the names of parts that somebody can have made up here: from a title that is another one now, or from what the widget was called.
+    fn parts_in(&mut self, way: &Way, map: &Map<String, Value>, widget: Option<&str>) {
+        if self.asks.is_none() {
+            return;
+        }
+        let text = |key: &str| map.get(key).and_then(Value::as_str);
+        let ours = widget.filter(|widget| !is_given(widget));
+        let beside = [text("title"), text("label"), ours].map(Option::unwrap_or_default);
+        for key in ["id", "name"] {
+            if let Some(id) = text(key).filter(|_| way.at(key).0.is("Id")) {
+                self.names(id, &beside.join(" "));
+            }
+        }
+        if let Some(widget) = widget {
+            let whose = self.widget(widget);
+            for key in ["layout", "hide", "opens", "settings"] {
+                self.names_of(whose, map.get(key));
+            }
+        }
+        if let Some((package, id)) = text("use").and_then(|name| name.split_once('/')) {
+            let known = self.known.iter().find(|known| known.id == package);
+            let whose = known.and_then(|known| known.themes.get(id));
+            for key in ["palette", "options"] {
+                self.names_of(whose, map.get(key));
+            }
+        }
     }
 
     /// What says nothing any more without what was taken out of it.
@@ -466,6 +517,14 @@ impl<'a> Cleaner<'a> {
             }
             return !is_chosen;
         }
+        if value.is_number() {
+            // What the widget begins with is its author's.
+            if setting.and_then(|own| own.get("default")) != Some(&*value) {
+                let title = setting.and_then(|own| own.get("title")?.as_str());
+                self.tell(format!("{}: {value}", title.unwrap_or("A number")));
+            }
+            return true;
+        }
         if is == "choice" && !is_own {
             // It is one of the words its author wrote.
             let is_one = |value: &Value| {
@@ -542,6 +601,9 @@ impl<'a> Cleaner<'a> {
         if shape.is("Id") || shape.is("PartName") || key == "source" {
             if shape.is("Id") {
                 self.id(&named);
+                if PAGES.contains(&key) && !self.pages.contains(&named) {
+                    self.names(&named, "");
+                }
             }
             return Some(named);
         }
