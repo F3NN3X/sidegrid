@@ -124,6 +124,7 @@ function author(themely, { method, path, query, headers, form, sent, here }) {
       signed,
       waiting: waiting ? { id: name, version: waiting.version } : null,
       highest,
+      taken: themely.taken(id),
       nextGoesLive: signed && !own.isDraft ? "itself" : "person",
     };
     return query.has("version") ? json({ package: told }) : no(400, "bad_request", "Which version?");
@@ -132,6 +133,8 @@ function author(themely, { method, path, query, headers, form, sent, here }) {
     const own = themely.submission(name);
     if (!own) return missing();
     const isPending = own.status === "pending";
+    // Before its checks are over nobody knows what comes of it.
+    const isKnown = isPending && own.isChecked;
     return {
       id: name,
       packageId: own.id,
@@ -142,8 +145,8 @@ function author(themely, { method, path, query, headers, form, sent, here }) {
       scan: { status: own.isChecked || !isPending ? "clean" : "pending" },
       pulled: null,
       ...links(own.id),
-      goesLive: isPending ? (own.because ? "person" : "itself") : null,
-      waitsBecause: isPending ? own.because : null,
+      goesLive: isKnown ? (own.because ? "person" : "itself") : null,
+      waitsBecause: isKnown ? own.because : null,
     };
   };
   if (method === "POST" && path === "/api/v1/submissions") {

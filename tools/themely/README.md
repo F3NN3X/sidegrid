@@ -329,10 +329,12 @@ for [the account](#the-account).
 
 1. Signing in as above, with `client_id=sidegrid` and the scope `publish`, alone. The token begins with `thm_pub_`, and is over after a day
    (`expires_in` 86400). Whoever has it can send an update that goes live by itself, and that apps then install by themselves: the app keeps
-   it in memory only.
+   it in memory only. It sends packages for Sidegrid and nothing else (`403 forbidden`), and only its user's own, also when that is an admin.
+   Its user gets an email, and can revoke it in Author settings › Packages.
 2. `GET /api/v1/author` gives `{ "author": { "id", "name", "publisherName", "verified", "verificationStatus", "isAdmin" } }`. `403` with
    `insufficient_scope`: the account is no author yet. `publisherName` is `null` until the author has chosen one, and then nothing can be sent.
-3. `GET /api/v1/author/packages/{id}?version=1.2.0`, before it is sent:
+3. `GET /api/v1/author/packages/{id}?version=1.2.0`, before it is sent. Always with the `version` that is meant: a new main version can wait
+   for a person where a small one doesn't. Without it, the answer is about a small one.
 
    ```json
    {
@@ -344,19 +346,21 @@ for [the account](#the-account).
        "signed": { "version": "1.1.0", "may": [{ "id": "code", "title": "…", "detail": "…" }] },
        "waiting": null,
        "highest": "1.1.0",
+       "taken": ["1.1.0", "1.0.0"],
        "nextGoesLive": "itself"
      }
    }
    ```
 
-   | Field          | What it says                                                                                                                                                                                                                   |
-   | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-   | `exists`       | Whether there is a product. Without one the two addresses are left out                                                                                                                                                         |
-   | `productUrl`   | `null` until its author has published the product                                                                                                                                                                              |
-   | `signed`       | The version a new one is compared with: the last one that was signed and not pulled. `null` when there is none                                                                                                                 |
-   | `waiting`      | `{ "id", "version" }` of a version that isn't live yet. No other one is taken in before                                                                                                                                        |
-   | `highest`      | A new version has to be higher. `null` when there is none                                                                                                                                                                      |
-   | `nextGoesLive` | `itself`, or `person` when somebody looks at it first. It is meant for a version that may do what `signed` may and calls it the same: an `id` in `may` that is new, or one with another `title` or `detail`, makes it `person` |
+   | Field          | What it says                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+   | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | `exists`       | Whether there is a product. Without one the two addresses are left out                                                                                                                                                                                                                                                                                                                                                                          |
+   | `productUrl`   | `null` until its author has published the product                                                                                                                                                                                                                                                                                                                                                                                               |
+   | `signed`       | The version a new one is compared with: the last one that was signed and not pulled. `null` when there is none                                                                                                                                                                                                                                                                                                                                  |
+   | `waiting`      | `{ "id", "version" }` of a version that isn't live yet. No other one is taken in before                                                                                                                                                                                                                                                                                                                                                         |
+   | `highest`      | A new version has to be higher. `null` when there is none                                                                                                                                                                                                                                                                                                                                                                                       |
+   | `taken`        | Every number that was used, newest first, the rejected ones too: none of them can be sent again with other files                                                                                                                                                                                                                                                                                                                                |
+   | `nextGoesLive` | `itself`, or `person` when somebody looks at it first. It is no promise: it is decided once the checks are over, and until then the last version, the product and Themely's rules can change. Where the app isn't sure, it says that the version may go live by itself. It is meant for a version that may do what `signed` may and calls it the same: an `id` in `may` that is new, or one with another `title` or `detail`, makes it `person` |
 
    `400` for a version that is none, `422 invalid_package` for an id that is none, `403 namespace_denied` for one that can't be this author's.
 4. `POST /api/v1/submissions`, `multipart/form-data` with the file as `file` and what is new as `changelog` (at most 10,000 characters), and
@@ -366,11 +370,11 @@ for [the account](#the-account).
    `{ "severity", "rule", "file", "field", "message" }`, `file` and `field` only when they are known.
 5. `GET /api/v1/submissions/{id}`, the same `submission` as it is now. Beside what it has for every package:
 
-   | Field                   | What it says                                                                                                                                             |
-   | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-   | `productUrl`, `editUrl` | As above                                                                                                                                                 |
-   | `goesLive`              | While its `status` is `pending` and its checks could look at it: `itself` or `person`. Else `null`                                                       |
-   | `waitsBecause`          | Why a person looks at it: `first`, `unpublished` (the product), `more` (it may do more), `reworded`, `approval`. `null` when none of these is the reason |
+   | Field                   | What it says                                                                                                                                                                                                                                                                        |
+   | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | `productUrl`, `editUrl` | As above                                                                                                                                                                                                                                                                            |
+   | `goesLive`              | While its `status` is `pending`, its `check.status` is `passed` and its scan has not gone wrong: `person`, or `itself`. Else `null`: nobody can say. `itself` is no promise, as above. Once it was decided that a person looks at it, it stays `person`, for the reason it had then |
+   | `waitsBecause`          | Why a person looks at it: `first`, `unpublished` (the product), `more` (it may do more), `reworded`, `approval`. `null` when none of these is the reason                                                                                                                            |
 
    `pending` with `goesLive: "person"`, a `check.status` of `passed` and a `scan.status` of `clean` or `skipped`: it waits for that person. `rejected` has
    the reason in `reviewNote`.

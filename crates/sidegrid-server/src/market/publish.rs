@@ -979,18 +979,33 @@ fn is_version(version: &str) -> bool {
         && word.bytes().all(is_letter)
 }
 
-/// Whether Themely takes this version now.
+/// Whether Themely takes this version now. One it refused is not higher than any, and still can't be used again.
 fn is_free_to_go(there: &Value, version: &str) -> Result<(), Not> {
     if let Some(waiting) = there["waiting"]["version"].as_str().map(line) {
         return Err(Not::Say(format!(
             "Version {waiting} still waits at Themely, and only one can. Wait for it, or withdraw it there first."
         )));
     }
+    let taken = there["taken"].as_array().map_or(&[][..], Vec::as_slice);
+    let is_taken = |version: &str| taken.iter().any(|own| own == version);
+    let free = |after: &str| {
+        let mut free = next(after);
+        while is_taken(&free) {
+            free = next(&free);
+        }
+        free
+    };
     let highest = there["highest"].as_str().map(line);
     if let Some(highest) = highest.filter(|own| compare(version, own) != Ordering::Greater) {
         return Err(Not::Say(format!(
             "Version {highest} is on Themely already, so this one has to be higher, such as {}.",
-            next(&highest)
+            free(&highest)
+        )));
+    }
+    if is_taken(version) {
+        return Err(Not::Say(format!(
+            "Version {version} was sent before, and Themely takes a number only once. Choose another, such as {}.",
+            free(version)
         )));
     }
     Ok(())

@@ -229,6 +229,11 @@ fn what_is_said_before_it_is_sent_is_what_happens() {
     maker.themely.press("refuse", "");
     let told = maker.becomes("refused");
     assert_eq!(told["why"], "The title is somebody else's name.");
+    let (status, told) = maker.look("mine/load", "load", "1.0.2");
+    assert!(
+        status == 422 && say(&told).contains("only once. Choose another, such as 1.0.3"),
+        "{told}"
+    );
 
     // Another thing never takes its place, and what was looked at before something else isn't sent.
     maker.has("other", "Load", &load);

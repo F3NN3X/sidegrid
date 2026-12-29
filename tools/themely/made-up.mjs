@@ -263,12 +263,18 @@ export class MadeUp {
 
   waitingOf = (id) => [...this.submissions.values()].find((own) => own.id === id && own.status === "pending");
 
-  /** The highest there ever was, or none. */
-  highest(id) {
+  /** Every number there was, the refused ones too. */
+  taken = (id) => {
     const own = this.packages.get(id);
     const sent = [...this.submissions.values()].filter((one) => one.id === id);
     const all = [...(own?.versions ?? []), ...(own?.pulled ?? []), ...sent].map(({ version }) => version);
-    return all.sort(byNumber).at(-1) ?? null;
+    return [...new Set(all)].sort(byNumber).reverse();
+  };
+
+  /** The highest that wasn't refused, or none. */
+  highest(id) {
+    const refused = [...this.submissions.values()].filter((one) => one.id === id && one.status === "rejected");
+    return this.taken(id).find((version) => !refused.some((one) => one.version === version)) ?? null;
   }
 
   /** Takes a package in. Gives what it is called, or why it isn't taken: `{ status, code, message, issues }`. */
@@ -302,6 +308,10 @@ export class MadeUp {
     const highest = this.highest(id);
     if (highest && byNumber(version, highest) <= 0) {
       const message = `The version has to be higher than ${highest}.`;
+      return { status: 409, code: "version_rejected", message };
+    }
+    if (this.taken(id).includes(version)) {
+      const message = `Version ${version} already exists with different files; bump the version`;
       return { status: 409, code: "version_rejected", message };
     }
     const before = this.packages.get(id)?.latest;
