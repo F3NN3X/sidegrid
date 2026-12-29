@@ -232,6 +232,16 @@ async function tryBeside() {
   run(published(OLDER), ["/S"]);
   openIt();
   await isIts("it was opened");
+  // Its window saves the settings some time after the first start.
+  const config = join(itsData, "config.json");
+  let [last, still] = ["", 0];
+  for (let i = 0; still < 10 && i < 120; i++) {
+    await wait(1000);
+    const now = existsSync(config) ? sum(config) : "";
+    still = now && now === last ? still + 1 : 0;
+    last = now;
+  }
+  must(still === 10, "InfoPanel Studio 1.3 has saved its settings");
   writeFileSync(join(itsData, "made-up.txt"), "made up");
   await end(OLDER.program);
   const madeOf = (all) => Object.fromEntries(Object.entries(all).filter(([name]) => OLDER.made.includes(name)));
