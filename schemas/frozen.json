@@ -2822,7 +2822,9 @@
        "enum": [
         "round",
         "cap",
-        "segments"
+        "segments",
+        "fill",
+        "dial"
        ]
       },
       {
@@ -2832,6 +2834,22 @@
     },
     "hollow": {
      "$ref": "#/$defs/SwitchOrName"
+    },
+    "number": {
+     "$ref": "#/$defs/SwitchOrName"
+    },
+    "track": {
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "warmth"
+       ]
+      },
+      {
+       "$ref": "#/$defs/ValueName"
+      }
+     ]
     }
    },
    "additionalProperties": false,
