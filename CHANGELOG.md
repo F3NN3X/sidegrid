@@ -2,6 +2,7 @@
 
 ## Next
 
+- Web pages on a card respond to touchscreens that Sidegrid reads over USB: tap, scroll and use two fingers. This works on displays that are windows of the Sidegrid app, not in a browser or Rust Panel. As with a mouse, a touch on the web page no longer runs the card's own tap, hold or swipe action.
 - Show the readings of up to four other PCs beside those of this one. Add **Sensors of another PC** under Data sources, with its address and the code that Rust Panel shows there.
 
 ## 2026.1229.1-beta.1, 29 December 2026

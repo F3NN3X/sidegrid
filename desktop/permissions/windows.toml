@@ -57,3 +57,8 @@ commands.allow = ["settings_changed"]
 identifier = "rescue"
 description = "Says what is wrong when the studio can't be shown, and does what helps: another try, one setting, the last good settings, a new beginning, the log and Sidegrid's own folders."
 commands.allow = ["rescue_state", "rescue_again", "rescue_port", "rescue_address", "rescue_settings", "rescue_reset", "rescue_log", "open_folder"]
+
+[[permission]]
+identifier = "touch-frame"
+description = "Hands on what fingers do on a web page in a frame of the display's own page, in the window that asks and in the place of that frame."
+commands.allow = ["touch_frame"]

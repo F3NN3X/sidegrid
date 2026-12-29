@@ -145,17 +145,18 @@ Select **Identify display** to show the name for four seconds, even on a dark di
 
 - One finger that swipes turns the page when **Page dots, and swipe between pages** is on. It is on for each display you add. For one you had before it is as you left it, and Edit says so when a screen on it has pages that no rail, key or rule leads to.
 - Two fingers that swipe turn it on every display.
+- Swipes with one or two fingers that begin on a web page are for that page. If one fills the display, use another way to change the page: put the pages on a [rail](pinned.md), or set a three-finger swipe under [Several fingers](#several-fingers). A web page in full screen covers the rail too: close full screen first.
 - A tap with three fingers shows at the bottom how touches are read, and hides it again, unless you choose something else for it.
 
 ## Several fingers
 
-Two- and three-finger gestures can run actions on a display, on any page and anywhere on it. Select the display under [Screens](studio:screens), and open **More**, then **Multi-finger gestures**. You can set:
+Two- and three-finger gestures can run actions on a display, on any page and anywhere on it. On a web page, only those with three fingers do. Select the display under [Screens](studio:screens), and open **More**, then **Multi-finger gestures**. You can set:
 
 - two fingers that swipe up, or down
 - a tap with three fingers
 - three fingers that swipe to the left, to the right, up or down
 
-Each can do what a card tap can: open a page or screen, run an action, start a program or open more buttons. Two-finger swipes left or right always change the page. Gestures left empty do nothing.
+Each can do what a card tap can: open a page or screen, run an action, start a program or open more buttons. Two-finger swipes left or right change the page, except on a web page. Gestures left empty do nothing.
 
 - Put your fingers down together and swipe quickly. Gestures don't press what is under your fingers. On a scrolling list, they scroll it, and on a slider two fingers move it.
 - Actions that need a hold or double-tap ask first: a button for it appears on the display.
