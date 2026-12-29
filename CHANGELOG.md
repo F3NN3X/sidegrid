@@ -1,5 +1,9 @@
 # What's new in Sidegrid
 
+## Next
+
+- Scenes can go back: **Back**, in the widget **Scenes** and in Studio, puts volume, mute, output, page, screen and lights as they were before the scene. What you changed since stays as it is, and the scene says what didn't go back. Each step of a scene now says whether it can. Any button can do it with **Go back from a scene**.
+
 ## 2026.1229.5, 29 December 2026
 
 New in Sidegrid
@@ -13,7 +17,6 @@ What you get:
 - Music from Spotify with your playlists and a search, Discord calls and voice channels, Twitch, YouTube, Streamer.bot, OBS, Meld Studio and Wave Link. Spotify, Discord and YouTube need a small app of your own at each of them, and Spotify needs Premium. Sidegrid shows the steps.
 - Your games with their covers, Steam, weather, calendars, news headlines and Windows notifications work without plugins.
 - Scenes do several things with one touch. The lights of your PC can take part through OpenRGB.
-- Scenes can go back: **Back**, in the widget **Scenes** and in Studio, puts volume, mute, output, page, screen and lights as they were before the scene. What you changed since stays as it is, and the scene says what didn't go back. Each step of a scene now says whether it can. Any button can do it with **Go back from a scene**.
 - Web pages can stay signed in, and sites that refuse to be shown in a card can open in Sidegrid's own browser. This works in Sidegrid's window on a monitor of this PC, for sites you allow.
 - Pages can be put in groups, and a page can open by itself when you use a certain app.
 - Alerts say what is wrong, for example "Memory 82 % · GPU 78 °C", and update while it lasts.
