@@ -38,7 +38,8 @@ use sidegrid_formats::embedded_sources;
 use sidegrid_formats::names::is_microphone;
 use sidegrid_logic::Called;
 use sidegrid_sources::{
-    Connection, Described, Host, Notice, PictureFile, Reading, Secret, Source, State, Token, Unread,
+    Connection, Described, Host, Notice, PictureFile, Reading, Secret, Source, State, Token,
+    Unread, other_pcs,
 };
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -376,6 +377,8 @@ impl Values {
             let all = self.saved.of(source).into_iter();
             all.map(|place| (place.id, place.title)).collect()
         });
+        let of_pcs = self.saved.of(other_pcs::ID).into_iter();
+        about::apart(&mut list, of_pcs.map(|pc| (pc.id, pc.title)).collect());
         for (sources, values) in [of_places, self.list_of_plugins()] {
             for (key, more) in [("sources", sources), ("values", values)] {
                 if let Some(all) = list[key].as_array_mut() {

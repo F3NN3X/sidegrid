@@ -32,7 +32,7 @@ For that it is told what your displays, pages, screens and alerts are called, wh
 
 A Stream Deck key can show a temperature, or whether something is on. To allow that, turn on **Allow reading values** beside the remote under **Remotes**, or when you pair it. It is off until you do.
 
-It can then read every value there is but the private ones, such as your appointments, your chat, your alerts, the program in front and what coding agents do. Of a package, the values that the package says are private are left out.
+It can then read every value there is but the private ones, such as your appointments, your chat, your alerts, the program in front and what coding agents do. Of a package, the values that the package says are private are left out. The readings of [other PCs](values.md#other-pcs-beside-this-one) are among those it can read.
 
 > [!WARNING]
 > What a remote reads goes over your network unencrypted when it is on another PC. Others in that network can read it.
