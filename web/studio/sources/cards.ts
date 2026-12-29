@@ -80,6 +80,7 @@ const ICONS: Readonly<Record<string, string>> = {
   ping: "network",
   "sensors-pc": "cpu",
   steam: "game",
+  streamerbot: "robot",
   timer: "timer",
   twitch: "video",
   wavelink: "sliders",

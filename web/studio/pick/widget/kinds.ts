@@ -26,7 +26,7 @@ const KINDS: readonly [string, readonly string[]][] = [
   ["Music and sound", ["media", "audio", "wavelink", "spotify", "discord"]],
   ["Games", ["game", "games", "steam"]],
   ["Time and weather", ["clock", "calendar", "timer", "weather"]],
-  ["Streaming", ["onair", "obs", "meld", "twitch", "youtube", "chat", "deck"]],
+  ["Streaming", ["onair", "obs", "meld", "twitch", "youtube", "streamerbot", "chat", "deck"]],
   ["Agents, alerts and services", ["agents", "alerts", "internet", "news", "ping", "services"]],
 ];
 

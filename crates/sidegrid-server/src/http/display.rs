@@ -307,6 +307,7 @@ fn is_on(shared: &Shared, caller: &Caller, command: &str) -> bool {
     match command.split('.').next() {
         Some("deck") => of_it("press"),
         Some("twitch") => has_twitch(shared),
+        Some("streamerbot") => setting("safety.streamerbot"),
         _ => !STREAMS.contains(&command) || setting("safety.stream"),
     }
 }
@@ -319,6 +320,8 @@ pub(super) fn is_allowed(shared: &Shared, caller: &Caller, command: &str) -> Res
         "Enable Press Stream Deck keys for this display in Screens."
     } else if command.starts_with("twitch.") {
         "Turn on Twitch buttons in Settings › Safety."
+    } else if command.starts_with("streamerbot.") {
+        "Turn on Streamer.bot actions in Settings › Safety."
     } else {
         "Disabled. Check Settings and this display's permissions."
     };

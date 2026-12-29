@@ -440,6 +440,12 @@ Twitch and YouTube viewers, stream bitrate, frame rate and dropped frames. Bitra
 
 You choose: Program, Viewers, Combined viewers, Over time, Graph duration (minutes).
 
+### Streamer.bot
+
+A button for each action of Streamer.bot that you choose.
+
+You choose: Actions, Buttons per row.
+
 ### Twitch buttons
 
 Clip, marker, title and category, ad and shout-out for your own Twitch channel.

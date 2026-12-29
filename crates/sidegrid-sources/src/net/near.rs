@@ -5,25 +5,54 @@ use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 
 const ELSEWHERE: Fail = Fail::Refused("it is not on this network");
 
+/// An address of this PC, the bits of it that are those of its network, and whether it is that of a line to a provider.
+type Own = (IpAddr, u8, bool);
+
+/// Whether a public address is that of a neighbour all the same: in a network that one of this PC's own cards is in. So it is at a school
+/// that gives public ones, with IPv6 at home, and with a VPN for friends.
+pub(crate) fn is_beside(ip: IpAddr) -> bool {
+    is_beside_one(ip, &networks())
+}
+
+fn is_beside_one(ip: IpAddr, networks: &[Own]) -> bool {
+    let is_so = |own: IpAddr, bits: u8| match (ip.to_canonical(), own.to_canonical()) {
+        (IpAddr::V4(ip), IpAddr::V4(own)) => {
+            let first = own.octets()[0];
+            // Hamachi and Radmin VPN each have one of the largest there are for all their users. Any other that wide is a mistake.
+            let least = if matches!(first, 25 | 26) { 8 } else { 16 };
+            (least..=32).contains(&bits) && (ip.to_bits() ^ own.to_bits()) >> (32 - bits) == 0
+        }
+        // At home the first half is the network, also where Windows was told of one address alone. Teredo gives strangers one.
+        (IpAddr::V6(ip), IpAddr::V6(own)) => {
+            bits >= 64
+                && ip.segments()[..4] == own.segments()[..4]
+                && ip.segments()[..2] != [0x2001, 0]
+        }
+        _ => false,
+    };
+    let homes = networks.iter().filter(|(.., is_line)| !is_line);
+    homes.into_iter().any(|(own, bits, _)| is_so(*own, *bits))
+}
+
 /// This PC itself, or the address that every device in one of its networks listens to.
-fn is_here_or_all(ip: IpAddr, networks: &[(IpAddr, u8)]) -> bool {
+fn is_here_or_all(ip: IpAddr, networks: &[Own]) -> bool {
     let all_of = |own: Ipv4Addr, bits: u8| {
         let hosts = u32::MAX.checked_shr(bits.into()).unwrap_or(0);
         // A network of one or two has no such address.
         (hosts > 1).then(|| Ipv4Addr::from(u32::from(own) | hosts))
     };
-    networks.iter().any(|(own, bits)| {
+    networks.iter().any(|(own, bits, _)| {
         *own == ip || matches!((own, ip), (IpAddr::V4(own), IpAddr::V4(ip)) if all_of(*own, *bits) == Some(ip))
     })
 }
 
 #[cfg(windows)]
-fn networks() -> Vec<(IpAddr, u8)> {
+fn networks() -> Vec<Own> {
     crate::win::system::networks()
 }
 
 #[cfg(not(windows))]
-fn networks() -> Vec<(IpAddr, u8)> {
+fn networks() -> Vec<Own> {
     Vec::new()
 }
 
@@ -100,8 +129,8 @@ mod tests {
     #[test]
     fn this_pc_and_what_everybody_listens_to_are_known() {
         let networks = [
-            ("10.0.1.5".parse().expect("an address"), 23),
-            ("10.8.0.2".parse().expect("an address"), 32),
+            ("10.0.1.5".parse().expect("an address"), 23, false),
+            ("10.8.0.2".parse().expect("an address"), 32, false),
         ];
         for (ip, is_one) in [
             ("10.0.1.5", true),
@@ -113,6 +142,34 @@ mod tests {
         ] {
             let ip = ip.parse().expect("an address");
             assert_eq!(is_here_or_all(ip, &networks), is_one, "{ip}");
+        }
+    }
+
+    #[test]
+    fn a_public_address_is_near_only_in_a_network_of_ones_own() {
+        let near = |ip: &str, own: &str, bits: u8, is_line: bool| {
+            let [ip, own] = [ip, own].map(|one| one.parse().expect("an address"));
+            is_beside_one(ip, &[(own, bits, is_line)])
+        };
+        // Hamachi, Radmin VPN, a school, and IPv6 at home.
+        assert!(near("25.9.8.7", "25.1.2.3", 8, false));
+        assert!(near("26.9.8.7", "26.1.2.3", 8, false));
+        assert!(near("131.108.9.9", "131.108.1.1", 16, false));
+        assert!(near("2a00:1:2:3::9", "2a00:1:2:3::1", 128, false));
+        assert!(near("::ffff:25.9.8.7", "25.1.2.3", 8, false));
+        for (ip, own, bits, is_line) in [
+            ("9.9.9.9", "25.1.2.3", 8, false),
+            ("131.109.1.1", "131.108.1.1", 16, false),
+            // A mistake of a driver, and everybody at the provider.
+            ("9.9.9.9", "8.8.8.8", 0, false),
+            ("9.9.9.9", "9.1.1.1", 8, false),
+            ("9.9.9.9", "9.9.9.8", 24, true),
+            ("9.9.9.9", "9.9.9.8", 32, false),
+            ("2a00:1:2:4::9", "2a00:1:2:3::1", 64, false),
+            ("2a00:1:2:3::9", "2a00:1:2:3::1", 0, false),
+            ("2001:0:1:2::9", "2001:0:1:2::1", 64, false),
+        ] {
+            assert!(!near(ip, own, bits, is_line), "{ip} {own}/{bits}");
         }
     }
 }

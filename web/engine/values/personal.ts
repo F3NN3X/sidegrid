@@ -1,5 +1,6 @@
-/** Whether a value says who the user speaks with, or what they play. No package gets it, whatever is typed in the settings of its widget. */
-export const isPersonal = (name: string) => name.startsWith("discord.") || isBound(name);
+/** Whether a value says who the user speaks with, what they play, or what a streamer has planned. No package gets it, whatever is typed in the settings of its widget. */
+export const isPersonal = (name: string) =>
+  name.startsWith("discord.") || name.startsWith("streamerbot.") || isBound(name);
 
 /** Whether only a widget that is made for its source has it, as foreign.rs says it. Nothing offers one to choose. */
 export const isBound = (name: string) => name.startsWith("spotify.");
