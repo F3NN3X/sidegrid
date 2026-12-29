@@ -899,11 +899,30 @@ fn a_scheduled_backup_that_lacks_something_deletes_none() {
     scratch.put("state/connections.json", "{ not");
     assert_eq!(look(&store, noon + 2 * day), 6);
     let second = store.trouble().expect("it says so");
-    assert!(second.say.contains("state/connections.json"));
+    assert!(second.say.contains("unreadable: state/connections.json"));
     assert_eq!(second.since, first.since, "it goes on");
     fs::remove_file(scratch.0.join("state/connections.json")).expect("gone");
+    // It is still said after a restart, once it is looked whether one is due.
+    drop(store);
+    let store = scratch.open();
+    assert_eq!(look(&store, noon + 2 * day + 60), 6);
+    let still = store.trouble().expect("it says so");
+    assert!(still.say == second.say && still.since == second.since);
+    // One that broke while the server runs, and a name that no zip here has.
+    let named = format!("mine/files/{}.txt", "a".repeat(200));
+    scratch.put(&named, "long");
+    scratch.put("mine/screens/desk/screen.json", "{ not");
+    assert_eq!(look(&store, noon + 3 * day), 7);
+    let say = store.trouble().expect("it says so").say;
+    assert!(
+        say.contains("unreadable: mine/screens/desk/screen.json"),
+        "{say}"
+    );
+    assert!(say.contains("not allowed: mine/files/aaa"), "{say}");
+    fs::remove_file(scratch.0.join(&named)).expect("gone");
+    fs::remove_dir_all(scratch.0.join("mine/screens/desk")).expect("gone");
     // A file this app doesn't know is no reason to keep them all.
-    assert_eq!(look(&store, noon + 3 * day), 3);
+    assert_eq!(look(&store, noon + 4 * day), 3);
     assert!(store.trouble().is_none());
 }
 
