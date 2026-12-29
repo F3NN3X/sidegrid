@@ -329,7 +329,8 @@ mod tests {
             { "widget": "sidegrid/scenes", "settings": { "scenes": ["night"], "columns": 2 } },
             { "widget": "sidegrid/value", "tap": { "do": "scenes.stop", "with": { "scene": "night" } } },
             { "widget": "sidegrid/voice-channels", "settings": { "channels": ["10"], "people": false } },
-            { "widget": "sidegrid/twitch-buttons", "settings": { "ads": true, "length": 180, "plans": [{ "title": "Mine" }], "friends": [{ "channel": "x" }] } }
+            { "widget": "sidegrid/twitch-buttons", "settings": { "ads": true, "length": 180, "plans": [{ "title": "Mine" }], "friends": [{ "channel": "x" }] } },
+            { "widget": "sidegrid/streamer-bot", "settings": { "actions": ["47da7c2c-1b7e-4ee7-9bbf-306bf18ff1b8"], "columns": 2 } }
         ] }] });
         let was = screen.clone();
         of_screen("mine", &mut screen, &[]);
@@ -338,7 +339,7 @@ mod tests {
         let left = json!({ "pages": [{ "cards": [
             { "widget": "sidegrid/scenes", "settings": { "columns": 2 } }, { "widget": "sidegrid/value" },
             { "widget": "sidegrid/voice-channels", "settings": { "people": false } },
-            { "widget": "sidegrid/twitch-buttons", "settings": {} }
+            { "widget": "sidegrid/twitch-buttons", "settings": {} }, { "widget": "sidegrid/streamer-bot", "settings": {} }
         ] }] });
         assert_eq!(screen, left);
     }

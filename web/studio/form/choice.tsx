@@ -31,9 +31,17 @@ export function rowsOf(names: Names, from: string, look: Look): Option[] | undef
   const key = names.keyOf(list);
   const all = names.get(list, look);
   if (!Array.isArray(all)) return undefined;
-  return all.flatMap((row): Option[] => {
+  const found = all.flatMap((row): (Option & { group: unknown })[] => {
     const value = row?.[key];
-    return typeof value === "string" || typeof value === "number" ? [{ value, title: titleOf(row, value) }] : [];
+    const isOne = typeof value === "string" || typeof value === "number";
+    return isOne ? [{ value, title: titleOf(row, value), group: row.group }] : [];
+  });
+  const times = new Map<string, number>();
+  for (const { title } of found) times.set(title, (times.get(title) ?? 0) + 1);
+  // Two of one name are told apart by the group they are in.
+  return found.map(({ value, title, group }) => {
+    const isNamed = typeof group === "string" && group !== "" && (times.get(title) ?? 0) > 1;
+    return { value, title: isNamed ? `${title} (${group})` : title };
   });
 }
 

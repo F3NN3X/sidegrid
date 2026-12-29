@@ -13,7 +13,7 @@ use feed::{Entry, NO_FEED, read};
 use futures_util::StreamExt;
 use futures_util::stream::FuturesUnordered;
 use serde_json::{Value, json};
-use std::collections::HashSet;
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::time::Instant;
@@ -29,6 +29,8 @@ const ROWS: usize = 150;
 const EACH: usize = 40;
 /// Reading one takes a moment. One that takes longer is given up, and holds up no other.
 const READS: Duration = Duration::from_secs(5);
+/// A feed that has given no good answer for so long is gone, and its headlines with it. As `keep` in source.json.
+const KEEP: Duration = Duration::from_secs(3 * 60 * 60);
 const LOOK: Duration = Duration::from_secs(1);
 const ACCEPT: &str =
     "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9";
@@ -69,6 +71,8 @@ struct Paper {
     known: Option<Validators>,
     feed: Option<feed::Feed>,
     due: Instant,
+    /// Since when it gives no good answer.
+    failing: Option<Instant>,
     is_out: bool,
     why: Option<String>,
 }
@@ -84,6 +88,7 @@ impl Paper {
             known: None,
             feed: None,
             due: Instant::now(),
+            failing: None,
             is_out: false,
             why: None,
         }
@@ -173,6 +178,7 @@ fn papers_of(context: &Context, mut old: Vec<Paper>, is_start: bool) -> Vec<Pape
             Some(paper) => Paper {
                 known: paper.known,
                 feed: paper.feed,
+                failing: paper.failing,
                 ..Paper::new(connection, true)
             },
             None => Paper::new(connection, !is_start),
@@ -182,6 +188,9 @@ fn papers_of(context: &Context, mut old: Vec<Paper>, is_start: bool) -> Vec<Pape
     papers
 }
 
+/// Its time, where it leads and which feed it is of, and what is said of it.
+type Row = (Option<i64>, Option<(u64, usize)>, Value);
+
 /// All headlines, newest first. None until one feed has answered: that is not the same as none. An article that another feed has too is
 /// `again` the second time: who shows all feeds leaves it out, and who shows only that feed doesn't.
 fn rows(papers: &[Paper]) -> Value {
@@ -189,8 +198,9 @@ fn rows(papers: &[Paper]) -> Value {
         return Value::Null;
     }
     let share = EACH.min(ROWS / papers.len().max(1));
-    let of = |paper: &Paper| -> Vec<(Option<i64>, Option<u64>, Value)> {
+    let of = |(of, paper): (usize, &Paper)| -> Vec<Row> {
         let entries = paper.feed.iter().flat_map(|feed| &feed.entries).take(share);
+        let links: Vec<u64> = entries.clone().filter_map(|entry| entry.link).collect();
         let row = |entry: &Entry| {
             json!({
                 "id": format!("{}:{}", paper.id, entry.id), "feed": paper.id, "source": paper.name(),
@@ -198,14 +208,22 @@ fn rows(papers: &[Paper]) -> Value {
             })
         };
         entries
-            .map(|entry| (entry.at, entry.link, row(entry)))
+            .map(|entry| {
+                // Each entry of a status page leads to the same page, so that says nothing of the article.
+                let link = entry
+                    .link
+                    .filter(|link| links.iter().filter(|one| *one == link).count() == 1);
+                (entry.at, link.map(|link| (link, of)), row(entry))
+            })
             .collect()
     };
-    let mut all: Vec<_> = papers.iter().flat_map(of).collect();
+    let mut all: Vec<_> = papers.iter().enumerate().flat_map(of).collect();
     all.sort_by_key(|(at, ..)| std::cmp::Reverse(*at));
-    let mut seen = HashSet::new();
-    let marked = |(_, link, mut row): (_, Option<u64>, Value)| {
-        row["again"] = link.is_some_and(|link| !seen.insert(link)).into();
+    // Which feed had it first.
+    let mut first = HashMap::new();
+    let marked = |(_, link, mut row): Row| {
+        let is_again = link.is_some_and(|(link, of)| *first.entry(link).or_insert(of) != of);
+        row["again"] = is_again.into();
         row
     };
     all.into_iter().map(marked).collect()
@@ -271,9 +289,14 @@ async fn serve(context: &Context, net: Arc<Net>) -> Result<(), Stop> {
                             (paper.feed, paper.known) = (Some(feed), Some(known));
                         }
                         (paper.due, paper.why) = (Instant::now() + FETCH, None);
+                        paper.failing = None;
                     }
                     Err((why, wait)) => {
                         (paper.due, paper.why) = (Instant::now() + wait, Some(why));
+                        let since = *paper.failing.get_or_insert_with(Instant::now);
+                        if since.elapsed() >= KEEP {
+                            paper.feed = None;
+                        }
                     }
                 }
                 publish(context, &papers, false);

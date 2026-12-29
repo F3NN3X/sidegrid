@@ -8,6 +8,7 @@ import { pieces } from "../values/names";
 import { isPersonal } from "../values/personal";
 import type { Deed } from "./key";
 import { rememberIn } from "./late";
+import { plain } from "./plain";
 
 export const DONE: Went = { isDone: true };
 const not = (why: string): Went => ({ isDone: false, why });
@@ -124,11 +125,13 @@ const meant = ({ with: given }: { with?: Record<string, Word> }, scope: Scope) =
     return now === undefined || typeof now === "string" ? [[key, now]] : [];
   });
 
-/** What is asked before the second touch, with what this one gives in it. A part that comes out empty is left out. */
+/** What is asked before the second touch, with what this one gives in it, as it is sent. A part that comes out empty is left out. */
 const askedOf = (ask: string, given: Record<string, Word> | undefined, scope: Scope) =>
   ask
     .split(" · ")
-    .map((part) => part.replace(/\{([\w-]+)\}/g, (_, key) => String(fill(own(given ?? {}, key) ?? "", scope) ?? "")))
+    .map((part) =>
+      part.replace(/\{([\w-]+)\}/g, (_, key) => plain(String(fill(own(given ?? {}, key) ?? "", scope) ?? ""))),
+    )
     .filter((part) => part.trim() !== "")
     .join(" · ");
 
@@ -198,11 +201,18 @@ export function deedOf(
   const asks = abouts.map((about) => about?.confirm);
   const needs = asks.includes("hold") ? "hold" : asks.includes("twice") ? "twice" : undefined;
   const was = touched ?? meantBy(all, scope);
-  const first = abouts.findIndex((about) => about?.confirm);
-  const ask = needs === "twice" ? abouts[first]?.ask : undefined;
+  const sure = commands.flatMap((one, i) => (abouts[i]?.confirm ? [{ one, about: abouts[i] }] : []));
+  // Of several each is named: the second touch is for all of them.
+  const asked = sure.flatMap(({ one, about }) => {
+    if (about.ask) return [askedOf(about.ask, one.with, scope)];
+    return sure.length > 1 ? [`${about.title}?`] : [];
+  });
+  // What is in a scene only the server knows, and it says so when a scene comes that wasn't asked about yet.
+  const isAsked = (one: Action, i: number) =>
+    !("do" in one && scope.command(one.do) === RUN_SCENE) || (i === 0 && begun !== undefined);
   const deed: Deed = {
     needs,
-    ask: ask && askedOf(ask, commands[first]?.with, scope),
+    ask: needs === "twice" && asked.length > 0 ? asked.join("\n") : undefined,
     tells: abouts.find((about) => about?.tells)?.tells,
     of: JSON.stringify(all),
     isSent: commands.length > 0,
@@ -214,7 +224,7 @@ export function deedOf(
       const way: Way = begun ?? { from: all.some((one) => "full" in one) ? scope.wide.of : "" };
       for (const [i, one] of all.entries()) {
         const now = i === 0 ? was : meantBy(all.slice(i), scope);
-        const went = await step(one, scope, isSure, all.length === 1, way, title);
+        const went = await step(one, scope, isSure && isAsked(one, i), all.length === 1, way, title);
         if (went.isDone) continue;
         // Those before it were done, and aren't done a second time.
         if (went.asks)

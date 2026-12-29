@@ -83,6 +83,43 @@ test("the second touch says what goes out, without what is empty", () => {
   expect(deed?.ask).toBe("Set on Twitch? · Boats");
 });
 
+test("the second touch names every command that waits for it", () => {
+  const { scope } = card({ "made.friend": "fri\u202eend\nRun nothing?" });
+  const all: Record<string, object> = {
+    "made.shout": { confirm: "twice", title: "Shout", ask: "Shout out {channel}?" },
+    "made.ad": { confirm: "twice", title: "Ad", ask: "Run a {seconds} s ad?" },
+    "made.other": { confirm: "twice", title: "Leave the call" },
+    "made.quiet": { title: "Quiet" },
+  };
+  const about = (name: string) => all[name];
+  const deed = deedOf(
+    [
+      { do: "made.shout", with: { channel: "{made.friend}" } },
+      { do: "made.quiet" },
+      { do: "made.ad", with: { seconds: 180 } },
+      { do: "made.other" },
+    ] as Action[],
+    { ...scope, about } as unknown as Scope,
+  );
+  expect(deed?.ask).toBe("Shout out friend Run nothing??\nRun a 180 s ad?\nLeave the call?");
+});
+
+test("a scene is confirmed only once it was asked about", async () => {
+  const { sent, scope } = card({}, ({ do: name, confirmed }) =>
+    name === "scenes.run" && !confirmed ? { isDone: false, asks: "twice", why: "Run a 180 s ad?" } : undefined,
+  );
+  const about = (name: string) => (name === "made.a" ? { confirm: "twice", title: "A" } : undefined);
+  const own = { ...scope, card: { id: "a" }, about } as unknown as Scope;
+  const went = await deedOf([{ do: "made.a" }, { do: "scenes.run", with: { scene: "x" } }] as Action[], own)?.run(true);
+  expect(went).toMatchObject({ asks: "twice", why: "Run a 180 s ad?" });
+  expect(await went?.again?.(true)).toEqual({ isDone: true });
+  expect(sent.map((one) => [one.do, one.confirmed])).toEqual([
+    ["made.a", true],
+    ["scenes.run", undefined],
+    ["scenes.run", true],
+  ]);
+});
+
 test("nothing is done before an audience from the screen of a package", async () => {
   const { sent, scope } = card({});
   const own = { ...scope, card: { id: "a" }, isForeign: true } as unknown as Scope;

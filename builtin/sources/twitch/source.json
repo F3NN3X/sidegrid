@@ -73,7 +73,8 @@
           "about": "30, 60, 90, 120, 150 or 180."
         }
       },
-      "ask": "Run a {seconds} s ad?"
+      "ask": "Run a {seconds} s ad?",
+      "tells": "Ad requested"
     },
     "twitch.shoutout": {
       "title": "Give a shout-out",

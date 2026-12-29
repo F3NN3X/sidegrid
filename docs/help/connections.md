@@ -116,8 +116,8 @@ Creates virtual decks on this PC. Assign keys in the Stream Deck app.
 
 Runs the actions you choose. Turn on Streamer.bot actions in Settings › Safety first.
 
-1. In Streamer.bot, open Servers/Clients and then WebSocket Server.
-2. Turn on Authentication there and enter a password. Without it every program on this PC can run your actions.
+1. In Streamer.bot, open Servers/Clients and then WebSocket Server. Leave Endpoint at /.
+2. Turn on Authentication and Enforce there, and enter a password. Without both, every program on this PC can run your actions.
 3. Press Start Server, and leave Auto Start on.
 
 ## Twitch

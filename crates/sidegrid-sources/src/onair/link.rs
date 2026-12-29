@@ -22,6 +22,8 @@ use tokio_tungstenite::{
 };
 
 pub(crate) const LIMIT: Duration = Duration::from_secs(4);
+/// Nothing is encrypted here, so none of it goes over the internet.
+pub(crate) const AT_HOME: &str = "Use the address the PC has at home, such as 192.168.1.20.";
 /// A program that said nothing for so long is gone.
 pub(crate) const SILENT: Duration = Duration::from_secs(10);
 #[cfg(not(test))]
@@ -318,7 +320,7 @@ pub(crate) async fn open_at(url: &url::Url, wrong: &'static str) -> Result<Socke
     // checked addresses by connecting to them directly, including for LAN hosts.
     let host = url.host_str().ok_or(Fail::Lost)?.trim_matches(['[', ']']);
     let port = url.port_or_known_default().ok_or(Fail::Lost)?;
-    let addresses: Vec<_> = tokio::net::lookup_host((host, port))
+    let mut addresses: Vec<_> = tokio::net::lookup_host((host, port))
         .await
         .map_err(|_| Fail::Lost)?
         .collect();
@@ -329,6 +331,11 @@ pub(crate) async fn open_at(url: &url::Url, wrong: &'static str) -> Result<Socke
             .any(|a| !is_here(a) && !may_reach(a.ip(), Reach::Typed))
     {
         return Err(Fail::Stays(wrong));
+    }
+    // The name of a PC at home can have a public address beside its own.
+    addresses.retain(|a| is_here(a) || !may_reach(a.ip(), Reach::Public));
+    if addresses.is_empty() {
+        return Err(Fail::Stays(AT_HOME));
     }
     let tcp = if addresses.iter().all(is_here) {
         // All at once: Windows takes two seconds to say no, and localhost is two of them.

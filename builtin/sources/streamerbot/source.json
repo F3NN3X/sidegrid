@@ -19,18 +19,32 @@
       }
     ],
     "setup": [
-      "In Streamer.bot, open Servers/Clients and then WebSocket Server.",
-      "Turn on Authentication there and enter a password. Without it every program on this PC can run your actions.",
+      "In Streamer.bot, open Servers/Clients and then WebSocket Server. Leave Endpoint at /.",
+      "Turn on Authentication and Enforce there, and enter a password. Without both, every program on this PC can run your actions.",
       "Press Start Server, and leave Auto Start on."
     ]
   },
   "values": {
-    "streamerbot.connected": { "label": "Streamer.bot is connected", "type": "bool" },
+    "streamerbot.connected": {
+      "label": "Streamer.bot is connected",
+      "type": "bool"
+    },
     "streamerbot.actions": {
       "label": "Actions of Streamer.bot",
       "type": "list",
       "key": "id",
-      "fields": { "id": { "type": "id" }, "name": { "type": "text" }, "group": { "type": "text" } }
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "name": {
+          "type": "text"
+        },
+        "group": {
+          "type": "text"
+        }
+      },
+      "private": true
     }
   },
   "commands": {
@@ -42,7 +56,8 @@
           "required": true,
           "about": "Enter the action's ID directly. Values can't supply it."
         }
-      }
+      },
+      "tells": "Sent to Streamer.bot"
     }
   }
 }
