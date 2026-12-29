@@ -1,5 +1,5 @@
 //! Names of values: the catalog they are looked up in, how a close miss is found, and what a template holds.
-use crate::foreign::is_personal;
+use crate::foreign::{has_bound, is_bound, is_personal};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
@@ -327,8 +327,17 @@ impl<'a> Scope<'a> {
                     .filter(|(_, declared, _)| !is_microphone(declared))
             }
             "set" | "my" | "item" | "up" | "n" | "pkg" | "pages" | "connections" => None,
-            _ => self.catalog.value_of(name, None),
+            _ => self
+                .catalog
+                .value_of(name, None)
+                .filter(|(_, declared, _)| !is_bound(declared)),
         }
+    }
+
+    /// The same without the source, for what stands on a card and not in the file of its widget. Only where that makes a difference.
+    pub(crate) fn of_card(&self) -> Self {
+        let source = self.source.filter(|source| !has_bound(Some(source)));
+        Self { source, ..*self }
     }
 
     /// The command of a source, or none when there is no such command.
@@ -343,7 +352,9 @@ impl<'a> Scope<'a> {
                 .source
                 .and_then(|s| Self::own(self.catalog.all_commands(), rest, s)),
             Some(("pkg", _)) => None,
-            _ => Catalog::find_entry(self.catalog.all_commands(), name, None).map(found),
+            _ => Catalog::find_entry(self.catalog.all_commands(), name, None)
+                .map(found)
+                .filter(|(_, declared, _)| !is_bound(declared)),
         }
     }
 
@@ -369,6 +380,7 @@ impl<'a> Scope<'a> {
             .filter(|(declared, entry)| {
                 if (is_microphone(declared) && !is_microphone(pattern))
                     || (self.is_foreign && is_personal(declared))
+                    || (owner.is_none() && is_bound(declared))
                 {
                     return false;
                 }

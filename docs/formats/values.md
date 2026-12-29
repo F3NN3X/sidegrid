@@ -717,6 +717,52 @@ Data sources and their connection status.
 | `services` | Services | list of items with id, name, state, note |
 | `services.ok` | Responsive services | number |
 
+### Spotify
+
+What plays in your Spotify on any device, with buttons for it.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `spotify.on` | Spotify plays or is paused | bool |
+| `spotify.song` | Which one plays in Spotify | id |
+| `spotify.title` | Title in Spotify | text |
+| `spotify.artist` | Artist or show in Spotify | text |
+| `spotify.album` | Album in Spotify | text |
+| `spotify.cover` | Cover in Spotify | picture |
+| `spotify.playing` | Spotify is playing | bool |
+| `spotify.length` | Length in Spotify | number, s |
+| `spotify.position` | Position in Spotify | number, s |
+| `spotify.explicit` | Marked as explicit in Spotify | bool |
+| `spotify.episode` | An episode plays in Spotify | bool |
+| `spotify.shuffle` | Shuffle in Spotify | bool |
+| `spotify.repeat` | Repeat in Spotify | word: off, all, one |
+| `spotify.liked` | In Liked Songs | bool |
+| `spotify.device` | Device Spotify plays on | text |
+| `spotify.can-next` | Next is allowed in Spotify now | bool |
+| `spotify.can-back` | Previous is allowed in Spotify now | bool |
+| `spotify.can-seek` | Moving within it is allowed in Spotify now | bool |
+| `spotify.can-shuffle` | Shuffle is allowed in Spotify now | bool |
+| `spotify.can-repeat` | Repeat is allowed in Spotify now | bool |
+| `spotify.says` | What is wrong with Spotify now | text |
+| `spotify.told` | What a press did in Spotify | text |
+| `spotify.devices` | Devices with Spotify | list of items with id, name, active |
+| `spotify.no-devices` | Why there are no devices with Spotify | text |
+| `spotify.queue` | Next in Spotify | list of items with id, title, artist |
+| `spotify.no-queue` | Why nothing is next in Spotify | text |
+
+| Command | What it does | Needs |
+| --- | --- | --- |
+| `spotify.play` | Play or pause Spotify | on (bool) |
+| `spotify.next` | Next in Spotify | nothing |
+| `spotify.back` | Previous in Spotify | nothing |
+| `spotify.skip` | Move 15 seconds in an episode | ahead (bool) |
+| `spotify.shuffle` | Shuffle in Spotify | on (bool) |
+| `spotify.repeat` | Change repeat in Spotify | nothing |
+| `spotify.like` | Add to or remove from Liked Songs | on (bool), song (text) |
+| `spotify.move` | Play on another device | device (text) |
+| `spotify.look` | Look for devices with Spotify | nothing |
+| `spotify.open` | Open Spotify on this PC | nothing |
+
 ### Steam
 
 Your Steam profile, friends, current game, achievements and library.

@@ -20,6 +20,7 @@ use axum::extract::{Extension, Path, State};
 use axum::http::{StatusCode, Uri, header};
 use axum::response::IntoResponse;
 use serde_json::{Map, Value, json as value};
+use sidegrid_formats::foreign::is_bound;
 use sidegrid_formats::installed::{self, Use};
 use sidegrid_formats::screen::part_folder;
 use sidegrid_formats::types::{WireDo, WireTouch};
@@ -376,6 +377,10 @@ pub async fn command(State(shared): App, Extension(caller): Who, uri: Uri, body:
             .act(Some(&display), Act::Lock(Some(false)))
             .await?;
         return Ok(StatusCode::ACCEPTED.into_response());
+    }
+    // It is for a card alone, so nothing else can have sent it.
+    if is_bound(&command) && card.is_none() {
+        return Err(not_on_it());
     }
     let finger = finger_of(&shared, &caller, &asked)?;
     let mut was = None;

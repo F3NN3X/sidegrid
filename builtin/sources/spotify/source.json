@@ -1,0 +1,266 @@
+{
+  "format": 1,
+  "title": "Spotify",
+  "about": "What plays in your Spotify on any device, with buttons for it.",
+  "connection": {
+    "title": "Spotify",
+    "about": "See and control what plays in Spotify, also on your phone or a speaker. Spotify wants each person to make a small \"app\" of their own for this. It takes about five minutes, and you need Spotify Premium. Every six months Spotify signs you out, and then you press Sign in again.",
+    "signIn": "browser",
+    "one": true,
+    "fields": [
+      {
+        "type": "text",
+        "id": "client",
+        "title": "Client ID",
+        "required": true,
+        "hint": "32 letters and numbers, from the settings of your app."
+      }
+    ],
+    "setup": [
+      "Open developer.spotify.com/dashboard and sign in with your own Spotify account. Accept the terms if it asks.",
+      "Press Create app. Give it any name without Spotify in it, such as My panel, and any description.",
+      "Under Redirect URIs, add the address below, exactly as it is.",
+      "Tick Web API, accept the terms and press Save.",
+      "Copy the Client ID to here. Never paste the Client secret anywhere: Sidegrid doesn't need it.",
+      "Press Sign in, on this PC. Your browser opens Spotify's page, and there you press Agree."
+    ],
+    "copy": "http://127.0.0.1:3922/sign-in/back"
+  },
+  "values": {
+    "spotify.on": {
+      "label": "Spotify plays or is paused",
+      "type": "bool",
+      "private": true
+    },
+    "spotify.song": {
+      "label": "Which one plays in Spotify",
+      "type": "id",
+      "private": true
+    },
+    "spotify.title": {
+      "label": "Title in Spotify",
+      "type": "text",
+      "private": true
+    },
+    "spotify.artist": {
+      "label": "Artist or show in Spotify",
+      "type": "text",
+      "private": true
+    },
+    "spotify.album": {
+      "label": "Album in Spotify",
+      "type": "text",
+      "private": true
+    },
+    "spotify.cover": {
+      "label": "Cover in Spotify",
+      "type": "picture",
+      "private": true
+    },
+    "spotify.playing": {
+      "label": "Spotify is playing",
+      "type": "bool",
+      "private": true
+    },
+    "spotify.length": {
+      "label": "Length in Spotify",
+      "unit": "s",
+      "format": "time",
+      "private": true
+    },
+    "spotify.position": {
+      "label": "Position in Spotify",
+      "unit": "s",
+      "min": 0,
+      "max": "spotify.length",
+      "format": "time",
+      "private": true
+    },
+    "spotify.explicit": {
+      "label": "Marked as explicit in Spotify",
+      "type": "bool",
+      "private": true
+    },
+    "spotify.episode": {
+      "label": "An episode plays in Spotify",
+      "type": "bool",
+      "private": true
+    },
+    "spotify.shuffle": {
+      "label": "Shuffle in Spotify",
+      "type": "bool",
+      "private": true
+    },
+    "spotify.repeat": {
+      "label": "Repeat in Spotify",
+      "type": "word",
+      "map": {
+        "off": "Off",
+        "all": "All",
+        "one": "One"
+      },
+      "private": true
+    },
+    "spotify.liked": {
+      "label": "In Liked Songs",
+      "type": "bool",
+      "private": true
+    },
+    "spotify.device": {
+      "label": "Device Spotify plays on",
+      "type": "text",
+      "private": true
+    },
+    "spotify.can-next": {
+      "label": "Next is allowed in Spotify now",
+      "type": "bool",
+      "private": true
+    },
+    "spotify.can-back": {
+      "label": "Previous is allowed in Spotify now",
+      "type": "bool",
+      "private": true
+    },
+    "spotify.can-seek": {
+      "label": "Moving within it is allowed in Spotify now",
+      "type": "bool",
+      "private": true
+    },
+    "spotify.can-shuffle": {
+      "label": "Shuffle is allowed in Spotify now",
+      "type": "bool",
+      "private": true
+    },
+    "spotify.can-repeat": {
+      "label": "Repeat is allowed in Spotify now",
+      "type": "bool",
+      "private": true
+    },
+    "spotify.says": {
+      "label": "What is wrong with Spotify now",
+      "type": "text",
+      "private": true
+    },
+    "spotify.told": {
+      "label": "What a press did in Spotify",
+      "type": "text",
+      "private": true
+    },
+    "spotify.devices": {
+      "label": "Devices with Spotify",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "name": {
+          "type": "text",
+          "label": "Name"
+        },
+        "active": {
+          "type": "bool",
+          "label": "Plays there"
+        }
+      },
+      "private": true
+    },
+    "spotify.no-devices": {
+      "label": "Why there are no devices with Spotify",
+      "type": "text",
+      "private": true
+    },
+    "spotify.queue": {
+      "label": "Next in Spotify",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "title": {
+          "type": "text",
+          "label": "Title"
+        },
+        "artist": {
+          "type": "text",
+          "label": "Artist"
+        }
+      },
+      "private": true
+    },
+    "spotify.no-queue": {
+      "label": "Why nothing is next in Spotify",
+      "type": "text",
+      "private": true
+    }
+  },
+  "commands": {
+    "spotify.play": {
+      "title": "Play or pause Spotify",
+      "with": {
+        "on": {
+          "type": "bool",
+          "about": "On plays, off pauses."
+        }
+      }
+    },
+    "spotify.next": {
+      "title": "Next in Spotify"
+    },
+    "spotify.back": {
+      "title": "Previous in Spotify"
+    },
+    "spotify.skip": {
+      "title": "Move 15 seconds in an episode",
+      "with": {
+        "ahead": {
+          "type": "bool",
+          "required": true,
+          "about": "On goes ahead, off goes back."
+        }
+      }
+    },
+    "spotify.shuffle": {
+      "title": "Shuffle in Spotify",
+      "with": {
+        "on": {
+          "type": "bool",
+          "about": "On mixes, off plays in order."
+        }
+      }
+    },
+    "spotify.repeat": {
+      "title": "Change repeat in Spotify",
+      "about": "From off to all, to one, and to off again."
+    },
+    "spotify.like": {
+      "title": "Add to or remove from Liked Songs",
+      "with": {
+        "on": {
+          "type": "bool",
+          "about": "On adds, off removes."
+        },
+        "song": {
+          "type": "text",
+          "about": "The one that is meant. When another one plays by then, nothing is changed."
+        }
+      }
+    },
+    "spotify.move": {
+      "title": "Play on another device",
+      "with": {
+        "device": {
+          "type": "text",
+          "required": true
+        }
+      }
+    },
+    "spotify.look": {
+      "title": "Look for devices with Spotify"
+    },
+    "spotify.open": {
+      "title": "Open Spotify on this PC"
+    }
+  }
+}

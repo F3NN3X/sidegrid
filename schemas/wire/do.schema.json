@@ -25,7 +25,7 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 100,
-      "description": "The card it comes from, by its id on the screen. games.start, scenes.run, scenes.stop and what begins with discord., streamerbot. or twitch. are refused to a display without it, and the card has to be one that sends that itself. A key of a rail is a card too."
+      "description": "The card it comes from, by its id on the screen. games.start, scenes.run, scenes.stop and what begins with discord., streamerbot., twitch. or spotify. are refused to a display without it, and the card has to be one that sends that itself. A key of a rail is a card too."
     },
     "confirmed": {
       "type": "boolean",

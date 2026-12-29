@@ -498,6 +498,14 @@ export const states = [
     },
   },
   {
+    name: "spotify",
+    until: text("Not connected yet"),
+    act: async (p) => {
+      await button(card(p, "Spotify"), "Spotify").click();
+      await p.getByRole("form").getByRole("button", { name: "Copy the address" }).waitFor();
+    },
+  },
+  {
     // What ends the line to Discord says so while Sidegrid holds a mute.
     name: "discord-muted",
     answers: {

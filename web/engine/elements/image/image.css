@@ -157,6 +157,15 @@
     animation: round var(--round, 2s) linear infinite var(--play, running);
   }
 }
+/* A cover just as it is: only its corners are round, by its own size and in every theme. */
+.picture[data-look="artwork"] .view {
+  border-radius: 4px;
+}
+@container (min-width: 200px) {
+  .picture[data-look="artwork"] .view {
+    border-radius: 8px;
+  }
+}
 /* A record is black in every theme, and its picture is the label. The grooves and the shine turn with it, and the arm stands still. */
 .picture[data-look="record"] > .shown {
   position: relative;

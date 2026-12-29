@@ -254,6 +254,7 @@ It starts with the word `symbol`.
 | `symbol` | [IconName](README.md#iconname) or text | The icon, or a value with the name of one: "{item.kind}". A name that no icon has draws nothing. | yes |
 | `fill` | [ValueName](README.md#valuename) | Fills it from below as far as this value has come, in the value's colour. The value needs a top. | no |
 | `spin` | number (0 to 6000) or [ValueName](README.md#valuename) | Turns it: a speed in rpm, or a value that is on. | no |
+| `logo` | `spotify` | The mark of a service in the place of the icon, as the service wants it: black or white, with room round it. No theme redraws it. | no |
 
 It also takes everything in [ElementCommon](#elementcommon), [ElementSize](#elementsize) and [ElementState](#elementstate).
 
@@ -616,7 +617,7 @@ It starts with the word `image`.
 | `whole` | `true` or `false` | With letters: all of the name instead of its first letters. | no |
 | `tint` | [ValueName](README.md#valuename) | With letters: a colour from the data that they stand on, such as one made from the name. | no |
 | `across` | `true` or `false` | As wide as its place, and as high as its ratio makes it, instead of as high as there is room. For covers in a list that scrolls. | no |
-| `style` | `plain`, `cover`, `avatar`, `disc` or `record` | plain, in the theme's frame for covers or portraits, or round as a disc. record is a black record with the picture on its label, and an arm that lies on it while it turns. | no |
+| `style` | `plain`, `cover`, `avatar`, `disc`, `record` or `artwork` | plain, in the theme's frame for covers or portraits, or round as a disc. record is a black record with the picture on its label, and an arm that lies on it while it turns. artwork shows all of a cover just as it is: without the theme's frame, with small corners, and without the theme's effects on its card. | no |
 | `fit` | `contain` or `cover` | contain shows all of it, cover fills the space. | no |
 | `ratio` | text | Width to height, such as 16/9. | no |
 | `align` | `start`, `center` or `end` | Where it stands. | no |

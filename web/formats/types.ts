@@ -3053,6 +3053,10 @@ export interface Symbol {
    * Turns it: a speed in rpm, or a value that is on.
    */
   spin?: number | ValueName;
+  /**
+   * The mark of a service in the place of the icon, as the service wants it: black or white, with room round it. No theme redraws it.
+   */
+  logo?: "spotify";
 }
 /**
  * A light for a state.
@@ -4055,9 +4059,9 @@ export interface Image {
    */
   across?: boolean;
   /**
-   * plain, in the theme's frame for covers or portraits, or round as a disc. record is a black record with the picture on its label, and an arm that lies on it while it turns.
+   * plain, in the theme's frame for covers or portraits, or round as a disc. record is a black record with the picture on its label, and an arm that lies on it while it turns. artwork shows all of a cover just as it is: without the theme's frame, with small corners, and without the theme's effects on its card.
    */
-  style?: "plain" | "cover" | "avatar" | "disc" | "record";
+  style?: "plain" | "cover" | "avatar" | "disc" | "record" | "artwork";
   /**
    * contain shows all of it, cover fills the space.
    */
@@ -10961,7 +10965,7 @@ export interface WireDo {
     [k: string]: string | number | boolean;
   };
   /**
-   * The card it comes from, by its id on the screen. games.start, scenes.run, scenes.stop and what begins with discord., streamerbot. or twitch. are refused to a display without it, and the card has to be one that sends that itself. A key of a rail is a card too.
+   * The card it comes from, by its id on the screen. games.start, scenes.run, scenes.stop and what begins with discord., streamerbot., twitch. or spotify. are refused to a display without it, and the card has to be one that sends that itself. A key of a rail is a card too.
    */
   card?: string;
   /**

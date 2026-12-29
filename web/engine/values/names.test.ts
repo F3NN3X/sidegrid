@@ -100,6 +100,21 @@ it("has them stand for nothing in what the screen of a package says to a widget 
   }
 });
 
+it("has what Spotify plays only for a widget that is made for it", () => {
+  const known = new Known(new Map(), ["spotify.title"]);
+  const look = { live: () => undefined, own: () => {}, state: () => undefined, isOld: () => false, now: () => 0 };
+  const settings = [{ type: "value", id: "v", default: "spotify.title" }];
+  const widget = { source: "spotify", settings, view: { text: "{this.title}" } } as unknown as Widget;
+  const is = (of: string, raw: string, isForeign = false) =>
+    Names.of({ id: "a", widget: `${of}/a` }, widget, known, new Map(), { sent: { isForeign } }).whole(raw)(look);
+  expect([is("sidegrid", "this.title"), is("sidegrid", "this.title", true)]).toEqual([
+    "spotify.title",
+    "spotify.title",
+  ]);
+  for (const raw of ["spotify.title", "{set.v}"]) expect(is("sidegrid", raw), raw).toBe("");
+  expect([is("acme.lights", "this.title"), is("sidegrid", "this.album", true)]).toEqual(["", ""]);
+});
+
 it("calls a value of one in a list by its row's name and the field", () => {
   const disks = { type: "list", key: "id", fields: { id: {}, name: {}, temp: {}, rms: { label: "Average" } } } as Info;
   const cores = { type: "list", key: "id", fields: { id: {}, load: {} } } as Info;

@@ -297,6 +297,50 @@ mod tests {
         assert!(runs("night") && runs("day") && !runs("other"));
     }
 
+    /// Its rules want no gestures and no automations, and nothing of it beside other services.
+    #[test]
+    fn what_spotify_plays_is_only_for_its_own_widget() {
+        let next = json!({ "do": "spotify.next" });
+        let own = json!({ "do": "this.next" });
+        let music = |more: Value| {
+            let mut card =
+                json!({ "id": "m", "widget": "sidegrid/music-spotify", "at": [0, 0, 1, 1] });
+            let more = more.as_object().cloned().unwrap_or_default();
+            card.as_object_mut().expect("a card").extend(more);
+            card
+        };
+        let may = |cards: Value| {
+            let doc =
+                json!({ "theme": "sidegrid/classic", "pages": [{ "id": "one", "cards": cards }] });
+            let shown = sidegrid_formats::screen::shown(Path::new("no such folder"), doc);
+            May::of(&shown, &Map::new())
+        };
+        let sends = |may: &May, command: &str, card: &str| {
+            let with = Map::new();
+            may.command(command, &with, Some(card), |_| true)
+        };
+        let theirs = may(json!([
+            { "id": "a", "widget": "sidegrid/value", "at": [0, 0, 1, 1], "settings": { "value": "spotify.title" }, "tap": next },
+            { "id": "b", "widget": "sidegrid/buttons", "at": [1, 0, 1, 1], "swipe": { "left": next },
+              "settings": { "buttons": [{ "title": "Next", "act": next }] } }
+        ]));
+        assert!(!theirs.value("spotify.title"));
+        assert!(!sends(&theirs, "spotify.next", "a") && !sends(&theirs, "spotify.next", "b"));
+        let both = may(
+            json!([music(json!({})), { "id": "a", "widget": "sidegrid/clock", "at": [1, 0, 1, 1], "tap": next }]),
+        );
+        assert!(both.value("spotify.title") && sends(&both, "spotify.next", "m"));
+        assert!(!sends(&both, "spotify.next", "a"));
+        // What is written on the card itself adds nothing. The widget has no way to turn it off with one word, so that one tells.
+        let off = json!({ "do": "this.shuffle", "with": { "on": false } });
+        let held = may(json!([music(
+            json!({ "hold": off, "swipe": { "left": own } })
+        )]));
+        let with = json!({ "on": false });
+        let with = with.as_object().expect("an object");
+        assert!(!held.command("spotify.shuffle", with, Some("m"), |_| true));
+    }
+
     /// What one card allows.
     fn of_card(widget: &str, settings: &Value) -> May {
         let doc = json!({ "theme": "sidegrid/classic", "pages": [{ "id": "one", "cards": [
