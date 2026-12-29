@@ -11,7 +11,8 @@ use windows::Win32::Media::Audio::Endpoints::{IAudioEndpointVolume, IAudioEndpoi
 use windows::Win32::Media::Audio::{
     AudioSessionStateExpired, DEVICE_STATE_ACTIVE, EDataFlow, ERole, IAudioSessionControl,
     IAudioSessionControl2, IAudioSessionEvents, IAudioSessionManager2, IAudioSessionNotification,
-    IMMDevice, IMMDeviceEnumerator, ISimpleAudioVolume, eCapture, eCommunications, eConsole, eRender,
+    IMMDevice, IMMDeviceEnumerator, ISimpleAudioVolume, eCapture, eCommunications, eConsole,
+    eRender,
 };
 use windows::Win32::System::Com::StructuredStorage::PropVariantToStringAlloc;
 use windows::Win32::System::Com::{CLSCTX_ALL, CoTaskMemFree, STGM_READ};

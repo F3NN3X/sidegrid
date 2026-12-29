@@ -463,7 +463,10 @@ async fn a_microphone_is_chosen_as_an_output_is_and_the_one_for_calls_is_told_ap
     settle().await;
     let values = host.values();
     assert_eq!(values["audio.input.id"], json!("input:desk"));
-    assert_eq!(values["audio.input.calls.name"], json!("Name of input:head"));
+    assert_eq!(
+        values["audio.input.calls.name"],
+        json!("Name of input:head")
+    );
     // A microphone in use is no output in use.
     assert_eq!(values["audio.id"], Value::Null);
 

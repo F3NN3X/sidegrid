@@ -254,7 +254,10 @@ impl Measuring {
             let own: Vec<_> = own
                 .map(|level| (level.id.as_str(), level.left.max(level.right)))
                 .collect();
-            let in_use = channels.iter().find(|c| c.is_playing()).map(|c| c.id.as_str());
+            let in_use = channels
+                .iter()
+                .find(|c| c.is_playing())
+                .map(|c| c.id.as_str());
             self.follow.look(&own, in_use, Instant::now());
         }
         if !self.on.meters {

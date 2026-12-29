@@ -477,7 +477,11 @@ fn channel_readings(channels: &[Channel]) -> Vec<Reading> {
     let own = input(|c| c.in_use);
     readings.extend(named("audio.input.id", "audio.input.name", own));
     let calls = input(|c| c.for_calls);
-    readings.extend(named("audio.input.calls.id", "audio.input.calls.name", calls));
+    readings.extend(named(
+        "audio.input.calls.id",
+        "audio.input.calls.name",
+        calls,
+    ));
     readings
 }
 
