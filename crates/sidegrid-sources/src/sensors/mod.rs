@@ -25,7 +25,7 @@ use crate::reading::{Described, State, Stop};
 pub use extra::{Extra, Share};
 pub use others::OtherPcs;
 use pc::Picks;
-use programs::{Client, Miss, Not, chosen, client, empty, is_usual_there, place, reads};
+use programs::{Client, Miss, Not, TOO_LARGE, chosen, client, empty, is_usual_there, place, reads};
 pub use programs::{Program, Refusal, attempt, programs};
 use reader::{Body, Found, find, key_at, note, parse};
 use rust_panel::Api;
@@ -324,8 +324,8 @@ impl SensorApi {
                         context.state(State::Waiting);
                         waiting = true;
                         // It is looked for again, and what is wrong is said there: it can have another port by now.
-                        let is_refused = matches!(why, Miss::Pair);
-                        if is_refused || (misses >= FAILURES && own.is_some()) {
+                        let is_sure = matches!(why, Miss::Pair | Miss::Large);
+                        if is_sure || (misses >= FAILURES && own.is_some()) {
                             return Ok(());
                         }
                         if misses >= FAILURES {
@@ -356,6 +356,9 @@ impl SensorApi {
             match find(context, client, &self.infopanel).await {
                 Ok(found) => return Some(found),
                 Err(Stop { code, say }) => {
+                    if code == TOO_LARGE {
+                        context.log_once(TOO_LARGE, &say);
+                    }
                     if said.as_ref() != Some(&say) {
                         context.state(State::Stopped {
                             code: code.to_string(),

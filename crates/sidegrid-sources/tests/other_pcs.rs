@@ -22,6 +22,8 @@ struct Pc {
     at: String,
     key: String,
     says: Arc<Mutex<String>>,
+    /// What each of its pictures is.
+    picture: Arc<Mutex<Vec<u8>>>,
     /// Each request, whole.
     asked: Arc<Mutex<Vec<String>>>,
     task: JoinHandle<()>,
@@ -46,7 +48,9 @@ impl Pc {
         }
         let says = Arc::new(Mutex::new(json!({ "sensors": sensors }).to_string()));
         let asked = Arc::new(Mutex::new(Vec::new()));
+        let picture = Arc::new(Mutex::new(PNG.to_vec()));
         let (own, body, all) = (key.clone(), says.clone(), asked.clone());
+        let png = picture.clone();
         let task = tokio::spawn(async move {
             while let Ok((mut socket, _)) = listener.accept().await {
                 let mut part = [0u8; 4096];
@@ -56,7 +60,7 @@ impl Pc {
                 let (status, body) = match line.starts_with("GET /api/images/acme/") {
                     _ if line.starts_with("GET /api ") => (200, INDEX.to_vec()),
                     _ if !is_in => (401, br#"{ "error": "pair" }"#.to_vec()),
-                    true => (200, PNG.to_vec()),
+                    true => (200, png.lock().expect("held").clone()),
                     false => (200, body.lock().expect("held").clone().into_bytes()),
                 };
                 all.lock().expect("held").push(line);
@@ -71,6 +75,7 @@ impl Pc {
             at,
             key,
             says,
+            picture,
             asked,
             task,
         }
@@ -297,9 +302,16 @@ async fn pictures_are_let_go_whichever_program_has_them() {
             tokio::time::sleep(FAST).await;
             assert!(has(&one), "{front}");
         }
+        // Meanwhile it became another one, which comes after the return.
+        let is = |png: &[u8]| host.picture_of(&one).is_some_and(|(_, bytes)| bytes == png);
+        assert!(is(PNG));
+        let new = [PNG, b" of now"].concat();
+        *pc.picture.lock().expect("held") = new.clone();
         host.want_only(&[&one]);
         tokio::time::sleep(FAST * 3).await;
         assert!(has(&one) && host.values()[&one].is_string());
+        until("the new one", || is(&new)).await;
+        *pc.picture.lock().expect("held") = PNG.to_vec();
         host.want_only(&[&other]);
         until("none", || host.pictures().is_empty()).await;
         running.stop().await;
@@ -323,8 +335,45 @@ async fn pictures_are_let_go_whichever_program_has_them() {
     host.set_connections(other_pcs::ID, vec![pc.connection("many")]);
     let source = OtherPcs::new(Arc::default()).with_limits(FAST, IDLE);
     let running = start(Arc::new(source), host.clone());
-    until("too much", || is_stopped(&host, "many", "unreadable")).await;
+    until("too much", || is_stopped(&host, "many", "too-large")).await;
+    tokio::time::sleep(FAST * 10).await;
     running.stop().await;
+    let is_large = |line: &&String| line.contains("more than Sidegrid can read (2 MB)");
+    assert_eq!(host.log().iter().filter(is_large).count(), 1);
+
+    // The same of the main source and of Rust Panel by its own name, which are read a little further. Also of one that was well before.
+    for is_main in [true, false] {
+        says(0);
+        let host = Arc::new(Recorder::new());
+        let running = if is_main {
+            host.set_setting("network.data.address", json!(pc.at));
+            start(Arc::new(SensorApi::every(FAST)), host.clone())
+        } else {
+            host.set_setting("network.data.address", json!("http://127.0.0.1:1"));
+            let own = SensorExtra::rust_panel(Arc::default()).with_limits(FAST, IDLE);
+            start(Arc::new(own.at(&pc.at)), host.clone())
+        };
+        let last = || host.states().pop().map(|(_, state)| state);
+        until("well", || matches!(last(), Some(State::Ok { .. }))).await;
+        *pc.says.lock().expect("held") = format!("{{\"sensors\":{{}}}}{}", " ".repeat(5 << 20));
+        let is_large = |line: &String| {
+            line.contains("Rust Panel sends more than Sidegrid can read (4 MB). Turn off some")
+        };
+        until("too much", || {
+            matches!(last(), Some(State::Stopped { code, say }) if code == "too-large" && is_large(&say))
+        })
+        .await;
+        tokio::time::sleep(FAST * 10).await;
+        running.stop().await;
+        let states = host.states();
+        let is_other =
+            |state: &State| matches!(state, State::Stopped { code, .. } if code != "too-large");
+        assert!(
+            !states.iter().any(|(_, state)| is_other(state)),
+            "{states:?}"
+        );
+        assert_eq!(host.log().iter().filter(|line| is_large(line)).count(), 1);
+    }
     pc.task.abort();
 }
 

@@ -33,7 +33,7 @@ Under [Data sources](studio:sources), **Sensors of this PC** has three choices, 
 
 When the one you chose doesn't answer and the other does, Sidegrid says so, with a button to switch. It never switches by itself then. With **Auto-detect**, the sensors can come from the other program when the first one is gone.
 
-Plugins of Rust Panel can give pictures, such as a cover. Of each program and each other PC, Sidegrid shows up to 50 at once, those on your displays first. Any others stay empty.
+Plugins of Rust Panel can give pictures, such as a cover. Of each program and each other PC, Sidegrid shows up to 50 at once. Those on your displays, and those in view in the Studio, come first. Any others stay empty.
 
 ### Values of both programs at once
 

@@ -675,6 +675,43 @@ async fn a_key_that_was_refused_stays_refused_when_nobody_asks_any_more() {
     server.abort();
 }
 
+/// It is there, so nobody is told to start it.
+#[tokio::test]
+async fn an_answer_that_is_too_large_is_said_to_be_that() {
+    for is_main in [true, false] {
+        let program = pc();
+        let (port, server) = serve(program.clone()).await;
+        let host = Arc::new(Recorder::new());
+        let connection = Connection::new("ip", "InfoPanel 2").with_secret("key", KEY);
+        host.set_connections("infopanel", vec![connection]);
+        let ports = Arc::new(Mutex::new(vec![(port, 1)]));
+        let running = if is_main {
+            let main = SensorApi::every(FAST).with_infopanel(ports);
+            start(Arc::new(main), host.clone())
+        } else {
+            let own = SensorExtra::infopanel(Arc::default()).with_limits(FAST, SLOWER);
+            start(Arc::new(own.with_infopanel(ports)), host.clone())
+        };
+        let last = || host.states().pop().map(|(_, state)| state);
+        until("well", || matches!(last(), Some(State::Ok { .. }))).await;
+        let much = json!({ "key": "libre:/x", "text": " ".repeat(5 << 20) });
+        program.lock().expect("held").values.push(much);
+        let is_large = |line: &str| {
+            line.contains("InfoPanel 2 sends more than Sidegrid can read (4 MB). Turn off some")
+        };
+        let is_said = |state: Option<State>| matches!(state, Some(State::Stopped { code, say }) if code == "too-large" && is_large(&say));
+        until("too much", || is_said(last())).await;
+        until("at its connection too", || {
+            is_said(host.connection_states().pop().map(|(_, state)| state))
+        })
+        .await;
+        tokio::time::sleep(FAST * 10).await;
+        running.stop().await;
+        server.abort();
+        assert_eq!(host.log().iter().filter(|line| is_large(line)).count(), 1);
+    }
+}
+
 /// With Auto-detect the main one can have ended, and be started again only later.
 #[tokio::test]
 async fn both_are_read_while_there_is_no_main_one() {

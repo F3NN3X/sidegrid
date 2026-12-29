@@ -72,6 +72,20 @@ pub(super) enum Not {
     Nobody,
     Nonsense,
     Shut,
+    /// It has more to say than is read of it.
+    Large,
+}
+
+/// What a source stops with when an answer is too large.
+pub(super) const TOO_LARGE: &str = "too-large";
+
+/// `who` says more than `most` bytes.
+pub(super) fn large(who: &str, most: usize) -> Stop {
+    let most = most / (1024 * 1024);
+    let say = format!(
+        "{who} sends more than Sidegrid can read ({most} MB). Turn off some sensors or plugins there."
+    );
+    Stop::new(TOO_LARGE, say)
 }
 
 impl From<&Miss> for Not {
@@ -80,7 +94,8 @@ impl From<&Miss> for Not {
             Miss::Gone(_) => Self::Nobody,
             Miss::Pair => Self::Shut,
             Miss::Says(status) if matches!(status.as_u16(), 401 | 403) => Self::Shut,
-            Miss::Says(_) | Miss::Large | Miss::Nonsense => Self::Nonsense,
+            Miss::Large => Self::Large,
+            Miss::Says(_) | Miss::Nonsense => Self::Nonsense,
         }
     }
 }
@@ -99,6 +114,7 @@ impl Not {
                 "unreadable",
                 format!("No sensor data {place}. Verify the Rust Panel address."),
             ),
+            Self::Large => large("Rust Panel", wire::LARGEST),
             Self::Shut => Stop::new(
                 "not-allowed",
                 format!(

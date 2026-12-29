@@ -95,17 +95,27 @@ impl Pictures {
         let all: Vec<_> = shown
             .filter_map(|own| Some((own.clone(), *self.held.get(own)?)))
             .collect();
-        let mut all_sizes = size + all.iter().map(|(_, size)| size).sum::<usize>();
-        if all_sizes > LARGEST_TOGETHER && context.seen(name) {
-            for (own, size) in all.iter().filter(|(own, _)| !context.seen(own)) {
-                self.shown.remove(own);
-                all_sizes -= size;
-                if all_sizes <= LARGEST_TOGETHER {
-                    break;
-                }
-            }
+        let mut together = size + all.iter().map(|(_, size)| size).sum::<usize>();
+        if together <= LARGEST_TOGETHER {
+            return true;
         }
-        all_sizes <= LARGEST_TOGETHER
+        let (on_pages, mut others): (Vec<_>, Vec<_>) =
+            all.into_iter().partition(|(own, _)| context.seen(own));
+        let least = size + on_pages.iter().map(|(_, size)| size).sum::<usize>();
+        // None goes for one that doesn't fit after that either.
+        if !context.seen(name) || least > LARGEST_TOGETHER {
+            return false;
+        }
+        // First those that wait for their page.
+        others.sort_by_cached_key(|(own, _)| (context.wanted(own), own.clone()));
+        for (own, size) in others {
+            if together <= LARGEST_TOGETHER {
+                break;
+            }
+            self.shown.remove(&own);
+            together -= size;
+        }
+        true
     }
 
     /// Hands over those that came. Whether any is another one now.
@@ -267,6 +277,27 @@ impl Pictures {
     }
 }
 
+#[cfg(test)]
+impl Pictures {
+    /// These come now, each of so many megabytes. What is shown then.
+    async fn come(&mut self, context: &Context, all: &[(String, usize)]) -> Vec<String> {
+        let one = |(name, size): &(String, usize)| {
+            let mut bytes = b"\x89PNG\r\n\x1a\n".to_vec();
+            bytes.resize(size << 20, 0);
+            (name.clone(), Ok(bytes))
+        };
+        let all: Fetched = all.iter().map(one).collect();
+        self.asked = Some(tokio::spawn(async { all }));
+        while !self.asked.as_ref().is_some_and(JoinHandle::is_finished) {
+            tokio::task::yield_now().await;
+        }
+        self.came(context).await;
+        let mut shown: Vec<_> = self.shown.keys().cloned().collect();
+        shown.sort();
+        shown
+    }
+}
+
 /// Whatever a list of values asks for, what a page shows has room.
 #[tokio::test]
 async fn pictures_that_are_too_large_together_make_room_for_one_on_a_page() {
@@ -274,37 +305,40 @@ async fn pictures_that_are_too_large_together_make_room_for_one_on_a_page() {
     let (_stop, stopped) = tokio::sync::watch::channel(false);
     let (_commands, asked) = tokio::sync::mpsc::channel(1);
     let context = Context::new(&super::SensorApi::default(), host.clone(), stopped, asked);
+    let some = |of: &str, all: std::ops::Range<usize>, size| -> Vec<(String, usize)> {
+        all.map(|n| (format!("sensors.{of}.{n:02}"), size))
+            .collect()
+    };
     let mut pictures = Pictures::default();
-    let large = |name: String| {
-        let mut bytes = b"\x89PNG\r\n\x1a\n".to_vec();
-        bytes.resize(crate::host::PICTURE_LARGEST, 0);
-        (name, Ok(bytes))
-    };
-    let name = |n: usize| format!("sensors.plugins.cover{n}");
-    let mut come = async |of: std::ops::Range<usize>| {
-        let all: Fetched = of.map(|n| large(name(n))).collect();
-        pictures.asked = Some(tokio::spawn(async { all }));
-        while !pictures.asked.as_ref().is_some_and(JoinHandle::is_finished) {
-            tokio::task::yield_now().await;
-        }
-        pictures.came(&context).await;
-        let mut shown: Vec<_> = pictures.shown.keys().cloned().collect();
-        shown.sort();
-        shown
-    };
-    host.want_only(&["sensors.*"]);
-    assert_eq!(come(0..20).await.len(), 16);
-    // Another one for the list has no room, and neither has one more on a page than fit.
-    assert!(!come(30..31).await.contains(&name(30)));
-    let on_pages: Vec<_> = (40..57).map(name).collect();
-    let mut asked: Vec<_> = on_pages.iter().map(String::as_str).collect();
-    asked.push("sensors.*");
-    host.want_only(&asked);
-    assert_eq!(come(40..57).await, on_pages[..16]);
-    assert_eq!(
-        host.log().iter().filter(|l| l.contains("together")).count(),
-        6
-    );
+    host.want_only(&["sensors.list.*"]);
+    let shown = pictures.come(&context, &some("list", 0..20, 4)).await;
+    assert_eq!(shown.len(), 16);
+    // One more on pages than fit.
+    let on_pages = some("page", 0..17, 4);
+    let names: Vec<_> = on_pages.iter().map(|(name, _)| name.as_str()).collect();
+    host.want_only(&[&names[..], &["sensors.list.*"]].concat());
+    assert_eq!(pictures.come(&context, &on_pages).await, names[..16]);
+    let is_said = |line: &&String| line.contains("together");
+    assert_eq!(host.log().iter().filter(is_said).count(), 5);
+
+    // The one that waits for its page goes before one in a list.
+    let mut pictures = Pictures::default();
+    let first = [
+        some("page", 0..14, 4),
+        some("list", 0..1, 3),
+        some("waits", 0..1, 4),
+    ]
+    .concat();
+    host.want_only(&[&names[..], &["sensors.list.*"]].concat());
+    assert_eq!(pictures.come(&context, &first).await.len(), 16);
+    let has = |shown: &[String], name: &str| shown.iter().any(|own| own == name);
+    let shown = pictures.come(&context, &some("page", 14..15, 4)).await;
+    assert!(has(&shown, "sensors.page.14") && has(&shown, "sensors.list.00"));
+    assert!(!has(&shown, "sensors.waits.00"));
+    // One that doesn't fit beside those on pages takes no place.
+    let shown = pictures.come(&context, &some("page", 15..16, 1)).await;
+    let after = pictures.come(&context, &some("page", 16..17, 4)).await;
+    assert!(has(&after, "sensors.list.00") && after == shown);
 }
 
 #[test]

@@ -7,7 +7,7 @@
 use super::generic::{self, Front};
 use super::heart;
 use super::private::is_private;
-use super::programs::{Client, Miss, Not, Refusal, client, readings_within};
+use super::programs::{Client, Miss, Not, Refusal, TOO_LARGE, client, large, readings_within};
 use super::reader::{Body, parse};
 use super::rust_panel::{self, Api, KEY};
 use super::wire::{Answer, Sensor};
@@ -87,6 +87,7 @@ fn stop(miss: &Miss, has_key: bool) -> Stop {
         Not::Nobody => Stop::new(NOT_RUNNING, OFF),
         Not::Nonsense => Stop::new("unreadable", NONSENSE),
         Not::Shut => Stop::new("not-allowed", SHUT),
+        Not::Large => large("Rust Panel", LARGEST),
     }
 }
 
@@ -315,6 +316,10 @@ impl OtherPcs {
                     return;
                 }
                 kept.body = None;
+                if why.code == TOO_LARGE {
+                    let name = generic::below(Front::Pc(&one.id));
+                    context.log_once(&name, &format!("{name}: {}", why.say));
+                }
                 why.into_state()
             }
         };

@@ -1,6 +1,6 @@
 //! Rust Panel on another PC. It lets nobody read without a key, and gives one for a code that it shows there. The key goes only to the
 //! address it came from: never through a proxy or a redirect, and never to a page. On this PC it asks for none.
-use super::programs::{Client, Miss, Not, Refusal, patient, readings_within, there};
+use super::programs::{Client, Miss, Not, Refusal, large, patient, readings_within, there};
 use super::wire;
 use crate::connection::{Connection, Secret};
 use crate::reading::Stop;
@@ -91,6 +91,7 @@ pub(super) async fn key_within(
             Ok(Some(key))
         }
         (Err(Miss::Pair), None) => Err(wants(refused(kept.is_some()).say.as_str())),
+        (Err(Miss::Large), Some(_)) => Err(wants(large("Rust Panel", most).say.as_str())),
         // The code wasn't used, and nobody may think that it was.
         (Err(miss), Some(_)) => Err(wants(Not::from(&miss).stop(&place).say.as_str())),
         _ => Ok(None),

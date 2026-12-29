@@ -2,7 +2,8 @@
 //! somebody asks for a value of it. When it is the main one its answer is taken from there, and it isn't asked twice.
 use super::generic::{self, Front};
 use super::programs::{
-    Client, Miss, Not, chosen, client, empty, is_same, real, title_of, usual_first,
+    Client, Miss, Not, TOO_LARGE, chosen, client, empty, is_same, large, real, title_of,
+    usual_first,
 };
 use super::reader::{Body, Found, note, parse};
 use super::rust_panel::Api;
@@ -315,6 +316,9 @@ impl Extra {
             }
             Now::Not(why) => {
                 kept.names.clear();
+                if why.code == TOO_LARGE {
+                    context.log_once(TOO_LARGE, &why.say);
+                }
                 why.into_state()
             }
         };
@@ -347,6 +351,14 @@ impl Extra {
         let body = match &mut kept.found {
             Some(found) => match found.next(client).await {
                 Ok(body) => body,
+                Err(Miss::Large) => {
+                    // It is there. Whoever looks for it anew says that of its connection too.
+                    kept.found = None;
+                    return Now::Not(match self.who {
+                        Front::InfoPanel => large("InfoPanel 2", wire::LARGEST),
+                        _ => large(RUST_PANEL, wire::LARGEST),
+                    });
+                }
                 Err(_) => return Now::Silent,
             },
             None => match self.open(context, client).await {
