@@ -1,28 +1,34 @@
-//! Reads RSS and Atom. Whoever wrote a feed is a stranger: it has no say in how much is read, nothing outside it is fetched for it, and
-//! what comes out is plain text of a known length. Its links and pictures are left where they are.
+//! Reads RSS and Atom, piece by piece. Whoever wrote a feed is a stranger: it has no say in how much is read or for how long, nothing
+//! outside it is fetched for it, and what comes out is plain text of a known length. Its links and pictures are left where they are.
+//!
+//! The reader keeps no table of names, and looks up nothing in what it has read: such a table can be made to take days by a small file.
 use jiff::Timestamp;
+use jiff::civil::DateTime;
 use jiff::fmt::rfc2822::DateTimeParser;
-use roxmltree::{Document, Node, ParsingOptions};
+use jiff::tz::TimeZone;
+use quick_xml::events::{BytesStart, Event};
+use quick_xml::{Reader, XmlVersion};
 use std::borrow::Cow;
 use std::collections::HashSet;
 use std::hash::{DefaultHasher, Hash, Hasher};
+use std::time::Instant;
 
-/// So many parts a feed can have. The large ones have some ten thousand.
-const NODES: u32 = 200_000;
-/// So deep they can lie in each other. A feed has five levels, and what it quotes some more.
+/// So deep its parts can lie in each other. A feed has five levels, and what it quotes some more.
 const DEEP: usize = 100;
-/// So many entries are looked at. The newest ones of them are shown.
-const LOOKED: usize = 500;
+/// So much of one text is kept until its tags are out of it, in bytes.
+const TAKEN: usize = 64 * 1024;
 const TITLE: usize = 200;
 const TEXT: usize = 400;
 const NAME: usize = 60;
-/// A little ahead is a clock that is wrong. More than this, in ms, is no time at all, or it would stay first.
-const AHEAD: i64 = 60 * 60 * 1000;
+/// In ms. So far ahead is a wrong clock or a zone that nobody knows, and means now. More is no time at all.
+const DAY: i64 = 24 * 60 * 60 * 1000;
 
 #[derive(Debug, Clone, PartialEq)]
 pub(super) struct Entry {
     /// Of what the feed says it is, but not that itself: it is an address most of the time.
     pub id: String,
+    /// Of where it leads, in the same way: another feed can have the same article.
+    pub link: Option<u64>,
     pub title: String,
     pub text: Option<String>,
     /// In ms since 1970.
@@ -38,160 +44,364 @@ pub(super) struct Feed {
 pub(super) const NO_FEED: &str =
     "This isn't a news feed. Use the address of an RSS or Atom feed, not of the website.";
 const NO_LETTERS: &str = "This feed uses a character set that Sidegrid can't read.";
-const TOO_MUCH: &str = "This feed is too large.";
+const TOO_MUCH: &str = "This feed is built in a way that Sidegrid doesn't read.";
+pub(super) const TOO_LONG: &str = "This feed takes too long to read.";
+const BROKEN: &str = "This feed has a mistake in it, or its end is missing. Try again later. If it stays, only the site can mend it.";
 
 /// Bytes from 0x80 to 0x9f as Windows writes them. Those that stand for nothing are left out.
 const WINDOWS: &str = "€\u{0}‚ƒ„…†‡ˆ‰Š‹Œ\u{0}Ž\u{0}\u{0}‘’“”•–—˜™š›œ\u{0}žŸ";
+/// What ISO-8859-15 has instead of what ISO-8859-1 has there.
+const FIFTEEN: [(u8, char); 8] = [
+    (0xa4, '€'),
+    (0xa6, 'Š'),
+    (0xa8, 'š'),
+    (0xb4, 'Ž'),
+    (0xb8, 'ž'),
+    (0xbc, 'Œ'),
+    (0xbd, 'œ'),
+    (0xbe, 'Ÿ'),
+];
 
 /// The text of the file. Nearly all are UTF-8, and most others are of Western Europe.
 fn letters(body: &[u8]) -> Result<Cow<'_, str>, &'static str> {
     if let Ok(text) = std::str::from_utf8(body) {
         return Ok(text.trim_start_matches('\u{feff}').into());
     }
-    let head = String::from_utf8_lossy(&body[..body.len().min(200)]).to_ascii_lowercase();
-    let is_western = ["iso-8859-1\"", "iso-8859-1'", "windows-1252"];
-    if !is_western.iter().any(|name| head.contains(name)) {
+    if body.starts_with(&[0xfe, 0xff]) || body.starts_with(&[0xff, 0xfe]) {
         return Err(NO_LETTERS);
     }
+    let head = String::from_utf8_lossy(&body[..body.len().min(200)]).to_ascii_lowercase();
+    let named = head.split_once("encoding=").and_then(|(_, rest)| {
+        let quote = rest.chars().next().filter(|c| "\"'".contains(*c))?;
+        rest[1..].split_once(quote).map(|(name, _)| name)
+    });
+    // One bad byte among good ones is a mistake in one place. Without any good one it was never UTF-8, whatever is said.
+    let mut parts = body.utf8_chunks();
+    let has_good = parts.any(|part| !part.valid().is_ascii());
+    match named {
+        None | Some("utf-8") if has_good => return Ok(String::from_utf8_lossy(body)),
+        None | Some("utf-8" | "us-ascii" | "iso-8859-1" | "iso-8859-15" | "windows-1252") => {}
+        Some(_) => return Err(NO_LETTERS),
+    }
     let windows: Vec<char> = WINDOWS.chars().collect();
+    let is_fifteen = named == Some("iso-8859-15");
     let one = |byte: &u8| match byte {
         0x80..=0x9f => windows[usize::from(byte - 0x80)],
-        _ => char::from(*byte),
+        _ => {
+            let own = FIFTEEN.iter().find(|(at, _)| is_fifteen && at == byte);
+            own.map_or(char::from(*byte), |(_, own)| *own)
+        }
     };
     Ok(body.iter().map(one).filter(|c| *c != '\0').collect())
 }
 
-/// Whether parts lie in each other too deep. The reader below goes one call deeper for each, so this is looked at before.
-fn is_deep(text: &str) -> bool {
-    let (mut deep, mut rest) = (0usize, text);
-    while let Some(at) = rest.find('<') {
-        rest = &rest[at + 1..];
-        let past = |end: &str| rest.find(end).map_or("", |at| &rest[at + end.len()..]);
-        if rest.starts_with("![CDATA[") {
-            rest = past("]]>");
-        } else if rest.starts_with("!--") {
-            rest = past("-->");
-        } else if rest.starts_with(['?', '!']) {
-            rest = past(">");
-        } else if rest.starts_with('/') {
-            deep = deep.saturating_sub(1);
-        } else {
-            // A `>` can stand in what an attribute says.
-            let mut quote = None;
-            let end = rest.char_indices().find(|(_, c)| match quote {
-                Some(open) => {
-                    if *c == open {
-                        quote = None;
-                    }
-                    false
-                }
-                None => {
-                    if matches!(c, '"' | '\'') {
-                        quote = Some(*c);
-                    }
-                    *c == '>'
-                }
-            });
-            let Some((end, _)) = end else { return false };
-            if !rest[..end].ends_with('/') {
-                deep += 1;
-            }
-            if deep > DEEP {
-                return true;
-            }
-            rest = &rest[end + 1..];
-        }
-    }
-    false
+#[derive(Clone, Copy, PartialEq)]
+enum Form {
+    Rss,
+    Atom,
+    /// The old one, whose entries lie beside what they are of.
+    Rdf,
 }
 
-/// Reads one at `now`, in ms since 1970. Newest first, and at most `most` of them.
-pub(super) fn read(body: &[u8], now: i64, most: usize) -> Result<Feed, &'static str> {
-    let text = letters(body)?;
-    if is_deep(&text) {
-        return Err(TOO_MUCH);
+/// What is read of an entry, the best first where several say the same. Names are taken as nearly all feeds write them.
+const TITLES: [&str; 2] = ["title", "dc:title"];
+const TEXTS: [&str; 4] = ["description", "summary", "content", "content:encoded"];
+const TIMES: [&str; 7] = [
+    "pubDate",
+    "published",
+    "atom:published",
+    "updated",
+    "atom:updated",
+    "dc:date",
+    "date",
+];
+const NAMED: [&str; 3] = ["guid", "id", "link"];
+
+/// The texts of an entry by their names.
+type Texts = Vec<(&'static str, String)>;
+
+/// What was open when something is read.
+#[derive(Default)]
+struct State {
+    form: Option<Form>,
+    /// What stands before every name, when the feed gives its own ones a prefix.
+    front: String,
+    deep: usize,
+    is_in_channel: bool,
+    has_channel: bool,
+    name: Option<String>,
+    /// The entry that is read, and how deep it lies.
+    entry: Option<(usize, Texts)>,
+    /// The text that is read, and how deep its part lies.
+    text: Option<(usize, &'static str, String)>,
+    entries: Vec<Entry>,
+    seen: HashSet<String>,
+}
+
+impl State {
+    fn opens(&mut self, part: &BytesStart, deep: usize) -> Result<(), &'static str> {
+        if deep > DEEP {
+            return Err(TOO_MUCH);
+        }
+        let whole = part.name();
+        let whole = whole.as_ref();
+        if deep == 1 {
+            let (front, name) = whole.rsplit_once(':').unwrap_or(("", whole));
+            self.form = Some(match name {
+                "rss" => Form::Rss,
+                "feed" => Form::Atom,
+                // Its own prefix is only that of the frame.
+                "RDF" => Form::Rdf,
+                _ => return Err(NO_FEED),
+            });
+            if self.form == Some(Form::Atom) && !front.is_empty() {
+                self.front = format!("{front}:");
+            }
+            return Ok(());
+        }
+        if let Some((_, _, text)) = &mut self.text {
+            // Two paragraphs are two words.
+            text.push(' ');
+            return Ok(());
+        }
+        let name = whole.strip_prefix(self.front.as_str()).unwrap_or(whole);
+        if let Some((at, texts)) = &mut self.entry {
+            if deep != *at + 1 {
+                return Ok(());
+            }
+            let mut all = TITLES.iter().chain(&TEXTS).chain(&TIMES).chain(&NAMED);
+            let Some(wanted) = all.find(|wanted| **wanted == name) else {
+                return Ok(());
+            };
+            // Atom has it as an attribute. Only the first ones are looked at.
+            if *wanted == "link"
+                && let Some(to) = link_of(part)
+            {
+                keep(texts, "link", to);
+            }
+            self.text = Some((deep, wanted, String::new()));
+            return Ok(());
+        }
+        let is_entry = match self.form {
+            Some(Form::Rss) => self.is_in_channel && deep == 3 && name == "item",
+            Some(Form::Atom) => deep == 2 && name == "entry",
+            Some(Form::Rdf) => deep == 2 && name == "item",
+            None => false,
+        };
+        let is_atom = self.form == Some(Form::Atom);
+        if is_entry {
+            self.entry = Some((deep, Texts::new()));
+        } else if !is_atom && deep == 2 && name == "channel" {
+            (self.is_in_channel, self.has_channel) = (true, true);
+        } else if name == "title"
+            && (if is_atom {
+                deep == 2
+            } else {
+                self.is_in_channel && deep == 3
+            })
+        {
+            self.text = Some((deep, "title", String::new()));
+        }
+        Ok(())
     }
-    let options = ParsingOptions {
-        // Without one it has no entities of its own, and names no file outside.
-        allow_dtd: false,
-        nodes_limit: NODES,
-        ..ParsingOptions::default()
-    };
-    let document = Document::parse_with_options(&text, options).map_err(|why| match why {
-        roxmltree::Error::NodesLimitReached => TOO_MUCH,
-        _ => NO_FEED,
-    })?;
-    let root = document.root_element();
-    let is = |node: &Node, name: &str| node.tag_name().name() == name;
-    let (about, all, entry) = match root.tag_name().name() {
-        "feed" => (root, root, "entry"),
-        "rss" => {
-            let channel = root.children().find(|node| is(node, "channel"));
-            let channel = channel.ok_or(NO_FEED)?;
-            (channel, channel, "item")
+
+    fn closes(&mut self, deep: usize, now: i64) {
+        if let Some((_, name, text)) = self.text.take_if(|(at, ..)| *at == deep) {
+            match &mut self.entry {
+                Some((_, texts)) => keep(texts, name, text),
+                None if self.name.is_none() => self.name = plain(&text, NAME),
+                None => {}
+            }
+        } else if let Some((_, _, text)) = &mut self.text {
+            text.push(' ');
         }
-        // The old one, whose entries lie beside what they are of.
-        "RDF" => {
-            let channel = root.children().find(|node| is(node, "channel"));
-            (channel.unwrap_or(root), root, "item")
+        if let Some((_, texts)) = self.entry.take_if(|(at, _)| *at == deep)
+            && let Some(entry) = entry_of(&texts, now)
+            && self.seen.insert(entry.id.clone())
+        {
+            self.entries.push(entry);
         }
-        _ => return Err(NO_FEED),
+        if deep == 2 {
+            self.is_in_channel = false;
+        }
+    }
+
+    fn says(&mut self, said: &str) {
+        if let Some((_, _, text)) = &mut self.text
+            && text.len() < TAKEN
+        {
+            text.push_str(said);
+        }
+    }
+}
+
+/// The first one that says something counts.
+fn keep(texts: &mut Texts, name: &'static str, text: String) {
+    if !text.trim().is_empty() && !texts.iter().any(|(is, _)| *is == name) {
+        texts.push((name, text));
+    }
+}
+
+/// Where a link of Atom leads. One to something beside the article isn't it.
+fn link_of(part: &BytesStart) -> Option<String> {
+    let mut to = None;
+    // Not whether one is there twice: that is looked up in all that came before.
+    for own in part.attributes().with_checks(false).take(8).flatten() {
+        let value = || own.normalized_value(XmlVersion::Implicit1_0).ok();
+        match own.key.as_ref() {
+            "rel" if value()? != "alternate" => return None,
+            "href" => to = value().map(Cow::into_owned),
+            _ => {}
+        }
+    }
+    to
+}
+
+/// Reads one at `now`, in ms since 1970, and stops when it isn't done by `until`. Newest first, and at most `most` of them.
+pub(super) fn read(
+    body: &[u8],
+    now: i64,
+    most: usize,
+    until: Instant,
+) -> Result<Feed, &'static str> {
+    let text = letters(body)?;
+    let mut reader = Reader::from_str(&text);
+    // "This & that" is a mistake that many make.
+    reader.config_mut().allow_dangling_amp = true;
+    let mut state = State::default();
+    for count in 0_usize.. {
+        if count.is_multiple_of(256) && Instant::now() >= until {
+            return Err(TOO_LONG);
+        }
+        let why = if state.form.is_some() {
+            BROKEN
+        } else {
+            NO_FEED
+        };
+        match reader.read_event().map_err(|_| why)? {
+            Event::Start(part) => {
+                state.deep += 1;
+                state.opens(&part, state.deep)?;
+            }
+            Event::Empty(part) => {
+                state.opens(&part, state.deep + 1)?;
+                state.closes(state.deep + 1, now);
+            }
+            Event::End(_) => {
+                state.closes(state.deep, now);
+                state.deep = state.deep.saturating_sub(1);
+            }
+            Event::Text(said) => state.says(&said.into_inner()),
+            Event::CData(said) => state.says(&said.into_inner()),
+            // None of the feed's own is known: what a DOCTYPE says isn't read.
+            Event::GeneralRef(name) => {
+                let whole = format!("{};", name.into_inner());
+                match sign(&whole) {
+                    Some((sign, _)) => state.says(sign.encode_utf8(&mut [0; 4])),
+                    None => state.says(&format!("&{whole}")),
+                }
+            }
+            Event::Eof if state.deep > 0 => return Err(why),
+            Event::Eof => break,
+            Event::Comment(_) | Event::Decl(_) | Event::PI(_) | Event::DocType(_) => {}
+        }
+    }
+    let is_feed = match state.form {
+        Some(Form::Rss) => state.has_channel,
+        form => form.is_some(),
     };
-    let mut seen = HashSet::new();
-    let entries = all.children().filter(|node| is(node, entry)).take(LOOKED);
-    let mut entries: Vec<_> = entries
-        .filter_map(|node| entry_of(node, now))
-        .filter(|entry| seen.insert(entry.id.clone()))
-        .collect();
+    if !is_feed {
+        return Err(NO_FEED);
+    }
+    let mut entries = state.entries;
     // One without a time stays behind those that have one, in the order of the feed.
     entries.sort_by_key(|entry| std::cmp::Reverse(entry.at));
     entries.truncate(most);
-    let name = own(about, &["title"]).and_then(|title| plain(&title, NAME));
-    Ok(Feed { name, entries })
-}
-
-/// What is written in the first of these that is there and says something. Names with a prefix count by what comes after it.
-fn own(node: Node, names: &[&str]) -> Option<String> {
-    names.iter().find_map(|name| {
-        let is_it = |child: &Node| {
-            let space = child.tag_name().namespace().unwrap_or_default();
-            // A picture beside an entry has a title of its own.
-            child.tag_name().name() == *name && !space.contains("mrss") && !space.contains("itunes")
-        };
-        let all = node.children().filter(is_it);
-        all.map(|child| {
-            let texts = child.descendants().filter(Node::is_text);
-            texts.filter_map(|text| text.text()).collect::<String>()
-        })
-        .find(|text| !text.trim().is_empty())
+    Ok(Feed {
+        name: state.name,
+        entries,
     })
 }
 
-fn entry_of(node: Node, now: i64) -> Option<Entry> {
-    let text = own(node, &["description", "summary", "content", "encoded"]);
-    let text = text.and_then(|text| plain(&text, TEXT));
-    let title = own(node, &["title"]).and_then(|title| plain(&title, TITLE));
+fn hash_of(text: &str) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    text.hash(&mut hasher);
+    hasher.finish()
+}
+
+fn entry_of(texts: &Texts, now: i64) -> Option<Entry> {
+    let of = |names: &[&str]| {
+        let mut all = names.iter();
+        all.find_map(|name| {
+            texts
+                .iter()
+                .find(|(is, _)| is == name)
+                .map(|(_, text)| text.as_str())
+        })
+    };
+    let text = of(&TEXTS).and_then(|text| plain(text, TEXT));
+    let title = of(&TITLES).and_then(|title| plain(title, TITLE));
     // Some have only a text.
     let title = title.or_else(|| Some(shortened(text.as_deref()?, TITLE)))?;
-    let at = own(node, &["pubDate", "published", "updated", "date"]).and_then(|at| time_of(&at));
-    let named = own(node, &["guid", "id", "link"]);
-    let mut hasher = DefaultHasher::new();
-    named.as_deref().unwrap_or(&title).trim().hash(&mut hasher);
+    let named = of(&NAMED).unwrap_or(&title).trim();
+    // The same place, whatever is said of where one comes from.
+    let link = of(&["link"]).map(|link| {
+        let link = link.trim().split('#').next().unwrap_or_default();
+        hash_of(link.split("?utm_").next().unwrap_or_default())
+    });
+    let at = of(&TIMES).and_then(time_of);
+    let at = at.filter(|at| (0..now + DAY).contains(at));
     Some(Entry {
-        id: format!("{:016x}", hasher.finish()),
+        id: format!("{:016x}", hash_of(named)),
+        link,
         text: text.filter(|text| *text != title),
         title,
-        at: at.filter(|at| (0..now + AHEAD).contains(at)),
+        at: at.map(|at| at.min(now)),
     })
 }
+
+/// Zones by the names that feeds write, which stand for one time only. Those of America are known to who reads the rest.
+const ZONES: [(&str, &str); 14] = [
+    ("WEST", "+0100"),
+    ("BST", "+0100"),
+    ("CET", "+0100"),
+    ("CEST", "+0200"),
+    ("EET", "+0200"),
+    ("EEST", "+0300"),
+    ("MSK", "+0300"),
+    ("HKT", "+0800"),
+    ("JST", "+0900"),
+    ("KST", "+0900"),
+    ("AEST", "+1000"),
+    ("AEDT", "+1100"),
+    ("NZST", "+1200"),
+    ("NZDT", "+1300"),
+];
 
 fn time_of(text: &str) -> Option<i64> {
     let text = text.trim();
+    // As a letter has it.
     let mail = || {
+        let word = |word: &str| {
+            let zone = ZONES.iter().find(|(name, _)| *name == word);
+            match zone {
+                Some((_, zone)) => (*zone).to_string(),
+                // 9:05 is 09:05.
+                None if word.as_bytes().get(1) == Some(&b':') => format!("0{word}"),
+                None => word.to_string(),
+            }
+        };
+        // None is longer than this.
+        let words: Vec<_> = text.split_whitespace().take(8).map(word).collect();
         let parser = DateTimeParser::new().relaxed_weekday(true);
-        parser.parse_timestamp(text).ok()
+        parser.parse_timestamp(words.join(" ")).ok()
     };
-    let at: Option<Timestamp> = text.parse().ok().or_else(mail);
+    // Without a zone it is taken as that of Greenwich.
+    let plain = || {
+        let at: DateTime = text.parse().ok()?;
+        Some(at.to_zoned(TimeZone::UTC).ok()?.timestamp())
+    };
+    let at: Option<Timestamp> = text.parse().ok().or_else(plain).or_else(mail);
     at.map(Timestamp::as_millisecond)
 }
 
@@ -251,6 +461,13 @@ fn past_tag(after: &str) -> &str {
     inner
 }
 
+/// The names in HTML of the letters from 0xa0 to 0xff, in their order.
+const LATIN: &str = "nbsp iexcl cent pound curren yen brvbar sect uml copy ordf laquo not shy reg macr deg plusmn sup2 sup3 acute micro \
+    para middot cedil sup1 ordm raquo frac14 frac12 frac34 iquest Agrave Aacute Acirc Atilde Auml Aring AElig Ccedil Egrave Eacute Ecirc \
+    Euml Igrave Iacute Icirc Iuml ETH Ntilde Ograve Oacute Ocirc Otilde Ouml times Oslash Ugrave Uacute Ucirc Uuml Yacute THORN szlig \
+    agrave aacute acirc atilde auml aring aelig ccedil egrave eacute ecirc euml igrave iacute icirc iuml eth ntilde ograve oacute ocirc \
+    otilde ouml divide oslash ugrave uacute ucirc uuml yacute thorn yuml";
+
 /// The sign that is written as `&name;`, and what comes after it.
 fn sign(after: &str) -> Option<(char, &str)> {
     let end = after.bytes().take(10).position(|b| b == b';')?;
@@ -265,14 +482,19 @@ fn sign(after: &str) -> Option<(char, &str)> {
         "lsquo" => '‘',
         "ldquo" => '“',
         "rdquo" => '”',
-        "nbsp" => ' ',
         "ndash" => '–',
         "mdash" => '—',
         "hellip" => '…',
         "euro" => '€',
-        _ => match name.strip_prefix('#')? {
-            hex if hex.starts_with(['x', 'X']) => number(&hex[1..], 16)?,
-            decimal => number(decimal, 10)?,
+        "bull" => '•',
+        "trade" => '™',
+        _ => match name.strip_prefix('#') {
+            Some(hex) if hex.starts_with(['x', 'X']) => number(&hex[1..], 16)?,
+            Some(decimal) => number(decimal, 10)?,
+            None => {
+                let at = LATIN.split(' ').position(|latin| latin == name)?;
+                char::from(0xa0 + u8::try_from(at).ok()?)
+            }
         },
     };
     Some((sign, rest))
@@ -301,12 +523,17 @@ fn shortened(text: &str, most: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::time::Duration;
 
     /// 1 October 2026, noon.
     const NOW: i64 = 1_790_856_000_000;
 
+    fn later() -> Instant {
+        Instant::now() + Duration::from_secs(5)
+    }
+
     fn of(xml: &str) -> Result<Feed, &'static str> {
-        read(xml.as_bytes(), NOW, 10)
+        read(xml.as_bytes(), NOW, 10, later())
     }
 
     #[test]
@@ -350,20 +577,46 @@ mod tests {
         );
         let western = b"<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><rss><channel><title>Fj\xf8rd \x96 1</title></channel></rss>";
         assert_eq!(
-            read(western, NOW, 10).unwrap().name.as_deref(),
+            read(western, NOW, 10, later()).unwrap().name.as_deref(),
             Some("Fjørd – 1")
         );
     }
 
     #[test]
     fn a_feed_that_means_harm_is_refused_or_cut() {
-        let outside = r#"<!DOCTYPE r [<!ENTITY x SYSTEM "file:///c:/windows/win.ini">]><rss><channel><title>&x;</title></channel></rss>"#;
-        assert_eq!(of(outside), Err(NO_FEED));
+        // What it names outside is never looked at, and nothing it makes up is known.
+        let outside = r#"<!DOCTYPE r [<!ENTITY x SYSTEM "file:///c:/windows/win.ini"><!ENTITY y "yy">]><rss><channel><title>&x;&y;</title></channel></rss>"#;
+        assert_eq!(of(outside).unwrap().name.as_deref(), Some("&x;&y;"));
         assert_eq!(of("<html><body>No</body></html>"), Err(NO_FEED));
-        let deep = format!("<rss><channel>{}", "<a b='>'>".repeat(400_000));
+        let deep = format!("<rss><channel>{}", "<a b='>'>".repeat(200_000));
         assert_eq!(of(&deep), Err(TOO_MUCH));
-        let many = format!("<rss><channel>{}</channel></rss>", "<a/>".repeat(300_000));
-        assert_eq!(of(&many), Err(TOO_MUCH));
+        // Each of these kept a core busy for hours or days once.
+        let names: String = (0..60_000).map(|n| format!(" xmlns:n{n}='x'")).collect();
+        let children = "<a xmlns:b='x'/>".repeat(60_000);
+        let names = format!("<rss{names}><channel>{children}</channel></rss>");
+        let words: String = (0..240_000).map(|n| format!(" a{n:x}=''")).collect();
+        let words = format!("<feed><entry><link{words}/><title{words}>One</title></entry></feed>");
+        let parts = format!("<rss><channel>{}</channel></rss>", "<a/>".repeat(400_000));
+        let tags = format!(
+            "<rss><channel><item><title>{}</title></item></channel></rss>",
+            "&lt;!--".repeat(200_000)
+        );
+        for (what, xml, most) in [
+            ("names", names, 0),
+            ("words", words, 1),
+            ("parts", parts, 0),
+            ("tags", tags, 0),
+        ] {
+            let began = Instant::now();
+            assert_eq!(of(&xml).unwrap().entries.len(), most, "{what}");
+            assert!(
+                began.elapsed() < Duration::from_secs(4),
+                "{what}: {:?}",
+                began.elapsed()
+            );
+        }
+        // Whatever takes long is given up in time.
+        assert_eq!(read(b"<rss/>", NOW, 10, Instant::now()), Err(TOO_LONG));
         let odd = format!(
             "<rss><channel><item><title>\u{202e}a\u{200b}b{}</title></item>{}</channel></rss>",
             "x".repeat(5000),
@@ -376,8 +629,15 @@ mod tests {
             feed.entries[0].title.starts_with("abx")
                 && feed.entries[0].title.chars().count() == TITLE
         );
-        for broken in ["", "<", "<rss", "<rss><channel><item>", "&", "<rss a='"] {
+        for broken in ["", "<", "<rss", "&", "<rss a='", "<rss/>"] {
             assert_eq!(of(broken), Err(NO_FEED), "{broken}");
+        }
+        for broken in [
+            "<rss><channel><item>",
+            "<feed><entry></feed>",
+            "<feed></entry>",
+        ] {
+            assert_eq!(of(broken), Err(BROKEN), "{broken}");
         }
         for text in [
             "&",
@@ -393,5 +653,82 @@ mod tests {
         ] {
             plain(text, 10);
         }
+    }
+
+    #[test]
+    fn a_feed_is_read_as_people_write_them() {
+        // The time of a zone that is known, one that isn't, one of tomorrow, and one that nobody can mean.
+        let hour = 3_600_000;
+        for (said, at) in [
+            ("Thu, 01 Oct 2026 13:00:00 CEST", Some(NOW - hour)),
+            (
+                "Thu, 1 Oct 2026 9:05:00 GMT",
+                Some(NOW - 3 * hour + 5 * 60_000),
+            ),
+            ("Thu, 01 Oct 2026 20:00:00 JST", Some(NOW - hour)),
+            ("Thu, 01 Oct 2026 15:00:00 XYZT", Some(NOW)),
+            ("2026-10-01T09:00:00", Some(NOW - 3 * hour)),
+            ("2026-10-01 11:00:00+02:00", Some(NOW - 3 * hour)),
+            ("Sat, 03 Oct 2026 12:00:00 GMT", None),
+            ("soon", None),
+        ] {
+            let feed = of(&format!(
+                "<rss><channel><item><title>x</title><pubDate>{said}</pubDate></item></channel></rss>"
+            ));
+            assert_eq!(feed.unwrap().entries[0].at, at, "{said}");
+        }
+        // The newest of a long one stands last.
+        let many: String = (0..700)
+            .map(|n| {
+                format!(
+                    "<item><title>{n}</title><pubDate>{}</pubDate></item>",
+                    Timestamp::from_second(1_700_000_000 + n).unwrap()
+                )
+            })
+            .collect();
+        assert_eq!(
+            of(&format!("<rss><channel>{many}</channel></rss>"))
+                .unwrap()
+                .entries[0]
+                .title,
+            "699"
+        );
+        // An old one with its DOCTYPE, a name of HTML, and a sign that should have been written otherwise.
+        let old = r#"<?xml version="1.0"?><!-- <a> --><!DOCTYPE rss PUBLIC "-//N//DTD RSS 0.91//EN" "http://example.com/rss.dtd">
+            <rss version="0.91"><channel><title>Caf&eacute;&nbsp;& Bar</title></channel></rss>"#;
+        assert_eq!(of(old).unwrap().name.as_deref(), Some("Café & Bar"));
+        let atom = of(
+            r#"<a:feed xmlns:a="x"><a:entry><a:title type="xhtml"><div><p>One</p><p>two</p></div></a:title><media:title>No</media:title>
+            <a:link rel="self" href="https://example.com/self"/><a:link href="https://example.com/1?utm_source=x"/></a:entry></a:feed>"#,
+        );
+        let atom = &atom.unwrap().entries[0];
+        assert_eq!(
+            (atom.title.as_str(), atom.link),
+            ("One two", Some(hash_of("https://example.com/1")))
+        );
+        let named =
+            |body: &[u8]| read(body, NOW, 10, later()).map(|feed| feed.name.unwrap_or_default());
+        let of_title = |head: &str, title: &[u8]| {
+            let parts = [
+                head.as_bytes(),
+                b"<rss><channel><title>",
+                title,
+                b"</title></channel></rss>",
+            ];
+            named(&parts.concat())
+        };
+        assert_eq!(
+            of_title("<?xml version='1.0' encoding='ISO-8859-15'?>", b"5 \xa4"),
+            Ok("5 €".into())
+        );
+        assert_eq!(of_title("", b"Fj\xf8rd"), Ok("Fjørd".into()));
+        assert_eq!(
+            of_title("<?xml version='1.0' encoding='utf-8'?>", b"\xc3\xb8 \xf8!"),
+            Ok("ø \u{fffd}!".into())
+        );
+        assert_eq!(
+            of_title("<?xml version='1.0' encoding='windows-1251'?>", b"\xf8"),
+            Err(NO_LETTERS)
+        );
     }
 }

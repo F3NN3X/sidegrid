@@ -513,6 +513,7 @@ const peopleOf = (sample: Sample) =>
   }));
 /** What is off on these pictures. Every other switch is on, on all of them. */
 const OFF: Record<string, readonly Sample[]> = {
+  "news.list.again": ["usual", "trouble", "missing", "long", "largest"],
   "discord.hidden": ["usual", "long", "largest"],
   "discord.muted": ["usual", "largest"],
   "discord.room.sidegrid-2.here": ["usual", "long", "largest"],
