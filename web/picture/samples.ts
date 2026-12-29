@@ -15,6 +15,8 @@ const MINUTE = 60_000;
 
 /** A date somebody has chosen, for a setting that starts without one. */
 export const CHOSEN = "2026-10-13T09:30";
+/** And rows of a list, by the names every made-up list has. */
+export const CHOSEN_ROWS = ["sidegrid-1", "sidegrid-2", "sidegrid-3"];
 
 /** What a number with this unit often is, and about the most it can be. */
 const NUMBERS: Record<string, [usual: number, largest: number]> = {
@@ -251,6 +253,8 @@ const LONGEST: Record<string, string[]> = {
   "alerts.history.name": ["The Lantern Keeper's Messages", "Drive D is almost full", "Harbour Mail"],
   "steam.news.game": ["Harbour Lights: The Lantern Keeper's Tale - Definitive Edition"],
   "steam.news.date": ["Nov 30"],
+  "scenes.list.name": ["Everything ready for the evening stream"],
+  "scenes.list.text": ["Step 12 of 20: OBS Studio isn't connected. Check its address and password."],
 };
 
 /** Texts that are nothing like others, by the whole name of their value. */
@@ -281,6 +285,8 @@ const TEXTS: Record<string, string[]> = {
   ],
   "steam.news.game": ["Tin Rockets", "Harbour Lights", "Low Orbit"],
   "steam.news.date": ["Dec 18", "Dec 12", "Nov 30"],
+  "scenes.list.name": ["Start streaming", "Good night", "Film"],
+  "scenes.list.text": ["Step 2 of 5"],
   "agents.sessions.agent": ["Claude Code", "Codex"],
   "agents.done": ["harbour"],
   "agents.sessions.name": ["harbour", "lantern", "tin-rockets", "meadow"],

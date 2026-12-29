@@ -464,6 +464,12 @@ Show a local or online picture.
 
 You choose: Picture, Image fit, Position, Caption.
 
+### Scenes
+
+A button for each of your scenes, with how it is going.
+
+You choose: Scenes, Names, Buttons per row.
+
 ### Web page
 
 Embed a website or an allowed local page.

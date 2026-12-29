@@ -201,3 +201,37 @@ fn only_the_app_on_this_pc_allows_a_program() {
         assert_eq!(told.status, 401, "{path}");
     }
 }
+
+#[test]
+fn a_scene_starts_nothing_more_once_the_server_is_to_stop() {
+    let mut server = Server::start("programs-stop");
+    let out = server.root.join("started.txt");
+    let list = json!([{ "id": "good", "title": "Mine", "run": program(), "with": [out] }]);
+    settings(&server, &json!({ "approved": list, "commands": true }));
+    let start = json!({ "do": "programs.start", "with": { "program": "good" } });
+    let scenes = json!({ "format": 1, "scenes": [
+        { "id": "late", "title": "Late", "steps": [{ "do": start, "wait": 1 }] }
+    ] });
+    let scenes = scenes.to_string();
+    let new = [("If-None-Match", "*")];
+    let done = server.as_app("PUT", "/api/files/scenes", &new, scenes.as_bytes());
+    assert_eq!(done.status, 201);
+    std::thread::scope(|scope| {
+        // Whoever waits for how it went has the server wait a little too.
+        scope.spawn(|| {
+            let run = json!({ "do": "scenes.run", "with": { "scene": "late" } }).to_string();
+            server.as_app("POST", "/api/do", &[], run.as_bytes())
+        });
+        let began = Instant::now();
+        loop {
+            let now = server.as_app("GET", "/api/values/now?names=scenes.list", &[], b"");
+            if told(&now)["set"]["scenes.list"][0]["state"] == "running" {
+                break;
+            }
+            assert!(began.elapsed() < PATIENCE, "it runs");
+        }
+        assert_eq!(server.as_app("POST", "/api/stop", &[], b"").status, 202);
+    });
+    server.child.wait().expect("it ended");
+    assert!(!out.exists(), "nothing was started");
+}

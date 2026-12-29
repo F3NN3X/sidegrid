@@ -3,6 +3,7 @@ mod address;
 mod alerts;
 mod connections;
 mod displays;
+mod scenes;
 mod screens;
 mod secret;
 mod settings;
@@ -21,8 +22,9 @@ use std::fs;
 use std::path::Path;
 
 /// The files that may be in `state/` and are checked, with the format each is held to.
-const FILES: [(&str, &str); 5] = [
+const FILES: [(&str, &str); 6] = [
     ("alerts", "Alerts"),
+    ("scenes", "Scenes"),
     ("displays", "Displays"),
     ("connections", "Connections"),
     ("settings", "Settings"),
@@ -131,6 +133,7 @@ fn check_file(name: &str, doc: &Value, ctx: &Ctx<'_>, sink: &mut Sink) {
     match name {
         "alerts" => alerts::check(doc, ctx, &mut Used::default(), sink),
         "displays" => displays::check(doc, ctx, sink),
+        "scenes" => scenes::check(doc, ctx, sink),
         "connections" => connections::check(doc, ctx.root, sink),
         "library" => {
             let files = items(doc.get("files")).iter().enumerate();

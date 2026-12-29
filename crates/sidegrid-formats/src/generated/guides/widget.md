@@ -70,7 +70,7 @@ Until `needs` holds, the widget shows `idle` instead. `repeat` draws its `as` on
 - The icon of a `symbol` can come from a value too: `"symbol": "{item.icon}"`. The value then has to be the name of one of the icons in the reference. For two or three states, use a symbol with `if` for each.
 - When the name itself comes from a setting or an item, it stands in braces: `"number": "{set.value}"`.
 - `this.` is a value of the plugin in the same package, `set.` a setting, `my.` the widget's own memory, `item.` one item of a list. Sidegrid's own values are listed in the reference.
-- Sidegrid removes `games.start` from a package. To let people start games, put `sidegrid/games` or `sidegrid/one-game` on the screen. `programs.start` starts only what the user allowed and chose.
+- Sidegrid removes `games.start` and `scenes.run` from a package: a scene can do anything its user can. To let people start games, put `sidegrid/games` or `sidegrid/one-game` on the screen. `programs.start` starts only what the user allowed and chose.
 
 ## What makes a good widget
 
@@ -1417,6 +1417,7 @@ A widget reads these by name.
 - **This PC**: `pc.name`, `pc.uptime`, `cpu.id`, `cpu.name`, `cpu.load`, `cpu.temp`, `cpu.power`, `cpu.clock`, `cpu.peak`, `cpu.cores`, `cpu.*.cores`, `cpus`, `gpu.id`, `gpu.name`, `gpu.load`, `gpu.temp`, `gpu.hotspot`, `gpu.memtemp`, `gpu.power`, `gpu.power.limit`, `gpu.power.share`, `gpu.clock`, `gpu.memclock`, `gpu.fan`, `gpu.fan.duty`, `gpu.vram`, `gpu.vram.total`, `gpu.vram.load`, `gpu.vram.free`, `gpu.engine.3d`, `gpu.engine.copy`, `gpu.engine.compute`, `gpu.engine.decode`, `gpu.engine.encode`, `gpus`, `mem.load`, `mem.used`, `mem.free`, `mem.total`, `page.load`, `page.used`, `page.total`, `net.id`, `net.name`, `net.down`, `net.up`, `net.down.total`, `net.up.total`, `net.use`, `net.adapters`, `net.kind`, `net.cards`, `drives`, `drives.read`, `drives.write`, `drives.hottest`, `pc.sensors`, `temps`, `power.total`, `power.parts`, `fans`, `programs`, `programs.count`, `programs.threads`, `programs.front`, `display.hz`, `display.size`.
 - **Ping**: `ping.name`, `ping.ms`, `ping.mean`, `ping.jitter`, `ping.lost`, `ping.state`.
 - **Programs**: . Commands: `programs.start`.
+- **Scenes**: `scenes.list`. Commands: `scenes.run`, `scenes.stop`.
 - **Sensors**: `sensors.*.*`.
 - **InfoPanel 2**: `sensors-infopanel.*.*`.
 - **Sensors of another PC**: `sensors-pc.*.*.*`.

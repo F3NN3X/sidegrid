@@ -19,6 +19,10 @@ use std::path::{Path, PathBuf};
 pub struct Uses {
     /// The values, by name. A part that is only known while it runs is a `*`.
     pub values: BTreeSet<String>,
+    /// Of a list, the rows that are shown, by their keys. A `*` is any of them.
+    pub rows: BTreeSet<(String, String)>,
+    /// Those of the values that are shown as they are, and not only a row of them.
+    pub wholes: BTreeSet<String>,
     /// Whether any of them is one that is not for everyone.
     pub private: bool,
     pub commands: Vec<Sent>,
@@ -161,6 +165,8 @@ fn shown_of(root: &Path, owner: Option<&str>, mut doc: Value) -> Shown {
     };
     walk.screen(&doc);
     let mut uses = Uses {
+        rows: walk.used.rows,
+        wholes: walk.used.wholes,
         private: !walk.used.private.is_empty(),
         values: walk.used.names,
         commands: walk.used.sent,

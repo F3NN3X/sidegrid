@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Scene",
+  "description": "Several actions with one name, done one after another by Sidegrid.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "id.schema.json",
+      "description": "What a button calls it. Never change it."
+    },
+    "title": {
+      "type": "string",
+      "description": "Its name.",
+      "minLength": 1,
+      "maxLength": 60,
+      "pattern": "\\S"
+    },
+    "icon": {
+      "$ref": "icon-name.schema.json",
+      "description": "Shown with its name. Left out: none."
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "do": {
+            "$ref": "action.schema.json",
+            "description": "What is done. Not more keys, nor another scene. A page or a screen opens on the display that was touched."
+          },
+          "wait": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 60,
+            "description": "Seconds to wait before it. Left out: none."
+          },
+          "else": {
+            "enum": [
+              "stop",
+              "go-on"
+            ],
+            "description": "What happens when it fails: the scene stops there, or goes on with the next step. Left out: stop."
+          }
+        },
+        "required": [
+          "do"
+        ],
+        "additionalProperties": false,
+        "title": "SceneStep"
+      },
+      "maxItems": 20,
+      "description": "What it does, in this order."
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "steps"
+  ],
+  "additionalProperties": false
+}

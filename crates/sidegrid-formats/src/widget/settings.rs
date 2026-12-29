@@ -44,6 +44,7 @@ impl Check<'_> {
         if let Some(condition) = setting.get("if") {
             self.condition(condition, &join(at, "if"));
         }
+        let wholes = self.reach.wholes.clone();
         if let Some(from) = setting.get("from").and_then(Value::as_str)
             && let Some(info) = self.chosen_name(from, &join(at, "from"))
         {
@@ -55,6 +56,10 @@ impl Check<'_> {
                 from,
                 &join(at, "from"),
             );
+        }
+        if setting.get("auto").is_none() {
+            // Only who chooses reads what there is to choose from.
+            self.reach.wholes = wholes;
         }
         if let Some(auto) = setting.get("auto").and_then(Value::as_str) {
             self.auto_row(setting, auto, &join(at, "auto"));

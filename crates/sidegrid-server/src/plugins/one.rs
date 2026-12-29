@@ -2,6 +2,7 @@
 //! word of how it is doing. So an old script can't speak for the new one, however long it still runs.
 use super::door::Door;
 use super::pictures::Links;
+use super::waits::Waits;
 use crate::log;
 use crate::packages::notes_in;
 use crate::store::Store;
@@ -52,6 +53,8 @@ pub struct One {
     pub kind: Value,
     pub door: Door,
     pub links: Links,
+    /// Who sends the key, and until when nobody does.
+    pub waits: Waits,
     alive: Mutex<Alive>,
     pub over: watch::Sender<bool>,
     /// The asks to do again at once.
@@ -75,6 +78,18 @@ impl One {
         (values, store): (Arc<Values>, Arc<Store>),
     ) -> Self {
         let package = same.belongs.split('/').next().unwrap_or_default();
+        let its = |all: &'static str| {
+            let all = brought.plugin[all].as_object().into_iter().flatten();
+            all.filter(|(_, own)| own["connection"].is_null() || own["connection"] == kind["id"])
+        };
+        // One that asks for nothing sends nothing.
+        let asks_for =
+            |own: &Value, key: &str| own[key].as_object().is_some_and(|all| !all.is_empty());
+        let asks = its("asks").filter(|(_, own)| asks_for(own, "get") || asks_for(own, "then"));
+        let waits = Waits::new(
+            asks.filter(|_| door.sends_key()),
+            its("live").filter(|(name, _)| door.sends_key_live(name)),
+        );
         Self {
             package: package.to_string(),
             source: source_id(package, &same.connection.id),
@@ -83,6 +98,7 @@ impl One {
             kind,
             door,
             links: Links::default(),
+            waits,
             alive: Mutex::new(Alive {
                 is_on: true,
                 notes: None,

@@ -1,4 +1,14 @@
-import type { Alerts, Displays, Library, Screen, Settings, Theme, ThemeChanges, Widget } from "../../formats/types.ts";
+import type {
+  Alerts,
+  Displays,
+  Library,
+  Scenes,
+  Screen,
+  Settings,
+  Theme,
+  ThemeChanges,
+  Widget,
+} from "../../formats/types.ts";
 import { Doc, type Server, type State } from "./document.ts";
 import type { Unsaved } from "./unsaved.ts";
 
@@ -7,6 +17,7 @@ export interface Kinds {
   settings: Settings;
   displays: Displays;
   alerts: Alerts;
+  scenes: Scenes;
   library: Library;
   screens: Screen;
   widgets: Widget;

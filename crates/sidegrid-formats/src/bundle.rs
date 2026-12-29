@@ -7,7 +7,7 @@ use std::sync::OnceLock;
 const BUNDLE: &str = include_str!("generated/schema.json");
 
 /// The titles that are checked on their own: the files a package holds, the files of a data folder's state, and what a setting's value can be.
-const FILES: [&str; 15] = [
+const FILES: [&str; 16] = [
     "Package",
     "Widget",
     "Theme",
@@ -19,6 +19,7 @@ const FILES: [&str; 15] = [
     "Picture",
     "IconName",
     "Alerts",
+    "Scenes",
     "Displays",
     "Connections",
     "Settings",

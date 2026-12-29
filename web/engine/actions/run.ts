@@ -12,9 +12,11 @@ const not = (why: string): Went => ({ isDone: false, why });
 
 type Word = string | number | boolean;
 type Kind = "text" | "number" | "bool";
-const START_GAME = "games.start";
-/** What opens something of its own each time. */
-const STARTS = [START_GAME, "programs.start"];
+const [START_GAME, RUN_SCENE] = ["games.start", "scenes.run"];
+/** The server holds these to the card they come from. */
+const OF_CARD = [START_GAME, RUN_SCENE, "scenes.stop"];
+/** What opens something of its own each time, or can. */
+const STARTS = [START_GAME, "programs.start", RUN_SCENE];
 /** The longest text a widget remembers or sends, as template.schema.json has it: one made of itself would be longer with every touch. */
 const LONGEST = 400;
 
@@ -46,7 +48,7 @@ function inText(name: string, scope: Scope): string | undefined {
 /** As the command takes it. */
 function as(word: Word, kind: Kind | undefined): Word {
   if (kind === "text") return String(word);
-  if (kind === "number" && typeof word === "string" && word !== "" && Number.isFinite(Number(word)))
+  if (kind === "number" && typeof word === "string" && word.trim() !== "" && Number.isFinite(Number(word)))
     return Number(word);
   if (kind === "bool" && typeof word === "string") return word === "true" || word === "on";
   return word;
@@ -90,8 +92,7 @@ export function ready(
   }
   if (value !== undefined && (!known || (kinds && own(kinds, "value"))))
     all.value = valued(value, kinds && own(kinds, "value"));
-  // The server holds this one to the card it comes from.
-  const card = name === START_GAME ? scope.card.id : undefined;
+  const card = OF_CARD.includes(name) ? scope.card.id : undefined;
   const hasAny = Object.keys(all).length > 0;
   return () =>
     scope.source.run({

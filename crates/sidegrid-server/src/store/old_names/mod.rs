@@ -79,7 +79,7 @@ pub fn any(root: &Path, docs: &[Doc]) -> bool {
 pub fn rename_all(root: &Path, docs: &[Doc]) -> Vec<Doc> {
     let (mut many, mut left) = (0, Vec::new());
     // The others have every name they had.
-    let same = [Kind::Displays, Kind::Alerts, Kind::Library];
+    let same = [Kind::Displays, Kind::Alerts, Kind::Scenes, Kind::Library];
     for doc in docs.iter().filter(|doc| !same.contains(&doc.kind)) {
         match rename_one(root, doc) {
             Ok(is_old) => many += usize::from(is_old),
@@ -241,7 +241,7 @@ fn rename(root: &Path, kind: Kind, doc: &mut Node) -> bool {
             let is_old = units.is_some_and(|units| units.call("seconds", "showSeconds"));
             gone.iter().fold(is_old, |old, path| doc.drop(path) | old)
         }
-        Kind::Displays | Kind::Alerts | Kind::Library => false,
+        Kind::Displays | Kind::Alerts | Kind::Scenes | Kind::Library => false,
     }
 }
 

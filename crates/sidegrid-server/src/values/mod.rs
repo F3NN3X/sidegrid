@@ -50,7 +50,7 @@ use tokio::sync::{Mutex as Taken, mpsc, watch};
 
 /// What the server itself says, as a source of its own.
 const APP: &str = "app";
-const FILLS: &[&str] = &["services", "alerts", "programs", "app"];
+const FILLS: &[&str] = &["services", "alerts", "programs", "scenes", "app"];
 /// So many notifications can wait for the alerts to look at them.
 const NOTICES: usize = 32;
 /// A line that a source writes in the log is never longer.
@@ -284,6 +284,11 @@ impl Values {
     pub fn alerts(&self, open: Vec<Value>, were: Vec<Value>) {
         let all = [("alerts", open), ("alerts.history", were)];
         self.publish(APP, all.map(|(name, rows)| Reading::new(name, rows)).into());
+    }
+
+    /// The scenes there are and how each is going, as a value of their own.
+    pub fn scenes(&self, rows: Vec<Value>) {
+        self.publish(APP, vec![Reading::new("scenes.list", rows)]);
     }
 
     /// The base unit of a value, or of a field of one of a list by its key.

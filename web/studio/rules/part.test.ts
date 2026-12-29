@@ -6,6 +6,7 @@ it.each([
   ["pages/desk/main", "pages", "desk/main"],
   ["alerts/hot", "alerts", "hot"],
   ["island/desk", "island", "desk"],
+  ["scenes/night", "scenes", "night"],
   ["desk", "pages", "desk"],
   ["desk/main", "pages", "desk/main"],
   ["pages/alerts/main", "pages", "alerts/main"],
