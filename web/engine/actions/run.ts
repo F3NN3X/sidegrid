@@ -125,7 +125,20 @@ function meantBy(all: readonly Action[], scope: Scope): string {
   return JSON.stringify(before.map((one) => ("do" in one ? meant(one, scope) : [])));
 }
 
-async function step(action: Action, scope: Scope, isSure: boolean, isOnly: boolean, title?: string): Promise<Went> {
+/** The page or screen that was asked for last, and the page that was there when it was touched. */
+interface Way {
+  from: string;
+  to?: Parameters<Scope["wide"]["comes"]>[0];
+}
+
+async function step(
+  action: Action,
+  scope: Scope,
+  isSure: boolean,
+  isOnly: boolean,
+  way: Way,
+  title?: string,
+): Promise<Went> {
   const { source } = scope;
   if ("remember" in action) {
     const remember = (words: Record<string, Word>) =>
@@ -142,10 +155,14 @@ async function step(action: Action, scope: Scope, isSure: boolean, isOnly: boole
     scope.opened.show({ keys: action.keys, scope, title });
     return DONE;
   }
-  if ("full" in action) return scope.wide.turn(scope.card.id, action.full);
+  if ("full" in action) {
+    if (way.to) await scope.wide.comes(way.to);
+    return scope.wide.turn(scope.card.id, action.full, way.from);
+  }
   if ("do" in action) return send(action.do, action.with, scope, { isSure });
   const to = fill("page" in action ? action.page : action.screen, scope);
   if (typeof to !== "string" || to === "") return not("Destination unavailable. Check the action in Studio.");
+  way.to = "page" in action ? { page: to } : { screen: to };
   return source.touch({ [Object.keys(action)[0]]: to, key: true });
 }
 
@@ -174,9 +191,10 @@ export function deedOf(
       // While the finger was there, or before the second touch, the card can have gone on to another program. Asked only once: what one
       // of these does can change what the next is given.
       if (meantBy(all, scope) !== was) return not("Target changed. Check it before retrying.");
+      const way: Way = { from: all.some((one) => "full" in one) ? scope.wide.of : "" };
       for (const [i, one] of all.entries()) {
         const now = i === 0 ? was : meantBy(all.slice(i), scope);
-        const went = await step(one, scope, isSure, all.length === 1, title);
+        const went = await step(one, scope, isSure, all.length === 1, way, title);
         if (went.isDone) continue;
         // Those before it were done, and aren't done a second time.
         if (went.asks)
