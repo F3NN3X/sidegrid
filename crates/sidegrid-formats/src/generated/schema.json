@@ -19987,11 +19987,19 @@
             "type": "string"
           },
           "description": "The origins on the user's own network that web pages may be from, as in network.pages. Never Sidegrid's own."
+        },
+        "allowed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The sites that may keep the user signed in, as in safety.sites. The page of a card stays on these."
         }
       },
       "required": [
         "sites",
-        "pages"
+        "pages",
+        "allowed"
       ],
       "additionalProperties": false
     },

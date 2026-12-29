@@ -73,6 +73,12 @@ export const setTerminal = (on: boolean) => call("set_terminal", { on });
 /** Whether the user switched Sidegrid off in Windows' own list of programs that start with it. */
 export const isLoginOff = async () => (await call("login_is_off")) === true;
 export const openStartupApps = () => call("open_startup_apps");
+/** Opens the window to sign in to a site that the user has allowed. It throws a sentence. */
+export const signIn = (address: string) => call("site_sign_in", { address });
+/** All that is allowed with this address, such as google.com. Empty: only the address itself. */
+export const wholeSite = async (address: string) => String((await call("site_whole", { address })) ?? "");
+/** Signs the user out of all of them. It throws a sentence. */
+export const clearSites = () => call("sites_clear");
 /** Shows one of Sidegrid's own folders in Windows. */
 export const openFolder = (which: "logs" | "data") => call("open_folder", { which });
 /** Shows the folder of one of the user's own widgets in Windows. */

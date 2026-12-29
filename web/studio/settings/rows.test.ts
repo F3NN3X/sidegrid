@@ -11,7 +11,6 @@ const LEFT_OUT: Record<string, string> = {
   names: "a value has its name changed where the value is, in Data sources",
   "notices.apps": "it is about one source, and belongs where that is",
   "notices.every": "it is about one source, and belongs where that is",
-  "safety.sites": "keeping somebody signed in to a site is not offered yet",
   screen: "which screen a display shows is chosen in Screens",
 };
 

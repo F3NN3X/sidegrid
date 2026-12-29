@@ -13,6 +13,7 @@ use feed::{Entry, NO_FEED, read};
 use futures_util::StreamExt;
 use futures_util::stream::FuturesUnordered;
 use serde_json::{Value, json};
+use std::collections::HashSet;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::time::Instant;
@@ -26,6 +27,8 @@ const MOST: usize = 12;
 /// So many headlines there are of all feeds together. Each has its share of them, so a busy one leaves room for the others.
 const ROWS: usize = 150;
 const EACH: usize = 40;
+/// Reading one takes a moment. One that takes longer is given up, and holds up no other.
+const READS: Duration = Duration::from_secs(5);
 const LOOK: Duration = Duration::from_secs(1);
 const ACCEPT: &str =
     "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9";
@@ -131,7 +134,10 @@ async fn fetch(
         return Ok(None);
     };
     let now = now();
-    let feed = tokio::task::spawn_blocking(move || read(&got.body, now, EACH)).await;
+    let feed = tokio::task::spawn_blocking(move || {
+        read(&got.body, now, EACH, std::time::Instant::now() + READS)
+    })
+    .await;
     let feed = feed.unwrap_or(Err(NO_FEED));
     let feed = feed.map_err(|why| (why.to_string(), FETCH))?;
     Ok(Some((feed, got.validators)))
@@ -176,13 +182,14 @@ fn papers_of(context: &Context, mut old: Vec<Paper>, is_start: bool) -> Vec<Pape
     papers
 }
 
-/// All headlines, newest first. None until one feed has answered: that is not the same as none.
+/// All headlines, newest first. None until one feed has answered: that is not the same as none. An article that another feed has too is
+/// `again` the second time: who shows all feeds leaves it out, and who shows only that feed doesn't.
 fn rows(papers: &[Paper]) -> Value {
     if papers.iter().all(|paper| paper.feed.is_none()) {
         return Value::Null;
     }
     let share = EACH.min(ROWS / papers.len().max(1));
-    let of = |paper: &Paper| -> Vec<(Option<i64>, Value)> {
+    let of = |paper: &Paper| -> Vec<(Option<i64>, Option<u64>, Value)> {
         let entries = paper.feed.iter().flat_map(|feed| &feed.entries).take(share);
         let row = |entry: &Entry| {
             json!({
@@ -190,21 +197,36 @@ fn rows(papers: &[Paper]) -> Value {
                 "title": entry.title, "text": entry.text, "at": entry.at,
             })
         };
-        entries.map(|entry| (entry.at, row(entry))).collect()
+        entries
+            .map(|entry| (entry.at, entry.link, row(entry)))
+            .collect()
     };
     let mut all: Vec<_> = papers.iter().flat_map(of).collect();
-    all.sort_by_key(|(at, _)| std::cmp::Reverse(*at));
-    all.into_iter().map(|(_, row)| row).collect()
+    all.sort_by_key(|(at, ..)| std::cmp::Reverse(*at));
+    let mut seen = HashSet::new();
+    let marked = |(_, link, mut row): (_, Option<u64>, Value)| {
+        row["again"] = link.is_some_and(|link| !seen.insert(link)).into();
+        row
+    };
+    all.into_iter().map(marked).collect()
 }
 
-fn publish(context: &Context, papers: &[Paper]) {
+/// Whether the last answer of any of them was a good one. Otherwise nothing says that what is there is still so.
+fn is_alive(papers: &[Paper]) -> bool {
+    papers.iter().any(|p| p.feed.is_some() && p.why.is_none())
+}
+
+/// `is_new`: the feeds themselves changed, so what is there of others goes.
+fn publish(context: &Context, papers: &[Paper], is_new: bool) {
     let feeds = papers
         .iter()
         .map(|paper| json!({ "id": paper.id, "name": paper.name() }));
-    context.publish(vec![
-        Reading::new("news.list", rows(papers)),
-        Reading::new("news.feeds", feeds.collect::<Value>()),
-    ]);
+    let feeds = Reading::new("news.feeds", feeds.collect::<Value>());
+    context.publish(vec![feeds]);
+    // Said again it would count as new, and stay for as long as a feed is gone.
+    if is_new || is_alive(papers) {
+        context.publish(vec![Reading::new("news.list", rows(papers))]);
+    }
     let failed = papers.iter().filter(|paper| paper.why.is_some()).count();
     context.state(if failed > 0 && failed == papers.len() {
         State::Stopped {
@@ -226,18 +248,20 @@ async fn serve(context: &Context, net: Arc<Net>) -> Result<(), Stop> {
     let mut looks = every(LOOK);
     // Said again now and then, because what is still so gets old otherwise.
     let mut said = Instant::now();
-    publish(context, &papers);
+    publish(context, &papers, true);
     loop {
         tokio::select! {
             _ = looks.tick() => {}
             () = context.stopped() => return Ok(()),
             () = context.changed() => {
                 papers = papers_of(context, papers, false);
-                publish(context, &papers);
+                publish(context, &papers, true);
             }
-            Some((id, saves, fetched)) = out.next() => {
+            Some((id, saves, address, fetched)) = out.next() => {
                 // One that was saved again or removed meanwhile is another one.
-                let is_it = |paper: &&mut Paper| paper.id == id && paper.saves == saves;
+                let is_it = |paper: &&mut Paper| {
+                    paper.id == id && paper.saves == saves && paper.address == address
+                };
                 let Some(paper) = papers.iter_mut().find(is_it) else { continue };
                 let fetched: Fetched = fetched;
                 paper.is_out = false;
@@ -252,13 +276,17 @@ async fn serve(context: &Context, net: Arc<Net>) -> Result<(), Stop> {
                         (paper.due, paper.why) = (Instant::now() + wait, Some(why));
                     }
                 }
-                publish(context, &papers);
+                publish(context, &papers, false);
                 said = Instant::now();
             }
         }
         if said.elapsed() >= LOOK * 60 {
             said = Instant::now();
-            context.fresh();
+            if is_alive(&papers) || papers.iter().all(|paper| paper.why.is_none()) {
+                context.fresh();
+            } else {
+                publish(context, &papers, false);
+            }
         }
         let is_seen = context.wanted("news.*");
         for paper in &mut papers {
@@ -276,8 +304,8 @@ async fn serve(context: &Context, net: Arc<Net>) -> Result<(), Stop> {
             // Without the feed itself, what the server says of the last one is of no use.
             let known = paper.known.clone().filter(|_| paper.feed.is_some());
             out.push(async move {
-                let fetched = fetch(&net, address, known, by_person).await;
-                (id, saves, fetched)
+                let fetched = fetch(&net, address.clone(), known, by_person).await;
+                (id, saves, address, fetched)
             });
         }
     }

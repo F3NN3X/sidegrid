@@ -27,7 +27,8 @@
         "source": { "type": "text" },
         "title": { "type": "text" },
         "text": { "type": "text" },
-        "at": { "type": "time", "format": "ago" }
+        "at": { "type": "time", "format": "ago" },
+        "again": { "type": "bool" }
       }
     },
     "news.feeds": {

@@ -88,3 +88,35 @@ async fn a_feed_is_asked_when_somebody_looks_or_saves_and_its_address_is_told_to
         "{all}"
     );
 }
+
+#[test]
+fn an_article_of_two_feeds_is_marked_the_second_time_and_an_old_answer_is_no_new_one() {
+    let entry = |id: &str, link: u64, at: i64| Entry {
+        id: id.into(),
+        link: Some(link),
+        title: id.into(),
+        text: None,
+        at: Some(at),
+    };
+    let paper = |id: &str, entries: Vec<Entry>| {
+        let mut paper = Paper::new(Connection::new(id, id), false);
+        paper.feed = Some(feed::Feed {
+            name: None,
+            entries,
+        });
+        paper
+    };
+    let mut papers = [
+        paper("a", vec![entry("one", 1, 5), entry("two", 2, 9)]),
+        paper("b", vec![entry("three", 1, 7)]),
+    ];
+    let all = rows(&papers);
+    let of = |at: usize| (all[at]["title"].clone(), all[at]["again"].clone());
+    assert_eq!(of(0), (json!("two"), json!(false)));
+    assert_eq!(of(1), (json!("three"), json!(false)));
+    assert_eq!(of(2), (json!("one"), json!(true)));
+    papers[0].why = Some("gone".into());
+    assert!(is_alive(&papers));
+    papers[1].why = Some("gone".into());
+    assert!(!is_alive(&papers));
+}

@@ -482,7 +482,7 @@ The latest headlines from the news sites you choose.
 
 | Name | What it is | Takes |
 | --- | --- | --- |
-| `news.list` | Headlines | list of items with id, feed, source, title, text, at |
+| `news.list` | Headlines | list of items with id, feed, source, title, text, at, again |
 | `news.feeds` | News feeds | list of items with id, name |
 
 ### OBS

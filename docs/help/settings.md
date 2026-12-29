@@ -71,6 +71,7 @@ Most settings apply immediately. Press `Ctrl+Z` to undo. **Let other devices con
 - **Allowed programs.** Only the program and arguments you approve can run. Displays can't add arguments.
 - **Start games from a display.** Anyone at a display can start the games on this PC. Start programs from a display must be on too.
 - **Your own games.** Add games that Steam, Epic and Xbox don't have. They appear in the widgets Games and One game.
+- **Signed-in web pages.** Sites that may keep you signed in on a Web page widget. Anyone at a display with one can use it as you.
 - **Test without starting programs.** Button presses appear below. No programs or games start.
 - **Program launch history.** Shows the last 200 attempts and their displays, newest first. History stays on this PC and isn't backed up.
 - **Twitch buttons.** Anyone at a display can make clips and markers, change your title and category, run ads and give shout-outs. Afterwards, sign in to Twitch again in Data sources: it asks for these rights.
