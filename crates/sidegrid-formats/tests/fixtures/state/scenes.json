@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "scenes": [
+    {
+      "id": "stream",
+      "title": "Start streaming",
+      "icon": "video",
+      "steps": [
+        { "do": { "do": "obs.mic", "with": { "on": false } } },
+        { "do": { "do": "obs.scene", "with": { "scene": "Live" } }, "wait": 1.5, "else": "go-on" },
+        { "do": { "do": "audio.mute", "with": { "channel": "{audio.id}", "on": true } }, "else": "stop" },
+        { "do": { "screen": "sidegrid/starter" } },
+        { "do": { "page": "pc" } }
+      ]
+    },
+    { "id": "empty", "title": "Nothing yet", "steps": [] }
+  ]
+}

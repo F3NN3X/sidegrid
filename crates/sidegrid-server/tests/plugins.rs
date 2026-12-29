@@ -490,6 +490,25 @@ fn a_display_sees_and_does_only_what_its_connection_has() {
     assert_eq!(command["confirm"], "hold", "{commands}");
     assert!(shown.contains(&*home) && !(shown + &commands).contains(&*id));
 
+    // A scene with it has to be held too, also when its connection isn't there: before its first step.
+    let set = json!({ "do": "pkg.acme.box.away.set", "with": { "level": 5 } });
+    let steps = json!([{ "do": { "do": "screen.next" } }, { "do": set }]);
+    let scenes =
+        json!({ "format": 1, "scenes": [{ "id": "box", "title": "Box", "steps": steps }] });
+    let root = &studio.server.root;
+    std::fs::write(root.join("state/scenes.json"), scenes.to_string()).expect("written");
+    let run = |confirmed: bool| {
+        let run = json!({ "do": "scenes.run", "with": { "scene": "box" }, "confirmed": confirmed });
+        let done = studio.server.as_app(
+            "POST",
+            "/api/do?display=desk",
+            &[],
+            run.to_string().as_bytes(),
+        );
+        done.status
+    };
+    assert_eq!((run(false), run(true)), (428, 502));
+
     let set = |connection: &str, level: i32, confirmed: bool| {
         let command = format!("pkg.acme.box.{connection}.set");
         let body = json!({ "do": command, "with": { "level": level }, "confirmed": confirmed });

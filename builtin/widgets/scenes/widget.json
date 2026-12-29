@@ -1,0 +1,332 @@
+{
+  "format": 1,
+  "title": "Scenes",
+  "icon": "play",
+  "about": "A button for each of your scenes, with how it is going.",
+  "size": {
+    "min": {
+      "width": 140,
+      "height": 96
+    },
+    "usual": {
+      "width": 420,
+      "height": 110
+    }
+  },
+  "settings": [
+    {
+      "type": "choice",
+      "id": "scenes",
+      "title": "Scenes",
+      "hint": "Make scenes in Rules › Scenes.",
+      "from": "scenes.list",
+      "many": true,
+      "default": []
+    },
+    {
+      "type": "switch",
+      "id": "names",
+      "title": "Names",
+      "hint": "A scene without an icon always has its name.",
+      "default": true
+    },
+    {
+      "type": "number",
+      "id": "columns",
+      "title": "Buttons per row",
+      "hint": "Use 0 to fit as many as possible.",
+      "min": 0,
+      "max": 12,
+      "default": 0
+    }
+  ],
+  "view": {
+    "col": [
+      {
+        "repeat": "set.scenes",
+        "fill": true,
+        "gap": 8,
+        "grow": 1,
+        "empty": "No scenes chosen",
+        "across": "auto",
+        "wide": 64,
+        "if": {
+          "value": "set.columns",
+          "is": 0
+        },
+        "as": {
+          "row": [
+            {
+              "col": [
+                {
+                  "symbol": "{scenes.list.{item}.icon}",
+                  "size": "L",
+                  "if": "scenes.list.{item}.icon"
+                },
+                {
+                  "text": "{scenes.list.{item}.name}",
+                  "align": "center",
+                  "lines": 2,
+                  "drop": 1,
+                  "if": {
+                    "any": [
+                      "set.names",
+                      "!scenes.list.{item}.icon"
+                    ]
+                  }
+                },
+                {
+                  "text": "{scenes.list.{item}.text}",
+                  "style": "label",
+                  "size": "XS",
+                  "align": "center",
+                  "lines": 2,
+                  "drop": 2,
+                  "if": {
+                    "value": "scenes.list.{item}.state",
+                    "is": [
+                      "running",
+                      "partly",
+                      "failed"
+                    ]
+                  }
+                }
+              ],
+              "box": "tile",
+              "align": "center",
+              "justify": "center",
+              "gap": 4,
+              "state": "scenes.list.{item}.state",
+              "tap": {
+                "do": "scenes.run",
+                "with": {
+                  "scene": "{item}"
+                }
+              },
+              "if": {
+                "all": [
+                  "scenes.list.{item}.name",
+                  {
+                    "value": "scenes.list.{item}.state",
+                    "not": "running"
+                  }
+                ]
+              },
+              "grow": 1
+            },
+            {
+              "col": [
+                {
+                  "symbol": "{scenes.list.{item}.icon}",
+                  "size": "L",
+                  "if": "scenes.list.{item}.icon"
+                },
+                {
+                  "text": "{scenes.list.{item}.name}",
+                  "align": "center",
+                  "lines": 2,
+                  "drop": 1,
+                  "if": {
+                    "any": [
+                      "set.names",
+                      "!scenes.list.{item}.icon"
+                    ]
+                  }
+                },
+                {
+                  "text": "{scenes.list.{item}.text}",
+                  "style": "label",
+                  "size": "XS",
+                  "align": "center",
+                  "lines": 2,
+                  "drop": 2,
+                  "if": {
+                    "value": "scenes.list.{item}.state",
+                    "is": [
+                      "running",
+                      "partly",
+                      "failed"
+                    ]
+                  }
+                }
+              ],
+              "box": "tile",
+              "align": "center",
+              "justify": "center",
+              "gap": 4,
+              "state": "scenes.list.{item}.state",
+              "tap": {
+                "keys": [
+                  {
+                    "title": "Stop",
+                    "tap": {
+                      "do": "scenes.stop",
+                      "with": {
+                        "scene": "{item}"
+                      }
+                    }
+                  }
+                ]
+              },
+              "if": {
+                "value": "scenes.list.{item}.state",
+                "is": "running"
+              },
+              "grow": 1
+            },
+            {
+              "text": "Scene removed",
+              "style": "label",
+              "size": "XS",
+              "align": "center",
+              "lines": 2,
+              "if": "!scenes.list.{item}.name"
+            }
+          ]
+        }
+      },
+      {
+        "repeat": "set.scenes",
+        "fill": true,
+        "gap": 8,
+        "grow": 1,
+        "empty": "No scenes chosen",
+        "across": "set.columns",
+        "if": {
+          "value": "set.columns",
+          "above": 0
+        },
+        "as": {
+          "row": [
+            {
+              "col": [
+                {
+                  "symbol": "{scenes.list.{item}.icon}",
+                  "size": "L",
+                  "if": "scenes.list.{item}.icon"
+                },
+                {
+                  "text": "{scenes.list.{item}.name}",
+                  "align": "center",
+                  "lines": 2,
+                  "drop": 1,
+                  "if": {
+                    "any": [
+                      "set.names",
+                      "!scenes.list.{item}.icon"
+                    ]
+                  }
+                },
+                {
+                  "text": "{scenes.list.{item}.text}",
+                  "style": "label",
+                  "size": "XS",
+                  "align": "center",
+                  "lines": 2,
+                  "drop": 2,
+                  "if": {
+                    "value": "scenes.list.{item}.state",
+                    "is": [
+                      "running",
+                      "partly",
+                      "failed"
+                    ]
+                  }
+                }
+              ],
+              "box": "tile",
+              "align": "center",
+              "justify": "center",
+              "gap": 4,
+              "state": "scenes.list.{item}.state",
+              "tap": {
+                "do": "scenes.run",
+                "with": {
+                  "scene": "{item}"
+                }
+              },
+              "if": {
+                "all": [
+                  "scenes.list.{item}.name",
+                  {
+                    "value": "scenes.list.{item}.state",
+                    "not": "running"
+                  }
+                ]
+              },
+              "grow": 1
+            },
+            {
+              "col": [
+                {
+                  "symbol": "{scenes.list.{item}.icon}",
+                  "size": "L",
+                  "if": "scenes.list.{item}.icon"
+                },
+                {
+                  "text": "{scenes.list.{item}.name}",
+                  "align": "center",
+                  "lines": 2,
+                  "drop": 1,
+                  "if": {
+                    "any": [
+                      "set.names",
+                      "!scenes.list.{item}.icon"
+                    ]
+                  }
+                },
+                {
+                  "text": "{scenes.list.{item}.text}",
+                  "style": "label",
+                  "size": "XS",
+                  "align": "center",
+                  "lines": 2,
+                  "drop": 2,
+                  "if": {
+                    "value": "scenes.list.{item}.state",
+                    "is": [
+                      "running",
+                      "partly",
+                      "failed"
+                    ]
+                  }
+                }
+              ],
+              "box": "tile",
+              "align": "center",
+              "justify": "center",
+              "gap": 4,
+              "state": "scenes.list.{item}.state",
+              "tap": {
+                "keys": [
+                  {
+                    "title": "Stop",
+                    "tap": {
+                      "do": "scenes.stop",
+                      "with": {
+                        "scene": "{item}"
+                      }
+                    }
+                  }
+                ]
+              },
+              "if": {
+                "value": "scenes.list.{item}.state",
+                "is": "running"
+              },
+              "grow": 1
+            },
+            {
+              "text": "Scene removed",
+              "style": "label",
+              "size": "XS",
+              "align": "center",
+              "lines": 2,
+              "if": "!scenes.list.{item}.name"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

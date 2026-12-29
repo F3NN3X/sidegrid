@@ -7,6 +7,7 @@ import styles from "./tabs.module.css";
 const TABS = [
   { id: "pages", title: "Pages", icon: "screens" },
   { id: "alerts", title: "Alerts", icon: "alert" },
+  { id: "scenes", title: "Scenes", icon: "list" },
   { id: "island", title: "Island", icon: "dock" },
   { id: "history", title: "History", icon: "clock" },
 ] as const satisfies readonly { id: string; title: string; icon: IconName }[];
