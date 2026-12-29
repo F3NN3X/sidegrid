@@ -201,7 +201,7 @@ export class EffectsOf {
     return { name: "arrive", card, after: place * stagger };
   }
 
-  #quiet = () => (this.#now?.items ?? []).filter(({ card }) => card.effects === false);
+  #quiet = () => (this.#now?.items ?? []).filter(({ card, isClear }) => card.effects === false || isClear);
 
   /** The cards that may have a moment. */
   #open(): HTMLElement[] {

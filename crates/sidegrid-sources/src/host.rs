@@ -70,6 +70,10 @@ pub trait Host: Send + Sync + 'static {
     ) -> Token<'a> {
         Box::pin(async { Err(NoToken::SignedOut) })
     }
+    /// When the user signed in to a connection of `source`, in milliseconds since 1970. None: nobody is signed in, or it isn't known.
+    fn signed_in(&self, _source: &str, _id: &str) -> Option<i64> {
+        None
+    }
     /// What the source kept the last time, on the disk. An error: it can't be read right now. The disk is waited for, so this and
     /// [`Host::keep`] are never called from a task.
     fn kept(&self, _source: &str) -> Result<Option<Value>, Unread> {
@@ -304,6 +308,10 @@ impl Context {
         refused: Option<&Secret>,
     ) -> Result<Secret, NoToken> {
         self.host.token(source, id, refused).await
+    }
+
+    pub fn signed_in(&self, id: &str) -> Option<i64> {
+        self.host.signed_in(self.source, id)
     }
 
     /// What the source kept the last time. An error: it can't be read right now, and nothing may be kept over it.

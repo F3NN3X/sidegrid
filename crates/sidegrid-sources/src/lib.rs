@@ -38,6 +38,7 @@ mod run;
 mod scale;
 mod sensors;
 pub mod snmp;
+mod spotify;
 mod steam;
 mod ticker;
 mod timer;
@@ -100,6 +101,7 @@ pub use sensors::{
     Extra as SensorExtra, OtherPcs, Program as SensorProgram, Refusal as SensorRefusal, SensorApi,
     Share as SensorShare, attempt as try_sensors, programs as sensor_programs,
 };
+pub use spotify::Spotify;
 pub use steam::Steam;
 pub use timer::TimerSource;
 pub use twitch::Twitch;
@@ -133,6 +135,8 @@ pub fn all() -> Vec<Arc<dyn Source>> {
     let air = Arc::new(onair::Air::default());
     // One sensor program is read as the main one, and each of the two by its own name.
     let sensors = Arc::new(SensorShare::default());
+    // Of the players on this PC only Spotify is asked for by its own source.
+    let beside = Arc::default();
     vec![
         Arc::new(Clock),
         Arc::new(SensorApi::default().sharing(&sensors)),
@@ -141,7 +145,8 @@ pub fn all() -> Vec<Arc<dyn Source>> {
         Arc::new(OtherPcs::new(sensors)),
         Arc::new(Audio::default()),
         Arc::new(Machine::default()),
-        Arc::new(Media::default()),
+        Arc::new(Media::new(Arc::clone(&beside))),
+        Arc::new(Spotify::new(beside)),
         Arc::new(Notices::default()),
         Arc::new(TimerSource::default()),
         Arc::new(WaveLink::default()),

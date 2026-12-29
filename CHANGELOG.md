@@ -3,6 +3,7 @@
 ## Next
 
 - The new widget **Call** shows who is in your Discord call and who talks, with buttons for mute, deafen and leave. Add Discord in Data sources: you make a small app of your own there first, which is free and takes about five minutes. Names are hidden while OBS or Meld Studio records or streams. If Sidegrid muted you, it asks before it quits, because Discord probably unmutes you then. See Help › Programs you can control.
+- The new widget **Music from Spotify** shows what plays in your Spotify on any device, with buttons, Liked Songs, what comes next and a way to move the music to another device. Add Spotify in Data sources: you make a small app of your own there first, which takes about five minutes, and you need Spotify Premium. See Help › Programs you can control.
 
 ## 2026.1229.2-beta.1, 29 December 2026
 

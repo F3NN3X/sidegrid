@@ -1,7 +1,9 @@
 // What a screen is drawn with, beside its own file: every widget and theme there is, what each value is, the user's connections, and how
 // numbers are written. There is one of it for the whole window. It is asked for when somebody first needs it, and then only what changed.
+
 import { useSyncExternalStore } from "react";
 import { filledIn, givenIn, type Pieces, sharedIn } from "../../engine/piece.ts";
+import { isBound } from "../../engine/values/personal.ts";
 import type {
   Piece,
   Screen,
@@ -200,7 +202,10 @@ async function readParts() {
     themes: named(parts.themes, now.themes),
     screens: named(parts.screens, now.screens),
     commands: same(now.commands, commandsOf(parts)) as Around["commands"],
-    can: same(now.can, parts.commands),
+    can: same(
+      now.can,
+      parts.commands.filter(({ name }) => !isBound(name)),
+    ),
     units: same(now.units, parts.units),
     scripts: parts.scripts,
     lacks: packages || !now.lacks ? same(now.lacks, Object.fromEntries(lacks)) : now.lacks,

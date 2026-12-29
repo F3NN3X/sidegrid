@@ -1,0 +1,2038 @@
+{
+  "format": 1,
+  "title": "Music from Spotify",
+  "about": "What plays in your Spotify on any device, with buttons, Liked Songs, devices and what comes next.",
+  "icon": "music",
+  "source": "spotify",
+  "size": {
+    "min": {
+      "width": 200,
+      "height": 150
+    },
+    "usual": {
+      "width": 380,
+      "height": 300
+    }
+  },
+  "needs": {
+    "any": [
+      {
+        "value": "this.on",
+        "is": [
+          true,
+          false
+        ]
+      },
+      "this.says"
+    ]
+  },
+  "idle": "Spotify isn't connected",
+  "hint": "Add Spotify in Data sources",
+  "alarms": false,
+  "settings": [
+    {
+      "type": "switch",
+      "id": "cover",
+      "title": "Cover",
+      "default": true
+    },
+    {
+      "type": "switch",
+      "id": "album",
+      "title": "Album",
+      "default": true
+    },
+    {
+      "type": "switch",
+      "id": "track",
+      "title": "Playback progress",
+      "default": true
+    },
+    {
+      "type": "switch",
+      "id": "keys",
+      "title": "Buttons",
+      "default": true
+    },
+    {
+      "type": "switch",
+      "id": "more",
+      "title": "More buttons",
+      "hint": "Shuffle, repeat, what comes next, devices and Open Spotify.",
+      "if": "set.keys",
+      "default": true
+    }
+  ],
+  "my": {
+    "show": "now"
+  },
+  "rest": 120,
+  "pick": [
+    {
+      "below": {
+        "height": 270
+      },
+      "use": "small"
+    },
+    {
+      "below": {
+        "width": 260
+      },
+      "use": "narrow"
+    }
+  ],
+  "view": {
+    "col": [
+      {
+        "row": [
+          {
+            "symbol": "music",
+            "logo": "spotify",
+            "size": "S"
+          },
+          {
+            "text": "{this.device}",
+            "style": "label",
+            "size": "S",
+            "grow": 1,
+            "align": "end",
+            "if": "this.device",
+            "drop": 1
+          },
+          {
+            "button": "",
+            "icon": "list",
+            "size": "S",
+            "tap": {
+              "remember": {
+                "show": "title"
+              }
+            },
+            "if": {
+              "all": [
+                {
+                  "value": "my.show",
+                  "is": "now"
+                },
+                "this.on"
+              ]
+            }
+          }
+        ],
+        "gap": 8,
+        "align": "center",
+        "justify": "between"
+      },
+      {
+        "row": [
+          {
+            "image": "this.cover",
+            "letters": "{this.title}",
+            "style": "artwork",
+            "if": "set.cover"
+          },
+          {
+            "col": [
+              {
+                "text": "{this.title}",
+                "style": "title",
+                "lines": 3
+              },
+              {
+                "row": [
+                  {
+                    "text": "E",
+                    "style": "chip",
+                    "size": "XS",
+                    "if": "this.explicit"
+                  },
+                  {
+                    "text": "{this.artist}",
+                    "grow": 1
+                  }
+                ],
+                "gap": 6,
+                "align": "center",
+                "if": "this.artist"
+              },
+              {
+                "text": "{this.album}",
+                "style": "label",
+                "if": {
+                  "all": [
+                    "set.album",
+                    "this.album"
+                  ]
+                },
+                "drop": 5
+              }
+            ],
+            "gap": 4,
+            "grow": 1,
+            "justify": "center"
+          }
+        ],
+        "gap": 12,
+        "grow": 1,
+        "if": {
+          "all": [
+            {
+              "value": "my.show",
+              "is": "now"
+            },
+            "this.on"
+          ]
+        }
+      },
+      {
+        "col": [
+          {
+            "text": "Nothing is playing",
+            "align": "center",
+            "lines": 2
+          },
+          {
+            "row": [
+              {
+                "button": "Open Spotify",
+                "size": "S",
+                "tap": {
+                  "do": "this.open"
+                },
+                "grow": 1
+              },
+              {
+                "button": "Devices",
+                "size": "S",
+                "tap": [
+                  {
+                    "do": "this.look"
+                  },
+                  {
+                    "remember": {
+                      "show": "devices"
+                    }
+                  }
+                ],
+                "grow": 1
+              }
+            ],
+            "gap": 8,
+            "if": "set.keys"
+          }
+        ],
+        "gap": 10,
+        "grow": 1,
+        "justify": "center",
+        "if": {
+          "all": [
+            {
+              "value": "my.show",
+              "is": "now"
+            },
+            {
+              "value": "this.on",
+              "is": false
+            }
+          ]
+        }
+      },
+      {
+        "bar": "this.position",
+        "size": "S",
+        "if": {
+          "all": [
+            {
+              "value": "my.show",
+              "is": "now"
+            },
+            "set.track",
+            "this.length"
+          ]
+        },
+        "drop": 4
+      },
+      {
+        "row": [
+          {
+            "text": "{this.position}",
+            "style": "label",
+            "grow": 1
+          },
+          {
+            "text": "{this.length}",
+            "style": "label"
+          }
+        ],
+        "if": {
+          "all": [
+            {
+              "value": "my.show",
+              "is": "now"
+            },
+            "set.track",
+            "this.length"
+          ]
+        },
+        "drop": 6
+      },
+      {
+        "row": [
+          {
+            "button": "",
+            "icon": "prev",
+            "tap": {
+              "do": "this.back"
+            },
+            "grow": 1,
+            "if": {
+              "all": [
+                "!this.episode",
+                "this.can-back"
+              ]
+            }
+          },
+          {
+            "button": "-15",
+            "size": "S",
+            "tap": {
+              "do": "this.skip",
+              "with": {
+                "ahead": false
+              }
+            },
+            "grow": 1,
+            "if": {
+              "all": [
+                "this.episode",
+                "this.can-seek"
+              ]
+            }
+          },
+          {
+            "button": "",
+            "icon": "pause",
+            "tap": {
+              "do": "this.play"
+            },
+            "grow": 1,
+            "if": "this.playing"
+          },
+          {
+            "button": "",
+            "icon": "play",
+            "tap": {
+              "do": "this.play"
+            },
+            "grow": 1,
+            "if": "!this.playing"
+          },
+          {
+            "button": "+15",
+            "size": "S",
+            "tap": {
+              "do": "this.skip",
+              "with": {
+                "ahead": true
+              }
+            },
+            "grow": 1,
+            "if": {
+              "all": [
+                "this.episode",
+                "this.can-seek"
+              ]
+            }
+          },
+          {
+            "button": "",
+            "icon": "next",
+            "tap": {
+              "do": "this.next"
+            },
+            "grow": 1,
+            "if": {
+              "all": [
+                "!this.episode",
+                "this.can-next"
+              ]
+            }
+          },
+          {
+            "button": "",
+            "icon": "plus",
+            "tap": {
+              "do": "this.like"
+            },
+            "grow": 1,
+            "if": {
+              "value": "this.liked",
+              "is": false
+            },
+            "drop": 2
+          },
+          {
+            "button": "",
+            "icon": "check",
+            "tap": {
+              "do": "this.like"
+            },
+            "grow": 1,
+            "if": "this.liked",
+            "state": "ok",
+            "drop": 2
+          }
+        ],
+        "gap": 8,
+        "if": {
+          "all": [
+            "set.keys",
+            "this.on",
+            {
+              "value": "my.show",
+              "is": "now"
+            }
+          ]
+        }
+      },
+      {
+        "row": [
+          {
+            "button": "",
+            "icon": "prev",
+            "tap": {
+              "do": "this.back"
+            },
+            "grow": 1
+          },
+          {
+            "button": "",
+            "icon": "play",
+            "tap": {
+              "do": "this.play"
+            },
+            "grow": 1
+          },
+          {
+            "button": "",
+            "icon": "pause",
+            "tap": {
+              "do": "this.play",
+              "with": {
+                "on": false
+              }
+            },
+            "grow": 1
+          },
+          {
+            "button": "",
+            "icon": "next",
+            "tap": {
+              "do": "this.next"
+            },
+            "grow": 1
+          }
+        ],
+        "gap": 8,
+        "if": {
+          "all": [
+            "set.keys",
+            {
+              "value": "this.on",
+              "missing": true
+            }
+          ]
+        }
+      },
+      {
+        "row": [
+          {
+            "button": "Shuffle",
+            "size": "S",
+            "tap": {
+              "do": "this.shuffle"
+            },
+            "grow": 1,
+            "if": "this.can-shuffle",
+            "state": {
+              "current": "this.shuffle"
+            }
+          },
+          {
+            "button": "Repeat",
+            "size": "S",
+            "tap": {
+              "do": "this.repeat"
+            },
+            "grow": 1,
+            "if": {
+              "all": [
+                "this.can-repeat",
+                {
+                  "value": "this.repeat",
+                  "is": [
+                    "off",
+                    "all"
+                  ]
+                }
+              ]
+            },
+            "state": {
+              "current": {
+                "value": "this.repeat",
+                "is": "all"
+              }
+            }
+          },
+          {
+            "button": "Repeat 1",
+            "size": "S",
+            "tap": {
+              "do": "this.repeat"
+            },
+            "grow": 1,
+            "if": {
+              "all": [
+                "this.can-repeat",
+                {
+                  "value": "this.repeat",
+                  "is": "one"
+                }
+              ]
+            },
+            "state": {
+              "current": "this.on"
+            }
+          },
+          {
+            "button": "Next up",
+            "size": "S",
+            "tap": [
+              {
+                "do": "this.look"
+              },
+              {
+                "remember": {
+                  "show": "next"
+                }
+              }
+            ],
+            "grow": 1
+          },
+          {
+            "button": "Devices",
+            "size": "S",
+            "tap": [
+              {
+                "do": "this.look"
+              },
+              {
+                "remember": {
+                  "show": "devices"
+                }
+              }
+            ],
+            "grow": 1
+          },
+          {
+            "button": "Open Spotify",
+            "size": "S",
+            "tap": {
+              "do": "this.open"
+            },
+            "grow": 1
+          }
+        ],
+        "gap": 6,
+        "if": {
+          "all": [
+            "set.keys",
+            "set.more",
+            "this.on",
+            {
+              "value": "my.show",
+              "is": "now"
+            }
+          ]
+        },
+        "drop": 5
+      },
+      {
+        "col": [
+          {
+            "row": [
+              {
+                "button": "",
+                "icon": "back",
+                "size": "S",
+                "tap": {
+                  "remember": {
+                    "show": "now"
+                  }
+                }
+              },
+              {
+                "text": "Details",
+                "grow": 1,
+                "style": "title"
+              }
+            ],
+            "gap": 8,
+            "align": "center"
+          },
+          {
+            "text": "{this.title}",
+            "size": "L",
+            "lines": 12
+          },
+          {
+            "text": "{this.artist}",
+            "lines": 6
+          },
+          {
+            "text": "{this.album}",
+            "style": "label",
+            "size": "S",
+            "lines": 6,
+            "drop": 3
+          },
+          {
+            "row": [
+              {
+                "button": "Shuffle",
+                "size": "S",
+                "tap": {
+                  "do": "this.shuffle"
+                },
+                "grow": 1,
+                "if": "this.can-shuffle",
+                "state": {
+                  "current": "this.shuffle"
+                }
+              },
+              {
+                "button": "Repeat",
+                "size": "S",
+                "tap": {
+                  "do": "this.repeat"
+                },
+                "grow": 1,
+                "if": {
+                  "all": [
+                    "this.can-repeat",
+                    {
+                      "value": "this.repeat",
+                      "is": [
+                        "off",
+                        "all"
+                      ]
+                    }
+                  ]
+                },
+                "state": {
+                  "current": {
+                    "value": "this.repeat",
+                    "is": "all"
+                  }
+                }
+              },
+              {
+                "button": "Repeat 1",
+                "size": "S",
+                "tap": {
+                  "do": "this.repeat"
+                },
+                "grow": 1,
+                "if": {
+                  "all": [
+                    "this.can-repeat",
+                    {
+                      "value": "this.repeat",
+                      "is": "one"
+                    }
+                  ]
+                },
+                "state": {
+                  "current": "this.on"
+                }
+              }
+            ],
+            "gap": 6,
+            "if": "this.on",
+            "drop": 2
+          },
+          {
+            "row": [
+              {
+                "button": "Next up",
+                "size": "S",
+                "tap": [
+                  {
+                    "do": "this.look"
+                  },
+                  {
+                    "remember": {
+                      "show": "next"
+                    }
+                  }
+                ],
+                "grow": 1
+              },
+              {
+                "button": "Devices",
+                "size": "S",
+                "tap": [
+                  {
+                    "do": "this.look"
+                  },
+                  {
+                    "remember": {
+                      "show": "devices"
+                    }
+                  }
+                ],
+                "grow": 1
+              },
+              {
+                "button": "Open Spotify",
+                "size": "S",
+                "tap": {
+                  "do": "this.open"
+                },
+                "grow": 1
+              }
+            ],
+            "gap": 6,
+            "if": "this.on"
+          }
+        ],
+        "gap": 6,
+        "grow": 1,
+        "if": {
+          "value": "my.show",
+          "is": "title"
+        }
+      },
+      {
+        "col": [
+          {
+            "row": [
+              {
+                "button": "",
+                "icon": "back",
+                "size": "S",
+                "tap": {
+                  "remember": {
+                    "show": "now"
+                  }
+                }
+              },
+              {
+                "text": "Next up",
+                "grow": 1,
+                "style": "title"
+              }
+            ],
+            "gap": 8,
+            "align": "center"
+          },
+          {
+            "repeat": "this.queue",
+            "gap": 8,
+            "grow": 1,
+            "empty": "Nothing comes next",
+            "as": {
+              "col": [
+                {
+                  "text": "{item.title}",
+                  "lines": 2
+                },
+                {
+                  "text": "{item.artist}",
+                  "style": "label"
+                }
+              ],
+              "gap": 2
+            }
+          }
+        ],
+        "gap": 8,
+        "grow": 1,
+        "if": {
+          "value": "my.show",
+          "is": "next"
+        }
+      },
+      {
+        "col": [
+          {
+            "row": [
+              {
+                "button": "",
+                "icon": "back",
+                "size": "S",
+                "tap": {
+                  "remember": {
+                    "show": "now"
+                  }
+                }
+              },
+              {
+                "text": "Devices",
+                "grow": 1,
+                "style": "title"
+              }
+            ],
+            "gap": 8,
+            "align": "center"
+          },
+          {
+            "repeat": "this.devices",
+            "gap": 6,
+            "grow": 1,
+            "empty": "No device with Spotify open",
+            "as": {
+              "row": [
+                {
+                  "text": "{item.name}",
+                  "grow": 1
+                },
+                {
+                  "symbol": "check",
+                  "size": "S",
+                  "if": "item.active"
+                }
+              ],
+              "box": "tile",
+              "gap": 8,
+              "align": "center",
+              "state": {
+                "current": "item.active"
+              },
+              "tap": [
+                {
+                  "do": "this.move",
+                  "with": {
+                    "device": "{item.id}"
+                  }
+                },
+                {
+                  "remember": {
+                    "show": "now"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "button": "Open Spotify",
+            "size": "S",
+            "tap": {
+              "do": "this.open"
+            },
+            "grow": 0
+          }
+        ],
+        "gap": 8,
+        "grow": 1,
+        "if": {
+          "value": "my.show",
+          "is": "devices"
+        }
+      },
+      {
+        "text": "{this.says}",
+        "style": "label",
+        "lines": 4,
+        "if": "this.says",
+        "drop": 3
+      },
+      {
+        "text": "{this.told}",
+        "style": "label",
+        "if": "this.told",
+        "drop": 3
+      }
+    ],
+    "gap": 8
+  },
+  "layouts": {
+    "small": {
+      "col": [
+        {
+          "row": [
+            {
+              "symbol": "music",
+              "logo": "spotify",
+              "size": "S"
+            },
+            {
+              "button": "",
+              "icon": "pause",
+              "tap": {
+                "do": "this.play"
+              },
+              "grow": 0,
+              "if": {
+                "all": [
+                  "set.keys",
+                  "this.playing"
+                ]
+              }
+            },
+            {
+              "button": "",
+              "icon": "play",
+              "tap": {
+                "do": "this.play"
+              },
+              "grow": 0,
+              "if": {
+                "all": [
+                  "set.keys",
+                  "this.on",
+                  "!this.playing"
+                ]
+              }
+            },
+            {
+              "button": "",
+              "icon": "list",
+              "size": "S",
+              "tap": {
+                "remember": {
+                  "show": "title"
+                }
+              },
+              "if": {
+                "all": [
+                  {
+                    "value": "my.show",
+                    "is": "now"
+                  },
+                  "this.on"
+                ]
+              }
+            }
+          ],
+          "gap": 8,
+          "align": "center",
+          "justify": "between",
+          "if": {
+            "value": "my.show",
+            "is": "now"
+          }
+        },
+        {
+          "row": [
+            {
+              "image": "this.cover",
+              "letters": "{this.title}",
+              "style": "artwork",
+              "if": "set.cover",
+              "drop": 1
+            },
+            {
+              "text": "{this.title}",
+              "style": "title",
+              "grow": 1,
+              "lines": 2
+            }
+          ],
+          "gap": 10,
+          "grow": 1,
+          "align": "center",
+          "if": {
+            "all": [
+              {
+                "value": "my.show",
+                "is": "now"
+              },
+              "this.on"
+            ]
+          }
+        },
+        {
+          "text": "Nothing is playing",
+          "grow": 1,
+          "if": {
+            "all": [
+              {
+                "value": "my.show",
+                "is": "now"
+              },
+              {
+                "value": "this.on",
+                "is": false
+              }
+            ]
+          }
+        },
+        {
+          "text": "{this.says}",
+          "style": "label",
+          "lines": 2,
+          "if": {
+            "all": [
+              {
+                "value": "my.show",
+                "is": "now"
+              },
+              "this.says"
+            ]
+          },
+          "size": "S",
+          "drop": 4
+        },
+        {
+          "row": [
+            {
+              "button": "",
+              "icon": "prev",
+              "tap": {
+                "do": "this.back"
+              },
+              "grow": 1,
+              "if": {
+                "all": [
+                  "!this.episode",
+                  "this.can-back"
+                ]
+              }
+            },
+            {
+              "button": "-15",
+              "size": "S",
+              "tap": {
+                "do": "this.skip",
+                "with": {
+                  "ahead": false
+                }
+              },
+              "grow": 1,
+              "if": {
+                "all": [
+                  "this.episode",
+                  "this.can-seek"
+                ]
+              }
+            },
+            {
+              "button": "+15",
+              "size": "S",
+              "tap": {
+                "do": "this.skip",
+                "with": {
+                  "ahead": true
+                }
+              },
+              "grow": 1,
+              "if": {
+                "all": [
+                  "this.episode",
+                  "this.can-seek"
+                ]
+              }
+            },
+            {
+              "button": "",
+              "icon": "next",
+              "tap": {
+                "do": "this.next"
+              },
+              "grow": 1,
+              "if": {
+                "all": [
+                  "!this.episode",
+                  "this.can-next"
+                ]
+              }
+            },
+            {
+              "button": "",
+              "icon": "plus",
+              "tap": {
+                "do": "this.like"
+              },
+              "grow": 1,
+              "if": {
+                "value": "this.liked",
+                "is": false
+              },
+              "drop": 2
+            },
+            {
+              "button": "",
+              "icon": "check",
+              "tap": {
+                "do": "this.like"
+              },
+              "grow": 1,
+              "if": "this.liked",
+              "state": "ok",
+              "drop": 2
+            }
+          ],
+          "gap": 8,
+          "if": {
+            "all": [
+              "set.keys",
+              "this.on",
+              {
+                "value": "my.show",
+                "is": "now"
+              }
+            ]
+          },
+          "drop": 3
+        },
+        {
+          "row": [
+            {
+              "button": "Next up",
+              "size": "S",
+              "tap": [
+                {
+                  "do": "this.look"
+                },
+                {
+                  "remember": {
+                    "show": "next"
+                  }
+                }
+              ],
+              "grow": 1
+            },
+            {
+              "button": "Devices",
+              "size": "S",
+              "tap": [
+                {
+                  "do": "this.look"
+                },
+                {
+                  "remember": {
+                    "show": "devices"
+                  }
+                }
+              ],
+              "grow": 1
+            },
+            {
+              "button": "Open Spotify",
+              "size": "S",
+              "tap": {
+                "do": "this.open"
+              },
+              "grow": 1
+            }
+          ],
+          "gap": 6,
+          "if": {
+            "all": [
+              {
+                "value": "my.show",
+                "is": "now"
+              },
+              "set.keys",
+              {
+                "value": "this.on",
+                "is": false
+              }
+            ]
+          },
+          "drop": 3
+        },
+        {
+          "row": [
+            {
+              "button": "",
+              "icon": "prev",
+              "tap": {
+                "do": "this.back"
+              },
+              "grow": 1
+            },
+            {
+              "button": "",
+              "icon": "play",
+              "tap": {
+                "do": "this.play"
+              },
+              "grow": 1
+            },
+            {
+              "button": "",
+              "icon": "pause",
+              "tap": {
+                "do": "this.play",
+                "with": {
+                  "on": false
+                }
+              },
+              "grow": 1
+            },
+            {
+              "button": "",
+              "icon": "next",
+              "tap": {
+                "do": "this.next"
+              },
+              "grow": 1
+            }
+          ],
+          "gap": 8,
+          "if": {
+            "all": [
+              "set.keys",
+              {
+                "value": "this.on",
+                "missing": true
+              }
+            ]
+          },
+          "drop": 3
+        },
+        {
+          "col": [
+            {
+              "row": [
+                {
+                  "button": "",
+                  "icon": "back",
+                  "size": "S",
+                  "tap": {
+                    "remember": {
+                      "show": "now"
+                    }
+                  }
+                },
+                {
+                  "button": "",
+                  "icon": "speaker",
+                  "tap": [
+                    {
+                      "do": "this.look"
+                    },
+                    {
+                      "remember": {
+                        "show": "devices"
+                      }
+                    }
+                  ],
+                  "grow": 1
+                },
+                {
+                  "button": "Open Spotify",
+                  "size": "S",
+                  "tap": {
+                    "do": "this.open"
+                  },
+                  "grow": 2
+                }
+              ],
+              "gap": 4,
+              "align": "center"
+            },
+            {
+              "text": "{this.title}",
+              "lines": 6
+            },
+            {
+              "text": "{this.artist}",
+              "style": "label",
+              "size": "S",
+              "lines": 3,
+              "drop": 4
+            },
+            {
+              "row": [
+                {
+                  "button": "Shuffle",
+                  "size": "S",
+                  "tap": {
+                    "do": "this.shuffle"
+                  },
+                  "grow": 1,
+                  "if": "this.can-shuffle",
+                  "state": {
+                    "current": "this.shuffle"
+                  }
+                },
+                {
+                  "button": "Repeat",
+                  "size": "S",
+                  "tap": {
+                    "do": "this.repeat"
+                  },
+                  "grow": 1,
+                  "if": {
+                    "all": [
+                      "this.can-repeat",
+                      {
+                        "value": "this.repeat",
+                        "is": [
+                          "off",
+                          "all"
+                        ]
+                      }
+                    ]
+                  },
+                  "state": {
+                    "current": {
+                      "value": "this.repeat",
+                      "is": "all"
+                    }
+                  }
+                },
+                {
+                  "button": "Repeat 1",
+                  "size": "S",
+                  "tap": {
+                    "do": "this.repeat"
+                  },
+                  "grow": 1,
+                  "if": {
+                    "all": [
+                      "this.can-repeat",
+                      {
+                        "value": "this.repeat",
+                        "is": "one"
+                      }
+                    ]
+                  },
+                  "state": {
+                    "current": "this.on"
+                  }
+                },
+                {
+                  "button": "Next up",
+                  "size": "S",
+                  "tap": [
+                    {
+                      "do": "this.look"
+                    },
+                    {
+                      "remember": {
+                        "show": "next"
+                      }
+                    }
+                  ],
+                  "grow": 1
+                }
+              ],
+              "gap": 4,
+              "if": "this.on",
+              "drop": 2
+            }
+          ],
+          "gap": 4,
+          "grow": 1,
+          "if": {
+            "value": "my.show",
+            "is": "title"
+          }
+        },
+        {
+          "col": [
+            {
+              "row": [
+                {
+                  "button": "",
+                  "icon": "back",
+                  "size": "S",
+                  "tap": {
+                    "remember": {
+                      "show": "now"
+                    }
+                  }
+                },
+                {
+                  "text": "Next up",
+                  "grow": 1,
+                  "style": "title"
+                }
+              ],
+              "gap": 8,
+              "align": "center"
+            },
+            {
+              "repeat": "this.queue",
+              "gap": 8,
+              "grow": 1,
+              "empty": "Nothing comes next",
+              "as": {
+                "col": [
+                  {
+                    "text": "{item.title}",
+                    "lines": 2
+                  },
+                  {
+                    "text": "{item.artist}",
+                    "style": "label"
+                  }
+                ],
+                "gap": 2
+              }
+            }
+          ],
+          "gap": 8,
+          "grow": 1,
+          "if": {
+            "value": "my.show",
+            "is": "next"
+          }
+        },
+        {
+          "col": [
+            {
+              "row": [
+                {
+                  "button": "",
+                  "icon": "back",
+                  "size": "S",
+                  "tap": {
+                    "remember": {
+                      "show": "now"
+                    }
+                  }
+                },
+                {
+                  "text": "Devices",
+                  "grow": 1,
+                  "style": "title"
+                }
+              ],
+              "gap": 8,
+              "align": "center"
+            },
+            {
+              "repeat": "this.devices",
+              "gap": 6,
+              "grow": 1,
+              "empty": "No device with Spotify open",
+              "as": {
+                "row": [
+                  {
+                    "text": "{item.name}",
+                    "grow": 1
+                  },
+                  {
+                    "symbol": "check",
+                    "size": "S",
+                    "if": "item.active"
+                  }
+                ],
+                "box": "tile",
+                "gap": 8,
+                "align": "center",
+                "state": {
+                  "current": "item.active"
+                },
+                "tap": [
+                  {
+                    "do": "this.move",
+                    "with": {
+                      "device": "{item.id}"
+                    }
+                  },
+                  {
+                    "remember": {
+                      "show": "now"
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "gap": 8,
+          "grow": 1,
+          "if": {
+            "value": "my.show",
+            "is": "devices"
+          }
+        }
+      ],
+      "gap": 6
+    },
+    "narrow": {
+      "col": [
+        {
+          "row": [
+            {
+              "symbol": "music",
+              "logo": "spotify",
+              "size": "S"
+            },
+            {
+              "text": "{this.artist}",
+              "style": "label",
+              "size": "S",
+              "grow": 1,
+              "if": "this.artist",
+              "drop": 1
+            },
+            {
+              "button": "",
+              "icon": "list",
+              "size": "S",
+              "tap": {
+                "remember": {
+                  "show": "title"
+                }
+              },
+              "if": {
+                "all": [
+                  {
+                    "value": "my.show",
+                    "is": "now"
+                  },
+                  "this.on"
+                ]
+              }
+            }
+          ],
+          "gap": 8,
+          "align": "center",
+          "justify": "between",
+          "if": {
+            "value": "my.show",
+            "is": "now"
+          }
+        },
+        {
+          "image": "this.cover",
+          "letters": "{this.title}",
+          "style": "artwork",
+          "if": {
+            "all": [
+              "set.cover",
+              "this.on",
+              {
+                "value": "my.show",
+                "is": "now"
+              }
+            ]
+          },
+          "drop": 7
+        },
+        {
+          "text": "{this.title}",
+          "style": "title",
+          "lines": 3,
+          "if": {
+            "all": [
+              "this.on",
+              {
+                "value": "my.show",
+                "is": "now"
+              }
+            ]
+          }
+        },
+        {
+          "text": "Nothing is playing",
+          "lines": 2,
+          "grow": 1,
+          "if": {
+            "all": [
+              {
+                "value": "my.show",
+                "is": "now"
+              },
+              {
+                "value": "this.on",
+                "is": false
+              }
+            ]
+          }
+        },
+        {
+          "bar": "this.position",
+          "size": "S",
+          "if": {
+            "all": [
+              "set.track",
+              "this.length",
+              {
+                "value": "my.show",
+                "is": "now"
+              }
+            ]
+          },
+          "drop": 4
+        },
+        {
+          "row": [
+            {
+              "button": "",
+              "icon": "prev",
+              "tap": {
+                "do": "this.back"
+              },
+              "grow": 1,
+              "if": {
+                "all": [
+                  "!this.episode",
+                  "this.can-back"
+                ]
+              }
+            },
+            {
+              "button": "-15",
+              "size": "S",
+              "tap": {
+                "do": "this.skip",
+                "with": {
+                  "ahead": false
+                }
+              },
+              "grow": 1,
+              "if": {
+                "all": [
+                  "this.episode",
+                  "this.can-seek"
+                ]
+              }
+            },
+            {
+              "button": "",
+              "icon": "pause",
+              "tap": {
+                "do": "this.play"
+              },
+              "grow": 1,
+              "if": "this.playing"
+            },
+            {
+              "button": "",
+              "icon": "play",
+              "tap": {
+                "do": "this.play"
+              },
+              "grow": 1,
+              "if": "!this.playing"
+            },
+            {
+              "button": "+15",
+              "size": "S",
+              "tap": {
+                "do": "this.skip",
+                "with": {
+                  "ahead": true
+                }
+              },
+              "grow": 1,
+              "if": {
+                "all": [
+                  "this.episode",
+                  "this.can-seek"
+                ]
+              }
+            },
+            {
+              "button": "",
+              "icon": "next",
+              "tap": {
+                "do": "this.next"
+              },
+              "grow": 1,
+              "if": {
+                "all": [
+                  "!this.episode",
+                  "this.can-next"
+                ]
+              }
+            },
+            {
+              "button": "",
+              "icon": "plus",
+              "tap": {
+                "do": "this.like"
+              },
+              "grow": 1,
+              "if": {
+                "value": "this.liked",
+                "is": false
+              },
+              "drop": 9
+            },
+            {
+              "button": "",
+              "icon": "check",
+              "tap": {
+                "do": "this.like"
+              },
+              "grow": 1,
+              "if": "this.liked",
+              "state": "ok",
+              "drop": 9
+            }
+          ],
+          "gap": 4,
+          "if": {
+            "all": [
+              "set.keys",
+              "this.on",
+              {
+                "value": "my.show",
+                "is": "now"
+              }
+            ]
+          },
+          "drop": 6
+        },
+        {
+          "row": [
+            {
+              "button": "",
+              "icon": "prev",
+              "tap": {
+                "do": "this.back"
+              },
+              "grow": 1
+            },
+            {
+              "button": "",
+              "icon": "play",
+              "tap": {
+                "do": "this.play"
+              },
+              "grow": 1
+            },
+            {
+              "button": "",
+              "icon": "pause",
+              "tap": {
+                "do": "this.play",
+                "with": {
+                  "on": false
+                }
+              },
+              "grow": 1
+            },
+            {
+              "button": "",
+              "icon": "next",
+              "tap": {
+                "do": "this.next"
+              },
+              "grow": 1
+            }
+          ],
+          "gap": 4,
+          "if": {
+            "all": [
+              "set.keys",
+              {
+                "value": "this.on",
+                "missing": true
+              }
+            ]
+          },
+          "drop": 6
+        },
+        {
+          "text": "{this.says}",
+          "style": "label",
+          "lines": 4,
+          "if": {
+            "all": [
+              {
+                "value": "my.show",
+                "is": "now"
+              },
+              "this.says"
+            ]
+          },
+          "size": "S",
+          "drop": 3
+        },
+        {
+          "col": [
+            {
+              "row": [
+                {
+                  "button": "",
+                  "icon": "back",
+                  "size": "S",
+                  "tap": {
+                    "remember": {
+                      "show": "now"
+                    }
+                  }
+                },
+                {
+                  "text": "Details",
+                  "grow": 1,
+                  "style": "title"
+                }
+              ],
+              "gap": 8,
+              "align": "center"
+            },
+            {
+              "text": "{this.title}",
+              "size": "L",
+              "lines": 12
+            },
+            {
+              "text": "{this.artist}",
+              "lines": 6
+            },
+            {
+              "text": "{this.album}",
+              "style": "label",
+              "size": "S",
+              "lines": 6,
+              "drop": 3
+            },
+            {
+              "row": [
+                {
+                  "button": "Shuffle",
+                  "size": "S",
+                  "tap": {
+                    "do": "this.shuffle"
+                  },
+                  "grow": 1,
+                  "if": "this.can-shuffle",
+                  "state": {
+                    "current": "this.shuffle"
+                  }
+                },
+                {
+                  "button": "Repeat",
+                  "size": "S",
+                  "tap": {
+                    "do": "this.repeat"
+                  },
+                  "grow": 1,
+                  "if": {
+                    "all": [
+                      "this.can-repeat",
+                      {
+                        "value": "this.repeat",
+                        "is": [
+                          "off",
+                          "all"
+                        ]
+                      }
+                    ]
+                  },
+                  "state": {
+                    "current": {
+                      "value": "this.repeat",
+                      "is": "all"
+                    }
+                  }
+                },
+                {
+                  "button": "Repeat 1",
+                  "size": "S",
+                  "tap": {
+                    "do": "this.repeat"
+                  },
+                  "grow": 1,
+                  "if": {
+                    "all": [
+                      "this.can-repeat",
+                      {
+                        "value": "this.repeat",
+                        "is": "one"
+                      }
+                    ]
+                  },
+                  "state": {
+                    "current": "this.on"
+                  }
+                }
+              ],
+              "gap": 6,
+              "if": "this.on",
+              "drop": 2
+            },
+            {
+              "row": [
+                {
+                  "button": "Next up",
+                  "size": "S",
+                  "tap": [
+                    {
+                      "do": "this.look"
+                    },
+                    {
+                      "remember": {
+                        "show": "next"
+                      }
+                    }
+                  ],
+                  "grow": 1
+                },
+                {
+                  "button": "Devices",
+                  "size": "S",
+                  "tap": [
+                    {
+                      "do": "this.look"
+                    },
+                    {
+                      "remember": {
+                        "show": "devices"
+                      }
+                    }
+                  ],
+                  "grow": 1
+                },
+                {
+                  "button": "Open Spotify",
+                  "size": "S",
+                  "tap": {
+                    "do": "this.open"
+                  },
+                  "grow": 1
+                }
+              ],
+              "gap": 6,
+              "if": "this.on"
+            }
+          ],
+          "gap": 6,
+          "grow": 1,
+          "if": {
+            "value": "my.show",
+            "is": "title"
+          }
+        },
+        {
+          "col": [
+            {
+              "row": [
+                {
+                  "button": "",
+                  "icon": "back",
+                  "size": "S",
+                  "tap": {
+                    "remember": {
+                      "show": "now"
+                    }
+                  }
+                },
+                {
+                  "text": "Next up",
+                  "grow": 1,
+                  "style": "title"
+                }
+              ],
+              "gap": 8,
+              "align": "center"
+            },
+            {
+              "repeat": "this.queue",
+              "gap": 8,
+              "grow": 1,
+              "empty": "Nothing comes next",
+              "as": {
+                "col": [
+                  {
+                    "text": "{item.title}",
+                    "lines": 2
+                  },
+                  {
+                    "text": "{item.artist}",
+                    "style": "label"
+                  }
+                ],
+                "gap": 2
+              }
+            }
+          ],
+          "gap": 8,
+          "grow": 1,
+          "if": {
+            "value": "my.show",
+            "is": "next"
+          }
+        },
+        {
+          "col": [
+            {
+              "row": [
+                {
+                  "button": "",
+                  "icon": "back",
+                  "size": "S",
+                  "tap": {
+                    "remember": {
+                      "show": "now"
+                    }
+                  }
+                },
+                {
+                  "text": "Devices",
+                  "grow": 1,
+                  "style": "title"
+                }
+              ],
+              "gap": 8,
+              "align": "center"
+            },
+            {
+              "repeat": "this.devices",
+              "gap": 6,
+              "grow": 1,
+              "empty": "No device with Spotify open",
+              "as": {
+                "row": [
+                  {
+                    "text": "{item.name}",
+                    "grow": 1
+                  },
+                  {
+                    "symbol": "check",
+                    "size": "S",
+                    "if": "item.active"
+                  }
+                ],
+                "box": "tile",
+                "gap": 8,
+                "align": "center",
+                "state": {
+                  "current": "item.active"
+                },
+                "tap": [
+                  {
+                    "do": "this.move",
+                    "with": {
+                      "device": "{item.id}"
+                    }
+                  },
+                  {
+                    "remember": {
+                      "show": "now"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "button": "Open Spotify",
+              "size": "S",
+              "tap": {
+                "do": "this.open"
+              },
+              "grow": 0
+            }
+          ],
+          "gap": 8,
+          "grow": 1,
+          "if": {
+            "value": "my.show",
+            "is": "devices"
+          }
+        }
+      ],
+      "gap": 8
+    }
+  }
+}

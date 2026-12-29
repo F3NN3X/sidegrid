@@ -9,7 +9,7 @@ use crate::displays::keys;
 use serde_json::Value;
 use sidegrid_formats::types::WireSignIn;
 use sidegrid_sources::Connection;
-use sidegrid_sources::accounts::{Ticket, Tokens, discord, google, steam, twitch};
+use sidegrid_sources::accounts::{Ticket, Tokens, discord, google, spotify, steam, twitch};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tokio::time::timeout;
@@ -22,8 +22,15 @@ pub const BACK: &str = "/sign-in/back";
 pub const DONE: &str = "/sign-in/done";
 
 const NOT_ASKED: &str = "Sign-in expired or wasn't requested. Start again in Sidegrid.";
-const REFUSED: &str = "Google sign-in cancelled. Sign in again to connect.";
-const NOT_IN: &str = "Google couldn't sign you in. Try again.";
+/// What there is to say when the page sends the browser back without a code: the user said no there, or something else is wrong.
+const GOOGLE: [&str; 2] = [
+    "Google sign-in cancelled. Sign in again to connect.",
+    "Google couldn't sign you in. Try again.",
+];
+const SPOTIFY: [&str; 2] = [
+    "Spotify sign-in cancelled. Sign in again to connect.",
+    "Spotify couldn't sign you in. Try again.",
+];
 const NOT_SAVED: &str = "The sign-in couldn't be saved. Try again.";
 
 /// What a sign-in gave.
@@ -66,8 +73,9 @@ impl Saved {
         if how == SignIn::Program {
             return Ok(self.with_program(id, &one.belongs, own, ticket));
         }
-        let (page, service) = match how {
-            SignIn::Account => (steam::page(&ticket), "Steam"),
+        let (page, service) = match (how, one.belongs.as_str()) {
+            (SignIn::Account, _) => (steam::page(&ticket), "Steam"),
+            (_, "spotify") => (spotify::page(&own, &ticket), "Spotify"),
             _ => (google::page(&own, &ticket), "Google"),
         };
         let page = page.map_err(Not::Typed)?;
@@ -221,7 +229,7 @@ impl Saved {
             let own = known.iter().find(|c| c.id == id);
             own.and_then(|c| Some((c.belongs.clone(), c.own.clone()?)))
         };
-        // Google gives the tokens only once, so a stop waits until they are written.
+        // The tokens come only once, so a stop waits until they are written.
         let is_token = own.as_ref().is_some_and(|(source, _)| source != "steam");
         let _busy = is_token.then(|| self.signed.busy());
         let gave = match own {
@@ -252,12 +260,18 @@ impl Saved {
             let account = steam::confirm(ticket, answer).await?;
             return Ok(Gave::Field(steam::ACCOUNT, account));
         }
+        let is_spotify = source == "spotify";
+        let [refused, not_in] = if is_spotify { SPOTIFY } else { GOOGLE };
         let why = match one(answer, "error") {
-            Some("access_denied") => REFUSED,
-            _ => NOT_IN,
+            Some("access_denied") => refused,
+            _ => not_in,
         };
         let code = one(answer, "code").ok_or(why)?;
-        google::trade(own, ticket, code).await.map(Gave::Tokens)
+        let traded = match is_spotify {
+            true => spotify::trade(own, ticket, code).await,
+            false => google::trade(own, ticket, code).await,
+        };
+        traded.map(Gave::Tokens)
     }
 
     /// Saves what a sign-in gave. `client`: the user's own app it was for, if it was one.

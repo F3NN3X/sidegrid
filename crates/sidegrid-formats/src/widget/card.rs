@@ -20,6 +20,7 @@ pub(crate) fn card(
     used: &mut Used,
     sink: &mut Sink,
 ) -> Vec<(String, String)> {
+    let of_card = scope.of_card();
     let mut check = Check::start(scope, sink, used, widget, false, false);
     check.scene = Some(scene);
     check.declare(widget);
@@ -114,6 +115,7 @@ pub(crate) fn card(
             "add \"picture\", or remove \"backdrop\"",
         );
     }
+    check.scope = &of_card;
     for key in ["tap", "hold"] {
         if let Some(action) = card.get(key) {
             check.action(action, &join(at, key));

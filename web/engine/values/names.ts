@@ -3,7 +3,7 @@ import type { Card, Pinned, SettingOption, StateWord, Swipe, Widget } from "../.
 import { own } from "../own";
 import type { Known } from "./known";
 import { isMicrophone } from "./microphone";
-import { isPersonal, reaches } from "./personal";
+import { isBound, isPersonal, reaches } from "./personal";
 import type { Look } from "./readers";
 import type { Info } from "./reading";
 import { type Shown as Connected, FIELDS, joinedRows, together } from "./several";
@@ -326,6 +326,7 @@ export class Names {
   /** The name, or nothing when it isn't for this card. */
   #allowed(name: string, raw: string): string {
     if (isMicrophone(name) && !isMicrophone(raw)) return "";
+    if (isBound(name) && !raw.startsWith("this.")) return "";
     return isPersonal(name) && !this.#all.isPersonalFor(raw) ? "" : name;
   }
 

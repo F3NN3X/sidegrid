@@ -35,6 +35,13 @@
         }
       ],
       "description": "Turns it: a speed in rpm, or a value that is on."
+    },
+    "logo": {
+      "type": "string",
+      "enum": [
+        "spotify"
+      ],
+      "description": "The mark of a service in the place of the icon, as the service wants it: black or white, with room round it. No theme redraws it."
     }
   },
   "required": [

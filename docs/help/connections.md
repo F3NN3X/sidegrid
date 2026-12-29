@@ -87,6 +87,19 @@ Show temperatures, loads and fans of another PC beside those of this one. Rust P
 2. Enter a name for that PC here, and its address with the port, such as http://192.168.1.20:39210.
 3. Enter the six letters and press Save. They are valid once, for five minutes.
 
+## Spotify
+
+See and control what plays in Spotify, also on your phone or a speaker. Spotify wants each person to make a small "app" of their own for this. It takes about five minutes, and you need Spotify Premium. Every six months Spotify signs you out, and then you press Sign in again.
+
+1. Open developer.spotify.com/dashboard and sign in with your own Spotify account. Accept the terms if it asks.
+2. Press Create app. Give it any name without Spotify in it, such as My panel, and any description.
+3. Under Redirect URIs, add the address below, exactly as it is.
+4. Tick Web API, accept the terms and press Save.
+5. Copy the Client ID to here. Never paste the Client secret anywhere: Sidegrid doesn't need it.
+6. Press Sign in, on this PC. Your browser opens Spotify's page, and there you press Agree.
+
+The address: `http://127.0.0.1:3922/sign-in/back`
+
 ## Steam
 
 Sidegrid reads your Steam profile, friends and games. Your API key permits more than this. Revoke it at steamcommunity.com/dev/apikey.

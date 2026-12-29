@@ -16,6 +16,7 @@ pub mod pipes;
 mod policy;
 pub mod ports;
 pub mod registry;
+pub mod shell;
 pub mod system;
 
 /// Whether a call into Windows has been going on for too long: a thread says when it begins one and when it is done.

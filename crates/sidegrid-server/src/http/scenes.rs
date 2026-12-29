@@ -12,6 +12,7 @@ use crate::values::commands::{NotDone, check, declared};
 use crate::values::known::Known;
 use axum::http::StatusCode;
 use serde_json::{Map, Value, json};
+use sidegrid_formats::foreign::is_bound;
 use sidegrid_formats::types::{Scene, SceneStep, SceneStepElse, Scenes as File};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -362,6 +363,10 @@ async fn one(shared: &Arc<Shared>, by: &By, action: &Value) -> Result<(), Wrong>
         return Ok(done?);
     }
     let command = action["do"].as_str().unwrap_or_default();
+    if is_bound(command) {
+        let say = "This can only be done on its own card.";
+        return Err(Wrong::new(StatusCode::FORBIDDEN, "card", say));
+    }
     let with = given(shared, command, action["with"].as_object())?;
     if command.starts_with("screen.") && command != "screen.mute" {
         display()?;

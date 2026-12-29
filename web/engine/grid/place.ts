@@ -2,7 +2,7 @@
 import type { Card, Island, Page, Pinned, Screen, Widget } from "../../formats/types";
 import { own } from "../own";
 import { isDown, type Spot, spotsOf } from "./rail";
-import { flush, type Shape, shapeOf } from "./shaped";
+import { flush, hasArtwork, type Shape, shapeOf } from "./shaped";
 import { isBare } from "./together";
 import { without } from "./without";
 
@@ -24,6 +24,8 @@ export interface Item {
   isOnRail?: "down" | "across";
   /** How its widget has its card shaped. */
   shape?: Shape;
+  /** The theme lays nothing over it: there is a cover in it that has to stay as it is. */
+  isClear?: true;
   /** Of a rail: what is on it, and where. Its widgets are items of their own, after it. */
   spots?: Spot[];
 }
@@ -189,9 +191,10 @@ export function place(
   const isShared = shown.some(({ edge }) => edge === room?.edge);
   if (room && isShared) all = besideIsland(room, all);
   let free = all;
-  const shaped = (card: Card | Pinned, box: Box, room: Box, space: number): Pick<Item, "box" | "shape"> => {
-    const word = shapeOf(card, own(widgets as Record<string, Widget>, card.widget ?? ""));
-    if (word === undefined) return { box: whole(box) };
+  const shaped = (card: Card | Pinned, box: Box, room: Box, space: number): Pick<Item, "box" | "shape" | "isClear"> => {
+    const widget = own(widgets as Record<string, Widget>, card.widget ?? "");
+    const word = shapeOf(card, widget);
+    if (word === undefined) return { box: whole(box), ...(hasArtwork(widget) && { isClear: true }) };
     if (word === "capsule") return { box: whole(box), shape: { isCapsule: true } };
     const { box: wider, square } = flush(box, room, whole(area(screen, size)), space);
     return { box: whole(wider), shape: { square } };

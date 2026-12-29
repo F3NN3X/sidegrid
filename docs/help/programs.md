@@ -6,6 +6,7 @@ A display button can control OBS or Meld Studio, press a Stream Deck key, contro
 
 - **OBS Studio**, **Meld Studio** and **Stream Deck** are added under [Data sources](connections.md).
 - **Discord** is added there too: see [Your Discord call](#your-discord-call).
+- **Spotify** too: see [Music from Spotify](#music-from-spotify).
 - Music and volumes come from Windows, and **Wave Link** is found while it runs.
 
 ## OBS and Meld Studio
@@ -28,6 +29,20 @@ The widget **PC lights** sets one light or all of them to a color, dims them, an
 - OpenRGB doesn't say whether a light did what it was told. Sidegrid shows what OpenRGB believes.
 - The last one to change a light is right. The programs of the makers, Windows' Dynamic Lighting, a game or an effect in OpenRGB can change it again, and Sidegrid doesn't win it back.
 - Some lights write every change to their own memory, which wears out in time. Where OpenRGB says so, Sidegrid changes such a light at most every 2 seconds. This hasn't been tried with a real light yet, and an older OpenRGB may not say it. It never saves to a light itself, and never changes your profiles.
+
+## Music from Spotify
+
+The widget **Now playing** shows any player of this PC and needs nothing from you. The widget **Music from Spotify** shows what plays in your Spotify wherever it plays, also on your phone or a speaker. It has shuffle, repeat, Liked Songs, what comes next, and moves the music to another device. The list button at the top opens the whole title and more buttons, also on a small card. Add Spotify [under Data sources](connections.md#spotify) first. You need Spotify Premium.
+
+- It's read every 10 seconds while a display shows it, so a change made on your phone can take that long.
+- **Spotify signs you out every six months.** Data sources says so two weeks ahead. Press **Sign in** again there.
+- If Spotify wants a break, the card says until when. Meanwhile play, pause, next and previous still work for Spotify on this PC, and nothing new is read.
+- An episode has 15 seconds back and ahead instead of previous and next. A button that Spotify doesn't allow right now isn't there.
+- **Open Spotify** opens it on this PC, whichever display you touch.
+- Spotify's rules allow only touches on this widget. So your own buttons, gestures, scenes, rules and remotes can't control it, no package can use any of it, and a theme's effects don't lie over the cover.
+- What plays is kept only in memory, and there is no history of it.
+
+Sidegrid isn't made or approved by Spotify. Spotify's name and logo belong to Spotify AB. The app you made there is yours, under Spotify's terms, and Spotify can end it. To stop using it, remove Spotify under [Data sources](studio:sources), and then your app at [spotify.com/account/apps](https://www.spotify.com/account/apps/), because Sidegrid can't do that for you.
 
 ## Your Discord call
 

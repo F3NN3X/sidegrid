@@ -229,6 +229,12 @@ Live meters for one or more PC outputs and microphones.
 
 You choose: View, Style, Colours, Device, Show, Devices, Include active output, Name, Scale labels, Peak and average (dB), Volume, Show mute status, Meter minimum, Amber threshold, Red threshold, Meter response, Peak hold, Cells, Left and right labels, Each side in dB, Peak indicator, Show audio activity.
 
+### Music from Spotify
+
+What plays in your Spotify on any device, with buttons, Liked Songs, devices and what comes next.
+
+You choose: Cover, Album, Playback progress, Buttons, More buttons.
+
 ### Now playing
 
 Track details, cover art, playback progress and touch controls.

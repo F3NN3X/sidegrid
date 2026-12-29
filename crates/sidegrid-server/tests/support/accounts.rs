@@ -1,4 +1,4 @@
-//! In the place of Twitch, Google, Steam and Discord, all at one address on this PC. Each refresh token works once, and each access token until the
+//! In the place of Twitch, Google, Steam, Discord and Spotify, all at one address on this PC. Each refresh token works once, and each access token until the
 //! next one is given out.
 #![allow(dead_code)]
 use serde_json::{Value, json};
@@ -33,6 +33,9 @@ pub struct State {
     /// Where tokens are given out says this instead.
     pub answers: Option<u16>,
     pub is_quota_used: bool,
+    /// What Spotify says of the player, and for how many seconds it wants to be left alone.
+    pub player: Value,
+    pub rests: Option<u32>,
     /// How many seconds an access token is good for. 0: an hour.
     pub lasts: u32,
     /// The answer with a token takes this long.
@@ -168,6 +171,7 @@ impl State {
         }
         if (path.starts_with("/helix") && !has("tw"))
             || (path.starts_with("/youtube") && !has("yt"))
+            || (path.starts_with("/v1/me/") && !has("sp"))
         {
             return (401, json!({ "error": "no" }));
         }
@@ -175,7 +179,15 @@ impl State {
             let why = json!({ "error": { "errors": [{ "reason": "quotaExceeded" }] } });
             return (403, why);
         }
+        if path.starts_with("/v1/me/") && self.rests.is_some() {
+            return (429, json!({}));
+        }
         let ok = match path {
+            "/api/token" => return self.token("sp", form),
+            "/v1/me/player" => self.player.clone(),
+            "/v1/me/library/contains" => json!([true]),
+            // A press is answered with nothing.
+            _ if path.starts_with("/v1/me/") => json!(""),
             "/oauth2/device" => {
                 self.given.push("device-code-kept".into());
                 json!({ "device_code": "device-code-kept", "user_code": "ABCD-1234", "expires_in": 1800,
@@ -330,12 +342,14 @@ impl Accounts {
         } else {
             state.reply(path, query, &form, by.unwrap_or_default())
         };
+        let rests = state.rests.filter(|_| status == 429);
+        let after = rests.map_or_else(String::new, |s| format!("Retry-After: {s}\r\n"));
         drop(state);
         let reply = reply
             .as_str()
             .map_or_else(|| reply.to_string(), str::to_string);
         let answer = format!(
-            "HTTP/1.1 {status} X\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{reply}",
+            "HTTP/1.1 {status} X\r\n{after}Content-Length: {}\r\nConnection: close\r\n\r\n{reply}",
             reply.len()
         );
         let _ = stream.write_all(answer.as_bytes());
