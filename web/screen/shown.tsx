@@ -1,5 +1,5 @@
 import { type TouchEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { Holds } from "../engine/actions/fingers.ts";
+import type { Holds, Point } from "../engine/actions/fingers.ts";
 import { tuningOf } from "../engine/actions/strokes.ts";
 import { atMost } from "../engine/frames.ts";
 import { whyGone } from "../engine/missing.ts";
@@ -208,9 +208,10 @@ export function Shown({ gone }: { gone: () => void }) {
   const cannot = useDevice(display);
   const hasPanel = setup ? setup.reads === true : display.panel !== undefined;
   const isTapTaken = display.gestures?.three?.tap !== undefined;
-  const panel = usePanel(hasPanel && status === "open", { ...tuning, isTapTaken });
-  const trouble = useTrouble(panel, own?.units.clock);
   const [holds] = useState<Holds>(() => ({}));
+  const isHoldTaken = (at: Point) => holds.at?.(at) !== undefined;
+  const { panel, isRefused } = usePanel(hasPanel && status === "open", { ...tuning, isTapTaken, isHoldTaken });
+  const trouble = useTrouble(panel, own?.units.clock);
   // A widget says in its own place that it's gone. The rest is the screen this display was given.
   const pinned = own?.screen?.pinned ?? [];
   const cards = [...(own?.screen?.pages.flatMap((page) => page.cards) ?? []), ...pinned];
@@ -247,6 +248,9 @@ export function Shown({ gone }: { gone: () => void }) {
         {cannot.map((say) => (
           <p key={say}>{say}</p>
         ))}
+        {isRefused && !isShut && (
+          <p>Web pages don't respond to touch on this display. Restart Sidegrid to try again.</p>
+        )}
         {trouble && !setup && !isShut && <p>{trouble}</p>}
       </aside>
       <Fault

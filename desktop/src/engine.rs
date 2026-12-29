@@ -12,8 +12,12 @@ use tauri::{AppHandle, Manager, Url, WebviewWindow};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     COREWEBVIEW2_PROCESS_FAILED_KIND, COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED,
     COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED, ICoreWebView2, ICoreWebView2_6,
+    ICoreWebView2_11,
 };
-use webview2_com::{ProcessFailedEventHandler, SourceChangedEventHandler, take_pwstr};
+use webview2_com::{
+    ContextMenuRequestedEventHandler, ProcessFailedEventHandler, SourceChangedEventHandler,
+    take_pwstr,
+};
 use windows_core::{Interface, PWSTR};
 
 /// So often within this time a window comes back. The next time it stays away.
@@ -111,6 +115,33 @@ pub fn watch(window: &WebviewWindow) {
     });
     if let Err(e) = asked {
         log::say(&format!("the web engine can't be watched: {e}"));
+    }
+}
+
+/// The engine shows no menu of its own in this window, neither for the page nor for one in a frame: after a long press nobody could close it
+/// with a finger that is read over USB. Not by a setting, which only counts for the next page.
+pub fn shows_no_menu(window: &WebviewWindow) {
+    let asked = window.with_webview(|webview| {
+        let shown = ContextMenuRequestedEventHandler::create(Box::new(|_, args| match args {
+            // SAFETY: it is the engine's own, for the length of this call.
+            Some(args) => unsafe { args.SetHandled(true) },
+            None => Ok(()),
+        }));
+        let mut token = 0;
+        // SAFETY: the engine is alive while Tauri shows it to us, it holds the handler itself, and the number outlives the call.
+        let done = unsafe {
+            let core = webview.controller().CoreWebView2();
+            core.and_then(|core| {
+                core.cast::<ICoreWebView2_11>()?
+                    .add_ContextMenuRequested(&shown, &mut token)
+            })
+        };
+        if let Err(e) = done {
+            log::say(&format!("the web engine's menu can't be turned off: {e}"));
+        }
+    });
+    if let Err(e) = asked {
+        log::say(&format!("the web engine's menu can't be turned off: {e}"));
     }
 }
 

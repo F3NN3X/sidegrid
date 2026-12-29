@@ -1,27 +1,16 @@
 // A finger that swipes: to the next page, a pinned item in from its edge, or what it began on does something of its own. What it swiped
 // over isn't pressed. Two fingers turn the page everywhere, and what else several do is set per display.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { Pinned } from "../../formats/types";
 import type { Fingers, Swiped } from "../actions/fingers";
 import { gestureOf, isQuick, isSwipe, type Stroke, Strokes, wayOf } from "../actions/strokes";
+import { EDGES, type Edge, isNear } from "./edges";
 
-type Edge = NonNullable<Pinned["edge"]>;
-
-/** How near an edge it begins, in px. */
-const NEAR = 28;
 /** How long an item that was swiped in stays without a touch. */
 const STAYS = 8000;
 
 /** How far it went into the page from each edge that it began at. */
-const inward = (edge: Edge, [x, y]: [number, number], [dx, dy]: [number, number], { width, height }: DOMRect) => {
-  const [from, by] = {
-    left: [x, dx],
-    right: [width - x, -dx],
-    top: [y, dy],
-    bottom: [height - y, -dy],
-  }[edge];
-  return from <= NEAR ? by : 0;
-};
+const inward = (edge: Edge, from: [number, number], [dx, dy]: [number, number], box: DOMRect) =>
+  isNear(edge, from, box) ? { left: dx, right: -dx, top: dy, bottom: -dy }[edge] : 0;
 
 /**
  * `edges` are those with something to swipe in. `turn` goes to the next page: for one finger only where `hasOne`. `fingers` knows which
@@ -40,6 +29,7 @@ export function useSwipe(
   const again = useRef(() => {});
   useLayoutEffect(() => {
     now.current = { edges, turn, hasOne, isHeld };
+    host?.setAttribute(EDGES, edges.join(" "));
   });
   useLayoutEffect(() => {
     if (!isHeld) again.current();

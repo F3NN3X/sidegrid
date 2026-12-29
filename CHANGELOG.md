@@ -1,5 +1,11 @@
 # What's new in Sidegrid
 
+## Next
+
+- Web pages on a card respond to touchscreens that Sidegrid reads over USB: tap, scroll and use two fingers. This works on displays that are windows of the Sidegrid app, not in a browser or Rust Panel. As with a mouse, a touch on the web page no longer runs the card's own tap, hold or swipe action.
+- Packages can read a NAS, switch, router or UPS on your network over SNMP. Sidegrid asks for the user and passwords itself, keeps them encrypted, and only ever reads. You see what is read before you install the package. See Help › What you can connect.
+- Plugin authors can write `"speaks": "snmp"` on a connection and ask for `oids` or a `table`, with `"as": "rate"` for counters. Such a package has to say in `needs` which Sidegrid it needs.
+
 ## 2026.1229.1-beta.1, 29 December 2026
 
 - The new **Games** widget shows the games installed on this PC from Steam, Epic and Xbox as a wall of covers. Tap one for details and **Play**, or let a tap start it. **One game** shows a single game with large artwork.
@@ -31,8 +37,6 @@
 - Widget authors can count the items of a list with `counts`, show how long a number was above a threshold with `above`, have a number typed in the unit of a value with `of`, and set `step` on a bar or fader for arrow keys and the wheel. They can also read `pc.sensors`, `gpu.engine.*`, `wavelink.sends` and `wavelink.mix`.
 - Packages can keep a live connection open, so a change shows at once and not at the next reading. If the connection is lost, Sidegrid opens it again by itself and, where the package can, reads every few seconds until then. You are told of the connection when you install or update the package. See Help › What you can connect.
 - Plugin authors can add `live` to `plugin.json` for a WebSocket or server-sent events, with a sign-in the script never sees, and `whenDown` to an ask that stands in while the connection is lost. Such a package has to say in `needs` which Sidegrid it needs. `sidegrid check` runs the function on messages saved in `dev/answer.json`.
-- Packages can read a NAS, switch, router or UPS on your network over SNMP. Sidegrid asks for the user and passwords itself, keeps them encrypted, and only ever reads. You see what is read before you install the package. See Help › What you can connect.
-- Plugin authors can write `"speaks": "snmp"` on a connection and ask for `oids` or a `table`, with `"as": "rate"` for counters. Such a package has to say in `needs` which Sidegrid it needs.
 - Sidegrid can back up on a schedule: daily or weekly, under Settings › Backups. A time missed while the PC was off or asleep is made up once. Choose how many scheduled backups to keep. Other backups are never deleted by the schedule. If one fails, Studio says why.
 - A flick on a touchpad over a fader moves it a few steps at most. A notch of a mouse wheel is one step, as before.
 - In a list under a widget's settings, an entry stays open when you choose another value for it, and a value that is already in the list isn't offered again.
