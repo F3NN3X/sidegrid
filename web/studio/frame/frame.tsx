@@ -10,6 +10,7 @@ import { begin, useAddress } from "./address.ts";
 import { openSettings } from "./app.ts";
 import { useClosing } from "./closing.ts";
 import { Dock } from "./dock.tsx";
+import { FailedBackup } from "./failed-backup.tsx";
 import { useFirstStart } from "./first-start.ts";
 import { useFocusKept } from "./focus.ts";
 import styles from "./frame.module.css";
@@ -133,7 +134,7 @@ export function Frame() {
           </div>
           <Files />
           <Finder section={here.id} />
-          {!isEditor && <UpdateCard />}
+          {!isEditor && <UpdateCard instead={<FailedBackup />} />}
           {!isEditor && <LaterFiles />}
           <Messages />
           <LeaveQuestion />

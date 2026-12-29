@@ -58,7 +58,9 @@ Most settings apply immediately. Press `Ctrl+Z` to undo. **Let other devices con
 ## Backups
 
 - **Create a backup.** Saves screens, widgets, themes, library, displays, connections and settings on this PC. Excludes passwords and keys.
-- **Saved backups.** Sidegrid backs up before updates and restores. It keeps the last ten automatic backups and all other backups until you delete them.
+- **Scheduled backups.** Daily at 12:00, or Mondays at 12:00. If the PC is off or asleep then, Sidegrid makes one backup when it's back.
+- **Scheduled backups to keep.** Each new scheduled backup deletes the oldest scheduled ones above this number. Other backups aren't affected.
+- **Saved backups.** Sidegrid backs up before updates and restores, and keeps the last ten of those. All others, except scheduled ones, stay until you delete them.
 - **Import a backup.** Sidegrid checks the file and adds it to the list. Nothing changes until you restore it.
 
 ## Safety

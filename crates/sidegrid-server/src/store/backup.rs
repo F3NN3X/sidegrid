@@ -1,6 +1,6 @@
 //! Backups: what the user made and set in one zip in `backups/`. The number in front of the name says the order they were made in,
-//! whatever the clock said, and the word at its end why. Of those that Sidegrid makes by itself the last ten stay. Any other one only
-//! the user deletes.
+//! whatever the clock said, and the word at its end why. Of those that Sidegrid makes by itself the last ten stay, and of those on a
+//! schedule as many as the user wants. Any other one only the user deletes.
 use super::{Doc, Kind, Refused, disk, secrets, text};
 use crate::clock;
 use crate::packages::for_backup;
@@ -10,8 +10,8 @@ use std::fs::File;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use zip::ZipWriter;
 use zip::write::SimpleFileOptions;
+use zip::{CompressionMethod, ZipWriter};
 
 /// The one folder in the zip. What is read back has one folder, as a package has.
 pub const TOP: &str = "sidegrid-backup";
@@ -34,7 +34,7 @@ pub const STATE: [&str; 5] = [
 ];
 const CONNECTIONS: &str = STATE[2];
 /// What the app writes in `state/` for itself: nobody misses it in a backup. So is what a source keeps, which goes with its connection.
-const OWN: [&str; 20] = [
+const OWN: [&str; 21] = [
     "run.json",
     // The first start is still to come.
     "first-start",
@@ -56,6 +56,8 @@ const OWN: [&str; 20] = [
     // What keys started on this PC.
     "program-starts.json",
     "program.json",
+    // Since when the next backup on a schedule is counted.
+    "backup-times.json",
     "days.json",
     "trash",
     "set-aside",
@@ -101,22 +103,25 @@ pub enum Why {
     Restore,
     /// Everything began anew.
     Reset,
+    /// Its time came.
+    Schedule,
     /// It was brought here from a file.
     File,
     /// Its name doesn't say.
     Unknown,
 }
 
-const WHYS: [(Why, &str); 5] = [
+const WHYS: [(Why, &str); 6] = [
     (Why::You, "you"),
     (Why::Update, "update"),
     (Why::Restore, "restore"),
     (Why::Reset, "reset"),
+    (Why::Schedule, "schedule"),
     (Why::File, "file"),
 ];
 
 impl Why {
-    /// Only these go by themselves.
+    /// Of these the last ten stay. Those on a schedule have a number of their own.
     pub fn is_automatic(self) -> bool {
         matches!(self, Self::Update | Self::Restore)
     }
@@ -126,6 +131,8 @@ pub struct Made {
     pub name: String,
     /// What is on this PC and not in it.
     pub left: Vec<String>,
+    /// Which of that is the user's all the same: behind a link, or in a document that can't be read.
+    pub lacks: Vec<String>,
 }
 
 /// What the name of a backup says: its number, when it was made here, and why. None for a name that is not given here.
@@ -237,13 +244,17 @@ fn is_known(name: &str) -> bool {
 /// Why a file can't be put back, for the user: nobody can do anything with what is wrong in it.
 pub const DAMAGED: &str = "Invalid or damaged backup. Choose another backup.";
 
-/// Every known file below this folder, by its name from the data folder down, and the names of the others.
-fn gather(
-    root: &Path,
-    name: &str,
-    left: &mut Vec<String>,
-    files: &mut Vec<String>,
-) -> io::Result<()> {
+/// What there is for a backup, by its name from the data folder down.
+#[derive(Default)]
+pub struct Listed {
+    pub files: Vec<String>,
+    /// What isn't put in it.
+    left: Vec<String>,
+    /// Which of that isn't just a file this app doesn't know.
+    lacks: Vec<String>,
+}
+
+fn gather(root: &Path, name: &str, all: &mut Listed) -> io::Result<()> {
     for entry in disk::names(root, &root.join(name))? {
         let small = entry.to_lowercase();
         let own = OWN.contains(&small.as_str())
@@ -256,32 +267,56 @@ fn gather(
         let inner = format!("{name}/{entry}");
         let path = root.join(&inner);
         let unfit = name_problem(format!("{TOP}/{inner}").as_bytes()).is_some();
-        if unfit || disk::has_link(root, &path) {
-            left.push(inner);
-        } else if path.is_dir() {
-            gather(root, &inner, left, files)?;
-        } else if is_known(&inner.to_lowercase()) {
-            files.push(inner);
+        let is_link = disk::has_link(root, &path);
+        let is_folder = !is_link && path.is_dir();
+        let is_known = is_known(&inner.to_lowercase());
+        if is_folder && !unfit {
+            gather(root, &inner, all)?;
+        } else if is_known && !is_link && !unfit {
+            all.files.push(inner);
         } else {
-            left.push(inner);
+            if is_link || is_folder || is_known {
+                all.lacks.push(inner.clone());
+            }
+            all.left.push(inner);
         }
     }
     Ok(())
 }
 
-/// Everything there is to put in a backup, and the names of what is not. Refused when it is too much.
-pub fn listed(root: &Path) -> Result<(Vec<String>, Vec<String>), Refused> {
-    let (mut files, mut left) = (Vec::new(), Vec::new());
-    for folder in ["mine", "state"] {
-        gather(root, folder, &mut left, &mut files).map_err(|e| disk::refused(&e))?;
-    }
+/// So many bytes a backup of these takes at most.
+fn size(root: &Path, files: &[String]) -> u64 {
     let size = |name: &String| std::fs::metadata(root.join(name)).map_or(0, |m| m.len());
-    let whole = ROOM + files.iter().map(size).sum::<u64>();
-    if files.len() >= LIMITS.files || whole > LIMITS.bytes {
+    ROOM + files.iter().map(size).sum::<u64>()
+}
+
+/// The same of everything there is now.
+pub fn most(root: &Path) -> Result<u64, Refused> {
+    listed(root).map(|all| size(root, &all.files))
+}
+
+/// Everything there is to put in a backup, and the names of what is not. Refused when it is too much.
+pub fn listed(root: &Path) -> Result<Listed, Refused> {
+    let mut all = Listed::default();
+    for folder in ["mine", "state"] {
+        gather(root, folder, &mut all).map_err(|e| disk::refused(&e))?;
+    }
+    if all.files.len() >= LIMITS.files || size(root, &all.files) > LIMITS.bytes {
         let why = "Backup exceeds 4 GB or 60,000 files. Reduce the file count or size.";
         return Err(Refused::Failed(why.into()));
     }
-    Ok((files, left))
+    Ok(all)
+}
+
+/// What is small already: packing it again takes long and makes it no smaller.
+const PACKED: [&str; 19] = [
+    "aac", "avif", "flac", "gif", "jpeg", "jpg", "m4a", "m4v", "mkv", "mov", "mp3", "mp4", "ogg",
+    "opus", "png", "webm", "webp", "woff", "woff2",
+];
+
+fn is_packed(name: &str) -> bool {
+    let end = Path::new(name).extension().and_then(|end| end.to_str());
+    end.is_some_and(|end| PACKED.contains(&end.to_lowercase().as_str()))
 }
 
 /// How a document is read: as it is at one moment, while others are saved.
@@ -294,29 +329,30 @@ pub struct Instead {
 }
 
 /// The documents come first, each read whole at one moment, and what lies beside them after: a picture is there before a document
-/// names it. `have_documents` is called in between. Gives the names of what is not in it.
+/// names it. `have_documents` is called in between. Gives the names of what is not in it, and of those the ones it lacks.
 fn pack(
     root: &Path,
     out: File,
     instead: Option<Instead>,
     read: ReadDoc<'_>,
     have_documents: impl FnOnce(),
-) -> Result<Vec<String>, Refused> {
+) -> Result<(Vec<String>, Vec<String>), Refused> {
     let refused = |e: io::Error| disk::refused(&e);
     let zipped = |e: zip::result::ZipError| disk::refused(&e.into());
     let mut zip = ZipWriter::new(out);
-    let options = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+    let options = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
     let Instead { good, lost } = instead.unwrap_or(Instead {
         good: None,
         lost: Vec::new(),
     });
     let mut hidden = lost;
+    let mut unread = None;
     if let Some(json) = &good {
         zip.start_file(format!("{TOP}/{}", STATE[0]), options)
             .map_err(zipped)?;
         zip.write_all(json).map_err(refused)?;
     }
-    for name in listed(root)?.0 {
+    for name in listed(root)?.files {
         let small = name.to_lowercase();
         let Some(doc) = Doc::at(&small) else {
             continue;
@@ -332,6 +368,7 @@ fn pack(
             // In a file that can't be used it can't be told what a secret is, so it isn't in the backup.
             let Some((blank, at)) = secrets::blanked(root, &json) else {
                 hidden.push(CONNECTIONS.to_string());
+                unread = Some(CONNECTIONS.to_string());
                 continue;
             };
             hidden.extend(at.into_iter().map(|at| format!("{CONNECTIONS}: {at}")));
@@ -354,8 +391,13 @@ fn pack(
         zip.write_all(&json).map_err(refused)?;
     }
     have_documents();
-    let (files, mut left) = listed(root)?;
+    let Listed {
+        files,
+        mut left,
+        mut lacks,
+    } = listed(root)?;
     left.append(&mut hidden);
+    lacks.extend(unread);
     for name in files {
         if Doc::at(&name.to_lowercase()).is_some() {
             continue;
@@ -363,6 +405,11 @@ fn pack(
         let mut file = match disk::retry(|| File::open(root.join(&name))) {
             Err(e) if e.kind() == io::ErrorKind::NotFound => continue,
             opened => opened.map_err(refused)?,
+        };
+        let options = if is_packed(&name) {
+            options.compression_method(CompressionMethod::Stored)
+        } else {
+            options
         };
         zip.start_file(format!("{TOP}/{name}"), options)
             .map_err(zipped)?;
@@ -381,7 +428,7 @@ fn pack(
         .map_err(refused)?;
     let out = zip.finish().map_err(zipped)?;
     out.sync_all().map_err(refused)?;
-    Ok(left)
+    Ok((left, lacks))
 }
 
 /// The first of what is wrong, in a sentence, and how many more there are.
@@ -402,21 +449,30 @@ pub fn make(
     read: ReadDoc<'_>,
     have_documents: impl FnOnce(),
 ) -> Result<Made, Refused> {
-    let (name, left) = put(root, why, |out, new| {
-        let left = pack(root, out, instead, read, have_documents)?;
+    let (name, (left, lacks)) = put(root, why, |out, new| {
+        let not_in_it = pack(root, out, instead, read, have_documents)?;
         // Whether it can be put back, looked at as it is then, before it counts as a backup.
         check_archive(new, &LIMITS).map_err(|why| Refused::Failed(told(why)))?;
-        Ok(left)
+        Ok(not_in_it)
     })?;
-    Ok(Made { name, left })
+    Ok(Made { name, left, lacks })
 }
 
 /// Of those that Sidegrid makes by itself, takes the oldest away when there are more than ten. `keep` is one that stays whatever its age.
 pub fn prune(root: &Path, keep: Option<&str>) {
+    drop_old(root, Why::is_automatic, KEPT, keep);
+}
+
+/// The same of those on a schedule, and of no other.
+pub fn prune_scheduled(root: &Path, kept: usize) {
+    drop_old(root, |why| why == Why::Schedule, kept, None);
+}
+
+fn drop_old(root: &Path, is_one: impl Fn(Why) -> bool, kept: usize, keep: Option<&str>) {
     let all = all(root).unwrap_or_default();
     let old = all.iter().map(|(name, _)| name.as_str());
-    let old = old.filter(|name| why(name).is_automatic());
-    for old in old.skip(KEPT).filter(|old| Some(*old) != keep) {
+    let old = old.filter(|name| is_one(why(name)));
+    for old in old.skip(kept).filter(|old| Some(*old) != keep) {
         let _ = disk::remove(root, &file(root, old));
     }
 }

@@ -125,6 +125,20 @@ export const WAYS: Record<RowId, Way> = {
   fetch: { control: onOff(false) },
   packages: { control: onOff(true) },
   backup: { Whole: MakeBackup },
+  schedule: {
+    control: oneOf("off", [
+      { value: "off", title: "Off" },
+      { value: "day", title: "Daily" },
+      { value: "week", title: "Weekly" },
+    ]),
+  },
+  keep: {
+    control: fromList(
+      "7",
+      [3, 5, 7, 14, 30].map((count) => ({ value: String(count), title: String(count) })),
+      Number,
+    ),
+  },
   backups: { Whole: Backups },
   bring: { Whole: BringBackup },
   scripts: { control: onOff(true) },

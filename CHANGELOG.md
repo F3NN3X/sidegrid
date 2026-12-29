@@ -22,6 +22,7 @@
 - Widget authors can count the items of a list with `counts`, show how long a number was above a threshold with `above`, have a number typed in the unit of a value with `of`, and set `step` on a bar or fader for arrow keys and the wheel. They can also read `pc.sensors`, `gpu.engine.*`, `wavelink.sends` and `wavelink.mix`.
 - Packages can keep a live connection open, so a change shows at once and not at the next reading. If the connection is lost, Sidegrid opens it again by itself and, where the package can, reads every few seconds until then. You are told of the connection when you install or update the package. See Help › What you can connect.
 - Plugin authors can add `live` to `plugin.json` for a WebSocket or server-sent events, with a sign-in the script never sees, and `whenDown` to an ask that stands in while the connection is lost. Such a package has to say in `needs` which Sidegrid it needs. `sidegrid check` runs the function on messages saved in `dev/answer.json`.
+- Sidegrid can back up on a schedule: daily or weekly, under Settings › Backups. A time missed while the PC was off or asleep is made up once. Choose how many scheduled backups to keep. Other backups are never deleted by the schedule. If one fails, Studio says why.
 
 ## 2026.1228.4-beta.1, 28 December 2026
 
