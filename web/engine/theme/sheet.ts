@@ -565,7 +565,14 @@ function made(sheet: Sheet): { sheet: CSSStyleSheet; shape: string } {
     if (sizes.length > 0) shape.push([selector, sizes]);
   };
   const first = sheet.card ? `${root} :where(${partIs("card")}[data-dress="${sheet.card.id}"])` : root;
-  put(first, rootRules(sheet));
+  const own = rootRules(sheet);
+  put(first, own);
+  if (!sheet.card) {
+    // A page with a hole in it: what the stage has behind everything is on the first of its layers then, which can be cut out.
+    const back = Object.entries(own).filter(([name]) => name.startsWith("background"));
+    put(`${root}[data-holes]`, { "background-color": "transparent", "background-image": "none" });
+    put(`${root}[data-holes] > .back`, Object.fromEntries(back));
+  }
   for (const { selector, rules } of all) put(`${root} :where(${selector})`, rules);
   return { sheet: to, shape: JSON.stringify(shape) };
 }

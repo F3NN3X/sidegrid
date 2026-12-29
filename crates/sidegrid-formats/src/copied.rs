@@ -32,6 +32,13 @@ pub fn copied(
         foreign::of_screen(package, doc, &known.iter().collect::<Vec<_>>());
     } else {
         foreign::of_widget(package, doc);
+        if from == "sidegrid/web-page" {
+            foreign::keeps_nobody(doc);
+            let settings = doc.get_mut("settings").and_then(Value::as_array_mut);
+            settings
+                .into_iter()
+                .for_each(|all| all.retain(|one| one["id"] != "keep"));
+        }
     }
     match kind {
         "widgets" => {

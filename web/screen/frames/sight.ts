@@ -1,5 +1,6 @@
 // Whether a frame is where it was when a finger came down on it, and as much of it is seen. No React.
 import type { Point } from "../../engine/actions/fingers.ts";
+import { isOpenSite, type Spot, spotOf } from "../sites/spot.ts";
 import { under } from "../under.ts";
 
 /** Left, top, right and bottom, in px of the page. */
@@ -24,14 +25,17 @@ const seen = ({ left, top, right, bottom }: Box): Place => [
 ];
 
 export class Sight {
-  readonly frame: HTMLIFrameElement;
+  readonly frame: Element;
+  /** The site it is the place of, if it is no frame. */
+  readonly site?: Spot;
   readonly place: Place;
   readonly #box: DOMRect;
   readonly #open: Point[];
   readonly #over: Map<Element, DOMRect>;
 
-  constructor(frame: HTMLIFrameElement) {
+  constructor(frame: Element) {
     this.frame = frame;
+    if (isOpenSite(frame)) this.site = spotOf(frame);
     this.#box = frame.getBoundingClientRect();
     this.place = seen(this.#box);
     const [left, top, right, bottom] = this.place;
@@ -55,6 +59,8 @@ export class Sight {
   }
 
   isSame(): boolean {
+    // A site that closed is still in its place, and nobody sees it any more.
+    if (this.site && !isOpenSite(this.frame)) return false;
     if (!this.frame.isConnected || !isNear(this.frame.getBoundingClientRect(), this.#box)) return false;
     if (!this.#open.every((at) => this.isOpen(at))) return false;
     for (const [one, box] of this.#overs()) {
