@@ -1,4 +1,4 @@
-import { button, LONG, range, text } from "../made-up.mjs";
+import { button, LONG, otherPcs, range, text, withOtherPcs } from "../made-up.mjs";
 
 const OFF = { fields: {}, secrets: [], version: "1" };
 const connections = [
@@ -216,6 +216,27 @@ export const states = [
       "/api/sensor-programs": { programs: [main, other], used: { "rust-panel": 0, infopanel: 3 } },
     },
     until: says("Also read: 3 values from it are in use."),
+  },
+  {
+    // Two other PCs beside this one, of which one is off.
+    name: "pcs",
+    answers: { "/api/connections": { connections: otherPcs }, "/api/values": withOtherPcs },
+    until: text("Gaming PC"),
+    act: (p) => button(card(p, "Gaming PC"), "Gaming PC").click(),
+  },
+  {
+    name: "pc-new",
+    until: text("Not connected yet"),
+    act: async (p) => {
+      await button(card(p, "Sensors of another PC"), "Sensors of another PC").click();
+      await p.getByRole("form").getByLabel("Code").waitFor();
+    },
+  },
+  {
+    name: "pc-values",
+    at: "sources/values/sensors-pc.gaming-pc",
+    answers: { "/api/connections": { connections: otherPcs }, "/api/values": withOtherPcs },
+    until: (p) => p.getByRole("table"),
   },
   {
     name: "sensors",

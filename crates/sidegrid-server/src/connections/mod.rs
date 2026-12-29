@@ -224,6 +224,15 @@ impl Saved {
         own.secrets.get(name).cloned()
     }
 
+    /// The same, when it leads to this address: a secret goes nowhere else. Some with none in it: it does, and has no such secret.
+    pub fn kept_at(&self, id: &str, name: &str, address: &str) -> Option<Option<Secret>> {
+        let known = Arc::clone(&lock(&self.known));
+        let own = known.iter().find(|c| c.id == id)?;
+        let at = |address: &str| typed::origin(address.trim());
+        let is_there = at(own.address.as_deref()?)? == at(address)?;
+        is_there.then(|| own.own.as_ref()?.secrets.get(name).cloned())
+    }
+
     /// Whether there is one of this source, also one that is off.
     pub fn has(&self, source: &str) -> bool {
         lock(&self.known).iter().any(|c| c.belongs == source)

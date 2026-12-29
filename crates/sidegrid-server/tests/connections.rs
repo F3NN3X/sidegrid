@@ -46,6 +46,7 @@ fn from_add_to_values_without_a_restart_and_no_key_is_seen_again() {
             "meld",
             "obs",
             "ping",
+            "sensors-pc",
             "steam",
             "twitch",
             "weather",

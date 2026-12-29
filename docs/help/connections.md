@@ -15,7 +15,7 @@ Some packages keep a live connection open, so a change shows at once. When you i
 
 Sidegrid can only read a device this way and never changes anything on it. It works only for devices on your own network. If there is no answer, check the address and that SNMP is on. With v2c, a wrong community gives no answer either.
 
-Rust Panel and InfoPanel 2 stand at the top, under **Sensors of this PC**. Rust Panel needs nothing on this PC, and on another one only a code: see [Sensor source](values.md#sensor-source). Both can be used at once: see [Values of both programs at once](values.md#values-of-both-programs-at-once).
+Rust Panel and InfoPanel 2 stand at the top, under **Sensors of this PC**. Rust Panel needs nothing on this PC, and on another one only a code: see [Sensor source](values.md#sensor-source). Both can be used at once: see [Values of both programs at once](values.md#values-of-both-programs-at-once). Readings of more PCs come beside them: see [Other PCs beside this one](values.md#other-pcs-beside-this-one).
 
 <!-- made: connections -->
 
@@ -56,6 +56,14 @@ OBS Studio stream status, scenes and bitrate.
 1. In OBS, open Tools and then WebSocket Server Settings.
 2. Turn the server on.
 3. Choose Show Connect Info, and copy the password.
+
+## Sensors of another PC
+
+Show temperatures, loads and fans of another PC beside those of this one. Rust Panel has to run there. Up to four PCs.
+
+1. On the other PC, open Rust Panel's settings, Data API, and select Let a PC in.
+2. Enter a name for that PC here, and its address with the port, such as http://192.168.1.20:39210.
+3. Enter the six letters and press Save. They are valid once, for five minutes.
 
 ## Steam
 

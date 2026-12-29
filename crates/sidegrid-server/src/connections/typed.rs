@@ -135,6 +135,31 @@ impl Typed {
         self.secrets.get(name).filter(|s| !s.expose().is_empty())
     }
 
+    /// Whether the form says that there is none any more: what was kept can't be opened.
+    pub fn has_emptied(&self, name: &str) -> bool {
+        let secret = self.secrets.get(name);
+        secret.is_some_and(|s| s.expose().trim().is_empty())
+    }
+
+    /// Takes one out, so that it is neither kept nor sent as what it isn't.
+    pub fn take_secret(&mut self, name: &str) -> Option<Secret> {
+        let secret = self.secrets.remove(name);
+        secret.filter(|s| !s.expose().trim().is_empty())
+    }
+
+    /// The address as it was typed.
+    pub fn address(&self) -> &str {
+        self.address.as_ref().map_or("", Secret::expose)
+    }
+
+    /// People leave out how, and Rust Panel answers by http.
+    pub fn by_http(&mut self) {
+        let typed = self.address().trim();
+        if !typed.is_empty() && !typed.contains("://") {
+            self.address = Some(Secret::new(format!("http://{typed}")));
+        }
+    }
+
     pub fn put_secret(&mut self, name: &str, secret: Secret) {
         self.secrets.insert(name.into(), secret);
     }

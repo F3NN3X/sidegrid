@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "title": "Sensors of another PC",
+  "about": "Readings of other PCs with Rust Panel, beside those of this one.",
+  "keep": 12,
+  "connection": {
+    "title": "Sensors of another PC",
+    "about": "Show temperatures, loads and fans of another PC beside those of this one. Rust Panel has to run there. Up to four PCs.",
+    "address": "yours",
+    "example": "http://192.168.1.20:39210",
+    "fields": [
+      {
+        "type": "secret",
+        "id": "key",
+        "title": "Code",
+        "hint": "The six letters that Rust Panel shows on the other PC. An older Rust Panel needs none."
+      }
+    ],
+    "setup": [
+      "On the other PC, open Rust Panel's settings, Data API, and select Let a PC in.",
+      "Enter a name for that PC here, and its address with the port, such as http://192.168.1.20:39210.",
+      "Enter the six letters and press Save. They are valid once, for five minutes."
+    ]
+  },
+  "values": {
+    "sensors-pc.*.*.*": {
+      "label": "A reading of Rust Panel on another PC"
+    }
+  }
+}

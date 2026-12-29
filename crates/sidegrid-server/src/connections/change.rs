@@ -11,12 +11,13 @@ use crate::store::{Refused, SECRETS};
 use serde_json::{Value, json};
 use sidegrid_sources::accounts::google::CLIENT;
 use sidegrid_sources::deck::KEY;
-use sidegrid_sources::{Connection, Secret};
+use sidegrid_sources::{Connection, Secret, other_pcs};
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
 const MOST: usize = 300;
+const FOUR_PCS: &str = "Up to four other PCs can be added. Remove one first.";
 const LONGEST_TITLE: usize = 60;
 
 /// The secrets before and after a change.
@@ -111,6 +112,10 @@ impl Saved {
         }
         if kind.one && all.iter().any(|c| c["for"] == kind.belongs.as_str()) {
             return Err(Not::One);
+        }
+        let is_same = |c: &&Value| c["for"] == kind.belongs.as_str();
+        if kind.belongs == other_pcs::ID && all.iter().filter(is_same).count() >= other_pcs::MOST {
+            return Err(Not::Typed(FOUR_PCS.into()));
         }
         if all.len() >= MOST {
             return Err(Not::Most);

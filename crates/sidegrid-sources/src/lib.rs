@@ -86,8 +86,12 @@ pub mod infopanel {
 pub mod rust_panel {
     pub use crate::sensors::rust_panel::{ID, KEY, key_of};
 }
+/// Rust Panel on other PCs beside this one: what their connections belong to, and how many there can be.
+pub mod other_pcs {
+    pub use crate::sensors::others::{ID, LEFT, MOST, STILL, attempt};
+}
 pub use sensors::{
-    Extra as SensorExtra, Program as SensorProgram, Refusal as SensorRefusal, SensorApi,
+    Extra as SensorExtra, OtherPcs, Program as SensorProgram, Refusal as SensorRefusal, SensorApi,
     Share as SensorShare, attempt as try_sensors, programs as sensor_programs,
 };
 pub use steam::Steam;
@@ -126,7 +130,8 @@ pub fn all() -> Vec<Arc<dyn Source>> {
         Arc::new(Clock),
         Arc::new(SensorApi::default().sharing(&sensors)),
         Arc::new(SensorExtra::rust_panel(Arc::clone(&sensors))),
-        Arc::new(SensorExtra::infopanel(sensors)),
+        Arc::new(SensorExtra::infopanel(Arc::clone(&sensors))),
+        Arc::new(OtherPcs::new(sensors)),
         Arc::new(Audio::default()),
         Arc::new(Machine::default()),
         Arc::new(Media::default()),
