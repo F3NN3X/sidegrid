@@ -4,8 +4,8 @@ use super::{
     Shared, agents, alerts, backups, connections, control, control_values, copies, copy, decks,
     display, displays, drafts, export, files, first_start, fonts, history, library, live, logs,
     market, monitors, network, outside_picture, own, packages, pages, pair, panel, parts,
-    plugin_picture, programs, report, reset, rules, rust_panel, secure, sensors, setup, shown_by,
-    shown_twice, starts, status, ticket, uses, values,
+    plugin_picture, programs, report, reset, rules, rust_panel, secure, send, sensors, setup,
+    shown_by, shown_twice, starts, status, ticket, uses, values,
 };
 use crate::connections::{BACK, DONE};
 use crate::displays::keys::same;
@@ -145,6 +145,7 @@ const OFFER: &str = "/api/package-offers/{name}";
 const PACKAGE_USES: &str = "/api/packages/{id}/uses";
 const ACCOUNT: &str = "/api/market-account";
 const ACCOUNT_SIGN_IN: &str = "/api/market-account/sign-in";
+const SEND: &str = "/api/send";
 const MARKET_UPDATES: &str = "/api/market-updates";
 const MARKET_OFFER: &str = "/api/market/{id}/offer";
 const MARKET_TRY: &str = "/api/market/{id}/try";
@@ -309,6 +310,13 @@ pub fn table() -> Vec<Route> {
         route(Method::GET, "/api/market-picture", ThisPc, market::picture),
         route(Method::POST, "/api/export", ThisPc, export::make),
         route(Method::GET, "/api/export/{name}", ThisPc, export::fetch),
+        route(Method::GET, SEND, ThisPc, send::who),
+        route(Method::DELETE, SEND, ThisPc, send::done),
+        route(Method::POST, "/api/send/sign-in", ThisPc, send::sign_in),
+        route(Method::GET, "/api/send/about", ThisPc, send::about),
+        route(Method::POST, "/api/send/look", ThisPc, send::look),
+        route(Method::POST, "/api/send/{name}", ThisPc, send::send),
+        route(Method::GET, "/api/sent", ThisPc, send::sent),
         route(Method::GET, "/api/alerts", ThisPc, alerts::all),
         route(Method::POST, ALERT_TEST, ThisPc, alerts::test),
         route(Method::POST, ALERT_PAST, ThisPc, alerts::past),

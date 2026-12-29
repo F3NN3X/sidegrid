@@ -2926,7 +2926,7 @@
         },
         "awake": {
           "type": "boolean",
-          "description": "With page: asks the browser to keep the device's screen on while the page is seen. A browser does so only at an https address, or on this PC. Left out: false."
+          "description": "With page: asks the browser to keep the device's screen on while the page is seen. At an address without https, where a browser has no way for it, a silent dark clip behind the page keeps it on, if the browser lets it. Left out: false."
         },
         "full": {
           "type": "boolean",
@@ -8818,6 +8818,138 @@
         "type",
         "id",
         "title"
+      ],
+      "additionalProperties": false
+    },
+    "Sent": {
+      "title": "Sent",
+      "description": "state/sent.json: what was sent to Themely from this PC, and what everything in it is called there. The app writes it.",
+      "type": "object",
+      "properties": {
+        "format": {
+          "const": 1,
+          "description": "The version of the format."
+        },
+        "packages": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,47}\\.[a-z0-9][a-z0-9-]{0,47}$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/SentPackage"
+          },
+          "description": "By the id of the package."
+        }
+      },
+      "required": [
+        "format",
+        "packages"
+      ],
+      "additionalProperties": false
+    },
+    "SentLast": {
+      "type": "object",
+      "description": "The last version that Themely took, and how it went as far as anybody knows here.",
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "submission": {
+          "type": "string",
+          "description": "What Themely calls it."
+        },
+        "at": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "In milliseconds since 1970."
+        },
+        "state": {
+          "type": "string"
+        },
+        "why": {
+          "type": "string"
+        },
+        "productUrl": {
+          "type": "string"
+        },
+        "editUrl": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "submission",
+        "at",
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    "SentNames": {
+      "type": "object",
+      "description": "By what each is called here: its name in the package. A name is never given to another one, also when what had it is gone.",
+      "properties": {
+        "widgets": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Id"
+          }
+        },
+        "themes": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Id"
+          }
+        },
+        "screens": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Id"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "SentPackage": {
+      "type": "object",
+      "properties": {
+        "of": {
+          "type": "string",
+          "description": "What it is of here: widgets mine/load, themes mine/blue or packages acme.box."
+        },
+        "title": {
+          "type": "string"
+        },
+        "about": {
+          "type": "string"
+        },
+        "license": {
+          "type": "string"
+        },
+        "credits": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "names": {
+          "$ref": "#/$defs/SentNames"
+        },
+        "last": {
+          "$ref": "#/$defs/SentLast"
+        },
+        "trying": {
+          "$ref": "#/$defs/SentLast",
+          "description": "A version that was sent, and nobody knows whether Themely has it. Written before it is sent."
+        },
+        "gone": {
+          "type": "string",
+          "description": "What it is of here was deleted, in this version. What has its name now is another thing."
+        }
+      },
+      "required": [
+        "of",
+        "names"
       ],
       "additionalProperties": false
     },
@@ -16479,6 +16611,76 @@
       ],
       "additionalProperties": false
     },
+    "WireLookAtSend": {
+      "title": "WireLookAtSend",
+      "description": "POST /api/send/look: puts together what would be sent, and says what is in it and what happens then. Nothing is sent.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "widget",
+            "theme",
+            "package"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "mine/load, or the id of a package that was installed from a folder."
+        },
+        "short": {
+          "type": "string",
+          "maxLength": 48,
+          "description": "The second half of its name on Themely. What stands before it is the author's."
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "about": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "license": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "credits": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "maxItems": 100
+        },
+        "version": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "changes": {
+          "type": "string",
+          "maxLength": 10000,
+          "description": "What is new in it, for whoever has it already."
+        },
+        "next": {
+          "type": "boolean",
+          "description": "The author said that it is the next version of what Themely has by this name. Asked for with the code send-next when this PC doesn't know that."
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "short",
+        "title",
+        "about",
+        "license",
+        "credits",
+        "version",
+        "changes"
+      ],
+      "additionalProperties": false
+    },
     "WireMakeCopy": {
       "title": "WireMakeCopy",
       "description": "POST /api/files/<kind>/<id>/copy: makes a screen, a widget or a theme of the user's own from another one, with all its files. Answered as a save is, and refused when there is one with this id.",
@@ -16912,36 +17114,39 @@
           "description": "Why the last sign-in didn't work, or why it can't be told now what was bought, in a sentence."
         },
         "signIn": {
-          "title": "WireMarketSignIn",
-          "description": "There while Sidegrid waits for the code to be typed in.",
-          "type": "object",
-          "properties": {
-            "code": {
-              "type": "string",
-              "description": "What to type in."
-            },
-            "page": {
-              "type": "string",
-              "description": "Themely's page for it, to open in a browser."
-            },
-            "until": {
-              "type": "integer",
-              "minimum": 0,
-              "description": "When it runs out, in milliseconds since 1970."
-            }
-          },
-          "required": [
-            "code",
-            "page",
-            "until"
-          ],
-          "additionalProperties": false
+          "$ref": "#/$defs/WireMarketSignIn"
         }
       },
       "required": [
         "state",
         "packages",
         "back"
+      ],
+      "additionalProperties": false
+    },
+    "WireMarketSignIn": {
+      "title": "WireMarketSignIn",
+      "description": "There while Sidegrid waits for the code to be typed in.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "What to type in."
+        },
+        "page": {
+          "type": "string",
+          "description": "Themely's page for it, to open in a browser."
+        },
+        "until": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "When it runs out, in milliseconds since 1970."
+        }
+      },
+      "required": [
+        "code",
+        "page",
+        "until"
       ],
       "additionalProperties": false
     },
@@ -17856,6 +18061,10 @@
                   "additionalProperties": false
                 },
                 "description": "The other packages it uses."
+              },
+              "sends": {
+                "type": "boolean",
+                "description": "true: it was installed from a folder or a file that nobody signed, so whoever made it can send it to Themely."
               }
             },
             "required": [
@@ -18878,6 +19087,258 @@
       ],
       "additionalProperties": false
     },
+    "WireSend": {
+      "title": "WireSend",
+      "description": "GET /api/send: whether somebody is signed in on Themely to send packages. It is a sign-in of its own, kept only until Sidegrid closes. With ?now=true Themely is asked who it is. POST /api/send/sign-in begins one with a code, and DELETE /api/send ends it: both answer with this. The sign-in itself is in none of them.",
+      "type": "object",
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "out",
+            "in"
+          ]
+        },
+        "publisher": {
+          "type": "string",
+          "description": "What the name of each of their packages begins with."
+        },
+        "missing": {
+          "type": "string",
+          "enum": [
+            "author",
+            "publisher"
+          ],
+          "description": "What the account needs before it can send anything: to be an author, or to have a publisher name."
+        },
+        "page": {
+          "type": "string",
+          "description": "Themely's page for what is missing."
+        },
+        "say": {
+          "type": "string",
+          "description": "Why the last sign-in didn't work, or is over, in a sentence."
+        },
+        "signIn": {
+          "$ref": "#/$defs/WireMarketSignIn"
+        }
+      },
+      "required": [
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    "WireSendAbout": {
+      "title": "WireSendAbout",
+      "description": "GET /api/send/about?kind=widget&name=mine/load: what a package of this would say of itself, by what was said of it the last time.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "What it was sent as before. Left out: it never was."
+        },
+        "short": {
+          "type": "string",
+          "description": "The second half of its name on Themely, or a suggestion for it."
+        },
+        "title": {
+          "type": "string"
+        },
+        "about": {
+          "type": "string",
+          "description": "One or two sentences."
+        },
+        "license": {
+          "type": "string",
+          "description": "Empty: nobody chose one yet."
+        },
+        "credits": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Fonts, pictures and code that others made."
+        },
+        "version": {
+          "type": "string",
+          "description": "The next one, or that of the package."
+        },
+        "author": {
+          "type": "string",
+          "description": "Who the package says it is by: the publisher name, or what its own file says."
+        },
+        "fixed": {
+          "type": "boolean",
+          "description": "true: it is a package with a file of its own that says all this, so it is changed there."
+        },
+        "last": {
+          "$ref": "#/$defs/WireSent"
+        }
+      },
+      "required": [
+        "short",
+        "title",
+        "about",
+        "license",
+        "credits",
+        "version",
+        "fixed",
+        "author"
+      ],
+      "additionalProperties": false
+    },
+    "WireSendLook": {
+      "title": "WireSendLook",
+      "description": "What the author has to know before it is sent.",
+      "type": "object",
+      "properties": {
+        "look": {
+          "type": "string",
+          "description": "What to send it by: POST /api/send/<look>. It is good until another one is looked at."
+        },
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "author": {
+          "type": "string",
+          "description": "Who the package says it is by."
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inside": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WireMay"
+          },
+          "description": "What is in it, a sentence each."
+        },
+        "left": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WireMay"
+          },
+          "description": "What was left out, and where or why."
+        },
+        "own": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WireMay"
+          },
+          "description": "What is still in it that looks like the user's own: what it is, and in which text or file. None of it is taken out."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Every file, of a package from a folder. It is sent as it is. Left out: Sidegrid put it together."
+        },
+        "drawn": {
+          "$ref": "#/$defs/WireMarketTry",
+          "description": "What is in it, to draw it from. Its files are where those of a package that is tried are, until another one is looked at or tried."
+        },
+        "may": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WireMay"
+          },
+          "description": "What it may do."
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WireFinding"
+          },
+          "description": "What the checker has against it. None of it is an error."
+        },
+        "stops": {
+          "type": "boolean",
+          "description": "true: Themely takes no theme with a warning, so it can't be sent before that is mended."
+        },
+        "others": {
+          "type": "boolean",
+          "description": "true: it has a picture, a video or a font in it, so its author has to say that they may share those."
+        },
+        "costs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Packages it needs that cost something."
+        },
+        "before": {
+          "type": "string",
+          "description": "The version that is there now, which people have. Left out: there is none."
+        },
+        "goes": {
+          "type": "string",
+          "enum": [
+            "itself",
+            "person",
+            "unknown"
+          ],
+          "description": "What happens to it after the checks: it goes live by itself, a person at Themely looks at it first, or nobody can say which. The first two are only said when they are certain."
+        },
+        "because": {
+          "type": "string",
+          "enum": [
+            "first",
+            "unpublished",
+            "more",
+            "reworded",
+            "pulled",
+            "other"
+          ],
+          "description": "Why a person looks at it, or with goes: unknown, why one may."
+        },
+        "more": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WireMay"
+          },
+          "description": "With because: more. What it may do that the version before can't."
+        }
+      },
+      "required": [
+        "look",
+        "id",
+        "title",
+        "version",
+        "author",
+        "bytes",
+        "inside",
+        "left",
+        "own",
+        "may",
+        "findings",
+        "stops",
+        "others",
+        "costs",
+        "goes",
+        "more"
+      ],
+      "additionalProperties": false
+    },
+    "WireSendNow": {
+      "title": "WireSendNow",
+      "description": "POST /api/send/<look>: sends it to Themely, and answers with WireSent.",
+      "type": "object",
+      "properties": {
+        "mine": {
+          "type": "boolean",
+          "description": "The author said that they made the pictures, videos and fonts in it, or may share them. It has to be true when there are any."
+        }
+      },
+      "additionalProperties": false
+    },
     "WireSensorPrograms": {
       "title": "WireSensorPrograms",
       "description": "GET /api/sensor-programs: the programs that answer with the readings of a PC. One of them is the main one, which the widgets for this PC read.",
@@ -18951,6 +19412,84 @@
       },
       "required": [
         "address"
+      ],
+      "additionalProperties": false
+    },
+    "WireSent": {
+      "title": "WireSent",
+      "description": "A version that was sent to Themely, and how it stands as far as anybody knows.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "What the package is called."
+        },
+        "title": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "at": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "When it was sent, in milliseconds since 1970."
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "unknown",
+            "lost",
+            "checking",
+            "person",
+            "accepted",
+            "live",
+            "refused",
+            "pulled"
+          ],
+          "description": "unknown: the connection broke off while it was sent, so nobody knows yet whether Themely has it. lost: Themely doesn't have it. checking: Themely's program looks at it. person: it waits for somebody there. accepted: it is good, and its author hasn't shown the package to anybody yet. live: everybody can get it."
+        },
+        "why": {
+          "type": "string",
+          "description": "Themely's reason, when it is refused or pulled."
+        },
+        "page": {
+          "type": "string",
+          "description": "Its page there, once everybody can see it."
+        },
+        "edit": {
+          "type": "string",
+          "description": "Where its author adds pictures, a text and a price."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "version",
+        "at",
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    "WireSentAll": {
+      "title": "WireSentAll",
+      "description": "GET /api/sent: the last version of each package that was sent from this PC, the newest first. With ?now=true Themely is asked how they stand, when somebody is signed in to send. With ?id=<package> too, Themely is asked only about that one.",
+      "type": "object",
+      "properties": {
+        "sent": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WireSent"
+          },
+          "description": "All of them."
+        },
+        "say": {
+          "type": "string",
+          "description": "Why it can't be told now how they stand, in a sentence."
+        }
+      },
+      "required": [
+        "sent"
       ],
       "additionalProperties": false
     },

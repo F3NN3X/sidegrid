@@ -47,6 +47,7 @@ mod rules;
 mod rust_panel;
 pub mod scenes;
 mod secure;
+mod send;
 mod sensors;
 mod setup;
 mod several;

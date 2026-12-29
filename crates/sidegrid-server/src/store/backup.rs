@@ -4,7 +4,7 @@
 use super::pace::Pace;
 use super::{Doc, Kind, Refused, disk, secrets, text};
 use crate::clock;
-use crate::packages::for_backup;
+use crate::packages::{for_backup, sent};
 use serde_json::json;
 use sidegrid_formats::{Limits, belongs, check_archive, name_problem};
 use std::fs::File;
@@ -36,8 +36,10 @@ pub const STATE: [&str; 6] = [
 ];
 const CONNECTIONS: &str = STATE[2];
 /// What the app writes in `state/` for itself: nobody misses it in a backup. So is what a source keeps, which goes with its connection.
-const OWN: [&str; 22] = [
+const OWN: [&str; 23] = [
     "run.json",
+    // What was sent to Themely. A backup says it of itself.
+    "sent.json",
     // The first start is still to come.
     "first-start",
     // Everything here was the preview's, on this PC.
@@ -452,6 +454,7 @@ fn pack(
         "made": clock::iso(clock::now()),
         "left": left,
         "packages": for_backup(root),
+        "sent": sent::for_backup(root),
     });
     zip.start_file(format!("{TOP}/{ABOUT}"), options)
         .map_err(zipped)?;

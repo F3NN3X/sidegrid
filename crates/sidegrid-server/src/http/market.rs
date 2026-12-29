@@ -29,6 +29,9 @@ impl From<Not> for Wrong {
             Not::Back(_) => (StatusCode::UNPROCESSABLE_ENTITY, "paid-back"),
             Not::Pulled(_) => (StatusCode::UNPROCESSABLE_ENTITY, "pulled"),
             Not::Unsigned { .. } => (StatusCode::UNPROCESSABLE_ENTITY, "unsigned"),
+            Not::NoSender => (StatusCode::UNPROCESSABLE_ENTITY, "send-sign-in"),
+            Not::NoLook(_) => (StatusCode::CONFLICT, "send-look"),
+            Not::IsNext(_) => (StatusCode::CONFLICT, "send-next"),
             Not::Say(_) => (StatusCode::UNPROCESSABLE_ENTITY, "package"),
         };
         Self::new(status, code, why.to_string())

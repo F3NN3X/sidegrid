@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireSendLook",
+  "description": "What the author has to know before it is sent.",
+  "type": "object",
+  "properties": {
+    "look": {
+      "type": "string",
+      "description": "What to send it by: POST /api/send/<look>. It is good until another one is looked at."
+    },
+    "id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "author": {
+      "type": "string",
+      "description": "Who the package says it is by."
+    },
+    "bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "inside": {
+      "type": "array",
+      "items": {
+        "$ref": "may.schema.json"
+      },
+      "description": "What is in it, a sentence each."
+    },
+    "left": {
+      "type": "array",
+      "items": {
+        "$ref": "may.schema.json"
+      },
+      "description": "What was left out, and where or why."
+    },
+    "own": {
+      "type": "array",
+      "items": {
+        "$ref": "may.schema.json"
+      },
+      "description": "What is still in it that looks like the user's own: what it is, and in which text or file. None of it is taken out."
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Every file, of a package from a folder. It is sent as it is. Left out: Sidegrid put it together."
+    },
+    "drawn": {
+      "$ref": "market-try.schema.json",
+      "description": "What is in it, to draw it from. Its files are where those of a package that is tried are, until another one is looked at or tried."
+    },
+    "may": {
+      "type": "array",
+      "items": {
+        "$ref": "may.schema.json"
+      },
+      "description": "What it may do."
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "finding.schema.json"
+      },
+      "description": "What the checker has against it. None of it is an error."
+    },
+    "stops": {
+      "type": "boolean",
+      "description": "true: Themely takes no theme with a warning, so it can't be sent before that is mended."
+    },
+    "others": {
+      "type": "boolean",
+      "description": "true: it has a picture, a video or a font in it, so its author has to say that they may share those."
+    },
+    "costs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Packages it needs that cost something."
+    },
+    "before": {
+      "type": "string",
+      "description": "The version that is there now, which people have. Left out: there is none."
+    },
+    "goes": {
+      "type": "string",
+      "enum": [
+        "itself",
+        "person",
+        "unknown"
+      ],
+      "description": "What happens to it after the checks: it goes live by itself, a person at Themely looks at it first, or nobody can say which. The first two are only said when they are certain."
+    },
+    "because": {
+      "type": "string",
+      "enum": [
+        "first",
+        "unpublished",
+        "more",
+        "reworded",
+        "pulled",
+        "other"
+      ],
+      "description": "Why a person looks at it, or with goes: unknown, why one may."
+    },
+    "more": {
+      "type": "array",
+      "items": {
+        "$ref": "may.schema.json"
+      },
+      "description": "With because: more. What it may do that the version before can't."
+    }
+  },
+  "required": [
+    "look",
+    "id",
+    "title",
+    "version",
+    "author",
+    "bytes",
+    "inside",
+    "left",
+    "own",
+    "may",
+    "findings",
+    "stops",
+    "others",
+    "costs",
+    "goes",
+    "more"
+  ],
+  "additionalProperties": false
+}

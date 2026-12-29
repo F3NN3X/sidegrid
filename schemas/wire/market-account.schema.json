@@ -65,30 +65,7 @@
       "description": "Why the last sign-in didn't work, or why it can't be told now what was bought, in a sentence."
     },
     "signIn": {
-      "title": "WireMarketSignIn",
-      "description": "There while Sidegrid waits for the code to be typed in.",
-      "type": "object",
-      "properties": {
-        "code": {
-          "type": "string",
-          "description": "What to type in."
-        },
-        "page": {
-          "type": "string",
-          "description": "Themely's page for it, to open in a browser."
-        },
-        "until": {
-          "type": "integer",
-          "minimum": 0,
-          "description": "When it runs out, in milliseconds since 1970."
-        }
-      },
-      "required": [
-        "code",
-        "page",
-        "until"
-      ],
-      "additionalProperties": false
+      "$ref": "market-sign-in.schema.json"
     }
   },
   "required": [
