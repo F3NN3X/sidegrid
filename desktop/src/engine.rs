@@ -388,7 +388,7 @@ fn come_back(app: &AppHandle, label: &str) {
 
 /// Has it go, and waits until it has.
 pub fn go(app: &AppHandle, window: &WebviewWindow) {
-    sites::leave(window);
+    sites::leave(app, window.label());
     let _ = window.destroy();
     let began = Instant::now();
     while app.get_webview_window(window.label()).is_some() && began.elapsed() < GOES {

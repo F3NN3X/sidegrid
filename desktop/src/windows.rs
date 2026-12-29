@@ -13,6 +13,7 @@ use crate::updater;
 use sidegrid_server::log;
 use sidegrid_server::run_file::Run;
 use sidegrid_server::store::{self, disk};
+use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
@@ -281,22 +282,24 @@ pub fn come_back(app: &AppHandle, label: &str, is_down: bool) {
     }
 }
 
-/// Where the web engine keeps what is its own: in the data folder, so a run on a scratch folder leaves nothing in the real one. When nothing
-/// can be written there, a window is still worth more than what it keeps.
-pub fn web_folder(root: &Path, name: &str) -> PathBuf {
+/// Where a web engine keeps what is its own: in the data folder, so a run on a scratch folder leaves nothing in the real one. It is there, and
+/// can be written to.
+pub fn own_web_folder(root: &Path, name: &str) -> io::Result<PathBuf> {
     let folder = root.join("cache").join(name);
     let probe = folder.join(".try");
-    let is_open = std::fs::create_dir_all(&folder)
-        .and_then(|()| std::fs::write(&probe, b""))
-        .is_ok();
+    let tried = std::fs::create_dir_all(&folder).and_then(|()| std::fs::write(&probe, b""));
     let _ = std::fs::remove_file(&probe);
-    if is_open {
-        return folder;
-    }
-    let of = disk::version(root.to_string_lossy().to_lowercase().as_bytes());
-    std::env::temp_dir()
-        .join(format!("sidegrid-{of}"))
-        .join(name)
+    tried.map(|()| folder)
+}
+
+/// The same for a window of ours: when nothing can be written there, a window is still worth more than what it keeps.
+fn web_folder(root: &Path, name: &str) -> PathBuf {
+    own_web_folder(root, name).unwrap_or_else(|_| {
+        let of = disk::version(root.to_string_lossy().to_lowercase().as_bytes());
+        std::env::temp_dir()
+            .join(format!("sidegrid-{of}"))
+            .join(name)
+    })
 }
 
 /// What every window of ours has. `web` is the name of its engine's folder: those with the same one share an engine.
@@ -429,4 +432,17 @@ pub fn server_is_there(app: &AppHandle, run: &Run) {
             log::say(&format!("a window doesn't know the server is back: {e}"));
         }
     }
+}
+
+#[test]
+fn a_folder_that_has_to_be_our_own_is_nowhere_else() {
+    let root = std::env::temp_dir().join(format!("sidegrid-web-{}", std::process::id()));
+    std::fs::create_dir_all(&root).expect("a folder");
+    let own = root.join("cache").join("sites");
+    assert_eq!(own_web_folder(&root, "sites").expect("a folder"), own);
+    std::fs::remove_dir(&own).expect("nothing is left in it");
+    std::fs::write(&own, "a file in its place").expect("a file");
+    let tried = own_web_folder(&root, "sites");
+    std::fs::remove_dir_all(&root).expect("ours");
+    assert!(tried.is_err());
 }

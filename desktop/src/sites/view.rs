@@ -5,7 +5,8 @@
 #![allow(unsafe_code)]
 // The calls of WebView2 and of Windows' composition.
 use super::guard::{self, Refused, Rules};
-use super::{Place, Spot};
+use super::{MOST, Place, Spot};
+use crate::windows::own_web_folder;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sidegrid_server::log;
@@ -41,6 +42,8 @@ use windows::Win32::Graphics::DirectComposition::{
 use windows::Win32::Graphics::Dxgi::IDXGIDevice;
 use windows_core::{HSTRING, Interface, Result, w};
 
+/// Where the engine keeps the sign-ins, beside the one of our own windows.
+const FOLDER: &str = "sites";
 /// One that nobody has seen for so long is closed.
 const UNSEEN: Duration = Duration::from_secs(5 * 60);
 /// How long until a site that couldn't be reached is tried again, or an engine that didn't start.
@@ -175,6 +178,8 @@ struct View {
 
 /// What of a window the sites are drawn into. It ends with this.
 struct Root {
+    /// The window itself: another one can have its name later.
+    parent: HWND,
     device: IDCompositionDevice,
     _target: IDCompositionTarget,
     all: IDCompositionVisual,
@@ -190,7 +195,7 @@ struct House {
     ended: HashSet<(String, Spot)>,
     /// The windows whose page can be seen through.
     clear: HashSet<String>,
-    rules: Rc<RefCell<Rules>>,
+    rules: Rc<RefCell<Option<Rules>>>,
     is_said: bool,
 }
 
@@ -204,13 +209,14 @@ fn with<T>(does: impl FnOnce(&mut House) -> T) -> Option<T> {
 }
 
 /// Shows these in this window and no others. Gives how each is, and whether there is still one in it, seen or not. `is_page`: our page asks,
-/// and hears what they didn't get.
+/// and hears what they didn't get. Without rules those before still hold, and until there are some a site goes nowhere. `root`: the folder
+/// with all that the user has.
 pub fn show(
     label: &str,
     (parent, scale): (isize, f64),
-    folder: &Path,
+    root: &Path,
     wants: &[Want],
-    rules: Rules,
+    rules: Option<Rules>,
     is_page: bool,
 ) -> (Vec<Said>, bool) {
     let waits = Said {
@@ -219,11 +225,21 @@ pub fn show(
     };
     let none = || (vec![waits; wants.len()], true);
     with(|house| {
-        *house.rules.borrow_mut() = rules;
-        house.tidy(label, wants);
+        if rules.is_some() {
+            *house.rules.borrow_mut() = rules;
+        }
         let parent = HWND(parent as _);
+        if house
+            .roots
+            .get(label)
+            .is_some_and(|root| root.parent != parent)
+        {
+            // They were of a window that has gone.
+            house.forget(label);
+        }
+        house.tidy(label, wants);
         let one = |want: &Want| {
-            let said = house.one(label, (parent, scale), folder, want);
+            let said = house.one(label, (parent, scale), root, want);
             let key = (label.to_owned(), want.spot.clone());
             if is_page {
                 said.told(&key, house)
@@ -269,6 +285,9 @@ impl House {
                 }
             };
             let has_ended = view.state.is.get() == Is::Ended;
+            if view.state.is.get() == Is::Failed {
+                *view.made.borrow_mut() = Some(Err(E_FAIL.into()));
+            }
             // It is tried once more.
             let has_failed = matches!(*view.made.borrow(), Some(Err(_)));
             let is_over = is_over || has_failed && view.unseen.elapsed() >= AGAIN;
@@ -281,9 +300,32 @@ impl House {
                 }
             }
         }
+        self.make_room(label, wants);
     }
 
-    fn one(&mut self, label: &str, on: (HWND, f64), folder: &Path, want: &Want) -> Said {
+    /// Of those that nobody sees, the ones that were seen last stay, as many as there is room for beside those that are wanted now.
+    fn make_room(&mut self, label: &str, wants: &[Want]) {
+        let is_wanted = |spot: &Spot| wants.iter().any(|want| want.spot == *spot);
+        let own = self.views.iter();
+        let own = own.filter(|((of, spot), _)| of == label && !is_wanted(spot));
+        let unseen = own.map(|(key, view)| (view.unseen, key.clone())).collect();
+        let shown = wants.iter().filter(|want| want.address.is_some()).count();
+        for key in too_many(shown, unseen) {
+            if let Some(view) = self.views.remove(&key) {
+                self.leave(label, view);
+            }
+        }
+    }
+
+    /// The window has gone, with all that was in it.
+    fn forget(&mut self, label: &str) {
+        self.views.retain(|(of, _), _| of != label);
+        self.ended.retain(|(of, _)| of != label);
+        self.clear.remove(label);
+        self.settle(label);
+    }
+
+    fn one(&mut self, label: &str, on: (HWND, f64), root: &Path, want: &Want) -> Said {
         let said = |is| Said { is, refused: None };
         let key = (label.to_owned(), want.spot.clone());
         let Some(address) = &want.address else {
@@ -292,7 +334,7 @@ impl House {
         if self.ended.contains(&key) {
             return said(Is::Ended);
         }
-        let done = self.make(&key, on, folder, (address, want.at));
+        let done = self.make(&key, on, root, (address, want.at));
         let done = done.and_then(|is_made| match self.views.get_mut(&key) {
             Some(view) if is_made => view.put(want.at, on.1, self.roots.get(label)),
             _ => Ok(()),
@@ -318,7 +360,7 @@ impl House {
         (address, at): (&str, Place),
     ) -> Result<bool> {
         if self.engine.is_none() {
-            self.engine = Some(start(folder)?);
+            self.engine = Some(start(folder));
         }
         let Some(engine) = &self.engine else {
             return Ok(false);
@@ -397,10 +439,31 @@ impl House {
     }
 }
 
-/// Starts the engine, with its own folder.
-fn start(folder: &Path) -> Result<Engine> {
+/// Which of these go, so that with those that are shown there are no more than a window may have: those that nobody has seen for longest.
+fn too_many<T>(shown: usize, mut unseen: Vec<(Instant, T)>) -> impl Iterator<Item = T> {
+    unseen.sort_by_key(|(since, _)| std::cmp::Reverse(*since));
+    let gone = unseen.into_iter().skip(MOST.saturating_sub(shown));
+    gone.map(|(_, one)| one)
+}
+
+/// Starts the engine, with its own folder. One that can't be started is there too, as one that failed: so it is tried again after a while,
+/// and not at each look.
+fn start(root: &Path) -> Engine {
     let made: Made<ICoreWebView2Environment3> = Rc::default();
-    let own = Rc::clone(&made);
+    if let Err(e) = begin(root, &made) {
+        *made.borrow_mut() = Some(Err(e));
+    }
+    Engine {
+        made,
+        since: Instant::now(),
+        is_over: Rc::default(),
+    }
+}
+
+fn begin(root: &Path, made: &Made<ICoreWebView2Environment3>) -> Result<()> {
+    // Only there: whoever is signed in to something stays that nowhere else.
+    let folder = own_web_folder(root, FOLDER)?;
+    let own = Rc::clone(made);
     let done =
         CreateCoreWebView2EnvironmentCompletedHandler::create(Box::new(move |how, engine| {
             let engine = how.and_then(|()| engine.ok_or_else(|| E_FAIL.into()));
@@ -410,12 +473,7 @@ fn start(folder: &Path) -> Result<Engine> {
     let folder = HSTRING::from(folder.as_os_str());
     let options = None::<&ICoreWebView2EnvironmentOptions>;
     // SAFETY: the engine copies the path, and holds the handler itself.
-    unsafe { CreateCoreWebView2EnvironmentWithOptions(None, &folder, options, &done)? };
-    Ok(Engine {
-        made,
-        since: Instant::now(),
-        is_over: Rc::default(),
-    })
+    unsafe { CreateCoreWebView2EnvironmentWithOptions(None, &folder, options, &done) }
 }
 
 /// A place in this window for what lies below all that is a child of it, which is our own page.
@@ -428,6 +486,7 @@ fn root(parent: HWND) -> Result<Root> {
         target.SetRoot(&all)?;
         device.Commit()?;
         Ok(Root {
+            parent,
             device,
             _target: target,
             all,
@@ -440,7 +499,7 @@ impl View {
         &self,
         engine: &ICoreWebView2Environment3,
         (parent, rect): (HWND, RECT),
-        rules: Rc<RefCell<Rules>>,
+        rules: Rc<RefCell<Option<Rules>>>,
         is_over: Rc<Cell<bool>>,
     ) -> Result<()> {
         let (made, state) = (Rc::clone(&self.made), self.state.clone());
@@ -450,13 +509,22 @@ impl View {
                 let input = how.and_then(|()| input.ok_or_else(|| E_FAIL.into()));
                 let parts = input.and_then(|input| Parts::begin(input, &visual));
                 let parts = parts.and_then(|parts| {
-                    guard::set(&parts.core, &rules, &state.refused)?;
                     parts.hear(&state, &is_over)?;
-                    // SAFETY: the engine is alive, and copies the text. It has its size first: some sites only look at that once.
-                    unsafe {
-                        parts.controller.SetBounds(rect)?;
-                        parts.core.Navigate(&HSTRING::from(&address))?;
-                    }
+                    // It has its size first: some sites only look at that once.
+                    // SAFETY: the engine is alive.
+                    unsafe { parts.controller.SetBounds(rect)? };
+                    let (core, own) = (parts.core.clone(), state.clone());
+                    let goes = move |how: Result<()>| {
+                        // SAFETY: as above, and it copies the text.
+                        let went =
+                            how.and_then(|()| unsafe { core.Navigate(&HSTRING::from(&address)) });
+                        // Without all of the guard it goes nowhere. It is closed at the next look: the engine hangs when that is done here.
+                        if let Err(e) = went {
+                            log::say(&format!("a site isn't loaded: {e}"));
+                            own.set(Is::Failed);
+                        }
+                    };
+                    guard::set(&parts.core, &rules, &state.refused, goes)?;
                     Ok(parts)
                 });
                 // Whoever wanted it can be gone. Then it closes with this.
@@ -725,15 +793,37 @@ pub fn hide(label: &str) {
 
 /// The window goes, with all that is in it.
 pub fn leave(label: &str) {
-    with(|house| {
-        house.views.retain(|(of, _), _| of != label);
-        house.ended.retain(|(of, _)| of != label);
-        house.clear.remove(label);
-        house.settle(label);
-    });
+    with(|house| house.forget(label));
 }
 
 /// The app ends.
 pub fn end() {
     with(|house| *house = House::default());
+}
+
+#[test]
+fn a_window_keeps_what_was_seen_last_and_no_more_than_it_may_have() {
+    let now = Instant::now();
+    let all = |many: u64| {
+        let one = |i| (now + Duration::from_secs(i), i);
+        // The one that was seen last isn't the last in the list.
+        (0..many).rev().map(one).collect::<Vec<_>>()
+    };
+    let gone = |shown, many| too_many(shown, all(many)).collect::<Vec<_>>();
+    assert!(gone(0, 8).is_empty() && gone(3, 5).is_empty());
+    assert_eq!(gone(1, 8), [0]);
+    assert_eq!(gone(3, 7), [1, 0]);
+    assert_eq!(gone(8, 2), [1, 0]);
+}
+
+#[test]
+fn a_window_that_hears_nothing_of_the_server_takes_no_rules_from_the_others() {
+    let shows = |label: &str, rules| show(label, (0, 1.0), Path::new(""), &[], rules, true);
+    let port = || with(|house| house.rules.borrow().as_ref().map(|rules| rules.port)).flatten();
+    shows("a", None);
+    assert_eq!(port(), None);
+    let pages = Vec::new();
+    shows("a", Some(Rules { pages, port: 3922 }));
+    shows("b", None);
+    assert_eq!(port(), Some(3922));
 }

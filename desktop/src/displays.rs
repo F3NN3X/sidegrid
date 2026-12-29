@@ -550,13 +550,15 @@ fn create(
     engine::watch(&window);
     engine::shows_no_menu(&window);
     let (of, name) = (window.clone(), id.to_string());
-    window.on_window_event(move |event| {
-        if let WindowEvent::Moved(_)
+    window.on_window_event(move |event| match event {
+        WindowEvent::Moved(_)
         | WindowEvent::Resized(_)
-        | WindowEvent::ScaleFactorChanged { .. } = event
-        {
+        | WindowEvent::ScaleFactorChanged { .. } => {
             stray(&of.state::<Displays>(), &name, &of);
         }
+        // Also when nobody here had it go.
+        WindowEvent::Destroyed => sites::leave(of.app_handle(), of.label()),
+        _ => {}
     });
     Ok(place(displays, id, &window, one.at, how))
 }

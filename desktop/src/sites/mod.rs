@@ -10,20 +10,18 @@ mod view;
 use crate::displays::{self, Displays};
 use crate::running;
 use crate::server::Keeper;
-use crate::windows;
 use guard::Rules;
 use serde::Deserialize;
 use sidegrid_server::log;
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
 use std::sync::mpsc::channel;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, WebviewWindow};
 use view::{Mouse, Said, Want};
 pub use view::{end, touch};
 
-/// So many are in one window at a time. Each costs as much memory as a tab of a browser.
+/// So many are in one window, also those that nobody sees now. Each costs as much memory as a tab of a browser.
 const MOST: usize = 8;
 /// The page says every 2 s where they are (web/screen/sites/sites.ts). After so long without a word none is seen.
 const SILENT: Duration = Duration::from_secs(8);
@@ -53,12 +51,13 @@ pub struct Placed {
 /// What one window shows, as far as is known outside the thread of the windows.
 #[derive(Default)]
 struct Own {
+    /// Tells it from one of another window that had this name.
+    mark: Arc<()>,
     placed: Vec<Placed>,
     heard: Option<Instant>,
     /// The cards the server was asked about, and the addresses of those that may.
     asked: HashSet<Spot>,
     may: HashMap<Spot, String>,
-    rules: Rules,
 }
 
 impl Own {
@@ -70,12 +69,21 @@ impl Own {
 #[derive(Default)]
 struct Now {
     windows: HashMap<String, Own>,
+    /// What the server said last. None: it hasn't answered yet.
+    rules: Option<Rules>,
     /// Somebody looks whether they still may, and are still wanted.
     is_watched: bool,
 }
 
 #[derive(Default)]
 pub struct Sites(Mutex<Now>);
+
+impl Now {
+    fn is_there(&self, label: &str, mark: &Arc<()>) -> bool {
+        let own = self.windows.get(label);
+        own.is_some_and(|own| Arc::ptr_eq(&own.mark, mark))
+    }
+}
 
 impl Sites {
     fn now(&self) -> MutexGuard<'_, Now> {
@@ -166,13 +174,13 @@ fn ask(window: &WebviewWindow) {
     };
     let state = app.state::<Sites>();
     let mut now = state.now();
+    now.rules = Some(Rules {
+        pages,
+        port: run.port,
+    });
     if let Some(own) = now.windows.get_mut(window.label()) {
         own.asked = own.placed.iter().map(|one| one.spot.clone()).collect();
         own.may = may;
-        own.rules = Rules {
-            pages,
-            port: run.port,
-        };
     }
 }
 
@@ -181,8 +189,8 @@ fn show(window: &WebviewWindow, is_page: bool) -> Option<Vec<Said>> {
     let label = window.label().to_owned();
     let scale = window.scale_factor().ok()?;
     let parent = window.hwnd().ok()?.0 as isize;
-    let folder = folder(window.app_handle());
-    let (wants, rules) = {
+    let root = window.state::<Keeper>().root().to_owned();
+    let (wants, rules, mark) = {
         let state = window.state::<Sites>();
         let now = state.now();
         let own = now.windows.get(&label)?;
@@ -194,12 +202,17 @@ fn show(window: &WebviewWindow, is_page: bool) -> Option<Vec<Said>> {
             at: one.at,
         };
         let placed = own.placed.iter().filter(|_| is_heard);
-        (placed.map(one).collect::<Vec<_>>(), own.rules.clone())
+        let wants: Vec<_> = placed.map(one).collect();
+        (wants, now.rules.clone(), Arc::clone(&own.mark))
     };
     let (says, said) = channel();
     let own = window.clone();
     let asked = window.run_on_main_thread(move || {
-        let (all, is_there) = view::show(&label, (parent, scale), &folder, &wants, rules, is_page);
+        // The window can have gone since, and its sites with it.
+        if !own.state::<Sites>().now().is_there(&label, &mark) {
+            return;
+        }
+        let (all, is_there) = view::show(&label, (parent, scale), &root, &wants, rules, is_page);
         clear(&own, is_there);
         let _ = says.send((all, is_there));
     });
@@ -215,10 +228,6 @@ fn show(window: &WebviewWindow, is_page: bool) -> Option<Vec<Said>> {
         }
     }
     Some(all)
-}
-
-fn folder(app: &AppHandle) -> PathBuf {
-    windows::web_folder(app.state::<Keeper>().root(), "sites")
 }
 
 /// Our page can only be seen through while a site is behind it. On the thread of the windows.
@@ -251,7 +260,7 @@ fn watch(app: &AppHandle) {
         };
         for label in labels {
             let Some(window) = app.get_webview_window(&label) else {
-                app.state::<Sites>().now().windows.remove(&label);
+                leave(app, &label);
                 continue;
             };
             ask(&window);
@@ -269,12 +278,12 @@ pub fn hide(window: &WebviewWindow) {
     }
 }
 
-/// The window goes, and its sites before it.
-pub fn leave(window: &WebviewWindow) {
-    let label = window.label().to_owned();
-    let had = window.state::<Sites>().now().windows.remove(&label);
+/// The window goes, or has gone, and its sites with it.
+pub fn leave(app: &AppHandle, label: &str) {
+    let had = app.state::<Sites>().now().windows.remove(label);
     if had.is_some() {
-        let _ = window.run_on_main_thread(move || view::leave(&label));
+        let label = label.to_owned();
+        let _ = app.run_on_main_thread(move || view::leave(&label));
     }
 }
 
@@ -282,6 +291,18 @@ pub fn leave(window: &WebviewWindow) {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn a_window_that_has_gone_is_not_taken_for_the_next_one_of_its_name() {
+        let mut now = Now::default();
+        let mark = |now: &mut Now| Arc::clone(&now.windows.entry("a".into()).or_default().mark);
+        let first = mark(&mut now);
+        assert!(now.is_there("a", &first));
+        now.windows.remove("a");
+        assert!(!now.is_there("a", &first));
+        let next = mark(&mut now);
+        assert!(!now.is_there("a", &first) && now.is_there("a", &next));
+    }
 
     #[test]
     fn a_page_says_only_places_that_are_on_it() {
