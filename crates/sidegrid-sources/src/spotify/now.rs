@@ -34,11 +34,20 @@ impl Repeat {
         }
     }
 
-    pub fn next(self) -> Self {
-        match self {
-            Self::Off => Self::All,
-            Self::All => Self::One,
-            Self::One => Self::Off,
+    /// What a press makes of it. One that Spotify doesn't allow is passed over.
+    pub fn next(self, refused: &Refused) -> Self {
+        let mut new = self;
+        loop {
+            new = match new {
+                Self::Off => Self::All,
+                Self::All => Self::One,
+                Self::One => Self::Off,
+            };
+            match new {
+                Self::All if refused.repeat_all => {}
+                Self::One if refused.repeat_one => {}
+                _ => return new,
+            }
         }
     }
 
@@ -58,7 +67,8 @@ pub struct Refused {
     pub back: bool,
     pub seek: bool,
     pub shuffle: bool,
-    pub repeat: bool,
+    pub repeat_all: bool,
+    pub repeat_one: bool,
 }
 
 /// What plays, or is paused.
@@ -156,7 +166,8 @@ impl Now {
                 back: no("skipping_prev") || is_ad,
                 seek: no("seeking") || is_ad,
                 shuffle: no("toggling_shuffle"),
-                repeat: no("toggling_repeat_context") && no("toggling_repeat_track"),
+                repeat_all: no("toggling_repeat_context"),
+                repeat_one: no("toggling_repeat_track"),
             },
         })
     }
@@ -197,7 +208,10 @@ impl Now {
             known("spotify.can-back", (!own.refused.back).into()),
             known("spotify.can-seek", (!own.refused.seek).into()),
             known("spotify.can-shuffle", (!own.refused.shuffle).into()),
-            known("spotify.can-repeat", (!own.refused.repeat).into()),
+            known(
+                "spotify.can-repeat",
+                (!(own.refused.repeat_all && own.refused.repeat_one)).into(),
+            ),
             Reading::new(
                 "spotify.length",
                 own.length.map_or(Value::Null, |s| finite(s.round())),
@@ -269,6 +283,28 @@ mod tests {
         assert_eq!(titles(&["a", "b", "a"], false), ["a", "b", "a"]);
         assert_eq!(titles(&["a", "b", "a", "b", "a"], true).len(), 5);
         assert!(titles(&[], false).is_empty());
+    }
+
+    #[test]
+    fn repeat_passes_over_what_spotify_refuses() {
+        let round = |repeat_all, repeat_one| {
+            let refused = Refused {
+                repeat_all,
+                repeat_one,
+                ..Refused::default()
+            };
+            let first = Repeat::Off.next(&refused);
+            [
+                first,
+                first.next(&refused),
+                first.next(&refused).next(&refused),
+            ]
+        };
+        use Repeat::{All, Off, One};
+        assert_eq!(round(false, false), [All, One, Off]);
+        assert_eq!(round(true, false), [One, Off, One]);
+        assert_eq!(round(false, true), [All, Off, All]);
+        assert_eq!(round(true, true), [Off, Off, Off]);
     }
 
     #[test]

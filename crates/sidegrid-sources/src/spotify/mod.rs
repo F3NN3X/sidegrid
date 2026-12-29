@@ -7,11 +7,13 @@ use crate::accounts::{Not, while_same};
 use crate::connection::Connection;
 use crate::host::{Context, Run, Source};
 use crate::media::Act;
-use crate::media::beside::Beside;
+use crate::media::beside::{Beside, Did};
 use crate::reading::{Asked, Command, Reading, State, Stop, Went, finite};
 use crate::ticker::every;
 use serde_json::{Value, json};
 use std::collections::HashSet;
+use std::future::Future;
+use std::pin::Pin;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 use tokio::time::{Instant, sleep_until};
@@ -21,7 +23,7 @@ mod lists;
 mod now;
 mod open;
 
-use api::{Api, Break, How, NOWHERE, PLAYLISTS, cover};
+use api::{Api, Break, How, NOWHERE, PLAYLISTS, PRESS, cover};
 use lists::{Held, LISTS, Of, PAGE, Page, SONGS, Shelf};
 use now::{Now, Repeat, devices, is_device, queue};
 
@@ -30,7 +32,7 @@ const PLAYS: Duration = Duration::from_secs(10);
 const RESTS: Duration = Duration::from_secs(30);
 /// Spotify knows of a press a little later.
 const AFTER: Duration = Duration::from_secs(1);
-/// The longest wait after answers that were none.
+/// The longest wait after answers that were none. It doubles up to there.
 const LONGEST: Duration = Duration::from_secs(300);
 /// What was read is forgotten when nothing shows it for so long, or when it can't be read any more.
 const FORGET: Duration = Duration::from_secs(60);
@@ -151,6 +153,96 @@ fn ends(since: Option<i64>, now: i64) -> Option<String> {
     ))
 }
 
+fn after(fails: u32) -> Duration {
+    PLAYS.saturating_mul(1 << fails.min(6)).min(LONGEST)
+}
+
+/// What is read by itself, and when it may be again after it didn't come.
+#[derive(Default)]
+struct Tries {
+    fails: u32,
+    next: Option<Instant>,
+}
+
+impl Tries {
+    fn may(&self) -> bool {
+        self.next.is_none_or(|next| next <= Instant::now())
+    }
+
+    /// Longer each time, also when another one plays by then.
+    fn went(&mut self, is_there: bool) {
+        self.fails = if is_there {
+            0
+        } else {
+            self.fails.saturating_add(1)
+        };
+        self.next = (!is_there).then(|| Instant::now() + after(self.fails));
+    }
+}
+
+/// One thing that is read. One at a time, and a press cuts in: it is read again then.
+#[derive(Debug, Clone, PartialEq)]
+enum What {
+    Player,
+    /// Whether this one is in Liked Songs.
+    Liked(String),
+    Queue,
+    Devices,
+    /// One of playlists or songs, and where it is asked for.
+    Page(Page, String),
+}
+
+type Said = Result<Option<Value>, Not>;
+type Reads<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
+
+async fn read(api: Api<'_>, what: What) -> (What, Said) {
+    let offset = match &what {
+        What::Page(page, _) => page.offset(),
+        _ => 0,
+    };
+    let (limit, offset) = (PAGE.to_string(), offset.to_string());
+    let (path, with) = match &what {
+        What::Player => ("player", vec![("additional_types", "track,episode")]),
+        What::Liked(uri) => ("library/contains", vec![("uris", uri.as_str())]),
+        What::Queue => ("player/queue", vec![]),
+        What::Devices => ("player/devices", vec![]),
+        What::Page(_, path) => {
+            let mut with = vec![("limit", &*limit), ("offset", &*offset)];
+            if path.starts_with(PLAYLISTS) {
+                with.push(("additional_types", "track,episode"));
+            }
+            (path.as_str(), with)
+        }
+    };
+    let said = api.call(How::Get, path, &with).await;
+    (what, said)
+}
+
+/// What comes of it. Without one it never does.
+async fn of<T>(reads: &mut Option<Reads<'_, T>>) -> T {
+    match reads {
+        Some(reads) => reads.await,
+        None => std::future::pending().await,
+    }
+}
+
+/// Until the next read of what plays: at its end, or as usual. Spotify can go on saying that one plays which is over, so that is once for each:
+/// `ended` is the one it was for.
+fn until_next(now: Option<&Now>, position: Option<f64>, ended: &mut Option<String>) -> Duration {
+    let Some(now) = now.filter(|now| now.playing) else {
+        return RESTS;
+    };
+    let left = now.length.zip(position);
+    let left = left.map(|(length, position)| (length - position).max(0.0));
+    let wait = left.map_or(PLAYS, |left| Duration::from_secs_f64(left) + AFTER);
+    let key = format!("{:?}", now.key());
+    if wait >= PLAYS || ended.as_ref() == Some(&key) {
+        return PLAYS;
+    }
+    *ended = Some(key);
+    wait
+}
+
 /// One connection, for as long as it is this one.
 struct Card<'a> {
     source: &'a Spotify,
@@ -165,13 +257,20 @@ struct Card<'a> {
     next: Instant,
     /// Until when the card says what a press did.
     told: Option<Instant>,
-    /// The cover that is shown, by its address.
+    /// The cover that belongs to it, by its address, and whether it is there.
     cover: Option<String>,
+    has_cover: bool,
     liked: Option<bool>,
+    /// What plays whose end was waited for.
+    ended: Option<String>,
     /// When somebody looked at what comes next.
     looked: Option<Instant>,
     has_queue: bool,
     has_devices: bool,
+    likes: Tries,
+    queues: Tries,
+    lists: Tries,
+    covers: Tries,
     shelf: Shelf,
 }
 
@@ -182,6 +281,7 @@ impl<'a> Card<'a> {
             id: &saved.id,
             client: saved.text(CLIENT).unwrap_or_default(),
             rest: &source.rest,
+            press: None,
         };
         Self {
             source,
@@ -194,10 +294,16 @@ impl<'a> Card<'a> {
             next: Instant::now(),
             told: None,
             cover: None,
+            has_cover: false,
             liked: None,
+            ended: None,
             looked: None,
             has_queue: false,
             has_devices: false,
+            likes: Tries::default(),
+            queues: Tries::default(),
+            lists: Tries::default(),
+            covers: Tries::default(),
             shelf: Shelf::default(),
         }
     }
@@ -211,15 +317,42 @@ impl<'a> Card<'a> {
         let mut seen = Instant::now();
         // Once at the start, also when nothing shows it: whoever has just signed in wants to see that it works.
         let mut is_first = true;
+        let mut reading: Option<Reads<'a, (What, Said)>> = None;
+        // Beside all else: it is somebody else's server, and nobody waits for it.
+        let mut covering: Option<Reads<'a, (String, Option<Vec<u8>>)>> = None;
         loop {
             let is_shown = ctx.wanted("spotify.*");
             if is_shown {
                 seen = Instant::now();
             }
             let is_due = is_first || is_shown;
+            if is_due && reading.is_none() {
+                let what = self.due();
+                reading = what.map(|what| Box::pin(read(self.api, what)) as Reads<'a, _>);
+            }
+            if covering.is_none()
+                && let Some(address) = self.lacks_cover()
+            {
+                covering = Some(Box::pin(async move {
+                    let bytes = cover(&address).await;
+                    (address, bytes)
+                }));
+            }
             tokio::select! {
                 biased;
-                Some(asked) = ctx.asked() => self.press(asked).await,
+                Some(asked) = ctx.asked() => {
+                    reading = None;
+                    self.press(asked).await;
+                }
+                (what, said) = of(&mut reading) => {
+                    reading = None;
+                    is_first &= what != What::Player;
+                    self.came(&what, said);
+                }
+                (address, bytes) = of(&mut covering) => {
+                    covering = None;
+                    self.show_cover(&address, bytes);
+                }
                 Ok(()) = beside.changed() => {
                     self.next = self.next.min(Instant::now() + Duration::from_millis(300));
                 }
@@ -228,10 +361,7 @@ impl<'a> Card<'a> {
                     is_first = true;
                     self.next = Instant::now();
                 }
-                () = sleep_until(self.next), if is_due => {
-                    is_first = false;
-                    self.look().await;
-                }
+                () = sleep_until(self.next), if is_due && reading.is_none() => {}
                 _ = beat.tick() => {
                     ctx.fresh();
                     if seen.elapsed() > FORGET && (self.read.is_some() || !self.shelf.pages.is_empty()) {
@@ -240,7 +370,8 @@ impl<'a> Card<'a> {
                     }
                     self.beat();
                 }
-                _ = looks.tick(), if is_shown => self.pages().await,
+                // Somebody can have opened a page.
+                _ = looks.tick(), if is_shown && reading.is_none() => {}
             }
         }
     }
@@ -248,7 +379,7 @@ impl<'a> Card<'a> {
     /// Nothing that was read stays.
     fn forget(&mut self) {
         (self.now, self.anchor, self.read) = (None, None, None);
-        (self.cover, self.liked) = (None, None);
+        (self.cover, self.liked, self.has_cover) = (None, None, false);
         (self.has_queue, self.has_devices) = (false, false);
         self.shelf = Shelf::default();
         self.source.nothing(self.ctx);
@@ -303,26 +434,76 @@ impl<'a> Card<'a> {
         }
     }
 
-    /// Reads what plays, and what goes with it when that is another one.
-    async fn look(&mut self) {
-        let types = [("additional_types", "track,episode")];
-        match self.api.call(How::Get, "player", &types).await {
-            Ok(answer) => {
+    /// What is to be read now: what plays, and else what goes with it.
+    fn due(&mut self) -> Option<What> {
+        if self.next <= Instant::now() {
+            return Some(What::Player);
+        }
+        if let Some((page, path)) = self.page() {
+            return Some(What::Page(page, path));
+        }
+        if self.fails > 0 || self.api.rest.left(self.api.client).is_some() {
+            return None;
+        }
+        let uri = self.now.as_ref().and_then(|now| now.uri.clone());
+        if let Some(uri) = uri.filter(|_| self.liked.is_none() && self.likes.may()) {
+            return Some(What::Liked(uri));
+        }
+        let is_looked = self.looked.is_some_and(|at| at.elapsed() < LOOKED);
+        if !self.has_queue && is_looked && self.queues.may() {
+            return Some(What::Queue);
+        }
+        // Without anything that plays, where it could is what somebody wants to know.
+        let wants = is_looked || self.now.is_none();
+        (!self.has_devices && wants && self.lists.may()).then_some(What::Devices)
+    }
+
+    fn came(&mut self, what: &What, said: Said) {
+        match (what, said) {
+            (What::Player, Ok(answer)) => {
                 self.fails = 0;
                 self.read = Some(Instant::now());
                 let note = ends(self.ctx.signed_in(self.api.id), now_ms());
                 self.ctx.connection(self.api.id, State::Ok { note });
                 self.ctx.publish(vec![Reading::empty("spotify.says")]);
-                self.show(Now::read(answer.as_ref())).await;
-                self.next = Instant::now() + self.wait();
+                self.show(Now::read(answer.as_ref()));
+                let wait = until_next(self.now.as_ref(), self.position(), &mut self.ended);
+                self.next = Instant::now() + wait;
             }
-            Err(why) => self.failed(why),
+            (What::Player, Err(why)) => self.failed(why),
+            (What::Liked(uri), said) => {
+                let liked = said.ok().flatten().and_then(|said| said[0].as_bool());
+                self.likes.went(liked.is_some());
+                if self.now.as_ref().and_then(|now| now.uri.as_ref()) == Some(uri) {
+                    self.liked = liked;
+                    let liked = liked.map_or(Value::Null, Value::from);
+                    self.ctx.publish(vec![Reading::new("spotify.liked", liked)]);
+                }
+            }
+            (What::Page(page, _), said) => self.show_page(page, said),
+            (What::Queue, said) => {
+                self.queues.went(said.is_ok());
+                let Ok(said) = said else { return };
+                self.has_queue = true;
+                let goes_round = |now: &Now| now.shuffle || now.repeat != Repeat::Off;
+                let goes_round = self.now.as_ref().is_some_and(goes_round);
+                let list = said.map_or(json!([]), |said| queue(&said, goes_round));
+                self.ctx.publish(vec![Reading::new("spotify.queue", list)]);
+            }
+            (What::Devices, said) => {
+                self.lists.went(said.is_ok());
+                let Ok(said) = said else { return };
+                self.has_devices = true;
+                let list = said.map_or(json!([]), |said| devices(&said));
+                self.ctx
+                    .publish(vec![Reading::new("spotify.devices", list)]);
+            }
         }
     }
 
     fn failed(&mut self, why: Not) {
         self.fails = self.fails.saturating_add(1);
-        let wait = PLAYS.saturating_mul(1 << self.fails.min(6)).min(LONGEST);
+        let wait = after(self.fails);
         let left = self.api.rest.left(self.api.client);
         self.next = Instant::now() + left.unwrap_or(wait);
         let say = match why {
@@ -341,17 +522,7 @@ impl<'a> Card<'a> {
             .connection(self.api.id, State::Stopped { code, say });
     }
 
-    /// Until the next read: at the end of what plays, or as usual.
-    fn wait(&self) -> Duration {
-        let Some(now) = self.now.as_ref().filter(|now| now.playing) else {
-            return RESTS;
-        };
-        let left = now.length.zip(self.position());
-        let left = left.map(|(length, position)| Duration::from_secs_f64(length - position));
-        left.map_or(PLAYS, |left| (left + AFTER).min(PLAYS))
-    }
-
-    async fn show(&mut self, new: Option<Now>) {
+    fn show(&mut self, new: Option<Now>) {
         let was = self.now.take();
         let is_other = was.as_ref().map(Now::key) != new.as_ref().map(Now::key);
         let position = new.as_ref().and_then(|now| now.position);
@@ -361,69 +532,35 @@ impl<'a> Card<'a> {
         self.show_position();
         if is_other {
             self.liked = None;
-            self.has_queue = false;
+            (self.has_queue, self.has_devices) = (false, self.now.is_some() && self.has_devices);
             self.ctx.publish(vec![
                 Reading::empty("spotify.liked"),
                 Reading::empty("spotify.queue"),
             ]);
         }
-        self.show_cover().await;
-        let Some(now) = &self.now else {
-            // Where it could play is what somebody wants to know then.
-            if !self.has_devices {
-                self.has_devices = self.list().await.is_ok();
-            }
-            return;
-        };
-        if self.liked.is_none()
-            && let Some(uri) = &now.uri
-        {
-            let with = [("uris", uri.as_str())];
-            let said = self.api.call(How::Get, "library/contains", &with).await;
-            self.liked = said.ok().flatten().and_then(|said| said[0].as_bool());
-            let liked = self.liked.map_or(Value::Null, Value::from);
-            self.ctx.publish(vec![Reading::new("spotify.liked", liked)]);
-        }
-        let is_looked = self.looked.is_some_and(|at| at.elapsed() < LOOKED);
-        if !self.has_queue && is_looked {
-            self.show_queue().await;
+        let cover = self.now.as_ref().and_then(|now| now.cover.clone());
+        if cover != self.cover {
+            // Another one's isn't left there.
+            (self.cover, self.has_cover, self.covers) = (cover, false, Tries::default());
+            self.ctx.publish(vec![Reading::empty("spotify.cover")]);
         }
     }
 
-    async fn show_queue(&mut self) {
-        let Ok(said) = self.api.call(How::Get, "player/queue", &[]).await else {
-            return;
-        };
-        self.has_queue = true;
-        let goes_round = |now: &Now| now.shuffle || now.repeat != Repeat::Off;
-        let goes_round = self.now.as_ref().is_some_and(goes_round);
-        let list = said.map_or(json!([]), |said| queue(&said, goes_round));
-        self.ctx.publish(vec![Reading::new("spotify.queue", list)]);
+    fn lacks_cover(&self) -> Option<String> {
+        let address = self.cover.as_ref()?;
+        (!self.has_cover && self.covers.may()).then(|| address.clone())
     }
 
-    /// The cover just as it came. Without it there is none: another one's isn't left there.
-    async fn show_cover(&mut self) {
-        let address = self.now.as_ref().and_then(|now| now.cover.clone());
-        if address == self.cover {
+    /// The cover just as it came.
+    fn show_cover(&mut self, address: &str, bytes: Option<Vec<u8>>) {
+        if self.cover.as_deref() != Some(address) {
             return;
         }
-        let bytes = match &address {
-            Some(address) => cover(address).await,
-            None => None,
-        };
         let own = bytes.and_then(|bytes| self.ctx.picture("spotify.cover", bytes));
-        // One that didn't come is asked for with the next read.
-        self.cover = address.filter(|_| own.is_some());
+        self.has_cover = own.is_some();
+        self.covers.went(own.is_some());
         let own = own.map_or(Value::Null, Value::from);
         self.ctx.publish(vec![Reading::new("spotify.cover", own)]);
-    }
-
-    async fn list(&self) -> Result<(), Not> {
-        let said = self.api.call(How::Get, "player/devices", &[]).await?;
-        let list = said.map_or(json!([]), |said| devices(&said));
-        self.ctx
-            .publish(vec![Reading::new("spotify.devices", list)]);
-        Ok(())
     }
 
     async fn press(&mut self, asked: Asked) {
@@ -431,11 +568,12 @@ impl<'a> Card<'a> {
         if asked.is_gone() {
             return;
         }
-        let went = self.does(&asked.command).await;
+        let went = self.does(&asked).await;
         asked.answer(went);
     }
 
-    async fn does(&mut self, command: &Command) -> Went {
+    async fn does(&mut self, asked: &Asked) -> Went {
+        let command = &asked.command;
         let name = command.name.strip_prefix("spotify.").unwrap_or_default();
         if name == "open" {
             let page = command.with["from"].as_str().and_then(Page::of_songs);
@@ -446,20 +584,17 @@ impl<'a> Card<'a> {
             open::open(if is_list { list } else { now }.as_deref());
             return Ok(());
         }
-        if self.api.rest.left(self.api.client).is_some()
-            && let Some(act) = through_windows(name, command.on())
-        {
-            let is_other = matches!(act, Act::Next | Act::Back);
-            if !self.source.beside.ask(act) {
-                return Err(self.at_rest());
+        if self.api.rest.left(self.api.client).is_some() {
+            let playing = self.now.as_ref().map(|now| now.playing);
+            if let Some((act, playing)) = through_windows(name, command.on(), playing) {
+                return self.beside(act, playing, asked.at + PRESS).await;
             }
-            if is_other {
-                self.forget();
-                self.show_trouble(None);
-            }
-            return Ok(());
         }
-        let done = self.ask(name, command).await;
+        let api = Api {
+            press: Some(asked),
+            ..self.api
+        };
+        let done = self.ask(api, name, command).await;
         if !matches!(name, "look" | "like") {
             self.next = Instant::now() + AFTER;
         }
@@ -479,6 +614,24 @@ impl<'a> Card<'a> {
         })
     }
 
+    /// Has it done by Spotify on this PC, while its website isn't asked.
+    async fn beside(&mut self, act: Act, playing: Option<bool>, by: Instant) -> Went {
+        let is_play = matches!(act, Act::Play);
+        let is_other = matches!(act, Act::Next | Act::Back);
+        match self.source.beside.ask(act, playing, by).await {
+            Did::Not => return Err(self.at_rest()),
+            Did::Unknown => return Err("Windows didn't say whether this was done.".into()),
+            Did::Done => {}
+        }
+        if is_other {
+            self.forget();
+            self.show_trouble(None);
+        } else {
+            self.is_now(|now| now.playing = is_play);
+        }
+        Ok(())
+    }
+
     fn at_rest(&self) -> String {
         let left = self.api.rest.left(self.api.client).unwrap_or_default();
         format!(
@@ -487,7 +640,7 @@ impl<'a> Card<'a> {
         )
     }
 
-    async fn ask(&mut self, name: &str, command: &Command) -> Result<(), Not> {
+    async fn ask(&mut self, api: Api<'_>, name: &str, command: &Command) -> Result<(), Not> {
         let put = How::Do("PUT", None);
         let post = How::Do("POST", None);
         let playing = self.now.as_ref().is_some_and(|now| now.playing);
@@ -495,11 +648,11 @@ impl<'a> Card<'a> {
             "play" => {
                 let on = command.on().unwrap_or(!playing);
                 let path = if on { "player/play" } else { "player/pause" };
-                self.api.call(put, path, &[]).await?;
+                api.call(put, path, &[]).await?;
                 self.is_now(|now| now.playing = on);
             }
-            "next" => _ = self.api.call(post, "player/next", &[]).await?,
-            "back" => _ = self.api.call(post, "player/previous", &[]).await?,
+            "next" => _ = api.call(post, "player/next", &[]).await?,
+            "back" => _ = api.call(post, "player/previous", &[]).await?,
             "skip" => {
                 let nowhere = || Not::Said("Nothing is playing.".into());
                 let position = self.position().ok_or_else(nowhere)?;
@@ -511,7 +664,7 @@ impl<'a> Card<'a> {
                 let to = (position + by).max(0.0);
                 let ms = format!("{:.0}", to * 1000.0);
                 let with = [("position_ms", ms.as_str())];
-                self.api.call(put, "player/seek", &with).await?;
+                api.call(put, "player/seek", &with).await?;
                 self.anchor = Some((Instant::now(), to));
                 self.show_position();
             }
@@ -519,20 +672,22 @@ impl<'a> Card<'a> {
                 let was = self.now.as_ref().is_some_and(|now| now.shuffle);
                 let on = command.on().unwrap_or(!was);
                 let with = [("state", if on { "true" } else { "false" })];
-                self.api.call(put, "player/shuffle", &with).await?;
+                api.call(put, "player/shuffle", &with).await?;
                 self.has_queue = false;
                 self.is_now(|now| now.shuffle = on);
             }
             "repeat" => {
-                let was = self.now.as_ref().map(|now| now.repeat).unwrap_or_default();
-                let new = was.next();
+                let now = self.now.as_ref();
+                let new = now
+                    .map(|now| now.repeat.next(&now.refused))
+                    .unwrap_or_default();
                 let with = [("state", new.sent())];
-                self.api.call(put, "player/repeat", &with).await?;
+                api.call(put, "player/repeat", &with).await?;
                 self.has_queue = false;
                 self.is_now(|now| now.repeat = new);
             }
-            "like" => self.like(command.on()).await?,
-            "start" => self.start(command).await?,
+            "like" => self.like(api, command.on()).await?,
+            "start" => self.start(api, command).await?,
             "move" => {
                 let to = command.with["device"].as_str().unwrap_or_default();
                 if !is_device(to) {
@@ -540,22 +695,25 @@ impl<'a> Card<'a> {
                 }
                 let body = json!({ "device_ids": [to] });
                 let to = How::Do("PUT", Some(&body));
-                self.api.call(to, "player", &[]).await?;
+                api.call(to, "player", &[]).await?;
                 self.has_devices = false;
-                self.list().await?;
             }
             "look" => {
+                if let Some(left) = self.api.rest.left(self.api.client) {
+                    return Err(Not::Said(api::said(left)));
+                }
+                // It is read right after this.
                 self.looked = Some(Instant::now());
-                self.list().await?;
-                self.show_queue().await;
+                (self.has_queue, self.has_devices) = (false, false);
+                (self.queues, self.lists) = (Tries::default(), Tries::default());
             }
             _ => return Err(Not::Said("Spotify can't do this.".into())),
         }
         Ok(())
     }
 
-    /// Reads a page that somebody opened, and lets go of those that nobody looks at any more. One at a time: a press may come between.
-    async fn pages(&mut self) {
+    /// The page that is to be read now, and where. It lets go of those that nobody looks at any more.
+    fn page(&mut self) -> Option<(Page, String)> {
         let now = Instant::now();
         let asked = lists::asked(&self.ctx.named(LISTS), &self.ctx.named(SONGS));
         for page in &asked {
@@ -564,105 +722,96 @@ impl<'a> Card<'a> {
             }
         }
         let is_old = |held: &Held| held.seen.elapsed() > FORGET;
-        let old: Vec<_> = self
-            .shelf
-            .pages
-            .extract_if(|_, held| is_old(held))
-            .collect();
-        for (page, _) in old {
+        let old = self.shelf.pages.extract_if(|_, held| is_old(held));
+        for (page, _) in old.collect::<Vec<_>>() {
             self.source.told().remove(&page);
             self.ctx.publish(page.empty());
         }
-        let is_due = |page: &Page| {
-            self.shelf
-                .pages
-                .get(page)
-                .is_none_or(|held| held.next <= now)
-        };
-        if let Some(page) = asked.into_iter().find(is_due) {
+        for page in asked {
+            let held = self.shelf.pages.get(&page);
+            if held.is_some_and(|held| held.next > now) {
+                continue;
+            }
             self.source.told().insert(page.clone());
-            self.read_page(page).await;
+            match self.place_of(&page) {
+                Ok(path) => return Some((page, path)),
+                Err(say) => self.lacks(&page, say, LACKS),
+            }
+        }
+        None
+    }
+
+    /// Where a page is asked for, or why it isn't.
+    fn place_of(&self, page: &Page) -> Result<String, &'static str> {
+        match &page.of {
+            Of::Lists => {
+                let rights = self.ctx.rights(self.api.id).unwrap_or_default();
+                let may = rights.split(' ').any(|right| right == ALLOWED);
+                // Without it there could be only some of them, and nobody would know.
+                if self.ctx.signed_in(self.api.id).is_some() && !may {
+                    return Err(NOT_ALLOWED);
+                }
+                Ok("playlists".into())
+            }
+            Of::Liked => {
+                self.ctx.publish(vec![page.title("Liked Songs")]);
+                Ok("tracks".into())
+            }
+            of => {
+                let known = self.shelf.known(of).ok_or(CHANGED)?;
+                // What it is called is known also when Spotify doesn't show what is in it.
+                self.ctx.publish(vec![page.title(&known.title)]);
+                Ok(format!("{PLAYLISTS}{}/items", known.id))
+            }
         }
     }
 
-    async fn read_page(&mut self, page: Page) {
-        let old = self.shelf.pages.remove(&page);
-        let mut songs = old.map(|held| held.songs).unwrap_or_default();
-        let came = match self.ask_page(&page).await {
-            Ok(said) => {
-                let said = said.unwrap_or_default();
-                let (mut all, title) = match &page.of {
-                    Of::Lists => {
-                        let (all, known) = lists::lists(&page, &said);
-                        let known = known.into_iter();
-                        let known = known.map(|one| (one.id.to_ascii_lowercase(), one));
-                        self.shelf.known.extend(known);
-                        (all, None)
-                    }
-                    of => {
-                        let (all, new) = lists::songs(&page, &said);
-                        songs = new;
-                        let known = self.shelf.known(of).map(|known| known.title.clone());
-                        (all, Some(known.unwrap_or_else(|| "Liked Songs".into())))
-                    }
-                };
-                all.extend(title.map(|title| page.title(&title)));
-                self.ctx.publish(all);
-                STAYS
-            }
-            Err((say, wait)) => {
-                self.ctx.publish(vec![page.says(&say)]);
-                wait
-            }
-        };
-        let now = Instant::now();
-        let held = Held {
-            next: now + came,
-            seen: now,
-            songs,
-        };
-        self.shelf.pages.insert(page, held);
+    /// Why there is nothing new on it. What was there stays.
+    fn lacks(&mut self, page: &Page, say: &str, wait: Duration) {
+        self.ctx.publish(vec![page.says(say)]);
+        self.hold(page, wait, None);
     }
 
-    /// What Spotify says of a page. Else why there is nothing, and how long until it is tried again.
-    async fn ask_page(&self, page: &Page) -> Result<Option<Value>, (String, Duration)> {
-        let (limit, offset) = (PAGE.to_string(), page.offset().to_string());
-        let at = [("limit", limit.as_str()), ("offset", offset.as_str())];
-        let said = match &page.of {
-            Of::Lists => {
-                let rights = self.ctx.rights(self.api.id).unwrap_or_default();
-                // Without it there could be only some of them, and nobody would know.
-                if self.ctx.signed_in(self.api.id).is_some()
-                    && !rights.split(' ').any(|right| right == ALLOWED)
-                {
-                    return Err((NOT_ALLOWED.into(), LACKS));
-                }
-                self.api.call(How::Get, "playlists", &at).await
-            }
-            Of::Liked => self.api.call(How::Get, "tracks", &at).await,
-            of => {
-                let known = self.shelf.known(of);
-                let known = known.ok_or_else(|| (CHANGED.to_string(), LACKS))?;
-                // What to call it is known also when Spotify doesn't show what is in it.
-                self.ctx.publish(vec![page.title(&known.title)]);
-                let path = format!("{PLAYLISTS}{}/items", known.id);
-                let with = [at[0], at[1], ("additional_types", "track,episode")];
-                self.api.call(How::Get, &path, &with).await
+    fn hold(&mut self, page: &Page, wait: Duration, songs: Option<Vec<(usize, String)>>) {
+        let now = Instant::now();
+        let old = self.shelf.pages.remove(page).map(|held| held.songs);
+        let held = Held {
+            next: now + wait,
+            seen: now,
+            songs: songs.or(old).unwrap_or_default(),
+        };
+        self.shelf.pages.insert(page.clone(), held);
+    }
+
+    fn show_page(&mut self, page: &Page, said: Said) {
+        let said = match said {
+            Ok(said) => said.unwrap_or_default(),
+            Err(why) => {
+                let left = self.api.rest.left(self.api.client);
+                let say = match why {
+                    Not::SignedOut => SIGN_IN.into(),
+                    Not::Said(say) => say,
+                    _ => "Spotify can't be reached. Retrying automatically.".into(),
+                };
+                return self.lacks(page, &say, left.unwrap_or(RESTS));
             }
         };
-        said.map_err(|why| {
-            let say = match why {
-                Not::SignedOut => SIGN_IN.into(),
-                Not::Said(say) => say,
-                _ => "Spotify can't be reached. Retrying automatically.".into(),
-            };
-            let left = self.api.rest.left(self.api.client);
-            (say, left.unwrap_or(RESTS))
-        })
+        let (all, songs) = if page.of == Of::Lists {
+            let (all, known) = lists::lists(page, &said);
+            let known = known.into_iter();
+            let known = known.map(|one| (one.id.to_ascii_lowercase(), one));
+            self.shelf.known.extend(known);
+            (all, None)
+        } else {
+            let (all, songs) = lists::songs(page, &said);
+            (all, Some(songs))
+        };
+        self.ctx.publish(all);
+        self.hold(page, STAYS, songs);
     }
 
     /// Plays a playlist or Liked Songs, from the song that was touched.
-    async fn start(&mut self, command: &Command) -> Result<(), Not> {
+    async fn start(&mut self, api: Api<'_>, command: &Command) -> Result<(), Not> {
         let changed = || Not::Said(CHANGED.into());
         let page = command.with["from"].as_str().and_then(Page::of_songs);
         let page = page.ok_or_else(changed)?;
@@ -673,7 +822,7 @@ impl<'a> Card<'a> {
         let body = if page.of == Of::Liked {
             let offset = song.map_or(0, |(at, _)| at).to_string();
             let at = [("limit", &*STARTS.to_string()), ("offset", &*offset)];
-            let said = self.api.call(How::Get, "tracks", &at).await?;
+            let said = api.call(How::Get, "tracks", &at).await?;
             let uris = lists::from_here(&said.unwrap_or_default(), song.map(|(_, uri)| uri));
             if uris.is_empty() {
                 return Err(Not::Said("There is nothing in Liked Songs yet.".into()));
@@ -688,7 +837,7 @@ impl<'a> Card<'a> {
             body
         };
         let how = How::Do("PUT", Some(&body));
-        self.api.call(how, "player/play", &[]).await?;
+        api.call(how, "player/play", &[]).await?;
         self.has_queue = false;
         Ok(())
     }
@@ -703,39 +852,43 @@ impl<'a> Card<'a> {
         }
     }
 
-    async fn like(&mut self, on: Option<bool>) -> Result<(), Not> {
+    async fn like(&mut self, api: Api<'_>, on: Option<bool>) -> Result<(), Not> {
+        let is_episode = self.now.as_ref().is_some_and(|now| now.is_episode);
         let uri = self.now.as_ref().and_then(|now| now.uri.clone());
         let uri = uri.ok_or_else(|| Not::Said("This can't be added to Liked Songs.".into()))?;
         let on = on.unwrap_or(self.liked != Some(true));
         let how = How::Do(if on { "PUT" } else { "DELETE" }, None);
-        self.api.call(how, "library", &[("uris", &uri)]).await?;
+        api.call(how, "library", &[("uris", &uri)]).await?;
         self.liked = Some(on);
-        for (_, held) in self
-            .shelf
-            .pages
-            .iter_mut()
-            .filter(|(page, _)| page.of == Of::Liked)
-        {
+        let pages = self.shelf.pages.iter_mut();
+        for (_, held) in pages.filter(|(page, _)| page.of == Of::Liked) {
             held.next = Instant::now() + AFTER;
         }
         self.ctx.publish(vec![Reading::new("spotify.liked", on)]);
-        self.tell(if on {
-            "Added to Liked Songs"
-        } else {
-            "Removed from Liked Songs"
+        self.tell(match (on, is_episode) {
+            (true, false) => "Added to Liked Songs",
+            (false, false) => "Removed from Liked Songs",
+            (true, true) => "Added to Your Episodes",
+            (false, true) => "Removed from Your Episodes",
         });
         Ok(())
     }
 }
 
-/// The same press as Windows has it, for the four that it knows.
-fn through_windows(name: &str, on: Option<bool>) -> Option<Act> {
-    Some(match (name, on) {
-        ("play", None) => Act::PlayPause,
-        ("play", Some(true)) => Act::Play,
-        ("play", Some(false)) => Act::Pause,
-        ("next", _) => Act::Next,
-        ("back", _) => Act::Back,
+/// The same press as Windows has it, for the four that it knows, and what whoever pressed saw: a button for pause is there while it plays.
+/// Never the one that turns it round, which begins music here while it plays on a phone.
+fn through_windows(
+    name: &str,
+    on: Option<bool>,
+    playing: Option<bool>,
+) -> Option<(Act, Option<bool>)> {
+    Some(match name {
+        "play" => {
+            let on = on.or(playing.map(|playing| !playing))?;
+            (if on { Act::Play } else { Act::Pause }, Some(!on))
+        }
+        "next" => (Act::Next, playing),
+        "back" => (Act::Back, playing),
         _ => return None,
     })
 }
@@ -752,4 +905,48 @@ fn a_sign_in_that_ends_says_so_two_weeks_ahead() {
     assert!(at(166).is_some_and(|say| say.contains("in 14 days")));
     assert!(at(179).is_some_and(|say| say.contains("tomorrow")));
     assert!(at(400).is_some_and(|say| say.contains("today")));
+}
+
+#[test]
+fn the_end_of_what_plays_is_waited_for_once() {
+    let now = |title: &str| Now {
+        title: Some(title.into()),
+        playing: true,
+        length: Some(100.0),
+        ..Now::default()
+    };
+    let (one, other) = (now("one"), now("other"));
+    let mut ended = None;
+    let mut wait = |now: &Now, at: f64| until_next(Some(now), Some(at), &mut ended).as_secs();
+    assert_eq!((wait(&one, 10.0), wait(&one, 95.0)), (10, 6));
+    // It says that the same one plays, and is at its end, again and again.
+    assert_eq!((wait(&one, 100.0), wait(&one, 130.0)), (10, 10));
+    assert_eq!(wait(&other, 100.0), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn what_does_not_come_is_asked_for_later_each_time() {
+    let mut tries = Tries::default();
+    for seconds in [20, 40, 80, 160, 300, 300] {
+        assert!(tries.may());
+        tries.went(false);
+        tokio::time::sleep(Duration::from_secs(seconds - 1)).await;
+        assert!(!tries.may(), "{seconds}");
+        tokio::time::sleep(Duration::from_secs(1)).await;
+    }
+    tries.went(true);
+    assert!(tries.may());
+}
+
+#[test]
+fn a_press_through_windows_never_turns_it_round() {
+    let play = |on, playing| through_windows("play", on, playing);
+    assert_eq!(
+        play(Some(false), Some(true)),
+        Some((Act::Pause, Some(true)))
+    );
+    assert_eq!(play(Some(true), None), Some((Act::Play, Some(false))));
+    assert_eq!(play(None, Some(true)), Some((Act::Pause, Some(true))));
+    assert_eq!(play(None, None), None);
+    assert_eq!(through_windows("like", None, None), None);
 }

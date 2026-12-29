@@ -2,6 +2,7 @@
 //! the covers of games, only the place is kept.
 use crate::store::{Place, disk};
 use axum::body::Bytes;
+use sidegrid_formats::foreign::is_bound;
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -13,6 +14,8 @@ pub struct Picture {
     /// What its first bytes say it is.
     pub media_type: String,
     pub bytes: Bytes,
+    /// Whether a page may keep it. Not what its service wants shown and never kept.
+    pub may_stay: bool,
 }
 
 /// By the name of the value, the newest last.
@@ -34,6 +37,7 @@ impl Pictures {
             version: version.clone(),
             media_type: media_type.to_string(),
             bytes: bytes.into(),
+            may_stay: !is_bound(name),
         }));
         if of_name.len() > KEPT {
             of_name.remove(0);
@@ -54,11 +58,14 @@ impl Pictures {
     /// `may` says for the name of a value whether whoever asks may see it.
     pub fn find(&self, version: &str, may: impl Fn(&str) -> bool) -> Option<Arc<Picture>> {
         let all = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
-        let mut all = all
+        let all = all
             .iter()
             .filter(|(name, _)| may(name))
             .flat_map(|(_, p)| p);
-        all.find(|p| p.version == version).cloned()
+        // The same one can be of two names.
+        all.filter(|p| p.version == version)
+            .min_by_key(|p| p.may_stay)
+            .cloned()
     }
 
     /// Remembers where one is. `stamp` is another number when the file was written again.
@@ -95,6 +102,10 @@ mod tests {
             pictures.find(&versions[2], |_| true).expect("kept").bytes,
             [2][..]
         );
+        let cover = pictures.keep("spotify.cover", vec![2], "image/png");
+        let is_kept = |version: &str| pictures.find(version, |_| true).expect("kept").may_stay;
+        assert!(!is_kept(&cover), "also when another name has the same");
+        assert!(is_kept(&versions[1]));
         pictures.keep("a", vec![1], "image/png");
         assert!(
             pictures.find(&versions[2], |_| true).is_some(),

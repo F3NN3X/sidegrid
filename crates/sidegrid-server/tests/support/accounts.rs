@@ -35,6 +35,12 @@ pub struct State {
     pub is_quota_used: bool,
     /// What Spotify says of the player, and for how many seconds it wants to be left alone.
     pub player: Value,
+    /// It takes this long to say so.
+    pub slow_player: Duration,
+    /// The user's playlists, and all that is on Spotify by its path below `v1`.
+    pub spotify: HashMap<&'static str, Value>,
+    /// What the user allowed there, when it is less than what was asked for.
+    pub allowed: Option<&'static str>,
     pub rests: Option<u32>,
     /// How many seconds an access token is good for. 0: an hour.
     pub lasts: u32,
@@ -85,7 +91,11 @@ impl State {
         self.access.insert(service, access.clone());
         self.refresh.insert(service, refresh.clone());
         let lasts = if self.lasts == 0 { 3600 } else { self.lasts };
-        json!({ "access_token": access, "refresh_token": refresh, "expires_in": lasts, "token_type": "bearer" })
+        let mut given = json!({ "access_token": access, "refresh_token": refresh, "expires_in": lasts, "token_type": "bearer" });
+        if let Some(allowed) = self.allowed {
+            given["scope"] = json!(allowed);
+        }
+        given
     }
 
     pub fn count(&self, part: &str) -> usize {
@@ -171,7 +181,7 @@ impl State {
         }
         if (path.starts_with("/helix") && !has("tw"))
             || (path.starts_with("/youtube") && !has("yt"))
-            || (path.starts_with("/v1/me/") && !has("sp"))
+            || (path.starts_with("/v1/") && !has("sp"))
         {
             return (401, json!({ "error": "no" }));
         }
@@ -179,13 +189,17 @@ impl State {
             let why = json!({ "error": { "errors": [{ "reason": "quotaExceeded" }] } });
             return (403, why);
         }
-        if path.starts_with("/v1/me/") && self.rests.is_some() {
+        if path.starts_with("/v1/") && self.rests.is_some() {
             return (429, json!({}));
         }
         let ok = match path {
             "/api/token" => return self.token("sp", form),
             "/v1/me/player" => self.player.clone(),
             "/v1/me/library/contains" => json!([true]),
+            _ if path.starts_with("/v1/") && self.spotify.contains_key(&path[4..]) => {
+                self.spotify[&path[4..]].clone()
+            }
+            _ if path.starts_with("/v1/playlists/") => return (404, json!({})),
             // A press is answered with nothing.
             _ if path.starts_with("/v1/me/") => json!(""),
             "/oauth2/device" => {
@@ -328,8 +342,12 @@ impl Accounts {
         let form = fields(&body);
         let mut state = self.state();
         state.asked.push(format!("{target} {body}"));
-        let slow = state.slow;
-        if path.ends_with("/token") && !slow.is_zero() {
+        let slow = match path {
+            "/v1/me/player" => state.slow_player,
+            _ if path.ends_with("/token") => state.slow,
+            _ => Duration::ZERO,
+        };
+        if !slow.is_zero() {
             drop(state);
             std::thread::sleep(slow);
             state = self.state();

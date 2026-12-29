@@ -6,7 +6,7 @@ A display button can control OBS or Meld Studio, press a Stream Deck key, contro
 
 - **OBS Studio**, **Meld Studio** and **Stream Deck** are added under [Data sources](connections.md).
 - **Discord** is added there too: see [Your Discord call](#your-discord-call).
-- **Spotify** too: see [Music from Spotify](#music-from-spotify).
+- **Spotify** too: see [Music from Spotify](#music-from-spotify), and [your playlists](#playlists-from-spotify).
 - Music and volumes come from Windows, and **Wave Link** is found while it runs.
 
 ## OBS and Meld Studio
@@ -34,15 +34,27 @@ The widget **PC lights** sets one light or all of them to a color, dims them, an
 
 The widget **Now playing** shows any player of this PC and needs nothing from you. The widget **Music from Spotify** shows what plays in your Spotify wherever it plays, also on your phone or a speaker. It has shuffle, repeat, Liked Songs, what comes next, and moves the music to another device. The list button at the top opens the whole title and more buttons, also on a small card. Add Spotify [under Data sources](connections.md#spotify) first. You need Spotify Premium.
 
-- It's read every 10 seconds while a display shows it, so a change made on your phone can take that long.
+- It's read every 10 seconds while it plays and a display shows it, and every 30 seconds while it's paused or nothing plays. So a change made on your phone can take that long.
 - **Spotify signs you out every six months.** Data sources says so two weeks ahead. Press **Sign in** again there.
-- If Spotify wants a break, the card says until when. Meanwhile play, pause, next and previous still work for Spotify on this PC, and nothing new is read.
+- If Spotify wants a break, the card says until when. Meanwhile play, pause, next and previous still work while Spotify plays on this PC, and nothing new is read.
 - An episode has 15 seconds back and ahead instead of previous and next. A button that Spotify doesn't allow right now isn't there.
 - **Open Spotify** opens it on this PC, whichever display you touch.
 - Spotify's rules allow only touches on this widget. So your own buttons, gestures, scenes, rules and remotes can't control it, no package can use any of it, and a theme's effects don't lie over the cover.
 - What plays is kept only in memory, and there is no history of it.
 
 Sidegrid isn't made or approved by Spotify. Spotify's name and logo belong to Spotify AB. The app you made there is yours, under Spotify's terms, and Spotify can end it. To stop using it, remove Spotify under [Data sources](studio:sources), and then your app at [spotify.com/account/apps](https://www.spotify.com/account/apps/), because Sidegrid can't do that for you.
+
+## Playlists from Spotify
+
+The widget **Playlists from Spotify** has your playlists and Liked Songs. Touch one to look into it, then a song to play from there, or the play button for all of it. It uses the same connection and has the same rules as **Music from Spotify**.
+
+- If you signed in to Spotify before Sidegrid had playlists, the widget asks you to sign in again [under Data sources](studio:sources). Spotify then also asks for your playlists. Liked Songs and **Music from Spotify** work without it, so you only need to if you want your playlists here.
+- There are 20 on a page, because Spotify wants no more at once. The arrows at the bottom go to the next ones, and **Open Spotify** opens the playlist there.
+- Spotify needs a device to play on. If it isn't open anywhere, touch **Open Spotify** first.
+- A song from Liked Songs plays, and then those after it, 50 in all. A playlist plays to its end.
+- Spotify doesn't show apps what is in the playlists it makes itself. They still play.
+- Files of your own in a playlist aren't listed. They still play when Spotify comes to them.
+- Whoever can touch the display can read the names of your playlists and start them.
 
 ## Your Discord call
 

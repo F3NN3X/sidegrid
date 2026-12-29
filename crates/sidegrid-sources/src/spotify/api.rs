@@ -5,11 +5,13 @@ use crate::accounts::{Not, with_token};
 use crate::connection::Secret;
 use crate::host::Context;
 use crate::net::service::{Ask, Said, Sent};
-use crate::net::{Net, Pace, Reach};
+use crate::net::{Fail, NO_CONNECTION, Net, Pace, Reach};
+use crate::reading::Asked;
 use serde_json::Value;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
-use tokio::time::Instant;
+use tokio::time::{Instant, timeout, timeout_at};
 use url::Url;
 
 const LARGEST: usize = 2 * 1024 * 1024;
@@ -17,8 +19,13 @@ const LARGEST: usize = 2 * 1024 * 1024;
 const USUAL: Duration = Duration::from_secs(60);
 /// Nobody waits longer than this for an answer that can't be right.
 const LONGEST: Duration = Duration::from_secs(7 * 86_400);
-/// A press has given up by then.
-const LATE: Duration = Duration::from_secs(5);
+/// The longest that a read may take, once it is asked.
+const READ: Duration = Duration::from_secs(8);
+/// A press is over by then, with its token, the way there and the answer: whoever pressed waits a second longer.
+pub const PRESS: Duration = Duration::from_secs(5);
+
+const NOT_DONE: &str = "Spotify can't be reached. This wasn't done.";
+const UNKNOWN: &str = "Spotify didn't say whether this was done. Look before you try again.";
 
 /// Below this are the playlists, whoever made them.
 pub const PLAYLISTS: &str = "/playlists/";
@@ -66,11 +73,14 @@ pub fn said(left: Duration) -> String {
 }
 
 /// Who asks.
+#[derive(Clone, Copy)]
 pub struct Api<'a> {
     pub context: &'a Context,
     pub id: &'a str,
     pub client: &'a str,
     pub rest: &'a Break,
+    /// The press that this is for. None: a read of its own.
+    pub press: Option<&'a Asked>,
 }
 
 /// How one is asked: `GET`, or what `PUT`, `POST` and `DELETE` send.
@@ -109,8 +119,18 @@ impl Api<'_> {
         path: &str,
         query: &[(&str, &str)],
     ) -> Result<Option<Value>, Not> {
-        let once = |token| self.once(token, how, path, query);
-        with_token(self.context, "spotify", self.id, once).await
+        // Whether something is on its way that can't be taken back.
+        let sent = AtomicBool::new(false);
+        let once = |token| self.once(token, how, path, query, &sent);
+        let work = with_token(self.context, "spotify", self.id, once);
+        let Some(press) = self.press else {
+            return work.await;
+        };
+        let went = timeout_at(press.at + PRESS, work).await;
+        went.unwrap_or_else(|_| {
+            let is_sent = sent.load(Ordering::Relaxed);
+            Err(Not::Said(if is_sent { UNKNOWN } else { NOT_DONE }.into()))
+        })
     }
 
     async fn once(
@@ -119,6 +139,7 @@ impl Api<'_> {
         how: How<'_>,
         path: &str,
         query: &[(&str, &str)],
+        sent: &AtomicBool,
     ) -> Result<Option<Value>, Not> {
         if let Some(left) = self.rest.left(self.client) {
             return Err(Not::Said(said(left)));
@@ -130,6 +151,13 @@ impl Api<'_> {
             url.query_pairs_mut().extend_pairs(query);
         }
         let bearer = format!("Bearer {}", token.expose());
+        // Whoever pressed was told that it wasn't done, so nothing may be done any more.
+        let go = || {
+            let is_over = |press: &Asked| press.is_gone() || Instant::now() >= press.at + PRESS;
+            let may = !self.press.is_some_and(is_over);
+            sent.store(may && matches!(how, How::Do(..)), Ordering::Relaxed);
+            may
+        };
         let ask = Ask {
             headers: &[("Authorization", bearer.as_str())],
             sent: match how {
@@ -138,13 +166,18 @@ impl Api<'_> {
             },
             pace: Pace::Own,
             largest: LARGEST,
-            by: Some(Instant::now() + LATE),
+            go: Some(&go),
+            longest: Some(READ),
             // The wait is read here, and an answer without a body is one.
             takes_any: true,
             ..Ask::of(url)
         };
         let answer = Net::shared().map_err(Not::Said)?.service(&ask).await;
-        let answer = answer.map_err(|fail| Not::from_net(&fail, "Spotify"))?;
+        let is_sent = sent.swap(false, Ordering::Relaxed);
+        let answer = answer.map_err(|fail| match &fail {
+            Fail::Error(why) if is_sent && why != NO_CONNECTION => Not::Said(UNKNOWN.into()),
+            fail => Not::from_net(fail, "Spotify"),
+        })?;
         match answer.status {
             200..=299 if !answer.is_whole => Err(Not::Said("Spotify's answer was cut off.".into())),
             200..=299 => Ok(Some(answer.json()).filter(|answer| !answer.is_null())),
@@ -173,10 +206,8 @@ pub async fn cover(address: &str) -> Option<Vec<u8>> {
     let url = Url::parse(address).ok().filter(is_own)?;
     let net = Net::shared().ok()?;
     let largest = crate::host::PICTURE_LARGEST;
-    let got = net
-        .get(&url, Reach::Public, "image/*", None, largest)
-        .await
-        .ok()?;
+    let got = net.get(&url, Reach::Public, "image/*", None, largest);
+    let got = timeout(READ, got).await.ok()?.ok()?;
     match got {
         crate::net::Answer::New(got) => Some(got.body),
         crate::net::Answer::Same { .. } => None,

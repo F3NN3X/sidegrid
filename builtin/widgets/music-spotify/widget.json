@@ -121,7 +121,11 @@
         ],
         "gap": 8,
         "align": "center",
-        "justify": "between"
+        "justify": "between",
+        "if": {
+          "value": "my.show",
+          "is": "now"
+        }
       },
       {
         "row": [
@@ -313,7 +317,10 @@
             "button": "",
             "icon": "pause",
             "tap": {
-              "do": "this.play"
+              "do": "this.play",
+              "with": {
+                "on": false
+              }
             },
             "grow": 1,
             "if": "this.playing"
@@ -322,7 +329,10 @@
             "button": "",
             "icon": "play",
             "tap": {
-              "do": "this.play"
+              "do": "this.play",
+              "with": {
+                "on": true
+              }
             },
             "grow": 1,
             "if": "!this.playing"
@@ -362,7 +372,10 @@
             "button": "",
             "icon": "plus",
             "tap": {
-              "do": "this.like"
+              "do": "this.like",
+              "with": {
+                "on": true
+              }
             },
             "grow": 1,
             "if": {
@@ -375,7 +388,10 @@
             "button": "",
             "icon": "check",
             "tap": {
-              "do": "this.like"
+              "do": "this.like",
+              "with": {
+                "on": false
+              }
             },
             "grow": 1,
             "if": "this.liked",
@@ -409,7 +425,10 @@
             "button": "",
             "icon": "play",
             "tap": {
-              "do": "this.play"
+              "do": "this.play",
+              "with": {
+                "on": true
+              }
             },
             "grow": 1
           },
@@ -572,6 +591,11 @@
                 }
               },
               {
+                "symbol": "music",
+                "logo": "spotify",
+                "size": "S"
+              },
+              {
                 "text": "Details",
                 "grow": 1,
                 "style": "title"
@@ -728,6 +752,11 @@
                 }
               },
               {
+                "symbol": "music",
+                "logo": "spotify",
+                "size": "S"
+              },
+              {
                 "text": "Next up",
                 "grow": 1,
                 "style": "title"
@@ -754,6 +783,14 @@
               ],
               "gap": 2
             }
+          },
+          {
+            "button": "Open Spotify",
+            "size": "S",
+            "tap": {
+              "do": "this.open"
+            },
+            "grow": 0
           }
         ],
         "gap": 8,
@@ -776,6 +813,11 @@
                     "show": "now"
                   }
                 }
+              },
+              {
+                "symbol": "music",
+                "logo": "spotify",
+                "size": "S"
               },
               {
                 "text": "Devices",
@@ -870,7 +912,10 @@
               "button": "",
               "icon": "pause",
               "tap": {
-                "do": "this.play"
+                "do": "this.play",
+                "with": {
+                  "on": false
+                }
               },
               "grow": 0,
               "if": {
@@ -884,7 +929,10 @@
               "button": "",
               "icon": "play",
               "tap": {
-                "do": "this.play"
+                "do": "this.play",
+                "with": {
+                  "on": true
+                }
               },
               "grow": 0,
               "if": {
@@ -1052,7 +1100,10 @@
               "button": "",
               "icon": "plus",
               "tap": {
-                "do": "this.like"
+                "do": "this.like",
+                "with": {
+                  "on": true
+                }
               },
               "grow": 1,
               "if": {
@@ -1065,7 +1116,10 @@
               "button": "",
               "icon": "check",
               "tap": {
-                "do": "this.like"
+                "do": "this.like",
+                "with": {
+                  "on": false
+                }
               },
               "grow": 1,
               "if": "this.liked",
@@ -1157,7 +1211,10 @@
               "button": "",
               "icon": "play",
               "tap": {
-                "do": "this.play"
+                "do": "this.play",
+                "with": {
+                  "on": true
+                }
               },
               "grow": 1
             },
@@ -1208,31 +1265,28 @@
                   }
                 },
                 {
-                  "button": "",
-                  "icon": "speaker",
-                  "tap": [
-                    {
-                      "do": "this.look"
-                    },
-                    {
-                      "remember": {
-                        "show": "devices"
-                      }
-                    }
-                  ],
-                  "grow": 1
+                  "symbol": "music",
+                  "logo": "spotify",
+                  "size": "S"
                 },
                 {
-                  "button": "Open Spotify",
-                  "size": "S",
+                  "col": [
+                    {
+                      "text": "Open Spotify",
+                      "size": "S",
+                      "lines": 2,
+                      "align": "center"
+                    }
+                  ],
+                  "box": "tile",
+                  "justify": "center",
+                  "grow": 1,
                   "tap": {
                     "do": "this.open"
-                  },
-                  "grow": 2
+                  }
                 }
               ],
-              "gap": 4,
-              "align": "center"
+              "gap": 6
             },
             {
               "text": "{this.title}",
@@ -1257,7 +1311,8 @@
                   "if": "this.can-shuffle",
                   "state": {
                     "current": "this.shuffle"
-                  }
+                  },
+                  "drop": 5
                 },
                 {
                   "button": "Repeat",
@@ -1283,7 +1338,8 @@
                       "value": "this.repeat",
                       "is": "all"
                     }
-                  }
+                  },
+                  "drop": 5
                 },
                 {
                   "button": "Repeat 1",
@@ -1303,7 +1359,8 @@
                   },
                   "state": {
                     "current": "this.on"
-                  }
+                  },
+                  "drop": 5
                 },
                 {
                   "button": "Next up",
@@ -1319,10 +1376,24 @@
                     }
                   ],
                   "grow": 1
+                },
+                {
+                  "button": "Devices",
+                  "size": "S",
+                  "tap": [
+                    {
+                      "do": "this.look"
+                    },
+                    {
+                      "remember": {
+                        "show": "devices"
+                      }
+                    }
+                  ],
+                  "grow": 1
                 }
               ],
               "gap": 4,
-              "if": "this.on",
               "drop": 2
             }
           ],
@@ -1348,13 +1419,28 @@
                   }
                 },
                 {
-                  "text": "Next up",
+                  "symbol": "music",
+                  "logo": "spotify",
+                  "size": "S"
+                },
+                {
+                  "col": [
+                    {
+                      "text": "Open Spotify",
+                      "size": "S",
+                      "lines": 2,
+                      "align": "center"
+                    }
+                  ],
+                  "box": "tile",
+                  "justify": "center",
                   "grow": 1,
-                  "style": "title"
+                  "tap": {
+                    "do": "this.open"
+                  }
                 }
               ],
-              "gap": 8,
-              "align": "center"
+              "gap": 6
             },
             {
               "repeat": "this.queue",
@@ -1398,13 +1484,28 @@
                   }
                 },
                 {
-                  "text": "Devices",
+                  "symbol": "music",
+                  "logo": "spotify",
+                  "size": "S"
+                },
+                {
+                  "col": [
+                    {
+                      "text": "Open Spotify",
+                      "size": "S",
+                      "lines": 2,
+                      "align": "center"
+                    }
+                  ],
+                  "box": "tile",
+                  "justify": "center",
                   "grow": 1,
-                  "style": "title"
+                  "tap": {
+                    "do": "this.open"
+                  }
                 }
               ],
-              "gap": 8,
-              "align": "center"
+              "gap": 6
             },
             {
               "repeat": "this.devices",
@@ -1599,7 +1700,10 @@
               "button": "",
               "icon": "pause",
               "tap": {
-                "do": "this.play"
+                "do": "this.play",
+                "with": {
+                  "on": false
+                }
               },
               "grow": 1,
               "if": "this.playing"
@@ -1608,7 +1712,10 @@
               "button": "",
               "icon": "play",
               "tap": {
-                "do": "this.play"
+                "do": "this.play",
+                "with": {
+                  "on": true
+                }
               },
               "grow": 1,
               "if": "!this.playing"
@@ -1648,7 +1755,10 @@
               "button": "",
               "icon": "plus",
               "tap": {
-                "do": "this.like"
+                "do": "this.like",
+                "with": {
+                  "on": true
+                }
               },
               "grow": 1,
               "if": {
@@ -1661,7 +1771,10 @@
               "button": "",
               "icon": "check",
               "tap": {
-                "do": "this.like"
+                "do": "this.like",
+                "with": {
+                  "on": false
+                }
               },
               "grow": 1,
               "if": "this.liked",
@@ -1696,7 +1809,10 @@
               "button": "",
               "icon": "play",
               "tap": {
-                "do": "this.play"
+                "do": "this.play",
+                "with": {
+                  "on": true
+                }
               },
               "grow": 1
             },
@@ -1761,6 +1877,11 @@
                       "show": "now"
                     }
                   }
+                },
+                {
+                  "symbol": "music",
+                  "logo": "spotify",
+                  "size": "S"
                 },
                 {
                   "text": "Details",
@@ -1883,7 +2004,12 @@
                     }
                   ],
                   "grow": 1
-                },
+                }
+              ],
+              "gap": 6
+            },
+            {
+              "row": [
                 {
                   "button": "Open Spotify",
                   "size": "S",
@@ -1893,8 +2019,7 @@
                   "grow": 1
                 }
               ],
-              "gap": 6,
-              "if": "this.on"
+              "gap": 6
             }
           ],
           "gap": 6,
@@ -1917,6 +2042,11 @@
                       "show": "now"
                     }
                   }
+                },
+                {
+                  "symbol": "music",
+                  "logo": "spotify",
+                  "size": "S"
                 },
                 {
                   "text": "Next up",
@@ -1945,6 +2075,14 @@
                 ],
                 "gap": 2
               }
+            },
+            {
+              "button": "Open Spotify",
+              "size": "S",
+              "tap": {
+                "do": "this.open"
+              },
+              "grow": 0
             }
           ],
           "gap": 8,
@@ -1967,6 +2105,11 @@
                       "show": "now"
                     }
                   }
+                },
+                {
+                  "symbol": "music",
+                  "logo": "spotify",
+                  "size": "S"
                 },
                 {
                   "text": "Devices",

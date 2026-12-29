@@ -7,8 +7,9 @@ mod studio;
 mod support;
 
 use serde_json::{Value, json};
-use services::accounts;
+use services::{Accounts, accounts};
 use sidegrid_formats::types::WireSignIn;
+use std::time::{Duration, Instant};
 use studio::{STAND_IN, Studio, which, with};
 use support::Page;
 
@@ -22,6 +23,23 @@ fn the_server_with_a_stand_in() {
     };
     sidegrid_sources::stand_in(at.parse().expect("an address"));
     let _ = sidegrid_server::serve::run(None);
+}
+
+/// Through Spotify's page and back, as a browser does it.
+fn sign_in(studio: &Studio, accounts: &Accounts, id: &str) {
+    let path = format!("/api/connections/{id}/sign-in");
+    let (status, said) = studio.ask("POST", &path, &Value::Null);
+    let to_do: WireSignIn = serde_json::from_value(said).expect("as the schema has it");
+    assert_eq!(status, 200);
+    let page = to_do.page.expect("a page");
+    assert!(
+        page.starts_with("https://accounts.spotify.com/authorize?"),
+        "{page}"
+    );
+    let (state, code) = accounts.say_yes(&page);
+    let back = format!("/sign-in/back?state={state}&code={code}");
+    let site = [("Sec-Fetch-Site", "cross-site")];
+    assert_eq!(studio.server.ask("GET", &back, &site, b"").status, 303);
 }
 
 #[test]
@@ -38,18 +56,7 @@ fn from_a_sign_in_without_a_secret_to_a_long_break() {
     let id = studio.add(&json!({ "for": "spotify", "fields": { "client": "cid" } }));
     studio.until(&id, "out");
     let path = format!("/api/connections/{id}");
-    let (status, said) = studio.ask("POST", &format!("{path}/sign-in"), &Value::Null);
-    let to_do: WireSignIn = serde_json::from_value(said).expect("as the schema has it");
-    assert_eq!(status, 200);
-    let page = to_do.page.expect("a page");
-    assert!(
-        page.starts_with("https://accounts.spotify.com/authorize?"),
-        "{page}"
-    );
-    let (state, code) = accounts.say_yes(&page);
-    let back = format!("/sign-in/back?state={state}&code={code}");
-    let site = [("Sec-Fetch-Site", "cross-site")];
-    assert_eq!(studio.server.ask("GET", &back, &site, b"").status, 303);
+    sign_in(&studio, &accounts, &id);
     studio.until(&id, "ok");
 
     let _page = Page::open(&studio.server, "spotify.*");
@@ -64,8 +71,29 @@ fn from_a_sign_in_without_a_secret_to_a_long_break() {
     assert_eq!(status, 202, "{said}");
     assert_eq!(accounts.state().count("player/next"), 1);
 
-    // Another token when this one has run out, and still without a secret.
+    // A press doesn't wait for a read that takes long.
+    accounts.state().slow_player = Duration::from_secs(7);
+    let reads = || accounts.state().count("/v1/me/player?");
+    let before = reads();
+    studio.wait("it is read", || (reads() > before).then_some(()));
+    let began = Instant::now();
+    assert_eq!(press(json!({ "do": "spotify.back", "card": "a" })).0, 202);
+    assert!(began.elapsed() < Duration::from_secs(3), "{began:?}");
+    accounts.state().slow_player = Duration::ZERO;
+
+    // This token has run out, and another one takes longer than whoever pressed waits: they hear that it wasn't done, and it isn't, also
+    // not later.
     accounts.state().run_out("sp");
+    accounts.state().slow = Duration::from_millis(6500);
+    let (status, said) = press(json!({ "do": "spotify.next", "card": "a" }));
+    assert!(status >= 400, "{said}");
+    assert!(said.to_string().contains("wasn't done"), "{said}");
+    accounts.state().slow = Duration::ZERO;
+    std::thread::sleep(Duration::from_secs(4));
+    // The one that was done, and one that was refused for its old token.
+    assert_eq!(accounts.state().count("player/next"), 2);
+
+    // With the new one it is, and still without a secret.
     assert_eq!(press(json!({ "do": "spotify.play", "card": "a" })).0, 202);
     let asked = accounts.state().asked.join("\n");
     assert!(
@@ -99,4 +127,73 @@ fn from_a_sign_in_without_a_secret_to_a_long_break() {
 
     assert!(studio.ask("DELETE", &path, &Value::Null).0 < 300);
     studio.value("spotify.title", &Value::is_null);
+}
+
+#[test]
+fn playlists_say_why_to_sign_in_again_and_play_from_a_song() {
+    let accounts = accounts();
+    let song = |id: &str| json!({ "uri": format!("spotify:track:{id}"), "name": id, "artists": [{ "name": "Low Tide" }] });
+    {
+        let mut state = accounts.state();
+        // As one that signed in before there were playlists here.
+        state.allowed = Some("user-read-playback-state user-library-read");
+        let saved = json!({ "total": 2, "items": [{ "track": song("a1") }, { "track": song("b2") }] });
+        state.spotify.insert("/me/tracks", saved);
+        let list = json!({ "id": "Ab1", "name": "Rain", "items": { "total": 2 } });
+        let closed = json!({ "id": "Cd2", "name": "Of the week", "items": { "total": 30 } });
+        let all = json!({ "total": 2, "items": [list, closed] });
+        state.spotify.insert("/me/playlists", all);
+        let songs = json!({ "total": 2, "items": [{ "item": song("c3") }, { "item": song("d4") }] });
+        state.spotify.insert("/playlists/Ab1/items", songs);
+    }
+    let studio = Studio::start("spotify-lists", accounts.at, "spotify");
+    let id = studio.add(&json!({ "for": "spotify", "fields": { "client": "cid" } }));
+    sign_in(&studio, &accounts, &id);
+    studio.until(&id, "ok");
+    let names = |under: &str| format!("spotify.{under}.rows,spotify.{under}.says");
+    let is_there = |row: usize, title: &'static str| move |rows: &Value| rows[row]["title"] == title;
+    let press = |body: Value| studio.ask("POST", "/api/do", &body);
+    let start = |with: Value| press(json!({ "do": "spotify.start", "card": "a", "with": with }));
+    let last = || {
+        let asked = accounts.state().asked.clone();
+        let plays = asked.iter().rfind(|asked| asked.starts_with("/v1/me/player/play"));
+        plays.cloned().unwrap_or_default()
+    };
+
+    // It says so, and asks for nothing. Liked Songs works as it did.
+    let _all = Page::open(&studio.server, &names("lists.all"));
+    let _liked = Page::open(&studio.server, &names("songs.liked"));
+    studio.value("spotify.lists.all.says", &|say| {
+        say.as_str().is_some_and(|say| say.contains("sign in to Spotify again"))
+    });
+    assert_eq!(accounts.state().count("/v1/me/playlists"), 0);
+    studio.value("spotify.songs.liked.rows", &is_there(1, "b2"));
+    assert_eq!(start(json!({ "from": "liked", "song": "1" })).0, 202);
+    assert!(last().contains(r#"{"uris":["spotify:track:b2""#), "{}", last());
+
+    // One that isn't among the user's own is never asked for.
+    let _other = Page::open(&studio.server, &names("songs.zz9"));
+    studio.value("spotify.songs.zz9.says", &Value::is_string);
+    assert_eq!(accounts.state().count("zz9"), 0);
+
+    accounts.state().allowed = None;
+    sign_in(&studio, &accounts, &id);
+    studio.value("spotify.lists.all.rows", &is_there(1, "Of the week"));
+    studio.value("spotify.lists.all.says", &Value::is_null);
+    let _songs = Page::open(&studio.server, &names("songs.ab1"));
+    studio.value("spotify.songs.ab1.rows", &is_there(1, "d4"));
+    assert_eq!(start(json!({ "from": "ab1", "song": "1" })).0, 202);
+    let asked = last();
+    for part in ["spotify:playlist:Ab1", r#""uri":"spotify:track:d4""#] {
+        assert!(asked.contains(part), "{asked}");
+    }
+    // What Spotify made itself: it can't be looked into, and plays.
+    let _closed = Page::open(&studio.server, &names("songs.cd2"));
+    studio.value("spotify.songs.cd2.says", &|say| {
+        say.as_str().is_some_and(|say| say.contains("Play still works"))
+    });
+    assert_eq!(start(json!({ "from": "cd2" })).0, 202);
+    assert!(last().contains("spotify:playlist:Cd2"));
+    // A song that isn't on the page is none.
+    assert!(start(json!({ "from": "ab1", "song": "7" })).0 >= 400);
 }

@@ -210,7 +210,8 @@ export function place(
     const small = spots.flatMap(({ item: one, box }): Item[] => {
       // It stands on the rail, which has a surface already.
       if (!("widget" in one)) return [];
-      return [{ ...item, card: { ...one, surface: "none" }, box: whole(box), isOnRail }];
+      const isClear = hasArtwork(own(widgets as Record<string, Widget>, one.widget)) || undefined;
+      return [{ ...item, card: { ...one, surface: "none" }, box: whole(box), isOnRail, isClear }];
     });
     return [{ ...item, spots }, ...small];
   };

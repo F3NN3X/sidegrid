@@ -73,6 +73,7 @@ const ICONS: Readonly<Record<string, string>> = {
   internet: "globe",
   media: "music",
   meld: "scene",
+  news: "news",
   notices: "bell",
   obs: "record",
   openrgb: "light",

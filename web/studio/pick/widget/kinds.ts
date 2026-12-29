@@ -27,7 +27,7 @@ const KINDS: readonly [string, readonly string[]][] = [
   ["Games", ["game", "games", "steam"]],
   ["Time and weather", ["clock", "calendar", "timer", "weather"]],
   ["Streaming", ["onair", "obs", "meld", "twitch", "youtube", "chat", "deck"]],
-  ["Agents, alerts and services", ["agents", "alerts", "internet", "ping", "services"]],
+  ["Agents, alerts and services", ["agents", "alerts", "internet", "news", "ping", "services"]],
 ];
 
 /** What the setting is for that comes first: a value of any kind, or something to do. A list is for the first of these in its rows. */

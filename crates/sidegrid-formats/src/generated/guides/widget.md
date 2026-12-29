@@ -72,6 +72,7 @@ Until `needs` holds, the widget shows `idle` instead. `repeat` draws its `as` on
 - `this.` is a value of the plugin in the same package, `set.` a setting, `my.` the widget's own memory, `item.` one item of a list. Sidegrid's own values are listed in the reference.
 - Sidegrid removes `games.start` and `scenes.run` from a package: a scene can do anything its user can. To let people start games, put `sidegrid/games` or `sidegrid/one-game` on the screen. `programs.start` starts only what the user allowed and chose.
 - Values and commands that begin with `discord.` are of the user's calls, and `check` refuses them in a package. Put `sidegrid/call` on the screen instead.
+- Values and commands that begin with `spotify.` can't be read by name anywhere, also not in the user's own widgets, buttons, rules and scenes: Spotify allows them only in a widget that is made for it. `check` refuses them in a package. Put `sidegrid/music-spotify` on the screen instead.
 
 ## What makes a good widget
 
@@ -1436,6 +1437,7 @@ A widget reads these by name.
 - **Connection health**: `internet.state`, `internet.ms`, `internet.lost`, `internet.parts`.
 - **Music**: `media.title`, `media.artist`, `media.album`, `media.app`, `media.cover`, `media.tint`, `media.playing`, `media.length`, `media.position`. Commands: `media.play`, `media.next`, `media.back`, `media.seek`.
 - **Meld Studio**: `meld.connected`, `meld.streaming`, `meld.recording`, `meld.state`, `meld.since`, `meld.recording-since`, `meld.muted`, `meld.level`, `meld.scenes`. Commands: `meld.scene`, `meld.mic`, `meld.replay`, `meld.screenshot`, `meld.record`, `meld.stream`.
+- **News headlines**: `news.list`, `news.feeds`.
 - **OBS**: `obs.connected`, `obs.streaming`, `obs.recording`, `obs.state`, `obs.since`, `obs.recording-since`, `obs.bitrate`, `obs.fps`, `obs.dropped`, `obs.muted`, `obs.paused`, `obs.buffer`, `obs.level`, `obs.scenes`. Commands: `obs.scene`, `obs.mic`, `obs.replay`, `obs.record`, `obs.pause`, `obs.stream`.
 - **On air**: `onair.auto.program`, `onair.auto.connected`, `onair.auto.streaming`, `onair.auto.recording`, `onair.auto.state`, `onair.auto.since`, `onair.auto.recording-since`, `onair.auto.bitrate`, `onair.auto.fps`, `onair.auto.dropped`, `onair.auto.muted`, `onair.auto.paused`, `onair.auto.buffer`, `onair.auto.level`, `onair.auto.scenes`. Each is there as `onair.obs.…` and `onair.meld.…` too, for one of the two. Commands: `onair.scene`, `onair.mic`, `onair.replay`, `onair.record`, `onair.pause`, `onair.stream`.
 - **PC lights**: `openrgb.connected`, `openrgb.main`, `openrgb.devices`, `openrgb.profiles`. Commands: `openrgb.profile`, `openrgb.color`, `openrgb.brightness`, `openrgb.off`, `openrgb.back`.

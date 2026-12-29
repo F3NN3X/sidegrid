@@ -149,11 +149,18 @@ const TIMES: Record<string, (i: number) => number> = {
   "weather.sunrise": () => new Date(NOW).setHours(7, 12, 0, 0),
   "weather.sunset": () => new Date(NOW).setHours(18, 55, 0, 0),
 };
+/** What a widget has open before anybody touches it. */
+const OPENED = [
+  ["calendar.month.", "now"],
+  ["spotify.lists.", "all"],
+  ["spotify.songs.", "liked"],
+];
 /** What stands for any name is one of these. */
 const namedOf = (name: string) => {
   // Several channels are chosen at once.
   const all = name.startsWith("discord.room.") ? CHOSEN_ROWS : ["sidegrid-1"];
-  return (name.startsWith("calendar.month.") ? ["now"] : all).map((one) => name.replace("*", one));
+  const first = OPENED.find(([front]) => name.startsWith(front));
+  return (first ? [first[1]] : all).map((one) => name.replace("*", one));
 };
 /** Lists that are always this long. */
 const ROWS: Record<string, number> = { "calendar.weekdays": 7, "weather.days": 7 };
@@ -279,6 +286,18 @@ const LONGEST: Record<string, string[]> = {
 
 /** Texts that are nothing like others, by the whole name of their value. */
 const TEXTS: Record<string, string[]> = {
+  "news.list.title": [
+    "The harbour opens again after a long winter",
+    "Old lighthouse finds a new keeper",
+    "Ferries sail every hour from Monday",
+    "Three boats, one bridge and a very patient swan",
+    "Fair weather until the weekend",
+  ],
+  "news.list.source": ["Harbour Post", "The Lantern", "Island Weekly"],
+  "news.list.text": [
+    "The first boats went out this morning, two weeks earlier than last year. The café on the pier is open too.",
+  ],
+  "news.feeds.name": ["Harbour Post", "The Lantern", "Island Weekly"],
   "energy.currency": ["€"],
   "weather.place": ["Lakeside"],
   "weather.text": ["Clear"],
@@ -315,6 +334,14 @@ const TEXTS: Record<string, string[]> = {
   "spotify.says": ["Spotify wants a break until 14:20."],
   "spotify.told": ["Added to Liked Songs"],
   "spotify.devices.name": ["Living room", "This PC", "Phone"],
+  "spotify.lists.all.rows.title": ["Rainy evening", "Long drive", "Kitchen", "Focus", "Old favourites"],
+  "spotify.lists.all.place": ["1–20 of 48"],
+  "spotify.lists.all.says": ["Spotify wants a break until 14:20."],
+  "spotify.songs.liked.title": ["Liked Songs"],
+  "spotify.songs.liked.rows.title": ["Tin Rockets", "Meadow Keeper", "Low Orbit"],
+  "spotify.songs.liked.rows.artist": ["Low Tide", "Old Lantern", "The Harbour Lights"],
+  "spotify.songs.liked.place": ["1–20 of 212"],
+  "spotify.songs.liked.says": ["Spotify wants a break until 14:20."],
   "spotify.queue.title": ["Tin Rockets", "Meadow Keeper", "Low Orbit"],
   "spotify.queue.artist": ["Low Tide", "Old Lantern", "The Harbour Lights"],
   "discord.room.sidegrid-1.name": ["Harbour bar"],
@@ -523,7 +550,12 @@ const OFF: Record<string, readonly Sample[]> = {
   "spotify.liked": ["usual", "largest"],
 };
 /** Texts that are there only now and then: on these pictures. */
-const SOMETIMES: Record<string, readonly Sample[]> = { "spotify.says": ["trouble"], "spotify.told": ["long"] };
+const SOMETIMES: Record<string, readonly Sample[]> = {
+  "spotify.says": ["trouble"],
+  "spotify.told": ["long"],
+  "spotify.lists.all.says": ["trouble"],
+  "spotify.songs.liked.says": ["trouble"],
+};
 /** The same in a chosen channel, where nobody can say who talks. */
 const roomOf = (count: number) => (sample: Sample) =>
   peopleOf(sample)
@@ -655,6 +687,8 @@ function rowsOf(name: string, value: Value, sample: Sample, known: Known): unkno
     // The day that is on the pictures is a Wednesday.
     if (name === "calendar.weekdays") row.state = i === 2 ? "on" : "off";
     if ("left" in row && typeof row.used === "number") row.left = Math.max(100 - row.used, 0);
+    // Each is in one feed only: the others hide on a card that shows them all.
+    if (name === "news.list") row.again = false;
     // The first two are still there.
     if (name === "alerts.history" && i < 2) row.ended = null;
     // Only who plays has a game, and only of who is gone it is known since when.
