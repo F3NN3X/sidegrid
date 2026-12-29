@@ -9,6 +9,8 @@
 - `sidegrid picture` no longer gives up on a picture when the PC is very busy.
 - You can choose the microphone from a display, as you could the output: in Single volume control, set **View** to **Button** and **Button action** to **Select microphone**. It shows which one Windows uses, and which one it keeps for calls if that is another. Any other button can do it too, with **Use this output or microphone**.
 - New values: **Data to the graphics card (PCIe)** and **Data from the graphics card (PCIe)**, when your sensor app reads them.
+- A fader can be a **Filled field**, which is wide and fills up with its number on it, or a **Dial**, which you turn with one finger along its ring. A tap on a dial does nothing, so the volume doesn't jump. Choose it as **Fader** in Single volume control, or as **Fader style** in Wave Link mixer and Volumes with upright faders.
+- For whoever makes widgets: a fader's `look` has the styles `fill` and `dial`, `number` to write the value on them, and `track: "warmth"` for the colours of a lamp from warm to cold.
 
 ## 2026.1229.5, 29 December 2026
 

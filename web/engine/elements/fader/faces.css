@@ -1,0 +1,164 @@
+/* A field as wide as there is room, filled up to the value. */
+.fader > .slide[data-style="fill"] {
+  & > .knob {
+    display: none;
+  }
+  & > .track {
+    inset: 0;
+    width: auto;
+    border-radius: min(10px, 20%);
+  }
+}
+/* What is written on it ends where it does. */
+.fader > .slide[data-style="fill"] > .track > i {
+  clip-path: inset(0);
+}
+/* A dial: a ring with a gap at its foot, and a hand on it. */
+.fader .turns {
+  display: none;
+}
+.fader > .slide[data-style="dial"] {
+  & > :is(.track, .knob) {
+    display: none;
+  }
+  & > .turns {
+    display: grid;
+    position: absolute;
+    inset: 0;
+    place-items: center;
+    container-type: size;
+  }
+}
+.fader .ring {
+  position: relative;
+  width: 100cqmin;
+  height: 100cqmin;
+  & > * {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  & .round {
+    fill: none;
+    stroke: var(--own-track);
+    stroke-width: 9;
+    stroke-linecap: round;
+    stroke-dasharray: 270 360;
+    transform: rotate(135deg);
+    transform-origin: center;
+  }
+  & .lit {
+    stroke: var(--shape-level);
+    stroke-dasharray: calc(var(--share, 0) * 270) 360;
+  }
+  & > .ramp {
+    display: none;
+  }
+  & > .hand {
+    transform: rotate(calc((var(--share, 0) - 0.5) * 270deg));
+  }
+  & > .hand::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: 42%;
+    top: 0;
+    width: 16%;
+    height: 16%;
+    border-radius: 50%;
+    background: var(--text-text);
+    box-shadow: 0 0 0 2px var(--own-card);
+  }
+}
+/* The colours of white light along the whole of it. */
+.fader > .slide[data-ramp] {
+  & > .track {
+    background: linear-gradient(to top, var(--ramp));
+    /* On a light card its cold end would not be seen. */
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 25%);
+  }
+  &:not([data-style="segments"]) > .track > i {
+    display: none;
+  }
+  &:is([data-style="round"], [data-style="cap"]) > .track {
+    inset-inline-start: calc(50% - 7px);
+    width: 14px;
+    border-radius: 7px;
+  }
+  &[data-style="segments"] > .track {
+    box-shadow: none;
+    background: var(--cell-off) 0 100% / 100% calc(100% / var(--count));
+  }
+  &[data-style="segments"] > .track > i {
+    background: linear-gradient(to top, var(--ramp));
+    mask: var(--cell-lit) 0 100% / 100% calc(100% / var(--count));
+  }
+  /* Nothing is filled there, so a line says where it stands. */
+  &[data-style="fill"] > .knob {
+    display: block;
+    inset-inline: 0;
+    bottom: calc(var(--share, 0) * (100% - 6px));
+    width: auto;
+    height: 6px;
+    border-radius: 3px;
+    background: #fff;
+    box-shadow: 0 0 0 1.5px #000a;
+  }
+  & .round {
+    stroke: rgb(0 0 0 / 25%);
+    stroke-width: 11;
+  }
+  & .lit {
+    display: none;
+  }
+  & .ramp {
+    display: block;
+    background: conic-gradient(from 225deg, var(--ramp) 270deg, transparent 270deg);
+    mask:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='42' pathLength='360' fill='none' stroke='%23000' stroke-width='9' stroke-dasharray='270 360' transform='rotate(135 50 50)'/%3E%3C/svg%3E")
+      center / 100% 100% no-repeat;
+  }
+}
+/* The value on a field stands at its foot, and in a dial in the middle. */
+.fader .says {
+  display: none;
+}
+.fader > .slide[data-says] .says {
+  display: grid;
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  place-items: center;
+  line-height: 1.2;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  & > div {
+    font-size: max(11px, min(26, 90 / var(--length)) * 1cqmin);
+  }
+  & [data-part="unit"] {
+    margin-inline-start: 0.12em;
+    font-size: max(0.55em, 11px);
+  }
+}
+.fader > .slide[data-style="fill"] > .track .says {
+  inset: auto 0 0;
+  height: 64px;
+  font-style: normal;
+  place-items: end center;
+  & > div {
+    padding-bottom: 8px;
+    font-size: max(11px, min(calc(24px * var(--number)), 44px, 130cqw / var(--length)));
+  }
+}
+.stage.stage.stage .fader > .slide[data-style="fill"] > .track .says [data-part] {
+  color: var(--text-text);
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+}
+/* There the hand and the ring have to say it. */
+@container (max-width: 71px) or (max-height: 71px) {
+  .fader .turns > .says > div {
+    display: none;
+  }
+}

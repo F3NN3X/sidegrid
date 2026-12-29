@@ -4219,10 +4219,15 @@ export interface Fader {
  */
 export interface FaderLook {
   /**
-   * round has a round knob and cap a flat one, as on a mixer. segments has no knob: it is a column of cells that are lit up to the value, the theme's own where its bars have some.
+   * round has a round knob and cap a flat one, as on a mixer. segments has no knob: it is a column of cells that are lit up to the value, the theme's own where its bars have some. fill is a field as wide as there is room, filled up to the value. dial is round: a finger turns it along its ring from where it is, and a tap on it does nothing.
    */
-  style?: ("round" | "cap" | "segments") | ValueName;
+  style?: ("round" | "cap" | "segments" | "fill" | "dial") | ValueName;
   hollow?: SwitchOrName;
+  number?: SwitchOrName;
+  /**
+   * warmth shows the colours of white light along the whole of it, from the lowest to the highest the value can be: for a value in kelvin, with min and max as the lamp has them. Where no style is said, it has a round knob.
+   */
+  track?: "warmth" | ValueName;
 }
 /**
  * A switch that sends a command.

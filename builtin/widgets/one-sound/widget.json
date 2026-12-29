@@ -168,7 +168,7 @@
       "id": "says",
       "title": "Number display",
       "hint": "Live levels use dB with a maximum of 0. Apps show set volume instead.",
-      "if": { "all": [{ "value": "set.view", "not": "key" }, "set.value"] },
+      "if": { "all": [{ "value": "set.view", "not": "key" }, "set.value", { "value": "set.knob", "is": ["theme", "round", "cap", "segments"] }] },
       "default": "set",
       "options": [{ "value": "set", "title": "Set volume" }, { "value": "now", "title": "Live level" }]
     },
@@ -183,7 +183,9 @@
         { "value": "theme", "title": "Theme default" },
         { "value": "round", "title": "Round knob" },
         { "value": "cap", "title": "Flat mixer knob" },
-        { "value": "segments", "title": "LED cells" }
+        { "value": "segments", "title": "LED cells" },
+        { "value": "fill", "title": "Filled field" },
+        { "value": "dial", "title": "Dial" }
       ]
     },
     {
@@ -197,7 +199,7 @@
       "type": "switch",
       "id": "numbers",
       "title": "Fader labels",
-      "if": { "value": "set.view", "not": "key" },
+      "if": { "all": [{ "value": "set.view", "not": "key" }, { "value": "set.knob", "is": ["theme", "round", "cap", "segments", "fill"] }] },
       "default": false
     },
     {
@@ -232,7 +234,9 @@
     { "id": "outputs", "title": "Choose the output", "settings": { "view": "key", "does": "use" } },
     { "id": "inputs", "title": "Choose the microphone", "settings": { "view": "key", "does": "mic" } },
     { "id": "alone", "title": "Mute everything else", "settings": { "view": "key", "does": "all", "count": true } },
-    { "id": "console", "title": "Mixer fader", "settings": { "view": "both", "knob": "cap", "numbers": true } }
+    { "id": "console", "title": "Mixer fader", "settings": { "view": "both", "knob": "cap", "numbers": true } },
+    { "id": "field", "title": "Filled field", "settings": { "view": "both", "knob": "fill" } },
+    { "id": "dial", "title": "Dial", "settings": { "knob": "dial" } }
   ],
   "pick": [
     {
@@ -248,6 +252,7 @@
     },
     { "if": { "value": "set.view", "is": "key" }, "use": "key" },
     { "below": { "height": 190 }, "use": "view" },
+    { "if": { "value": "set.knob", "is": ["fill", "dial"] }, "use": "upright" },
     { "below": { "width": 260 }, "use": "upright" }
   ],
   "view": {
@@ -739,6 +744,7 @@
             "all": [
               { "value": "set.of", "is": "output" },
               "set.value",
+              { "value": "set.knob", "is": ["theme", "round", "cap", "segments"] },
               "audio.channels.{audio.id}.id",
               { "value": "set.says", "is": "set" }
             ]
@@ -767,6 +773,7 @@
             "all": [
               { "value": "set.of", "is": "output" },
               "set.value",
+              { "value": "set.knob", "is": ["theme", "round", "cap", "segments"] },
               "audio.channels.{audio.id}.id",
               { "value": "set.says", "is": "now" }
             ]
@@ -780,6 +787,7 @@
             "all": [
               { "value": "set.of", "is": "pc" },
               "set.value",
+              { "value": "set.knob", "is": ["theme", "round", "cap", "segments"] },
               "audio.channels.{set.pc}.id",
               { "value": "set.says", "is": "set" }
             ]
@@ -808,6 +816,7 @@
             "all": [
               { "value": "set.of", "is": "pc" },
               "set.value",
+              { "value": "set.knob", "is": ["theme", "round", "cap", "segments"] },
               "audio.channels.{set.pc}.id",
               { "value": "set.says", "is": "now" }
             ]
@@ -821,6 +830,7 @@
             "all": [
               { "value": "set.of", "is": "channels" },
               "set.value",
+              { "value": "set.knob", "is": ["theme", "round", "cap", "segments"] },
               "wavelink.channels.{set.channels}.id",
               { "value": "set.says", "is": "set" }
             ]
@@ -842,6 +852,7 @@
             "all": [
               { "value": "set.of", "is": "channels" },
               "set.value",
+              { "value": "set.knob", "is": ["theme", "round", "cap", "segments"] },
               "wavelink.channels.{set.channels}.id",
               { "value": "set.says", "is": "now" }
             ]
@@ -855,6 +866,7 @@
             "all": [
               { "value": "set.of", "is": "mixes" },
               "set.value",
+              { "value": "set.knob", "is": ["theme", "round", "cap", "segments"] },
               "wavelink.mixes.{set.mixes}.id",
               { "value": "set.says", "is": "set" }
             ]
@@ -876,6 +888,7 @@
             "all": [
               { "value": "set.of", "is": "mixes" },
               "set.value",
+              { "value": "set.knob", "is": ["theme", "round", "cap", "segments"] },
               "wavelink.mixes.{set.mixes}.id",
               { "value": "set.says", "is": "now" }
             ]
@@ -889,7 +902,7 @@
           "grow": 1,
           "if": { "all": [{ "value": "set.of", "is": "output" }, "audio.channels.{audio.id}.id"] },
           "axis": "set.numbers",
-          "look": { "style": "set.knob", "hollow": "set.hollow" },
+          "look": { "style": "set.knob", "hollow": "set.hollow", "number": "set.value" },
           "step": "set.step"
         },
         {
@@ -900,7 +913,7 @@
           "grow": 1,
           "if": { "all": [{ "value": "set.of", "is": "pc" }, "audio.channels.{set.pc}.id"] },
           "axis": "set.numbers",
-          "look": { "style": "set.knob", "hollow": "set.hollow" },
+          "look": { "style": "set.knob", "hollow": "set.hollow", "number": "set.value" },
           "step": "set.step"
         },
         {
@@ -911,7 +924,7 @@
           "grow": 1,
           "if": { "all": [{ "value": "set.of", "is": "channels" }, "wavelink.channels.{set.channels}.id"] },
           "axis": "set.numbers",
-          "look": { "style": "set.knob", "hollow": "set.hollow" },
+          "look": { "style": "set.knob", "hollow": "set.hollow", "number": "set.value" },
           "step": "set.step"
         },
         {
@@ -922,7 +935,7 @@
           "grow": 1,
           "if": { "all": [{ "value": "set.of", "is": "mixes" }, "wavelink.mixes.{set.mixes}.id"] },
           "axis": "set.numbers",
-          "look": { "style": "set.knob", "hollow": "set.hollow" },
+          "look": { "style": "set.knob", "hollow": "set.hollow", "number": "set.value" },
           "step": "set.step"
         },
         { "text": "{set.name}", "align": "center", "lines": 2, "if": "set.name" },

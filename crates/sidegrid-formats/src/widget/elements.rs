@@ -498,22 +498,13 @@ impl Check<'_> {
             return;
         };
         let here = join(at, "look");
-        self.of_kind(
-            look,
-            "hollow",
-            &bool,
-            "switches true or false",
-            "fader",
-            &here,
-        );
-        let words = words_of("/$defs/FaderLook/properties/style/anyOf/0/enum");
-        self.word_or_name(
-            look,
-            "style",
-            &words,
-            "is a word for how it is drawn",
-            &here,
-        );
+        for key in ["hollow", "number"] {
+            self.of_kind(look, key, &bool, "switches true or false", "fader", &here);
+        }
+        for key in ["style", "track"] {
+            let words = words_of(&format!("/$defs/FaderLook/properties/{key}/anyOf/0/enum"));
+            self.word_or_name(look, key, &words, "is a word for how it is drawn", &here);
+        }
     }
 
     fn tile_look(&mut self, object: &Object, at: &str) {

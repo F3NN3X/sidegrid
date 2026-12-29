@@ -12,6 +12,7 @@ import { dragged } from "../dragged";
 import { Drawn } from "../drawn";
 import { switchOf, wordOf } from "../sound/given";
 import { Line } from "../text/text";
+import { Dial, ringOf, STYLES, saying, Track, warming } from "./faces";
 
 /** Where the handle stands at its lowest and at its highest, also of one that a theme draws. */
 function endsOf(node: HTMLElement, slide: HTMLElement): [number, number] {
@@ -32,7 +33,6 @@ function endsOf(node: HTMLElement, slide: HTMLElement): [number, number] {
   return [bottom, top];
 }
 
-const STYLES = ["round", "cap", "segments"] as const;
 /** Where its scale has a line, from its lowest to its highest. Every other one has its number. */
 const LINES = [0, 0.25, 0.5, 0.75, 1];
 
@@ -56,11 +56,14 @@ export function FaderElement({ spec, scope }: { spec: Fader; scope: Scope }) {
   const start = (node: HTMLDivElement) => {
     const slide = node.firstElementChild as HTMLElement;
     const drawn = new Drawn(slide);
-    const [style, isHollow, isScaled] = [
+    const [style, track, isHollow, isScaled, hasNumber] = [
       wordOf(scope, spec.look?.style, STYLES),
+      wordOf(scope, spec.look?.track, ["warmth"]),
       switchOf(scope, spec.look?.hollow),
       switchOf(scope, spec.axis),
+      switchOf(scope, spec.look?.number),
     ];
+    const [says, warm] = [saying(slide), warming(slide)];
     const numbers = [...slide.querySelectorAll(".scale > span")];
     let share = 0;
     const light = () => slide.style.setProperty("--lit", segments.snap(share).toFixed(4));
@@ -71,7 +74,13 @@ export function FaderElement({ spec, scope }: { spec: Fader; scope: Scope }) {
     }
     close = () => segments.close();
     const given = { name: spec.fader, command: spec.do, with: spec.with, isUpright: true, step: spec.step };
-    moved = dragged(node, given, scope, () => endsOf(node, slide));
+    moved = dragged(
+      node,
+      given,
+      scope,
+      () => endsOf(node, slide),
+      () => ringOf(slide),
+    );
     const { mine, show } = moved;
     const [read, readState] = [scope.value(spec.fader, spec, mine), scope.states(spec.state)];
     const name = scope.text(label ?? lastWord(spec.fader));
@@ -80,7 +89,10 @@ export function FaderElement({ spec, scope }: { spec: Fader; scope: Scope }) {
       const isHeld = show(now, look, name);
       const isKnown = now.state !== "missing";
       share = isKnown ? now.share : 0;
-      const [own, hasScale] = [style(look), isScaled(look)];
+      const ramp = warm(track(look) !== undefined, now.ends);
+      const own = style(look) ?? (ramp && "round");
+      // Round a dial there is no room for them.
+      const hasScale = isScaled(look) && own !== "dial";
       const loud = given.find(isLoud);
       node.style.setProperty("--share", share.toFixed(4));
       mark(node, "data-state", states(now.state || "normal", ...given));
@@ -95,6 +107,15 @@ export function FaderElement({ spec, scope }: { spec: Fader; scope: Scope }) {
         const tint = own === "segments" ? tintedBy(node, look, palette) : palette;
         segments.wear(own === "segments" ? outfit?.kit.cells() : undefined, tint, undefined);
         light();
+        if (says.has) {
+          const isSaid = hasNumber(look) && (own === "fill" || own === "dial");
+          mark(slide, "data-says", isSaid ? "" : undefined);
+          if (isSaid) {
+            says.write(now);
+            const of = [palette, tintedBy(node, look, palette), ramp, own, node.getAttribute("data-role")];
+            says.ink(palette, ramp, own === "fill", of);
+          }
+        }
         if (wasOwn && hasScale) placeScale(node, slide);
       }
       if (spec.axis !== undefined) {
@@ -117,10 +138,9 @@ export function FaderElement({ spec, scope }: { spec: Fader; scope: Scope }) {
   return (
     <div className="fader" data-part="fader" {...common(spec)} ref={both(scope.write(start), ends)}>
       <div className="slide">
-        <i className="track">
-          <i />
-        </i>
+        <Track spec={spec} />
         <i className="knob" />
+        <Dial spec={spec} />
         {spec.axis !== undefined && (
           <div className="scale" data-part="label" aria-hidden="true">
             {LINES.map((at) => (
