@@ -32,6 +32,10 @@ pub struct Picture {
 impl Picture {
     /// This device as it was before. None: it isn't what the scene left any more, or can't be that again.
     pub fn over(&self, device: &Device) -> Option<Device> {
+        // The step never came to it, or somebody was here first.
+        if self.before.device.is_lit_as(device) {
+            return Some(device.clone());
+        }
         let is_left = !self.since && self.left.is_lit_as(device);
         let next = || self.before.kept.over(device);
         is_left.then(next).flatten()

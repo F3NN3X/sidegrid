@@ -112,7 +112,7 @@ impl Desk<'_> {
             };
             all.push(match one.can() {
                 false => Some("no".into()),
-                true => match sent(self.values, one, command, of).await {
+                true => match sent(self.values, one, (command, of), || true).await {
                     Went::Back => None,
                     Went::Never(why) | Went::NotNow(why) => Some(why),
                 },
@@ -208,6 +208,27 @@ fn a_scene_takes_over_what_another_one_left() {
         assert_eq!(desk.back("night").await, [None]);
         assert!(!desk.now()[0].1);
 
+        // The first goes back and is still at its lights when the second begins.
+        desk.step("break", "audio.mute", mute(true)).await;
+        let old = desk.all["break"][0].clone();
+        assert!(still(&desk.all, "break", &old).is_some());
+        desk.step("night", "audio.mute", mute(true)).await;
+        let Thing::Sent(command, of) = &old.thing else {
+            panic!("only sound here");
+        };
+        let is_still = || still(&desk.all, "break", &old).is_some();
+        let went = sent(desk.values, &old, (command, of), is_still).await;
+        assert!(matches!(went, Went::Never(why) if why == SINCE));
+        assert!(desk.now()[0].1, "night holds it");
+        let night = desk.all["night"][0].clone();
+        desk.all.get_mut("night").expect("night")[0].since = true;
+        assert!(
+            still(&desk.all, "night", &night).is_none(),
+            "somebody's own"
+        );
+        desk.all.get_mut("night").expect("night")[0].since = false;
+        assert_eq!(desk.back("night").await, [None]);
+
         // From 80 to 30, and from there to 10: it isn't lost what it was before both.
         desk.step("a", "audio.level", level(30)).await;
         desk.step("b", "audio.level", level(10)).await;
@@ -300,6 +321,21 @@ fn what_discord_says_with_its_answer_is_what_was_before() {
 }
 
 #[test]
+fn lights_of_a_step_that_failed_can_go_back_unless_their_source_has_none() {
+    use crate::values::commands::NotDone;
+    let has = |went: NotDone, found: Option<Value>| {
+        let mut all = All::new();
+        heard(&mut all, "night", &Err(went.into()), found.as_ref());
+        all.get("night").is_some_and(can)
+    };
+    let failed = || NotDone::Failed("cut".into());
+    assert!(has(failed(), Some(json!({ "scenes": ["night"] }))));
+    assert!(!has(failed(), Some(json!({ "scenes": ["film"] }))));
+    assert!(has(failed(), None), "it never said so");
+    assert!(!has(NotDone::Stopped, None), "it never came to it");
+}
+
+#[test]
 fn on_another_screen_a_swipe_is_no_way_out_of_it() {
     let at = |screen: &str, page: &str| json!({ "screen": screen, "page": page });
     let one = One::turned("desk", at("mine/desk", "one"), at("mine/film", "one"));
@@ -354,15 +390,18 @@ async fn the_wallpaper_comes_back_unless_somebody_chose_another() {
     let one = One::wallpaper(&now, &next);
     // A monitor that is off meanwhile is no change of anybody's.
     made.0.lock().expect("the desktop").pictures.pop();
-    assert!(matches!(super::paper(&paper, &one).await, Went::Back));
+    assert!(matches!(
+        super::paper(&paper, &one, || true).await,
+        Went::Back
+    ));
     assert_eq!((&shows().pictures[0].1, shows().position), (&old, 2));
 
     paper.put(&next).expect("set");
     made.0.lock().expect("the desktop").pictures[0].1 = root.join("state/other.jpg");
     std::fs::write(root.join("state/other.jpg"), "other").expect("written");
-    assert!(matches!(super::paper(&paper, &one).await, Went::Never(why) if why == SINCE));
+    assert!(matches!(super::paper(&paper, &one, || true).await, Went::Never(why) if why == SINCE));
     made.0.lock().expect("the desktop").is_slideshow = true;
-    let why = super::paper(&paper, &one).await;
+    let why = super::paper(&paper, &one, || true).await;
     assert!(matches!(why, Went::NotNow(why) if why.contains("slideshow")));
     // Another scene that sets one takes this one over, also when a monitor has gone since.
     let mut fewer = next.clone();

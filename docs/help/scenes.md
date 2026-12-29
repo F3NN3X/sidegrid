@@ -31,7 +31,7 @@ Only what is still as the scene left it goes back. If you turned the volume up s
 - **Two scenes change the same thing**: it belongs to the scene you ran last. Going back from the first leaves it alone. Going back from the last brings what there was before both.
 - **Something can't go back now**, for example because OBS isn't running: the scene says so and keeps it. Press **Back** again later.
 - **After Sidegrid was restarted**: lights no longer go back, and a muted microphone stays muted.
-- **On a display**: Back turns only that display's own page. In Studio it turns the pages of all displays.
+- **On a display**: Back turns only that display's own page. If the scene ran on another display and only turned its page, Back says there is nothing to go back to here. In Studio it turns the pages of all displays.
 
 A narrow **Scenes** card, below 200 pixels, has no room for the Back button.
 

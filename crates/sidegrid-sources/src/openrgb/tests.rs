@@ -100,14 +100,21 @@ impl Desk {
 
     /// What it says with its answer.
     async fn find(&self, name: &str, with: Value) -> Value {
+        let (went, found) = self.tells(name, with).await;
+        assert_eq!(went, Ok(()));
+        found
+    }
+
+    /// The same, however it went.
+    async fn tells(&self, name: &str, with: Value) -> (Went, Value) {
         let name = format!("openrgb.{name}");
         let found = crate::reading::Found::default();
         let asks = self.running.asks();
         let hears = asks.ask_for(Command { name, with }, found.clone());
         let hears = hears.expect("it runs").expect("it answers");
         let went = timeout(Duration::from_secs(8), hears).await;
-        assert_eq!(went.expect("in time").expect("an answer"), Ok(()));
-        found.get().cloned().unwrap_or_default()
+        let went = went.expect("in time").expect("an answer");
+        (went, found.get().cloned().unwrap_or_default())
     }
 
     async fn ask(&self, name: &str, with: Value) -> Went {
@@ -309,6 +316,52 @@ async fn a_light_is_of_the_last_scene_that_wants_it() {
     desk.line(2).await;
     assert_eq!(desk.give_back("night").await.0, Value::Null);
     assert!(light(&desk, 0).is_lit_as(&before[0]));
+    desk.running.stop().await;
+}
+
+#[tokio::test]
+async fn a_step_that_was_cut_in_the_middle_can_go_back_as_far_as_it_came() {
+    let mut other = strip();
+    other.name = "Other".into();
+    other.serial = "Other-1".into();
+    let desk = Desk::open(5, vec![strip(), keyboard(), other]).await;
+    let before = desk.server.room().devices.clone();
+    // The strip is off, and the keyboard gets its mode and no colors any more. Nothing comes to the last one.
+    link::CUT.set(Some(1050));
+    let (went, found) = desk.tells("off", json!({ "scene": "night" })).await;
+    assert_eq!(went, Err(Fail::Lost.say().into()));
+    assert_eq!(found["scenes"], json!(["night"]));
+    // Nobody is there, and it still says so.
+    let (went, found) = desk.tells("off", json!({ "scene": "film" })).await;
+    assert!(went.is_err());
+    assert_eq!(found["scenes"], json!(["night"]));
+    desk.line(2).await;
+    assert_eq!(desk.server.room().devices[0].modes[0].colors, [0]);
+    assert_eq!(desk.give_back("night").await.1, json!([]));
+    let now = desk.server.room().devices.clone();
+    assert!(now[0].is_lit_as(&before[0]) && now[2].is_lit_as(&before[2]));
+    desk.running.stop().await;
+}
+
+#[tokio::test]
+async fn a_light_that_two_scenes_wait_for_is_of_the_last_one() {
+    let desk = Desk::open(5, vec![strip()]).await;
+    let before = desk.server.room().devices.clone();
+    let of = |scene: &str, color: &str| json!({ "scene": scene, "color": color });
+    // The first is done at once, and the others wait.
+    for (scene, color) in [
+        ("film", "#00ff00"),
+        ("night", "#0000ff"),
+        ("break", "#ffffff"),
+    ] {
+        desk.find("color", of(scene, color)).await;
+    }
+    desk.until(|desk| desk.server.room().devices[0].modes[0].colors == [0x00ff_ffff])
+        .await;
+    assert_eq!(desk.give_back("night").await.0, "changed since");
+    let (left, scenes) = desk.give_back("break").await;
+    assert_eq!((left, scenes), (Value::Null, json!([])));
+    assert_eq!(desk.server.room().devices, before);
     desk.running.stop().await;
 }
 
