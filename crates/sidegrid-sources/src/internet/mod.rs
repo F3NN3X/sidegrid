@@ -1,0 +1,230 @@
+//! Where the connection to the internet has trouble: at this PC, at the router, at the provider's first hop or behind it. Each is sent an
+//! echo every two seconds, only while somebody looks. No address of any of them is published or logged.
+mod judge;
+#[cfg(test)]
+mod tests;
+mod ways;
+
+use crate::Stop;
+use crate::host::{Context, Run, Source};
+use crate::reading::{Reading, State, finite};
+use crate::ticker::every;
+use judge::{Echoes, How, PARTS, blame, judge};
+use serde_json::{Value, json};
+use std::net::{Ipv4Addr, SocketAddr};
+use std::sync::Arc;
+use std::time::Duration;
+use tokio::task::JoinHandle;
+use tokio::time::Instant;
+use ways::{Answer, Way, Ways, Windows};
+
+/// Cloudflare's public resolver, by both of its addresses. Its own pages name them for testing a connection.
+const OUTSIDE: [Ipv4Addr; 2] = [Ipv4Addr::new(1, 1, 1, 1), Ipv4Addr::new(1, 0, 0, 1)];
+/// Where echoes are shut off, connecting to this port says the same.
+const PORT: u16 = 443;
+const EVERY: Duration = Duration::from_secs(2);
+/// When nobody looked, or the PC slept, for this long, what was before says nothing of now.
+const PAUSED: Duration = Duration::from_secs(10);
+/// After so many in a row without an answer the next way out is tried.
+const NEXT: usize = 3;
+/// The provider's first hop is looked for within so many hops, and again after this long when nobody answered there.
+const HOPS: std::ops::RangeInclusive<u8> = 2..=6;
+const AGAIN: Duration = Duration::from_secs(60);
+/// As far as an echo goes that isn't to be sent back on the way.
+const FAR: u8 = 128;
+const NAMES: [(&str, &str); 4] = [
+    ("pc", "This PC"),
+    ("router", "Router"),
+    ("provider", "Provider"),
+    ("internet", "Internet"),
+];
+
+pub struct Internet<W: Ways = Windows>(Arc<W>);
+
+impl Default for Internet {
+    fn default() -> Self {
+        Self(Arc::new(Windows))
+    }
+}
+
+/// Whether an address is one of a home network. The provider begins at the first that isn't.
+fn is_home(ip: Ipv4Addr) -> bool {
+    ip.is_private() || ip.is_link_local() || ip.is_loopback()
+}
+
+/// After how many hops the provider's network begins. None: nobody there says who he is.
+async fn provider<W: Ways>(ways: Arc<W>, to: Ipv4Addr) -> Option<u8> {
+    for hops in HOPS {
+        let Some(answer) = ways.echo(to, hops).await else {
+            continue;
+        };
+        if answer.is_there {
+            return None;
+        }
+        if !is_home(answer.from) {
+            return Some(hops);
+        }
+    }
+    None
+}
+
+/// What is known of the network that this PC is in now.
+#[derive(Default)]
+struct Known {
+    way: Option<Way>,
+    router: Echoes,
+    provider: Echoes,
+    internet: Echoes,
+    /// The provider begins after so many hops.
+    hops: Option<u8>,
+    looks: Option<JoinHandle<Option<u8>>>,
+    looked: Option<Instant>,
+    /// Which way out is asked: two by echo, and then the same two by connecting.
+    out: usize,
+}
+
+impl Known {
+    fn clear(&mut self) {
+        for echoes in [&mut self.router, &mut self.provider, &mut self.internet] {
+            echoes.clear();
+        }
+    }
+
+    fn is_by_echo(&self) -> bool {
+        self.out < OUTSIDE.len()
+    }
+
+    /// One round of echoes, all at once.
+    async fn ask<W: Ways>(&mut self, ways: &Arc<W>) {
+        let way = OUTSIDE.iter().find_map(|to| ways.way(*to));
+        if way != self.way {
+            // Another network: nothing that was known holds there.
+            if let Some(looks) = self.looks.take() {
+                looks.abort();
+            }
+            *self = Self {
+                way,
+                ..Self::default()
+            };
+        }
+        let Some(way) = way else { return };
+        if self.looks.as_ref().is_some_and(JoinHandle::is_finished)
+            && let Some(looks) = self.looks.take()
+        {
+            self.hops = looks.await.ok().flatten();
+        }
+        let to = OUTSIDE[self.out % OUTSIDE.len()];
+        let is_time = self.looked.is_none_or(|at| at.elapsed() >= AGAIN);
+        if self.hops.is_none() && self.looks.is_none() && is_time {
+            self.looked = Some(Instant::now());
+            self.looks = Some(tokio::spawn(provider(Arc::clone(ways), to)));
+        }
+        let near = async {
+            match way.router {
+                Some(router) => ways.echo(router, FAR).await,
+                None => None,
+            }
+        };
+        let middle = async {
+            match self.hops {
+                Some(hops) => ways.echo(to, hops).await,
+                None => None,
+            }
+        };
+        let is_by_echo = self.is_by_echo();
+        let far = async {
+            if is_by_echo {
+                let there = |answer: &Answer| answer.is_there;
+                return Some(ways.echo(to, FAR).await.filter(there)?.ms);
+            }
+            ways.connect(SocketAddr::new(to.into(), PORT)).await
+        };
+        let (near, middle, far) = tokio::join!(near, middle, far);
+        self.router.take(near.map(|answer| answer.ms));
+        if self.hops.is_some() {
+            self.provider.take(middle.map(|answer| answer.ms));
+        }
+        self.internet.take(far);
+        let missed = self.internet.missed();
+        if missed > 0 && missed.is_multiple_of(NEXT) {
+            self.out = (self.out + 1) % (2 * OUTSIDE.len());
+        }
+    }
+
+    fn readings(&self) -> Vec<Reading> {
+        let round = |n: f64| finite((n * 10.0).round() / 10.0);
+        let router = self.way.and_then(|way| way.router);
+        let parts = [
+            router.map(|_| &self.router),
+            self.hops.map(|_| &self.provider),
+            self.way.map(|_| &self.internet),
+        ];
+        let how = judge(parts);
+        // Whoever connects sends again what was lost, so nothing is known of that.
+        let lost = |at: usize| {
+            let own = parts[at].filter(|_| at < 2 || self.is_by_echo())?;
+            own.lost().filter(|_| how[at] >= How::Ok)
+        };
+        let ms = |at: usize| parts[at].filter(|_| how[at] >= How::Ok)?.ms();
+        let of = |n: Option<f64>| n.map_or(Value::Null, round);
+        let mut rows = vec![json!({
+            "id": NAMES[0].0, "name": NAMES[0].1,
+            "state": if self.way.is_some() { "ok" } else { "off" }, "ms": null, "lost": null,
+        })];
+        for at in 0..PARTS.len() {
+            let (id, name) = NAMES[at + 1];
+            let state = how[at].word();
+            rows.push(json!({ "id": id, "name": name, "state": state, "ms": of(ms(at)), "lost": of(lost(at)) }));
+        }
+        let state = match self.way {
+            Some(_) => blame(how),
+            None => "link".into(),
+        };
+        vec![
+            Reading::new("internet.state", state),
+            Reading::new("internet.ms", of(ms(2))),
+            Reading::new("internet.lost", of(lost(2))),
+            Reading::new("internet.parts", rows),
+        ]
+    }
+}
+
+impl<W: Ways> Source for Internet<W> {
+    fn id(&self) -> &'static str {
+        "internet"
+    }
+
+    fn declares(&self) -> &'static [&'static str] {
+        &["internet"]
+    }
+
+    fn run<'a>(&'a self, context: &'a Context) -> Run<'a> {
+        Box::pin(self.read(context))
+    }
+}
+
+impl<W: Ways> Internet<W> {
+    async fn read(&self, context: &Context) -> Result<(), Stop> {
+        let mut known = Known::default();
+        let mut ticker = every(EVERY);
+        let mut last: Option<Instant> = None;
+        context.state(State::Ok { note: None });
+        loop {
+            tokio::select! {
+                _ = ticker.tick() => {}
+                () = context.stopped() => return Ok(()),
+            }
+            if !context.wanted("internet.*") {
+                continue;
+            }
+            if last.is_none_or(|last| last.elapsed() >= PAUSED) {
+                known.clear();
+                // There is something to see at once, and it says that nothing is known yet.
+                context.publish(known.readings());
+            }
+            known.ask(&self.0).await;
+            last = Some(Instant::now());
+            context.publish(known.readings());
+        }
+    }
+}

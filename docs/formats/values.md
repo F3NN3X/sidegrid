@@ -366,6 +366,17 @@ Heart rate from a Bluetooth strap or watch, through Rust Panel's Heart rate plug
 | `heart.highest` | Highest heart rate since connecting | number, bpm |
 | `heart.connected` | Heart rate device connected | bool |
 
+### Connection health
+
+Whether the network, the router, the provider or the internet is in trouble.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `internet.state` | Where the connection has trouble | word: waiting, ok, link, unsure, router-gone, router-losing, router-slow, provider-gone, provider-losing, provider-slow, internet-gone, internet-losing, internet-slow |
+| `internet.ms` | Response time of the internet | number, ms |
+| `internet.lost` | Data lost on the way to the internet | number, % |
+| `internet.parts` | Parts of the connection | list of items with id, name, state, ms, lost |
+
 ### Music
 
 Track and playback status from the active media app.

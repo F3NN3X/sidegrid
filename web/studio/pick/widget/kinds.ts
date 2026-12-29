@@ -27,7 +27,7 @@ const KINDS: readonly [string, readonly string[]][] = [
   ["Games", ["game", "games", "steam"]],
   ["Time and weather", ["clock", "calendar", "timer", "weather"]],
   ["Streaming", ["onair", "obs", "meld", "twitch", "youtube", "chat", "deck"]],
-  ["Agents, alerts and services", ["agents", "alerts", "ping", "services"]],
+  ["Agents, alerts and services", ["agents", "alerts", "internet", "ping", "services"]],
 ];
 
 const has = (setting: Setting | undefined, ...types: Setting["type"][]): boolean =>

@@ -67,6 +67,7 @@ const ICONS: Readonly<Record<string, string>> = {
   clock: "clock",
   deck: "keyboard",
   infopanel: "cpu",
+  internet: "globe",
   media: "music",
   meld: "scene",
   notices: "bell",
