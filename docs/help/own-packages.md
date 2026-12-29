@@ -47,9 +47,9 @@ You need an account on Themely that is an author, and a publisher name there, su
 What happens then:
 
 - The first version waits for a person at Themely.
-- A version that may do more than the one before waits for a person too. When Themely checked the one before with other checks than this Sidegrid has, that isn't certain, and you are told that it may go live by itself.
+- A version that may do more than the one before waits for a person too. When Themely uses other checks than this Sidegrid has, that isn't certain, and you are told that it may go live by itself.
 - While the page of a package isn't published, a person looks at each version. If you publish the page before the checks are over, the version may go live by itself.
-- Any other version goes live by itself once Themely's checks pass. Everyone who has the package gets it as an update. You can't take it back from Sidegrid. If something is wrong, send a higher version, or ask Themely to withdraw this one.
+- Any other version goes live by itself once Themely's checks pass. When Themely uses other checks than this Sidegrid has, you are told that it may. Everyone who has the package gets it as an update. You can't take it back from Sidegrid. If something is wrong, send a higher version, or ask Themely to withdraw this one.
 - After the first version, select **Add pictures, text and a price**. Nobody sees the package before you publish its page on Themely.
 
 [Yours](studio:marketplace/yours) in the Marketplace shows how each one stands: **Being checked**, **Waits for a person**, **Accepted, not public yet**, **Live** or **Not accepted**, with Themely's reason. If the connection breaks off while you send, it shows **Not known whether it arrived**. Sign in to send, and Sidegrid asks Themely.

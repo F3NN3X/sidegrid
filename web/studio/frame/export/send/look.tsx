@@ -67,6 +67,8 @@ function Outcome({ look }: { look: WireSendLook }) {
 /** What the button for it says. */
 export const sendsAs = ({ goes }: WireSendLook) => (goes === "person" ? "Send" : "Send and publish");
 
+const NONE = { first: "Nobody has a version of it yet.", pulled: "The earlier versions were withdrawn." };
+
 function List({ title, lines }: { title: string; lines: WireSendLook["inside"] }) {
   if (lines.length === 0) return null;
   return (
@@ -92,7 +94,7 @@ export function Look({ look, isMine, onMine }: Props) {
         <b>{title}</b> by {author}
         <br />
         {`${id} ${version}, ${inWords(bytes)}. `}
-        {before ? `The next version after ${before}.` : "Nobody has a version of it yet."}
+        {before ? `The next version after ${before}.` : NONE[look.because === "pulled" ? "pulled" : "first"]}
       </p>
       {own.length > 0 && (
         <Note kind="alert">
