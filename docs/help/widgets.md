@@ -440,6 +440,12 @@ Twitch and YouTube viewers, stream bitrate, frame rate and dropped frames. Bitra
 
 You choose: Program, Viewers, Combined viewers, Over time, Graph duration (minutes).
 
+### Twitch buttons
+
+Clip, marker, title and category, ad and shout-out for your own Twitch channel.
+
+You choose: Clip, Marker, Ad, Ad length, Titles and categories, Shout-outs.
+
 
 ## Agents, alerts and services
 

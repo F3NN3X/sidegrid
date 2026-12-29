@@ -143,6 +143,11 @@ pub trait Source: Send + Sync + 'static {
     fn answers(&self) -> bool {
         false
     }
+    /// Whether it does commands also after a reading that failed: they need nothing of what is read, and it says itself why one can't be
+    /// done.
+    fn does_unread(&self) -> bool {
+        false
+    }
     /// How long it gets to end by itself once it is asked to stop. Most have nothing to end.
     fn last(&self) -> Duration {
         Duration::ZERO

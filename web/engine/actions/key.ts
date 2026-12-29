@@ -10,8 +10,9 @@ import { pressKey } from "./press";
 const SURE = 400;
 /** How long the second touch, or the hold that was asked for, is waited for. */
 const AGAIN = 4000;
-/** So many ms after a tap another one is meant as well, also when the command of the first has no answer yet. Later it is impatience. */
-const DOUBLE = 500;
+/** So many ms after a tap another one is meant as well, also when the command of the first has no answer yet. Later it is impatience. A
+ * calm double tap on a real touchscreen takes a little over 500. */
+const DOUBLE = 550;
 /** Two touches that come so soon after each other, in ms, are one: a finger that bounces, and nobody taps as fast. */
 const BOUNCE = 80;
 /** The same from when the first was let go: a finger that is lifted bounces as well, however long it was down. */
@@ -35,7 +36,9 @@ export interface Deed {
   needs?: "hold" | "twice";
   /** What is said after the first of two touches, when a command has words of its own for it. */
   ask?: string;
-  /** It starts a program or a game, or runs a scene: a second one while the first is on its way isn't meant. */
+  /** What is said once it is done, when a command has words for it. */
+  tells?: string;
+  /** It starts a program or a game, runs a scene, or makes a clip: a second one while the first is on its way isn't meant. */
   isOnce?: boolean;
   /** It sends something, and how that went is worth a mark. */
   isSent?: boolean;
@@ -172,9 +175,10 @@ export class Key implements Touched {
     };
   }
 
-  #wait(deed: Deed, how: "hold" | "twice") {
+  /** `says`: what the server asks. It knows what is in a scene. */
+  #wait(deed: Deed, how: "hold" | "twice", says?: string) {
     this.#waits = { deed, how };
-    this.#marks.show("again", { say: (how === "twice" && deed.ask) || HOW[how], lasts: AGAIN });
+    this.#marks.show("again", { say: says ?? ((how === "twice" && deed.ask) || HOW[how]), lasts: AGAIN });
     this.#timer = setTimeout(() => this.#forget(), AGAIN);
   }
 
@@ -221,9 +225,9 @@ export class Key implements Touched {
     // It goes on with the one that waits, and says so until that is over too.
     if (this.#isNext && went.isDone && !went.asks) return true;
     this.#marks.clear();
-    if (went.asks) this.#wait({ ...deed, run: went.again ?? deed.run }, went.asks);
+    if (went.asks) this.#wait({ ...deed, run: went.again ?? deed.run }, went.asks, went.why);
     else if (!went.isDone) this.#marks.show("failed", { say: went.why ?? "Action failed. Check the connection." });
-    else if (deed.isSent) this.#marks.show("done");
+    else if (deed.isSent) this.#marks.show("done", deed.tells ? { say: deed.tells, lasts: HINT } : undefined);
     return went.isDone && !went.asks;
   }
 

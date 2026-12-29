@@ -4395,9 +4395,13 @@ export interface Command1 {
    */
   confirm?: "hold" | "twice";
   /**
-   * With confirm twice: what is said after the first touch, instead of Tap again to confirm.
+   * With confirm twice: what is said after the first touch, instead of Tap again to confirm. A name from with in braces is what this touch gives, as in Stop {scene}? · {reason}. Of parts with · between them, one that comes out empty is left out.
    */
   ask?: string;
+  /**
+   * What is said once it is done, when that is less than it seems, such as Clip started.
+   */
+  tells?: string;
 }
 export interface Parameter {
   /**
@@ -8488,6 +8492,10 @@ export interface SafetySettings {
    */
   games?: boolean;
   /**
+   * Keys may make clips and markers, change the title and category, run ads and give shout-outs on the user's Twitch channel. Left out: false.
+   */
+  twitch?: boolean;
+  /**
    * Keys may start and stop the stream in OBS or Meld Studio. Left out: false.
    */
   stream?: boolean;
@@ -10953,7 +10961,7 @@ export interface WireDo {
     [k: string]: string | number | boolean;
   };
   /**
-   * The card it comes from, by its id on the screen. games.start, scenes.run, scenes.stop and what begins with discord. or spotify. are refused to a display without it, and the card has to be one that sends that itself. A key of a rail is a card too.
+   * The card it comes from, by its id on the screen. games.start, scenes.run, scenes.stop and what begins with discord., twitch. or spotify. are refused to a display without it, and the card has to be one that sends that itself. A key of a rail is a card too.
    */
   card?: string;
   /**
@@ -12686,9 +12694,13 @@ export interface WireCommand {
    */
   confirm?: "hold" | "twice";
   /**
-   * What is said after the first of two touches, instead of Tap again to confirm.
+   * What is said after the first of two touches, instead of Tap again to confirm. A name from with in braces is what the touch gives.
    */
   ask?: string;
+  /**
+   * What is said once it is done.
+   */
+  tells?: string;
   /**
    * What it needs to know, and of which type.
    */

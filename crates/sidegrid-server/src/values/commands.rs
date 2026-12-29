@@ -159,7 +159,7 @@ impl Values {
         if asks.at_once(&command) {
             return Ok(None);
         }
-        let runs = self.look(|held, _, _| held.is_ok(reader));
+        let runs = asks.does_unread() || self.look(|held, _, _| held.is_ok(reader));
         if runs {
             Ok(Some((asks, command)))
         } else {

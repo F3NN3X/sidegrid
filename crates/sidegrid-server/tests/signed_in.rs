@@ -7,13 +7,15 @@ mod support;
 
 use serde_json::{Value, json};
 use services::{Accounts, CLIENT_SECRET, ME, STEAM_KEY, accounts};
+use sidegrid_formats::screen::screen;
+use sidegrid_formats::{Kind, create};
 use sidegrid_server::connections::Saved;
 use sidegrid_server::store::Store;
 use sidegrid_sources::accounts::NoToken;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use studio::{STAND_IN, Studio};
-use support::Page;
+use support::{Page, told};
 
 /// Not a test: the server itself, in a process that asks the stand-in instead of the internet. The tests start it.
 #[test]
@@ -195,6 +197,222 @@ fn a_code_outlives_an_outage_and_a_sign_in_ends_at_twitch_too() {
     assert_eq!(left["connections"].as_array().map(Vec::len), Some(1));
 }
 
+/// The channel that is typed is another one than that of who is signed in.
+#[test]
+fn a_button_for_streamers_needs_the_switch_the_rights_and_two_taps_and_is_for_ones_own_channel() {
+    let accounts = accounts();
+    let studio = Studio::start("buttons", accounts.at, "twitch");
+    let id = studio.add(&json!({ "for": "twitch", "fields": { "channel": "somebody" } }));
+    accounts.state().is_typed = true;
+    let sign_in = || {
+        let to_do = begin(&studio, &id);
+        // It is over: signed in already, the state says nothing of that.
+        let path = format!("/api/connections/{id}/sign-in");
+        let began = Instant::now();
+        while studio.ask("GET", &path, &Value::Null).0 == 200 {
+            assert!(began.elapsed() < Duration::from_secs(20), "signed in");
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        studio.until(&id, "ok");
+        to_do["say"].as_str().unwrap_or_default().to_string()
+    };
+    let press = |command: &str, with: Value, confirmed: bool| {
+        let body = json!({ "do": command, "with": with, "confirmed": confirmed });
+        let (status, said) = studio.ask("POST", "/api/do", &body);
+        (
+            status,
+            said["error"]["say"]
+                .as_str()
+                .unwrap_or_default()
+                .to_string(),
+        )
+    };
+    let ad = |confirmed: bool| press("twitch.ad", json!({ "seconds": 60 }), confirmed);
+    let sent = |part: &str| accounts.state().count(part);
+    assert!(!sign_in().contains("run ads"));
+    assert!(
+        accounts
+            .state()
+            .asked
+            .iter()
+            .all(|asked| !asked.contains("commercial"))
+    );
+    assert_eq!(ad(true).0, 403, "it is off");
+
+    let settings = json!({ "format": 1, "safety": { "twitch": true } }).to_string();
+    let read = studio.server.as_app("GET", "/api/files/settings", &[], b"");
+    let from = match read.header("etag") {
+        Some(version) => ("If-Match", version),
+        None => ("If-None-Match", "*"),
+    };
+    let done = studio
+        .server
+        .as_app("PUT", "/api/files/settings", &[from], settings.as_bytes());
+    assert!(done.status < 300);
+    assert_eq!(ad(false).0, 428, "one tap isn't enough");
+    let (status, say) = ad(true);
+    assert!(
+        status >= 400 && say.contains("Sign in to Twitch again"),
+        "{status} {say}"
+    );
+    assert_eq!(sent("/helix/channels/commercial"), 0);
+
+    assert!(sign_in().contains("run ads"));
+    assert!(ad(true).0 < 300);
+    let info = json!({ "title": "Boats", "category": "harbour lights" });
+    assert!(press("twitch.info", info, true).0 < 300);
+    assert!(
+        press(
+            "twitch.info",
+            json!({ "title": "No", "category": "Nothing" }),
+            true
+        )
+        .1
+        .contains("no category")
+    );
+    let (status, say) = press("twitch.shoutout", json!({ "channel": "friend" }), true);
+    assert!(status < 300, "{status} {say}");
+    let state = accounts.state();
+    let asked =
+        |part: &str| -> Vec<&String> { state.asked.iter().filter(|a| a.contains(part)).collect() };
+    let ads = asked("/helix/channels/commercial");
+    assert!(
+        ads.len() == 1 && ads[0].contains(r#""broadcaster_id":"42""#),
+        "{ads:?}"
+    );
+    let changes = asked("/helix/channels?");
+    assert!(
+        changes.len() == 1 && changes[0].contains("broadcaster_id=42"),
+        "{changes:?}"
+    );
+    assert!(
+        changes[0].contains(r#""game_id":"2""#) && changes[0].contains("Boats"),
+        "{changes:?}"
+    );
+    let shouts = asked("/helix/chat/shoutouts");
+    assert!(
+        shouts[0].contains("from_broadcaster_id=42&to_broadcaster_id=77"),
+        "{shouts:?}"
+    );
+    drop(state);
+
+    // The search is for what the list of names doesn't have.
+    let rare = json!({ "category": "rare one" });
+    assert!(press("twitch.info", rare, true).0 < 300);
+    let last = |part: &str| {
+        let state = accounts.state();
+        let found = state.asked.iter().rfind(|asked| asked.contains(part));
+        found.cloned().unwrap_or_default()
+    };
+    assert!(last("/helix/channels?").contains(r#""game_id":"3""#));
+
+    // Another channel that isn't there stops no button: they are for one's own.
+    let nobody = json!({ "for": "twitch", "fields": { "channel": "nobody" } });
+    let path = format!("/api/connections/{id}");
+    assert!(studio.ask("PUT", &path, &nobody).0 < 300);
+    let _page = Page::open(&studio.server, "twitch.*");
+    studio.until(&id, "wrong");
+    assert!(press("twitch.clip", json!({}), false).0 < 300);
+
+    // What takes too long is said not to be known once it was sent, and isn't sent when it wasn't by then.
+    let slow = |at: &'static str| {
+        let mut state = accounts.state();
+        (state.slow, state.slow_at) = (Duration::from_millis(6500), at);
+    };
+    slow("/helix/clips");
+    let (_, say) = press("twitch.clip", json!({}), false);
+    assert!(say.contains("Look on Twitch"), "{say}");
+    slow("/helix/games");
+    let before = sent("/helix/channels?");
+    let (_, say) = press("twitch.info", json!({ "category": "rare one" }), true);
+    assert!(say.contains("nothing was sent"), "{say}");
+    std::thread::sleep(Duration::from_secs(3));
+    assert_eq!(sent("/helix/channels?"), before);
+    slow("");
+
+    // A display sends only what stands in the rows of its own card, and the Studio leaves out what is empty there.
+    let rows = json!({ "ads": false, "plans": [{ "name": "Boats", "title": "Boats {tonight}" }],
+        "friends": [{ "channel": "friend" }, { "channel": "other" }] });
+    let screen = json!({
+        "format": 1, "title": "Desk", "size": { "width": 800, "height": 480 }, "grid": { "columns": 4, "rows": 2 },
+        "theme": "sidegrid/classic", "pages": [{ "id": "one", "title": "One", "cards": [
+            { "id": "a", "widget": "sidegrid/twitch-buttons", "at": [0, 0, 4, 1], "settings": rows },
+            { "id": "b", "widget": "sidegrid/clock", "at": [0, 1, 4, 1] }] }]
+    });
+    let (server, new) = (&studio.server, [("If-None-Match", "*")]);
+    let path = "/api/files/screens/desk";
+    let done = server.as_app("PUT", path, &new, screen.to_string().as_bytes());
+    assert_eq!(done.status, 201, "{}", String::from_utf8_lossy(&done.body));
+    let (typed, secret) = server.wait();
+    let more = json!({ "title": "Desk", "screen": "mine/desk" });
+    assert_eq!(server.let_in("displays", &typed, &more).status, 201);
+    let paired = told(&server.fetch(&secret));
+    let key = format!("Bearer {}", paired["key"].as_str().expect("a key"));
+    let tap = |card: &str, command: &str, with: Value| {
+        let body = json!({ "do": command, "with": with, "confirmed": true, "card": card });
+        let own = [("Authorization", key.as_str())];
+        let body = body.to_string();
+        server.ask("POST", "/api/do", &own, body.as_bytes()).status
+    };
+    let shout = |card, channel| tap(card, "twitch.shoutout", json!({ "channel": channel }));
+    let title = |title| {
+        tap(
+            "a",
+            "twitch.info",
+            json!({ "title": title, "category": "" }),
+        )
+    };
+    assert_eq!((shout("a", "other"), title("Boats {tonight}")), (202, 202));
+    let refused = (
+        shout("a", "stranger"),
+        shout("b", "friend"),
+        title("Mine now"),
+    );
+    assert_eq!(refused, (403, 403, 403));
+    let ad = tap("a", "twitch.ad", json!({ "seconds": 60 }));
+    assert_eq!(ad, 403, "it has no such button");
+}
+
+/// Not even with the widget that is made for it, and a copy has none of the words that somebody else wrote.
+#[test]
+fn the_screen_of_a_package_does_nothing_before_an_audience() {
+    let accounts = accounts();
+    let studio = Studio::start("audience", accounts.at, "twitch");
+    let server = &studio.server;
+    let made = server.root.join("made");
+    std::fs::create_dir_all(&made).expect("made");
+    let folder = create(Kind::Screen, "acme.desk", &made).expect("a package");
+    let file = folder.join("screens/desk/screen.json");
+    let text = std::fs::read_to_string(&file).expect("a screen");
+    let mut doc: Value = serde_json::from_str(&text).expect("a screen");
+    let rows = json!({ "plans": [{ "name": "a", "title": "Not mine" }], "friends": [{ "channel": "stranger" }] });
+    doc["pages"][0]["cards"] = json!([{ "id": "a", "widget": "sidegrid/twitch-buttons", "at": [0, 0, 2, 2], "settings": rows }]);
+    std::fs::write(&file, doc.to_string()).expect("written");
+    let body = json!({ "folder": folder });
+    let (_, offer) = studio.ask("POST", "/api/package-folder", &body);
+    assert!(!offer["may"].to_string().contains("Twitch"), "{offer}");
+    let path = format!(
+        "/api/package-offers/{}",
+        offer["offer"].as_str().expect("one")
+    );
+    assert_eq!(studio.ask("POST", &path, &json!({ "yes": true })).0, 204);
+    let shown = screen(&server.root, "acme.desk/desk").expect("it is there");
+    let sent = shown.uses.commands.iter().map(|sent| &*sent.command);
+    assert_eq!(sent.filter(|name| name.starts_with("twitch.")).count(), 0);
+    let copied = studio.ask(
+        "POST",
+        "/api/files/screens/mine-now/copy",
+        &json!({ "from": "acme.desk/desk" }),
+    );
+    assert!(copied.0 < 300, "{copied:?}");
+    let own = server.as_app("GET", "/api/files/screens/mine-now", &[], b"");
+    let own = String::from_utf8_lossy(&own.body).to_string();
+    assert!(
+        own.contains("twitch-buttons") && !own.contains("stranger") && !own.contains("Not mine"),
+        "{own}"
+    );
+}
+
 #[test]
 fn what_was_played_is_kept_and_goes_with_its_connection() {
     let accounts = accounts();
@@ -323,7 +541,10 @@ async fn a_token_is_renewed_early_and_goes_with_its_client_but_not_with_a_newer_
     let typed = |json: Value| serde_json::from_value(json).expect("typed");
     let id = own.add(typed(google())).expect("added");
     let sign_in = async || {
-        let to_do = Arc::clone(&own).sign_in(&id, 1).await.expect("begun");
+        let to_do = Arc::clone(&own)
+            .sign_in(&id, 1, false)
+            .await
+            .expect("begun");
         let (state, code) = accounts.say_yes(to_do.page.as_deref().expect("a page"));
         let back = vec![("state".into(), state), ("code".into(), code)];
         assert_eq!(Arc::clone(&own).came_back(back).await, Ok(()));

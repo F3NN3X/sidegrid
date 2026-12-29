@@ -2395,7 +2395,14 @@
         },
         "ask": {
           "type": "string",
-          "description": "With confirm twice: what is said after the first touch, instead of Tap again to confirm.",
+          "description": "With confirm twice: what is said after the first touch, instead of Tap again to confirm. A name from with in braces is what this touch gives, as in Stop {scene}? · {reason}. Of parts with · between them, one that comes out empty is left out.",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "\\S"
+        },
+        "tells": {
+          "type": "string",
+          "description": "What is said once it is done, when that is less than it seems, such as Clip started.",
           "minLength": 1,
           "maxLength": 40,
           "pattern": "\\S"
@@ -9366,6 +9373,10 @@
               "type": "boolean",
               "description": "Keys may start the games on this PC, as long as they may start programs. Left out: false."
             },
+            "twitch": {
+              "type": "boolean",
+              "description": "Keys may make clips and markers, change the title and category, run ads and give shout-outs on the user's Twitch channel. Left out: false."
+            },
             "stream": {
               "type": "boolean",
               "description": "Keys may start and stop the stream in OBS or Meld Studio. Left out: false."
@@ -15363,7 +15374,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "description": "The card it comes from, by its id on the screen. games.start, scenes.run, scenes.stop and what begins with discord. or spotify. are refused to a display without it, and the card has to be one that sends that itself. A key of a rail is a card too."
+          "description": "The card it comes from, by its id on the screen. games.start, scenes.run, scenes.stop and what begins with discord., twitch. or spotify. are refused to a display without it, and the card has to be one that sends that itself. A key of a rail is a card too."
         },
         "confirmed": {
           "type": "boolean",
@@ -18054,7 +18065,11 @@
               },
               "ask": {
                 "type": "string",
-                "description": "What is said after the first of two touches, instead of Tap again to confirm."
+                "description": "What is said after the first of two touches, instead of Tap again to confirm. A name from with in braces is what the touch gives."
+              },
+              "tells": {
+                "type": "string",
+                "description": "What is said once it is done."
               },
               "with": {
                 "type": "object",

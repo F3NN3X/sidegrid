@@ -326,6 +326,8 @@ const TEXTS: Record<string, string[]> = {
   "spotify.device": ["Living room"],
   "spotify.says": ["Spotify wants a break until 14:20."],
   "spotify.told": ["Added to Liked Songs"],
+  "spotify.no-queue": ["Spotify wants a break until 14:20."],
+  "spotify.no-devices": ["Spotify wants a break until 14:20."],
   "spotify.devices.name": ["Living room", "This PC", "Phone"],
   "spotify.queue.title": ["Tin Rockets", "Meadow Keeper", "Low Orbit"],
   "spotify.queue.artist": ["Low Tide", "Old Lantern", "The Harbour Lights"],
@@ -535,7 +537,12 @@ const OFF: Record<string, readonly Sample[]> = {
   "spotify.liked": ["usual", "largest"],
 };
 /** Texts that are there only now and then: on these pictures. */
-const SOMETIMES: Record<string, readonly Sample[]> = { "spotify.says": ["trouble"], "spotify.told": ["long"] };
+const SOMETIMES: Record<string, readonly Sample[]> = {
+  "spotify.says": ["trouble"],
+  "spotify.told": ["long"],
+  "spotify.no-queue": ["trouble"],
+  "spotify.no-devices": ["trouble"],
+};
 /** The same in a chosen channel, where nobody can say who talks. */
 const roomOf = (count: number) => (sample: Sample) =>
   peopleOf(sample)

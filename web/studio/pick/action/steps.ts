@@ -94,6 +94,8 @@ const LEAST: Readonly<Record<string, number>> = {
   "wavelink.input.gain value": 50,
   "screen.brightness value": 10,
   "openrgb.brightness value": 50,
+  // The shortest that Twitch has.
+  "twitch.ad seconds": 30,
   // The start of the track.
   "media.seek value": 0,
 };

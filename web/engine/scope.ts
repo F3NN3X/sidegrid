@@ -220,6 +220,11 @@ export class Scope {
   /** The whole name of a command. Undefined: it is of one connection, and nobody can tell which. */
   command = (raw: string): string | undefined => this.names.command(raw);
 
+  /** It is on the screen of a package. */
+  get isForeign(): boolean {
+    return this.#shared.sent.isForeign === true;
+  }
+
   /** What the server says of a command by its whole name. */
   about(name: string | undefined): WireCommand | undefined {
     const { commands } = this.#shared.sent;

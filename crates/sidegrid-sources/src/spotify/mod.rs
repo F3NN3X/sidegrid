@@ -92,7 +92,16 @@ fn nothing(ctx: &Context) {
     let mut all = Now::readings(None);
     all.retain(|one| one.name != "spotify.on");
     let more = [
-        "on", "cover", "position", "liked", "queue", "devices", "says", "told",
+        "on",
+        "cover",
+        "position",
+        "liked",
+        "queue",
+        "devices",
+        "says",
+        "told",
+        "no-queue",
+        "no-devices",
     ];
     all.extend(more.map(|name| Reading::empty(format!("spotify.{name}"))));
     ctx.publish(all);
@@ -107,6 +116,31 @@ async fn refuse(ctx: &Context) {
             _ = beat.tick() => ctx.fresh(),
         }
     }
+}
+
+/// Why something isn't there, for whoever looks at it.
+fn say(why: Not) -> String {
+    match why {
+        Not::SignedOut => SIGN_IN.into(),
+        Not::Gone | Not::Quota => NOWHERE.into(),
+        Not::Waiting | Not::Token => "Spotify can't be reached. Try again.".into(),
+        Not::Said(say) => say,
+    }
+}
+
+/// Whether Liked Songs has to be changed for this press. The button that was touched is of `song`, and another one can play by now, or
+/// somebody was quicker.
+fn changes(
+    now: &str,
+    liked: Option<bool>,
+    song: Option<&str>,
+    on: Option<bool>,
+) -> Result<Option<bool>, String> {
+    if song.is_some_and(|song| song != now) {
+        return Err("Another one plays by now. Nothing was changed.".into());
+    }
+    let liked = liked.ok_or("Spotify didn't say yet whether you like this. Try again.")?;
+    Ok(Some(on.unwrap_or(!liked)).filter(|on| *on != liked))
 }
 
 /// What is said at the connection of a sign-in that ends soon.
@@ -392,11 +426,12 @@ impl<'a> Card<'a> {
         if self.next <= Instant::now() {
             return Some(What::Player);
         }
-        if self.fails > 0 || self.api.rest.left(self.api.client).is_some() {
+        if self.api.rest.left(self.api.client).is_some() {
             return None;
         }
+        let is_read = self.fails == 0;
         let uri = self.now.as_ref().and_then(|now| now.uri.clone());
-        if let Some(uri) = uri.filter(|_| self.liked.is_none() && self.likes.may()) {
+        if let Some(uri) = uri.filter(|_| is_read && self.liked.is_none() && self.likes.may()) {
             return Some(What::Liked(uri));
         }
         let is_looked = self.looked.is_some_and(|at| at.elapsed() < LOOKED);
@@ -404,7 +439,7 @@ impl<'a> Card<'a> {
             return Some(What::Queue);
         }
         // Without anything that plays, where it could is what somebody wants to know.
-        let wants = is_looked || self.now.is_none();
+        let wants = is_looked || (is_read && self.now.is_none());
         (!self.has_devices && wants && self.lists.may()).then_some(What::Devices)
     }
 
@@ -432,22 +467,43 @@ impl<'a> Card<'a> {
             }
             (What::Queue, said) => {
                 self.queues.went(said.is_ok());
-                let Ok(said) = said else { return };
+                let said = match said {
+                    Ok(said) => said,
+                    Err(why) => return self.lacks("no-queue", &say(why)),
+                };
                 self.has_queue = true;
                 let goes_round = |now: &Now| now.shuffle || now.repeat != Repeat::Off;
                 let goes_round = self.now.as_ref().is_some_and(goes_round);
                 let list = said.map_or(json!([]), |said| queue(&said, goes_round));
-                self.ctx.publish(vec![Reading::new("spotify.queue", list)]);
+                self.show_list("queue", list, "Nothing comes next.");
             }
             (What::Devices, said) => {
                 self.lists.went(said.is_ok());
-                let Ok(said) = said else { return };
+                let said = match said {
+                    Ok(said) => said,
+                    Err(why) => return self.lacks("no-devices", &say(why)),
+                };
                 self.has_devices = true;
                 let list = said.map_or(json!([]), |said| devices(&said));
-                self.ctx
-                    .publish(vec![Reading::new("spotify.devices", list)]);
+                self.show_list("devices", list, "Spotify isn't open on any device.");
             }
         }
+    }
+
+    /// Only a list that came can have nothing in it.
+    fn show_list(&self, name: &str, list: Value, nothing: &str) {
+        let is_empty = list.as_array().is_none_or(Vec::is_empty);
+        let why = is_empty.then_some(nothing).map_or(Value::Null, Value::from);
+        self.ctx.publish(vec![
+            Reading::new(format!("spotify.{name}"), list),
+            Reading::new(format!("spotify.no-{name}"), why),
+        ]);
+    }
+
+    /// Why a list isn't there: without it, that would look like an empty one.
+    fn lacks(&self, name: &str, say: &str) {
+        self.ctx
+            .publish(vec![Reading::new(format!("spotify.{name}"), say)]);
     }
 
     fn failed(&mut self, why: Not) {
@@ -485,6 +541,7 @@ impl<'a> Card<'a> {
             self.ctx.publish(vec![
                 Reading::empty("spotify.liked"),
                 Reading::empty("spotify.queue"),
+                Reading::empty("spotify.no-queue"),
             ]);
         }
         let cover = self.now.as_ref().and_then(|now| now.cover.clone());
@@ -543,19 +600,15 @@ impl<'a> Card<'a> {
         if !matches!(name, "look" | "like") {
             self.next = Instant::now() + AFTER;
         }
-        done.map_err(|why| match why {
-            Not::SignedOut => SIGN_IN.into(),
-            Not::Gone | Not::Quota => NOWHERE.into(),
-            Not::Waiting | Not::Token => "Spotify can't be reached. Try again.".into(),
-            Not::Said(say) => {
-                // A press can be the first to hear of a break.
-                if let Some(left) = self.api.rest.left(self.api.client) {
-                    self.fails = self.fails.max(1);
-                    self.next = Instant::now() + left;
-                    self.show_trouble(Some(&say));
-                }
-                say
+        done.map_err(|why| {
+            let say = say(why);
+            // A press can be the first to hear of a break.
+            if let Some(left) = self.api.rest.left(self.api.client) {
+                self.fails = self.fails.max(1);
+                self.next = Instant::now() + left;
+                self.show_trouble(Some(&say));
             }
+            say
         })
     }
 
@@ -631,7 +684,7 @@ impl<'a> Card<'a> {
                 self.has_queue = false;
                 self.is_now(|now| now.repeat = new);
             }
-            "like" => self.like(api, command.on()).await?,
+            "like" => self.like(api, command).await?,
             "move" => {
                 let to = command.with["device"].as_str().unwrap_or_default();
                 if !is_device(to) {
@@ -644,12 +697,23 @@ impl<'a> Card<'a> {
             }
             "look" => {
                 if let Some(left) = self.api.rest.left(self.api.client) {
-                    return Err(Not::Said(api::said(left)));
+                    let say = api::said(left);
+                    let lists = [
+                        ("no-queue", self.has_queue),
+                        ("no-devices", self.has_devices),
+                    ];
+                    for (name, _) in lists.iter().filter(|(_, is_there)| !is_there) {
+                        self.lacks(name, &say);
+                    }
+                    return Err(Not::Said(say));
                 }
                 // It is read right after this.
                 self.looked = Some(Instant::now());
                 (self.has_queue, self.has_devices) = (false, false);
                 (self.queues, self.lists) = (Tries::default(), Tries::default());
+                let old = ["no-queue", "no-devices"];
+                let old = old.map(|name| Reading::empty(format!("spotify.{name}")));
+                self.ctx.publish(old.into());
             }
             _ => return Err(Not::Said("Spotify can't do this.".into())),
         }
@@ -666,15 +730,18 @@ impl<'a> Card<'a> {
         }
     }
 
-    async fn like(&mut self, api: Api<'_>, on: Option<bool>) -> Result<(), Not> {
+    async fn like(&mut self, api: Api<'_>, command: &Command) -> Result<(), Not> {
         let is_episode = self.now.as_ref().is_some_and(|now| now.is_episode);
         let uri = self.now.as_ref().and_then(|now| now.uri.clone());
         let uri = uri.ok_or_else(|| Not::Said("This can't be added to Liked Songs.".into()))?;
-        let on = on.unwrap_or(self.liked != Some(true));
+        let song = command.with["song"].as_str();
+        let on = changes(&uri, self.liked, song, command.on()).map_err(Not::Said)?;
+        let Some(on) = on else { return Ok(()) };
         let how = How::Do(if on { "PUT" } else { "DELETE" }, None);
         api.call(how, "library", &[("uris", &uri)]).await?;
         self.liked = Some(on);
         self.ctx.publish(vec![Reading::new("spotify.liked", on)]);
+        // As Spotify's app calls it. Its guidelines still say "New Episodes", which nobody finds there.
         self.tell(match (on, is_episode) {
             (true, false) => "Added to Liked Songs",
             (false, false) => "Removed from Liked Songs",
@@ -697,8 +764,9 @@ fn through_windows(
             let on = on.or(playing.map(|playing| !playing))?;
             (if on { Act::Play } else { Act::Pause }, Some(!on))
         }
-        "next" => (Act::Next, playing),
-        "back" => (Act::Back, playing),
+        // Not known counts as playing: a PC that is paused then isn't where the music is.
+        "next" => (Act::Next, playing.or(Some(true))),
+        "back" => (Act::Back, playing.or(Some(true))),
         _ => return None,
     })
 }
@@ -759,4 +827,20 @@ fn a_press_through_windows_never_turns_it_round() {
     assert_eq!(play(None, Some(true)), Some((Act::Pause, Some(true))));
     assert_eq!(play(None, None), None);
     assert_eq!(through_windows("like", None, None), None);
+    let next = through_windows("next", None, None);
+    assert_eq!(next, Some((Act::Next, Some(true))));
+}
+
+#[test]
+fn a_song_is_liked_only_when_it_is_the_one_that_was_touched() {
+    let (one, other) = (Some("one"), Some("other"));
+    // The next one plays, and is liked too.
+    assert!(changes("one", Some(true), other, Some(false)).is_err());
+    assert_eq!(
+        changes("one", Some(true), one, Some(false)),
+        Ok(Some(false))
+    );
+    assert_eq!(changes("one", Some(false), one, Some(false)), Ok(None));
+    assert_eq!(changes("one", Some(true), None, None), Ok(Some(false)));
+    assert!(changes("one", None, one, Some(true)).is_err());
 }

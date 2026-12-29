@@ -8,6 +8,7 @@ import { pieces } from "../values/names";
 import { isPersonal } from "../values/personal";
 import type { Deed } from "./key";
 import { rememberIn } from "./late";
+import { plain } from "./plain";
 
 export const DONE: Went = { isDone: true };
 const not = (why: string): Went => ({ isDone: false, why });
@@ -15,10 +16,13 @@ const not = (why: string): Went => ({ isDone: false, why });
 type Word = string | number | boolean;
 type Kind = "text" | "number" | "bool";
 const [START_GAME, RUN_SCENE] = ["games.start", "scenes.run"];
-/** The server holds these to the card they come from. */
+/** The server holds these to the card they come from (`is_ours_only` in sidegrid-formats), and all of Twitch and Discord. */
 const OF_CARD = [START_GAME, RUN_SCENE, "scenes.stop"];
-/** What opens something of its own each time, or can. */
-const STARTS = [START_GAME, "programs.start", RUN_SCENE];
+/** What acts before the audience of the user's channel (`is_for_audience` there): not even our own widgets do on the screen of a package. */
+const isForAudience = (name: string) => name.startsWith("twitch.");
+const isOfCard = (name: string) => OF_CARD.includes(name) || isForAudience(name) || isPersonal(name);
+/** What makes something of its own each time, or can. */
+const STARTS = [START_GAME, "programs.start", RUN_SCENE, "twitch.clip", "twitch.marker"];
 /** The longest text a widget remembers or sends, as template.schema.json has it: one made of itself would be longer with every touch. */
 const LONGEST = 400;
 
@@ -84,6 +88,7 @@ export function ready(
   const not = (why: string) => async (): Promise<Went> => ({ isDone: false, why });
   const name = scope.command(command);
   if (name === undefined) return not("Select one connection for this action.");
+  if (isForAudience(name) && scope.isForeign) return not("Make a copy of this screen to use this button.");
   const known = scope.about(name);
   const kinds = known?.with;
   const all: Record<string, Word> = {};
@@ -94,7 +99,7 @@ export function ready(
   }
   if (value !== undefined && (!known || (kinds && own(kinds, "value"))))
     all.value = valued(value, kinds && own(kinds, "value"));
-  const card = OF_CARD.includes(name) || isPersonal(name) ? scope.card.id : undefined;
+  const card = isOfCard(name) ? scope.card.id : undefined;
   const hasAny = Object.keys(all).length > 0;
   return () =>
     scope.source.run({
@@ -119,6 +124,16 @@ const meant = ({ with: given }: { with?: Record<string, Word> }, scope: Scope) =
     const now = fill(word, scope);
     return now === undefined || typeof now === "string" ? [[key, now]] : [];
   });
+
+/** What is asked before the second touch, with what this one gives in it, as it is sent. A part that comes out empty is left out. */
+const askedOf = (ask: string, given: Record<string, Word> | undefined, scope: Scope) =>
+  ask
+    .split(" · ")
+    .map((part) =>
+      part.replace(/\{([\w-]+)\}/g, (_, key) => plain(String(fill(own(given ?? {}, key) ?? "", scope) ?? ""))),
+    )
+    .filter((part) => part.trim() !== "")
+    .join(" · ");
 
 /** Those of each command. From where the widget remembers something they can be others, and that is meant. */
 function meantBy(all: readonly Action[], scope: Scope): string {
@@ -186,9 +201,19 @@ export function deedOf(
   const asks = abouts.map((about) => about?.confirm);
   const needs = asks.includes("hold") ? "hold" : asks.includes("twice") ? "twice" : undefined;
   const was = touched ?? meantBy(all, scope);
+  const sure = commands.flatMap((one, i) => (abouts[i]?.confirm ? [{ one, about: abouts[i] }] : []));
+  // Of several each is named: the second touch is for all of them.
+  const asked = sure.flatMap(({ one, about }) => {
+    if (about.ask) return [askedOf(about.ask, one.with, scope)];
+    return sure.length > 1 ? [`${about.title}?`] : [];
+  });
+  // What is in a scene only the server knows, and it says so when a scene comes that wasn't asked about yet.
+  const isAsked = (one: Action, i: number) =>
+    !("do" in one && scope.command(one.do) === RUN_SCENE) || (i === 0 && begun !== undefined);
   const deed: Deed = {
     needs,
-    ask: needs === "twice" ? abouts.find((about) => about?.confirm)?.ask : undefined,
+    ask: needs === "twice" && asked.length > 0 ? asked.join("\n") : undefined,
+    tells: abouts.find((about) => about?.tells)?.tells,
     of: JSON.stringify(all),
     isSent: commands.length > 0,
     isOnce: commands.some((one) => STARTS.includes(scope.command(one.do) ?? "")),
@@ -199,7 +224,7 @@ export function deedOf(
       const way: Way = begun ?? { from: all.some((one) => "full" in one) ? scope.wide.of : "" };
       for (const [i, one] of all.entries()) {
         const now = i === 0 ? was : meantBy(all.slice(i), scope);
-        const went = await step(one, scope, isSure, all.length === 1, way, title);
+        const went = await step(one, scope, isSure && isAsked(one, i), all.length === 1, way, title);
         if (went.isDone) continue;
         // Those before it were done, and aren't done a second time.
         if (went.asks)

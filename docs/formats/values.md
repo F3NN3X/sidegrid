@@ -118,7 +118,8 @@ Something a plugin or Sidegrid can do.
 | `about` | text | A sentence more. | no |
 | `with` | object of [CommandParameter](plugin.md#commandparameter), by name | What it needs to know. | no |
 | `confirm` | `hold` or `twice` | Has to be held, or touched twice. A widget can't leave that out. | no |
-| `ask` | text | With confirm twice: what is said after the first touch, instead of Tap again to confirm. | no |
+| `ask` | text | With confirm twice: what is said after the first touch, instead of Tap again to confirm. A name from with in braces is what this touch gives, as in Stop {scene}? · {reason}. Of parts with · between them, one that comes out empty is left out. | no |
+| `tells` | text | What is said once it is done, when that is less than it seems, such as Clip started. | no |
 
 ## Places
 
@@ -723,6 +724,7 @@ What plays in your Spotify on any device, with buttons for it.
 | Name | What it is | Takes |
 | --- | --- | --- |
 | `spotify.on` | Spotify plays or is paused | bool |
+| `spotify.song` | Which one plays in Spotify | id |
 | `spotify.title` | Title in Spotify | text |
 | `spotify.artist` | Artist or show in Spotify | text |
 | `spotify.album` | Album in Spotify | text |
@@ -744,7 +746,9 @@ What plays in your Spotify on any device, with buttons for it.
 | `spotify.says` | What is wrong with Spotify now | text |
 | `spotify.told` | What a press did in Spotify | text |
 | `spotify.devices` | Devices with Spotify | list of items with id, name, active |
+| `spotify.no-devices` | Why there are no devices with Spotify | text |
 | `spotify.queue` | Next in Spotify | list of items with id, title, artist |
+| `spotify.no-queue` | Why nothing is next in Spotify | text |
 
 | Command | What it does | Needs |
 | --- | --- | --- |
@@ -754,7 +758,7 @@ What plays in your Spotify on any device, with buttons for it.
 | `spotify.skip` | Move 15 seconds in an episode | ahead (bool) |
 | `spotify.shuffle` | Shuffle in Spotify | on (bool) |
 | `spotify.repeat` | Change repeat in Spotify | nothing |
-| `spotify.like` | Add to or remove from Liked Songs | on (bool) |
+| `spotify.like` | Add to or remove from Liked Songs | on (bool), song (text) |
 | `spotify.move` | Play on another device | device (text) |
 | `spotify.look` | Look for devices with Spotify | nothing |
 | `spotify.open` | Open Spotify on this PC | nothing |
@@ -828,7 +832,16 @@ Twitch live status and viewer count.
 | --- | --- | --- |
 | `twitch.channel` | Twitch channel | text |
 | `twitch.live` | Live on Twitch | bool |
+| `twitch.own` | Your own stream is live on Twitch | bool |
 | `twitch.viewers` | Twitch viewers | number |
+
+| Command | What it does | Needs |
+| --- | --- | --- |
+| `twitch.clip` | Make a Twitch clip | nothing |
+| `twitch.marker` | Set a stream marker | nothing |
+| `twitch.info` | Set the title and category on Twitch | title (text), category (text) |
+| `twitch.ad` | Run an ad on Twitch | seconds (number) |
+| `twitch.shoutout` | Give a shout-out | channel (text) |
 
 ### Wave Link
 

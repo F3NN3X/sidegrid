@@ -2,7 +2,7 @@
 //! it sends, and the files it is drawn with. What only the server reads, such as the conditions of its rules, is not in it.
 use super::{Around, Scene, items, text};
 use crate::finding::Sink;
-use crate::foreign::{self, may_read, may_send};
+use crate::foreign::{self, is_for_audience, may_read, may_send};
 use crate::installed::{self, Use};
 use crate::known::{Known, OWN, plugin_of};
 use crate::limit;
@@ -390,6 +390,7 @@ impl Walk<'_> {
             // What the user chose for the card.
             (true, false) => says(card, sent),
             // What the widget does without what the card says it is to do.
+            (false, true) if is_for_audience(&sent.command) => false,
             (false, true) => self.widgets.get(name).is_some_and(|found| {
                 let mut used = Used::default();
                 widget::uses(found, &plain(card), None, self.scope, self.scene, &mut used);

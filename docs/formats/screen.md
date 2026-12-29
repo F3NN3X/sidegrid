@@ -219,6 +219,7 @@ The least size is in px. The settings are those a card can give.
 | `sidegrid/timer` | Timer: Tap to start a countdown or alternating focus and break sessions. | 300 x 76 | `times`, `focus`, `work`, `rest`, `ends` |
 | `sidegrid/tracker` | Status tracker: Recent status by time interval. | 200 x 100 | `tracks`, `minutes` |
 | `sidegrid/traffic` | Network: Current download and upload speeds, history and totals since startup. | 210 x 110 | `adapter`, `graph`, `chart` |
+| `sidegrid/twitch-buttons` | Twitch buttons: Clip, marker, title and category, ad and shout-out for your own Twitch channel. | 190 x 100 | `clip`, `marker`, `ads`, `length`, `plans`, `friends` |
 | `sidegrid/uptime` | Uptime: How long the PC has been on. | 240 x 80 | `show-seconds` |
 | `sidegrid/value` | Value: One reading as a number, gauge, bar, graph or line. | 120 x 90 | `value`, `name`, `style`, `picture`, `inside`, `place`, `minutes` |
 | `sidegrid/values` | Values: Multiple readings in rows, tiles or tiles with a graph. | 180 x 120 | `values`, `view`, `columns`, `bars`, `limit`, `minutes`, `change` |
