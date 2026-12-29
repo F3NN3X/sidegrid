@@ -18,7 +18,7 @@ import { Bench, type BenchProps } from "./bench.tsx";
 import { cardFrom } from "./make.ts";
 import { NewWidget } from "./new.tsx";
 import { SaveQuestion } from "./save.tsx";
-import { useOther, useOwn } from "./work.ts";
+import { useOther, useOwn, useShared } from "./work.ts";
 
 /**
  * Changes a widget. The address names it, and the screen and the card that the user came from: `#builder/sidegrid/cpu/desk/cpu`. Opening
@@ -31,6 +31,8 @@ export default function Builder({ rest: [from = "", id = "", screen, card] }: Se
   if (from === "new") return <NewWidget around={around} />;
   const name = `${from}/${id}`;
   if (!around) return <Nothing />;
+  // The third is the widget that the user came from.
+  if (from === "shared") return <Shared key={id} {...{ around, id }} back={screen} />;
   const doc = around.widgets.get(name)?.doc;
   if (isHeld(doc)) return <Nothing title="This widget can't be changed here">{NO_CHANGE}</Nothing>;
   const given = { around, name, from: { screen, card }, isFile, onFile };
@@ -63,6 +65,41 @@ type Given = Pick<BenchProps, "around" | "from" | "isFile" | "onFile"> & { name:
 const NOBODY = () => () => {};
 const NOTHING_OPEN = () => undefined;
 
+type Stands = Parameters<typeof troubleOf>[0];
+/** How the files stand, the main one first. */
+function standing(all: readonly Stands[]): Pick<BenchProps, "trouble" | "saved"> {
+  const trouble = all.map((one) => (one.is === "late" ? undefined : troubleOf(one))).find(Boolean);
+  if (trouble) return { trouble, saved: { color: "warn", words: "Not saved yet" } };
+  const isSaving = all[0]?.is === "reading" || all.some((one) => one.is === "saving");
+  return { saved: isSaving ? { color: "none", words: "Saving" } : { color: "ok", words: "Saved" } };
+}
+
+/** A shared part, which is saved at once too. */
+function Shared({ around, id, back }: Pick<BenchProps, "around"> & { id: string; back: string | undefined }) {
+  const { work, state, old } = useShared(id);
+  const { is, why, hasOld } = state;
+  if (!work) {
+    if (is === "missing") return <Nothing title="Shared part no longer available">It was deleted.</Nothing>;
+    if (is === "broken")
+      return (
+        <Nothing title="This shared part can't be opened">
+          {why ?? "Can't read its file. Check the file or restore a backup."}
+        </Nothing>
+      );
+    return <Nothing />;
+  }
+  return (
+    <Bench
+      {...{ work, around, back, ...standing([state]) }}
+      from={{}}
+      isFile={false}
+      onFile={() => {}}
+      tools={hasOld && <Old what="shared part" onTake={old.take} onDrop={old.drop} />}
+      onSave={() => {}}
+    />
+  );
+}
+
 /** One of the user's own: what is changed is saved at once. */
 function Own({ name, ...given }: Given) {
   const { work, state, old } = useOwn(name);
@@ -80,13 +117,7 @@ function Own({ name, ...given }: Given) {
       );
     return <Nothing />;
   }
-  const both = ofScript ? [state, ofScript] : [state];
-  const trouble = both.map((one) => (one.is === "late" ? undefined : troubleOf(one))).find(Boolean);
-  const saved: BenchProps["saved"] = trouble
-    ? { color: "warn", words: "Not saved yet" }
-    : is === "reading" || both.some((one) => one.is === "saving")
-      ? { color: "none", words: "Saving" }
-      : { color: "ok", words: "Saved" };
+  const { trouble, saved } = standing(ofScript ? [state, ofScript] : [state]);
   return (
     <Bench
       {...{ work, saved, trouble, ...given }}

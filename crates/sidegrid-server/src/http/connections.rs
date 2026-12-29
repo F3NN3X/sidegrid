@@ -159,7 +159,7 @@ async fn save_pc(shared: Arc<Shared>, id: Option<String>, mut typed: Typed) -> S
             .then(|| saved.panel_at(&address)?.key)
             .flatten();
         let kept = own.as_ref().or(of_main.as_ref());
-        let new = rust_panel::key_of(&address, code.as_ref(), kept).await;
+        let new = other_pcs::key_of(&address, code.as_ref(), kept).await;
         let new = new.map_err(|why| {
             let code = if why.pairs { "pair" } else { "typed" };
             Wrong::new(StatusCode::UNPROCESSABLE_ENTITY, code, why.say)

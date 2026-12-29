@@ -20,7 +20,12 @@ export interface Seat {
 
 const PLAIN = { theme: "sidegrid/classic" };
 
-export function seatOf({ name, widget }: Work, around: Around, screenId: string | undefined, cardId?: string): Seat {
+export function seatOf(
+  { name, widget }: Pick<Work, "name" | "widget">,
+  around: Around,
+  screenId: string | undefined,
+  cardId?: string,
+): Seat {
   const screen = screenId === undefined ? undefined : around.screens.get(MINE + screenId)?.doc;
   const cards = (screen?.pages ?? []).flatMap((page) => page.cards.map((card) => ({ page, card })));
   const its = cards.filter(({ card }) => card.widget === name);

@@ -25,6 +25,7 @@ pub async fn all(State(shared): App) -> Answer {
         });
         Ok(value!({
             "widgets": parts(store, Kind::Widgets, &packages, |known| &known.widgets)?,
+            "pieces": parts(store, Kind::Pieces, &packages, |known| &known.pieces)?,
             "themes": parts(store, Kind::Themes, &packages, |known| &known.themes)?,
             "screens": parts(store, Kind::Screens, &packages, |known| &known.screens)?,
             "commands": commands(&packages.0),

@@ -165,7 +165,8 @@ export function tieOf(
   const name = (id: string) => `set.${id}`;
   switch (control.is) {
     case "value": {
-      if (!isPlain(value) || /^(item|up|set|my)\.|^n$/.test(value) || control.only?.includes("list")) return undefined;
+      if (!isPlain(value) || /^(item|up|set|my|take)\.|^n$/.test(value) || control.only?.includes("list"))
+        return undefined;
       return {
         type: "value",
         more: { default: value, ...(control.only && { only: control.only }) },

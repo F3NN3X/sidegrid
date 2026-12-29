@@ -2,6 +2,7 @@ import type {
   Alerts,
   Displays,
   Library,
+  Piece,
   Scenes,
   Screen,
   Settings,
@@ -21,6 +22,7 @@ export interface Kinds {
   library: Library;
   screens: Screen;
   widgets: Widget;
+  pieces: Piece;
   /** The script beside a widget, by the id of that. */
   scripts: { text: string };
   themes: Theme;
