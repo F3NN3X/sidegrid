@@ -228,6 +228,7 @@ export const states = [
   },
   looked("look-may", { goes: "unknown", because: "unpublished", before: undefined }),
   looked("look-folder", {
+    code: true,
     drawn: undefined,
     left: [],
     files: ["README.md", "plugin/main.js", "plugin/plugin.json", "sidegrid.json", "widgets/box/widget.json"],

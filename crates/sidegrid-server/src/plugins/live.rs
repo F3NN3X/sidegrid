@@ -70,6 +70,11 @@ impl End {
         }
     }
 
+    /// An ordinary loss: nobody was there, or it broke off. Nothing but time stands in the way of the next.
+    pub fn is_loss(&self) -> bool {
+        matches!(self, Self::Lost | Self::No(_))
+    }
+
     /// How long the server or the way to it is to be left alone, when that is known.
     pub fn wait(&self) -> Option<Duration> {
         match self {

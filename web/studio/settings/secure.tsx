@@ -55,6 +55,16 @@ function useSecure(others: unknown) {
   return { state, isBusy, why, change };
 }
 
+/** Why a name is in no certificate. */
+const NEVER: Record<NonNullable<WireSecure["never"]>[number]["why"], string> = {
+  word: "a certificate for one word could also be good for addresses on the internet. Use the .local name or the number of this PC.",
+  shared: "many people have addresses that end in this.",
+  address:
+    "this is an address and not a hostname. The addresses of your networks are in the certificate by themselves.",
+  form: "this can't be a hostname.",
+  many: "the certificate has no room for more names.",
+};
+
 type Asks = "off" | "make" | "remove";
 const QUESTIONS: Record<Asks, { yes: string; text: string }> = {
   off: { yes: "Turn off", text: "" },
@@ -107,8 +117,20 @@ export function Secure({ row }: { row: Row }) {
       {on && certificate && <Certificate certificate={certificate} page={forOthers(now)?.http} works={state?.works} />}
       {on && state?.leftOut && (
         <Note kind="status">
-          The certificate isn't good for {state.leftOut.join(", ")}. A device that opens Sidegrid there can only use
-          http. Make a new certificate to include it.
+          The certificate isn't good for {state.leftOut.join(", ")}: it was made before this PC had that. A device that
+          opens Sidegrid there can only use http. Make a new certificate to include it.
+        </Note>
+      )}
+      {on && state?.never && (
+        <Note kind="status">
+          <p>These hostnames can't be in a certificate, so the secure address doesn't work with them:</p>
+          <ul className={styles.never}>
+            {state.never.map(({ name, why }) => (
+              <li key={name}>
+                <b>{name}</b>: {NEVER[why]}
+              </li>
+            ))}
+          </ul>
         </Note>
       )}
       {asks ? (

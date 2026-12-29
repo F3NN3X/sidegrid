@@ -20,7 +20,7 @@ import { Known } from "../engine/values/known";
 import { asItComes, Names, within } from "../engine/values/names";
 import type { Screen, Source as SourceFile, ThemeChoice, Widget, WireOwnScreen } from "../formats/types";
 import { boardOf, boardWidgets } from "./board";
-import { at, type Frame, fileOf, given, heard, tell } from "./given";
+import { at, type Frame, fileOf, given, goesOn, heard, tell } from "./given";
 import { look, lookAtRail, type Problem } from "./look";
 import "./picture.css";
 import {
@@ -403,6 +403,8 @@ const isDone = (card: Element) =>
   card.querySelector(".body[data-fitted], .trouble") !== null &&
   [...card.querySelectorAll(".details > .body")].every((body) => body.matches("[data-fitted]"));
 
+/** What is done until all of it is there. */
+const PICTURE = "the picture";
 /** Milliseconds a picture or a drawing is waited for once all else is there. One that comes at all is there much sooner. */
 const COMES = 5000;
 /** Frames until a video knows whether it is seen. */
@@ -424,10 +426,12 @@ export async function ready(all: Made[]): Promise<[hosts: Element[], late: Late]
   const hosts = () => [...document.querySelectorAll(".host")];
   const madeFor = (card: Element) => all[hosts().indexOf(hostOf(card))];
   // A picture has a size of its own, so it is there first. Nobody knows one where values are missing.
+  const goes = goesOn(PICTURE);
   const isWaiting = (card: Element) =>
     (madeFor(card)?.sample !== "missing" && card.querySelector(WAITING) !== null) || isDrawing(card);
   for (;;) {
     await frame();
+    goes();
     // With a font that comes late, everything gets another size.
     if (!all.every(({ now }) => now.outfit?.isWhole)) continue;
     const now = hosts();
@@ -507,7 +511,7 @@ async function drawAsked(): Promise<Said[]> {
 /** For the command. */
 async function drawGiven(about: string | undefined): Promise<Said[]> {
   const slow = about ? await slowIn(await themeOf({ use: about })) : [];
-  at("the picture");
+  at(PICTURE);
   show();
   const [hosts, late] = await ready(made.flat());
   const said = saidOf(hosts, late).filter(({ what }) => !(about && what === "not drawn"));

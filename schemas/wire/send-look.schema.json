@@ -82,6 +82,10 @@
       },
       "description": "What it may do."
     },
+    "code": {
+      "type": "boolean",
+      "description": "true: it has code in it, of a data source, a widget or a theme. Left out: it has none."
+    },
     "findings": {
       "type": "array",
       "items": {
