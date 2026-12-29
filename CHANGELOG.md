@@ -1,6 +1,6 @@
 # What's new in Sidegrid
 
-## Next
+## 2026.1229.1-beta.1, 29 December 2026
 
 - The new **Games** widget shows the games installed on this PC from Steam, Epic and Xbox as a wall of covers. Tap one for details and **Play**, or let a tap start it. **One game** shows a single game with large artwork.
 - A display can start a game after you turn on **Start games from a display** in Settings › Safety. It is off until then, and **Start programs from a display** must be on too. You can add your own games there.
