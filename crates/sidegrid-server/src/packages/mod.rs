@@ -18,7 +18,7 @@ mod wrap;
 
 pub use give::{Chosen, Ready, Search, Wanted, Which, cleaned};
 pub use list::{for_backup, read as installed_now};
-pub use offer::{is_new_enough, own_version};
+pub use offer::{is_new_enough, own_version, runs_code};
 pub use swap::notes_in;
 pub use version::compare;
 pub use vouched::{Signed, Word, keep as keep_word, whose as whose_word};

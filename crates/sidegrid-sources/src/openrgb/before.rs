@@ -25,12 +25,14 @@ impl Before {
 pub struct Picture {
     before: Before,
     left: Device,
+    /// Somebody changed it since, also when it is the same again by now.
+    since: bool,
 }
 
 impl Picture {
     /// This device as it was before. None: it isn't what the scene left any more, or can't be that again.
     pub fn over(&self, device: &Device) -> Option<Device> {
-        let is_left = self.left.is_lit_as(device);
+        let is_left = !self.since && self.left.is_lit_as(device);
         let next = || self.before.kept.over(device);
         is_left.then(next).flatten()
     }
@@ -46,18 +48,54 @@ impl Picture {
 pub struct Pictures(HashMap<String, HashMap<Key, Picture>>);
 
 impl Pictures {
-    /// A step of this scene makes `left` of what was there. When that is what the scene itself had made, what was before that stays.
+    /// A step of this scene makes `left` of what was there, and has this light from now on, and no other scene. What another scene or this
+    /// one had made is no "before": then theirs is taken over. What ends as it began is left out.
     pub fn note(&mut self, scene: &str, key: &Key, before: Before, left: &Device) {
-        let own = self.0.entry(scene.to_string()).or_default();
-        let left = left.clone();
-        match own.get_mut(key) {
-            Some(picture) if picture.left.is_lit_as(&before.device) => picture.left = left,
-            _ => _ = own.insert(key.clone(), Picture { before, left }),
+        let had: Vec<_> = self
+            .0
+            .values_mut()
+            .filter_map(|own| own.remove(key))
+            .collect();
+        let is_theirs = |own: &Picture| own.over(&before.device).is_some();
+        let theirs = had.into_iter().find(is_theirs).map(|own| own.before);
+        let before = theirs.unwrap_or(before);
+        if !before.device.is_lit_as(left) {
+            let picture = Picture {
+                before,
+                left: left.clone(),
+                since: false,
+            };
+            let own = self.0.entry(scene.to_string()).or_default();
+            own.insert(key.clone(), picture);
         }
+        self.0.retain(|_, own| !own.is_empty());
     }
 
-    pub fn take(&mut self, scene: &str) -> Option<HashMap<Key, Picture>> {
-        self.0.remove(scene)
+    /// Somebody who is no scene has changed this light.
+    pub fn changed(&mut self, key: &Key) {
+        let all = self.0.values_mut().filter_map(|own| own.get_mut(key));
+        all.for_each(|picture| picture.since = true);
+    }
+
+    /// The scenes that have something to give back.
+    pub fn scenes(&self) -> impl Iterator<Item = &String> {
+        self.0.keys()
+    }
+
+    pub fn keys(&self, scene: &str) -> Vec<Key> {
+        let own = self.0.get(scene);
+        own.into_iter().flat_map(HashMap::keys).cloned().collect()
+    }
+
+    pub fn get(&self, scene: &str, key: &Key) -> Option<&Picture> {
+        self.0.get(scene)?.get(key)
+    }
+
+    pub fn remove(&mut self, scene: &str, key: &Key) {
+        if let Some(own) = self.0.get_mut(scene) {
+            own.remove(key);
+        }
+        self.0.retain(|_, own| !own.is_empty());
     }
 
     /// Looks how many there are now of each that nobody can tell from it.

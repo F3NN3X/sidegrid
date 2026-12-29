@@ -461,6 +461,7 @@ fn a_package_from_a_folder_is_sent_as_it_is() {
     let (status, look) = maker.look("acme.box", "", "");
     assert_eq!((status, &look["goes"]), (201, &json!("person")), "{look}");
     assert_eq!(look["version"], "0.1.0", "what its own file says counts");
+    assert_eq!(look["code"], true, "it has a plugin");
     // Nothing is taken out of it, so it is said what is in it, and where.
     let all: Vec<&str> = look["files"]
         .as_array()

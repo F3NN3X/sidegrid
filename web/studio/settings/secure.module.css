@@ -16,6 +16,12 @@
   user-select: text;
 }
 
+.never {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}
+
 /* What is to be compared. */
 .fingerprint > b {
   font-size: 18px;

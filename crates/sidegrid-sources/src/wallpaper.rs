@@ -54,7 +54,12 @@ impl Found {
         if self.is_slideshow || self.kind == Some(2) {
             return no("A slideshow is on in Windows. Choose a picture there first.");
         }
-        if self.kind == Some(3) {
+        // Where Windows keeps those of Spotlight. Not every version says the kind.
+        let is_spotlight = |(_, picture): &(String, PathBuf)| {
+            let mut folders = picture.components();
+            folders.any(|own| own.as_os_str().eq_ignore_ascii_case("IrisService"))
+        };
+        if self.kind == Some(3) || self.pictures.iter().any(is_spotlight) {
             return no("Windows Spotlight is on. Choose a picture in Windows first.");
         }
         let is_none = |(_, picture): &(String, PathBuf)| picture.as_os_str().is_empty();
@@ -63,7 +68,7 @@ impl Found {
         }
         if !self.pictures.iter().all(|(_, picture)| is_file(picture)) {
             return no(
-                "The file of your wallpaper is gone, so it couldn't come back. Choose it again in Windows.",
+                "The file of the wallpaper on one of your monitors is gone, so it couldn't come back. Choose a picture for that monitor in Windows.",
             );
         }
         Ok(Behind {
@@ -130,6 +135,10 @@ mod tests {
         not(&|f| f.is_slideshow = true, "slideshow");
         not(&|f| f.kind = Some(2), "slideshow");
         not(&|f| f.kind = Some(3), "Spotlight");
+        not(
+            &|f| (f.kind, f.pictures[0].1) = (None, "a/IrisService/b.jpg".into()),
+            "Spotlight",
+        );
         not(&|f| f.kind = Some(1), "plain color");
         not(&|f| f.pictures[1].1 = PathBuf::new(), "plain color");
         not(&|f| f.pictures[1].1 = "gone.jpg".into(), "gone");

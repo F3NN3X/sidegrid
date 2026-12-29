@@ -6,6 +6,7 @@ use crate::host::{Context, Run, Source};
 use crate::reading::{Asked, Command, NOT_RUNNING, State, Stop, Went};
 use crate::ticker::every;
 use crate::wake::Wakes;
+use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::time::Duration;
 use tokio::time::{Instant, sleep_until};
@@ -328,20 +329,31 @@ impl<'a> Session<'a> {
         if asked.is_gone() {
             return Ok(());
         }
+        let scene = asked.command.with[SCENE].as_str().map(str::to_string);
+        let scene = scene.as_deref();
+        let mut left = None;
         let went = match asked.command.name.as_str() {
             "openrgb.profile" => {
                 let name = asked.command.with["profile"].as_str();
-                let scene = asked.command.with[SCENE].as_str();
                 self.load(name.unwrap_or_default(), scene).await
             }
             RETURN => {
-                let scene = asked.command.with[SCENE].as_str();
-                self.give_back(scene.unwrap_or_default()).await
+                let went = self.give_back(scene.unwrap_or_default()).await;
+                went.map(|why| {
+                    left = why;
+                    Ok(())
+                })
             }
             _ => self.all(&asked.command).await,
         };
         match went {
             Ok(went) => {
+                if scene.is_some() {
+                    // What still waits is of a scene too.
+                    let waits = self.waits_for.values().flatten();
+                    let scenes: BTreeSet<_> = self.pictures.scenes().chain(waits).collect();
+                    asked.find(json!({ "scenes": scenes, "left": left }));
+                }
                 asked.answer(went);
                 self.publish();
                 self.looks = self.looks.min(Instant::now() + AFTER);
@@ -382,9 +394,13 @@ impl<'a> Session<'a> {
         for key in found {
             let mut wants = self.waits.remove(&key).unwrap_or_default();
             lights::wait(&mut wants, want);
-            if let Some(scene) = scene {
-                let scenes = self.waits_for.entry(key.clone()).or_default();
-                scenes.insert(scene.to_string());
+            match scene {
+                Some(scene) => {
+                    let scenes = self.waits_for.entry(key.clone()).or_default();
+                    scenes.insert(scene.to_string());
+                }
+                // What somebody wants themselves is of no scene, also when a step of one still waits.
+                None => _ = self.waits_for.remove(&key),
             }
             if !self.may(&key) {
                 self.waits.insert(key, wants);
@@ -446,10 +462,14 @@ impl<'a> Session<'a> {
         let why = went.into_iter().find_map(Result::err);
         let why = why.map(|why| format!("{}: {why}", device.name));
         // Before anything is sent: the line can be cut in the middle of it.
-        if !puts.is_empty() {
+        // What was so already is a scene's too: another one that goes back leaves it.
+        if last.is_ok() || !puts.is_empty() {
             for scene in &scenes {
                 let was = Before::new(device, self.memory.get(key), twins);
                 self.pictures.note(scene, key, was, &next);
+            }
+            if scenes.is_empty() {
+                self.pictures.changed(key);
             }
         }
         let is_back = kept.is_none();
@@ -520,8 +540,9 @@ impl<'a> Session<'a> {
             }
             let Some(at) = found else { continue };
             let device = &self.devices[at];
-            if let Some((scene, before)) = scene.zip(befores.remove(&key)) {
-                self.pictures.note(scene, &key, before, device);
+            match scene.zip(befores.remove(&key)) {
+                Some((scene, before)) => self.pictures.note(scene, &key, before, device),
+                None => self.pictures.changed(&key),
             }
             // One that writes each change to its own memory is told only what is another thing.
             let was = was.get(&key).filter(|_| device.saves_itself());
@@ -546,8 +567,9 @@ impl<'a> Session<'a> {
         }
     }
 
-    /// Makes the lights what they were before this scene, but for those that something else has changed since.
-    async fn give_back(&mut self, scene: &str) -> Result<Went, Fail> {
+    /// Makes the lights what they were before this scene, but for those that something else has changed since. Gives why some aren't. What
+    /// couldn't be sent is remembered for the next time.
+    async fn give_back(&mut self, scene: &str) -> Result<Option<String>, Fail> {
         // A step of it can still wait here, and would come after this.
         for key in self.waits.keys().cloned().collect::<Vec<_>>() {
             self.rest(&key).await;
@@ -555,18 +577,23 @@ impl<'a> Session<'a> {
             // Whoever asked has gone, and the next look says how it is.
             let _ = self.change(&key, &wants).await?;
         }
-        let Some(pictures) = self.pictures.take(scene) else {
-            return Ok(Err("Sidegrid no longer knows how they were.".into()));
-        };
-        let (all, mut left) = (pictures.len(), 0);
-        for (key, picture) in pictures {
+        let keys = self.pictures.keys(scene);
+        let (all, mut since, mut gone) = (keys.len(), 0, 0);
+        for key in keys {
             self.rest(&key).await;
-            let at = self.find(&key).await?;
-            let next = at.and_then(|at| Some((at, picture.over(&self.devices[at])?)));
-            let Some((at, next)) = next else {
-                left += 1;
+            let Some(at) = self.find(&key).await? else {
+                gone += 1;
                 continue;
             };
+            let Some(picture) = self.pictures.get(scene, &key) else {
+                continue;
+            };
+            let Some(next) = picture.over(&self.devices[at]) else {
+                self.pictures.remove(scene, &key);
+                since += 1;
+                continue;
+            };
+            let memory = picture.memory();
             let puts = next.puts(Some(&self.devices[at]));
             for put in &puts {
                 self.link.put(at, put).await?;
@@ -574,16 +601,26 @@ impl<'a> Session<'a> {
             if !puts.is_empty() && next.saves_itself() {
                 self.saved.insert(key.clone(), Instant::now());
             }
-            match picture.memory() {
+            self.pictures.remove(scene, &key);
+            match memory {
                 Some(kept) => _ = self.memory.insert(key, kept),
                 None => _ = self.memory.remove(&key),
             }
             self.devices[at] = next;
         }
-        Ok(match left {
-            0 => Ok(()),
-            left if left == all => Err("changed since".into()),
-            left => Err(format!("{left} of {all} changed since")),
+        let said = |count: usize, why: &str| match count {
+            0 => None,
+            count if count == all => Some(why.to_string()),
+            count => Some(format!("{count} of {all} {why}")),
+        };
+        let why = [
+            said(since, "changed since"),
+            said(gone, "not found in OpenRGB now"),
+        ];
+        let why: Vec<_> = why.into_iter().flatten().collect();
+        Ok(match all {
+            0 => Some("changed since".into()),
+            _ => (!why.is_empty()).then(|| why.join(", ")),
         })
     }
 }
