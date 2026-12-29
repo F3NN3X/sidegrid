@@ -49,6 +49,7 @@ Nothing here is asked before you add the connection under [Data sources](studio:
 | Steam | While connected: what you play, every half minute, so that your play time is counted, and every 3 seconds while something uses it. The rest only while something uses it | `api.steampowered.com`, and Steam's servers for pictures, also those of your friends while **Friends** shows pictures | Your key, and whose profile it is |
 | Twitch | While something uses it: every half minute, and the chat as it comes | `id.twitch.tv`, `api.twitch.tv`, `irc-ws.chat.twitch.tv` | Your sign-in, the channel, and for the chat your name |
 | YouTube | While something uses it: every half minute or minute, and the chat every 10 seconds, or the interval you choose. Once half of your daily units are used, half as often: at most every 20 seconds, never slower than every 2 minutes | `accounts.google.com`, `oauth2.googleapis.com`, `www.googleapis.com` | Your own client and your sign-in |
+| News feed | When you save it, and every 15 minutes while something uses its headlines | The address you gave | The address, and which version of the feed Sidegrid has already. Pictures and links in a feed are never opened |
 | Host to ping | While something uses it, every 5 seconds or as you set | The hosts you named | Nothing: a connection is opened and closed |
 | OBS | While connected | This PC, or the address you gave | The password, in the way OBS asks for it, and what your keys do |
 | Meld Studio | While connected | This PC, or the address you gave | What your keys do. It asks for no password |

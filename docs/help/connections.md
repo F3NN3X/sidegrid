@@ -49,6 +49,14 @@ Meld Studio stream status, scenes and microphone controls.
 2. Leave the address as it is.
 3. To mute the microphone from here, type the name its track has in Meld Studio.
 
+## News feed
+
+Shows the headlines of a site in the News headlines widget. Tap one for its summary. You can add up to 12.
+
+1. Look for RSS, Atom or Feed on the site, often at the foot of a page.
+2. Copy the address of that link and paste it here. The address of the website itself doesn't work.
+3. On the internet it has to start with https://. On your own network http:// works too.
+
 ## OBS Studio
 
 OBS Studio stream status, scenes and bitrate.

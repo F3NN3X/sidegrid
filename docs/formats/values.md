@@ -414,6 +414,15 @@ Meld Studio stream status, scenes and microphone controls.
 | `meld.record` | Start or stop recording | on (bool) |
 | `meld.stream` | Start or stop the stream | on (bool) |
 
+### News headlines
+
+The latest headlines from the news sites you choose.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `news.list` | Headlines | list of items with id, feed, source, title, text, at |
+| `news.feeds` | News feeds | list of items with id, name |
+
 ### OBS
 
 OBS Studio stream status, scenes and bitrate.

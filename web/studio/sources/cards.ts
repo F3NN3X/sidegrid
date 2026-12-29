@@ -69,6 +69,7 @@ const ICONS: Readonly<Record<string, string>> = {
   infopanel: "cpu",
   media: "music",
   meld: "scene",
+  news: "news",
   notices: "bell",
   obs: "record",
   openrgb: "light",

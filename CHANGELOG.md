@@ -2,6 +2,7 @@
 
 ## 2026.1229.2-beta.1, 29 December 2026
 
+- The new widget **News headlines** shows the latest headlines of the sites you choose. Add the address of their RSS or Atom feed under Data sources › **News feed**. Tap a headline for its summary.
 - The lights of your PC can be controlled through [OpenRGB](https://openrgb.org): add it in Data sources. The new widget **PC lights** sets colors and brightness for one light or all of them, turns them off, loads your OpenRGB profiles, and gives the lights back as they were. Buttons can do it too.
 - Scenes: several actions with one name, such as **Start streaming**. Make them under Rules › Scenes, with a wait before a step and what happens when one fails. Run them from any button, or with the new **Scenes** widget.
 - Web pages on a card respond to touchscreens that Sidegrid reads over USB: tap, scroll and use two fingers. This works on displays that are windows of the Sidegrid app, not in a browser or Rust Panel. As with a mouse, a touch on the web page no longer runs the card's own tap, hold or swipe action.

@@ -260,6 +260,18 @@ const LONGEST: Record<string, string[]> = {
 
 /** Texts that are nothing like others, by the whole name of their value. */
 const TEXTS: Record<string, string[]> = {
+  "news.list.title": [
+    "The harbour opens again after a long winter",
+    "Old lighthouse finds a new keeper",
+    "Ferries sail every hour from Monday",
+    "Three boats, one bridge and a very patient swan",
+    "Fair weather until the weekend",
+  ],
+  "news.list.source": ["Harbour Post", "The Lantern", "Island Weekly"],
+  "news.list.text": [
+    "The first boats went out this morning, two weeks earlier than last year. The café on the pier is open too.",
+  ],
+  "news.feeds.name": ["Harbour Post", "The Lantern", "Island Weekly"],
   "weather.place": ["Lakeside"],
   "weather.text": ["Clear"],
   "weather.zone": [HERE],
