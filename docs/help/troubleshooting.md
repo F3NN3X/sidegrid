@@ -6,6 +6,8 @@ By default, Sidegrid stays in the system tray when Studio closes. Change this in
 
 In [Settings › Start](settings:start), turn on **Start with Windows**. Sidegrid starts in the tray. You can also choose whether Studio opens and whether Sidegrid keeps running when the last window closes.
 
+If Windows itself keeps Sidegrid from starting, Settings says so below the switch. Select **Open Startup apps** and turn Sidegrid on there. Sidegrid doesn't change that switch.
+
 ## The tray
 
 Click the icon to open Studio. Right-click it for **Open Studio**, **Screens**, **Settings** and **Quit**. Hover over it to see warnings.

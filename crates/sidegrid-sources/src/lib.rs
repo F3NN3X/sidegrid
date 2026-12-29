@@ -41,6 +41,7 @@ mod steam;
 mod ticker;
 mod timer;
 mod twitch;
+pub mod wake;
 mod wavelink;
 mod weather;
 #[cfg(windows)]
@@ -65,6 +66,7 @@ pub mod asking {
     pub use crate::host::{PICTURE_LARGEST, media_type};
     pub use crate::net::certificate::is_fingerprint;
     pub use crate::net::live::{Effort, Event, Events, Heard, Live, Lost};
+    pub use crate::net::range::{Part, Wanted};
     pub use crate::net::service::{Ask, KNOWN, Said, Sent, Stream, basic};
     pub use crate::net::{
         Answer, Fail, Got, Pace, Reach, Validators, is_no_host, is_past, is_stand_in,

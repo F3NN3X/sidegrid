@@ -16,6 +16,7 @@ use crate::pc::{process::Process, rust_panel::RustPanel, session, shown_pipe::Pi
 use crate::plugins::Plugins;
 use crate::programs::Programs;
 use crate::run_file::{self, Run};
+use crate::secure::Secure;
 use crate::shown::{self, Shown};
 use crate::stop::Stop;
 use crate::store::{LOOKS_EVERY, Store};
@@ -49,6 +50,7 @@ const RESTORE_AGAIN: Duration = Duration::from_secs(5);
 const BACKUP_LOOK: Duration = Duration::from_secs(30);
 /// How often it is looked whether the connections are others than the server wrote.
 const CONNECTIONS_LOOK: Duration = Duration::from_secs(2);
+const SECURE_LOOK: Duration = Duration::from_secs(30);
 const SETTINGS_IN_USE: &str =
     "Another program holds the settings, so the last ones that were read are used.";
 const NETWORK_LATER: &str = "The network settings were changed while another program held them. They count when Sidegrid starts again.";
@@ -156,9 +158,12 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
         run::is_chosen(market::NAME),
     );
     let programs = Arc::new(Programs::new(Arc::clone(&store)));
+    let here = Here::new(way, settings.network.as_ref());
+    let secure = Secure::open(Arc::clone(&store), here.pc.clone());
     let shared = Arc::new(Shared {
         store,
-        here: Here::new(way, settings.network.as_ref()),
+        here,
+        secure: Arc::new(secure),
         started: clock::iso(clock::now()),
         app,
         stop,
@@ -263,6 +268,7 @@ async fn until_stopped(listeners: Listeners, shared: Arc<Shared>) -> Result<(), 
     tokio::spawn(clear_daily(Arc::clone(&shared)));
     tokio::spawn(look_at_ages(Arc::clone(&shared)));
     tokio::spawn(look_at_backups(Arc::clone(&shared)));
+    tokio::spawn(look_at_secure(Arc::clone(&shared)));
     tokio::spawn(look_at_connections(Arc::clone(&shared)));
     tokio::spawn(look_at_files(Arc::clone(&shared)));
     tokio::spawn(tell_of_market(Arc::clone(&shared)));
@@ -321,6 +327,17 @@ async fn look_at_backups(shared: Arc<Shared>) {
                 .keep_schedule(clock::now(), |why| Wrong::from(why).into_say())
         };
         let _ = tokio::task::spawn_blocking(look).await;
+    }
+}
+
+/// This PC can have another address at any time, and its certificate has to say which.
+async fn look_at_secure(shared: Arc<Shared>) {
+    let mut looks = tokio::time::interval(SECURE_LOOK);
+    looks.set_missed_tick_behavior(MissedTickBehavior::Delay);
+    loop {
+        looks.tick().await;
+        let shared = Arc::clone(&shared);
+        let _ = tokio::task::spawn_blocking(move || shared.look_at_secure()).await;
     }
 }
 

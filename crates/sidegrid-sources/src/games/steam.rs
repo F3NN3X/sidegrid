@@ -12,8 +12,17 @@ const LARGEST_OWN: u64 = 48 * 1024 * 1024;
 const MOST_LIBRARIES: usize = 32;
 /// In `StateFlags`: all of it is here.
 const INSTALLED: u64 = 4;
-/// What other games need, which Steam keeps as a game.
-const NO_GAMES: [u64; 1] = [228_980];
+/// What games need or are made with, which Steam keeps like a game. A manifest doesn't say so, and the one file of Steam that does is in a
+/// form of its own that changes, so these are known by their numbers.
+const NO_GAMES: [u64; 32] = [
+    // Steamworks Common Redistributables, and the Source SDK with its bases.
+    228_980, 211, 215, 218, 243_730, 243_750, // Steam Linux Runtime.
+    1_070_560, 1_391_110, 1_628_350, 4_183_110, 4_690_330,
+    // Proton, from 3.7 to 11, and what it needs for games with a guard against cheats.
+    858_280, 930_400, 961_940, 996_510, 1_054_830, 1_113_280, 1_245_040, 1_420_170, 1_493_710,
+    1_580_130, 1_887_720, 2_180_100, 2_230_260, 2_348_590, 2_805_730, 3_086_180, 3_658_110,
+    4_628_710, 4_628_740, 1_161_040, 1_826_330,
+];
 
 /// Every folder with games, that of Steam itself first.
 fn libraries(root: &Path) -> Vec<PathBuf> {

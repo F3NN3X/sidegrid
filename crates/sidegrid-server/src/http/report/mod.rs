@@ -231,6 +231,13 @@ fn made(shared: &Shared) -> String {
         ),
         format!("Default port: {}", yes(spot.port == PORT)),
         format!("Other devices can connect: {}", yes(spot.others)),
+        format!(
+            "https for them: {}",
+            shared
+                .secure
+                .until()
+                .map_or("no".into(), |until| format!("yes, until {until}"))
+        ),
         format!("Data folder: {data}"),
         format!("Put aside, as it couldn't be used: {}", aside(store)),
         format!("Notes to the user: {}", store.notes().len()),

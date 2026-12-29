@@ -21,6 +21,7 @@ pub mod pc;
 pub mod plugins;
 pub mod programs;
 pub mod run_file;
+pub mod secure;
 pub mod serve;
 pub mod shown;
 pub mod stop;

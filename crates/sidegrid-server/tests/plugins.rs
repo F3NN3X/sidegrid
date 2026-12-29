@@ -376,17 +376,31 @@ fn a_display_sees_and_does_only_what_its_connection_has() {
             "200 OK\r\nContent-Type: multipart/x-mixed-replace; boundary=b".into(),
             b"--b\r\n\r\nx".to_vec(),
         )),
+        "/api/clip.mp4" if asked.header("range").is_some() => {
+            let (range, bytes) = match asked.header("range") {
+                Some("bytes=0-1") => ("0-1/10", "01"),
+                Some("bytes=4-") => ("4-9/10", "456789"),
+                Some("bytes=-3") => ("7-9/10", "789"),
+                _ => return no("416 Range Not Satisfiable"),
+            };
+            let head = "206 Partial Content\r\nContent-Type: video/mp4\r\nContent-Range: bytes";
+            Some((format!("{head} {range}"), bytes.into()))
+        }
+        "/api/clip.mp4" | "/api/whole.mp4" => {
+            let head = "200 OK\r\nContent-Type: video/mp4";
+            Some((head.into(), b"0123456789".to_vec()))
+        }
         _ => yes(&json!({ "n": 7 })),
     });
     let studio = Studio::start("plugin-display", server.at, "clock");
     let mut brings = plugin(
         json!({ "now": { "every": 60, "get": { "now": "api/now" } } }),
-        json!({ "load": { "max": "this.most" }, "most": {}, "other": {}, "cam": { "type": "picture" }, "live": { "type": "video" } }),
+        json!({ "load": { "max": "this.most" }, "most": {}, "other": {}, "cam": { "type": "picture" }, "live": { "type": "video" }, "clip": { "type": "video" }, "whole": { "type": "video" } }),
     );
-    brings["pictures"] = json!(["api/cam.png", "api/live"]);
+    brings["pictures"] = json!(["api/cam.png", "api/live", "api/clip.mp4", "api/whole.mp4"]);
     brings["commands"] = json!({ "set": { "title": "Set", "with": { "level": "number" }, "confirm": "hold", "refresh": "now",
         "send": { "method": "PUT", "path": "api/{folder}/{level}", "body": { "level": "{level}" } } } });
-    let script = "export const now = ({ now }) => ({ load: now.n, most: 9, other: 1, cam: 'api/cam.png', live: 'api/live' });";
+    let script = "export const now = ({ now }) => ({ load: now.n, most: 9, other: 1, cam: 'api/cam.png', live: 'api/live', clip: 'api/clip.mp4', whole: 'api/whole.mp4' });";
     made.package("acme.box", "acme", "1.0.0", (&brings, script));
     let folder = made.folder.join("acme.box");
     let widget = json!({ "format": 1, "title": "N", "icon": "cpu", "view": { "col": [
@@ -563,6 +577,30 @@ fn a_display_sees_and_does_only_what_its_connection_has() {
     assert_eq!(came.status, 200);
     assert!(String::from_utf8_lossy(&came.body).contains("--b\r\n\r\nx"));
     let bare = key_of(&ticket);
+    // A clip in parts, as an iPad asks for one: once of a server that knows of them, and once of one that doesn't.
+    for path in ["clip", "whole"] {
+        let clip = format!("pkg.acme.box.{home}.{path}");
+        let clip = studio.get(&format!("/api/values/now?names={clip}"))["set"][&clip].clone();
+        let clip = clip.as_str().expect("an address here");
+        let part = |range: &str| studio.server.as_app("GET", clip, &[("Range", range)], b"");
+        for (range, given, bytes) in [
+            ("bytes=0-1", "bytes 0-1/10", "01"),
+            ("bytes=4-", "bytes 4-9/10", "456789"),
+            ("bytes=-3", "bytes 7-9/10", "789"),
+        ] {
+            let got = part(range);
+            let length = bytes.len().to_string();
+            assert_eq!(got.status, 206, "{path} {range}");
+            assert_eq!(got.header("content-range"), Some(given), "{path} {range}");
+            assert_eq!(got.header("content-length"), Some(&*length), "{path}");
+            assert_eq!(got.header("content-type"), Some("video/mp4"));
+            assert_eq!(got.body, bytes.as_bytes(), "{path} {range}");
+        }
+        assert_eq!(part("bytes=10-").status, 416, "{path}");
+        let whole = part("bytes=0-1,4-5");
+        assert_eq!((whole.status, &*whole.body), (200, &b"0123456789"[..]));
+        assert_eq!(whole.header("accept-ranges"), Some("bytes"));
+    }
     for other in [
         live.to_string(),
         cam.to_string(),

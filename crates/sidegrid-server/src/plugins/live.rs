@@ -105,6 +105,14 @@ pub struct Seen {
 }
 
 impl Line {
+    /// One that is over like this.
+    #[cfg(test)]
+    pub fn ended(end: End) -> Self {
+        let line = Self::default();
+        lock(&line.waiting).end = Some(end);
+        line
+    }
+
     pub fn look(&self) -> Seen {
         let waiting = lock(&self.waiting);
         Seen {

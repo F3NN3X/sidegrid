@@ -92,6 +92,8 @@ pub(super) struct Open {
     stilled: Instant,
     /// The ask in `refresh` is to be done again, and when it was the last time.
     is_stale: bool,
+    /// Nobody was there the last time, so nothing but time stands in the way of the next.
+    is_lost: bool,
     refreshed: Option<Instant>,
     tries: usize,
     refused: Duration,
@@ -136,6 +138,7 @@ pub(super) fn all(plugin: &Value, kind: &str, now: Instant) -> Vec<Open> {
             names: BTreeSet::new(),
             stilled: now,
             is_stale: false,
+            is_lost: false,
             refreshed: None,
             tries: 0,
             refused: REFUSED,
@@ -191,6 +194,15 @@ impl Open {
             Why::Script(Trouble::Kept(_)) => TOO_MUCH,
             Why::Script(_) | Why::End(End::Key | End::Large | End::Form) => longest,
             Why::End(end) => about(next).max(end.wait().unwrap_or_default()),
+        }
+    }
+
+    /// Whether it is opened again when the PC wakes up. One that has just ended isn't: why, and how long it waits, is still to be read.
+    fn goes_again(&self) -> bool {
+        match &self.stage {
+            Stage::On(line, _) => line.look().end.is_none(),
+            Stage::Closed(_) => self.is_lost,
+            Stage::Rests => false,
         }
     }
 
@@ -568,6 +580,7 @@ impl Worker {
         } else {
             open.wait(&why, now)
         };
+        self.opens[at].is_lost = matches!(why, Why::End(End::Lost | End::No(_)));
         self.opens[at].not_before = now + wait;
         self.close(at, now, Stage::Closed(now + wait));
         let (down, line) = match why {
@@ -593,6 +606,19 @@ impl Worker {
             self.write(line);
         }
         self.say();
+    }
+
+    /// The PC woke up. The other side let go of what was open long ago, and that isn't always heard here: some would wait for it without an
+    /// end. So each is opened again, but for those that wait because of a key or their own mistake.
+    pub(super) fn open_again(&mut self, now: Instant) {
+        for at in 0..self.opens.len() {
+            let open = &mut self.opens[at];
+            if !open.goes_again() {
+                continue;
+            }
+            (open.tries, open.not_before) = (0, now);
+            self.close(at, now, Stage::Closed(now));
+        }
     }
 
     /// The helper did something by itself: what the script had of any of them can't be trusted.
@@ -659,6 +685,23 @@ fn a_lost_one_is_opened_again_later_each_time_and_a_refused_key_much_later() {
     let waits: Vec<_> = (0..7).map(|_| open.wait(&unsure(), now)).collect();
     assert_eq!(waits[..3], [QUIET, QUIET * 2, QUIET * 4]);
     assert_eq!(waits[6], REFUSED);
+}
+
+#[tokio::test]
+async fn a_wake_opens_what_is_open_or_lost_and_forgets_no_refusal() {
+    let plugin = serde_json::json!({ "live": { "changes": { "kind": "websocket" } } });
+    let now = Instant::now();
+    let mut open = all(&plugin, "box", now).remove(0);
+    let on = |line| Stage::On(Arc::new(line), tokio::spawn(async {}).abort_handle());
+    open.stage = on(Line::default());
+    assert!(open.goes_again());
+    // It has come, and nobody has read it yet.
+    open.stage = on(Line::ended(End::Refused));
+    assert!(!open.goes_again());
+    open.stage = Stage::Closed(now + REFUSED);
+    assert!(!open.goes_again());
+    open.is_lost = true;
+    assert!(open.goes_again());
 }
 
 #[test]

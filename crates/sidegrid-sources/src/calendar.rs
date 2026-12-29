@@ -8,6 +8,7 @@ use crate::host::{Context, Run, Source};
 use crate::net::{Answer, Net, Reach, Validators};
 use crate::reading::{Reading, State, Stop};
 use crate::ticker::every;
+use crate::wake::Wakes;
 use futures_util::{StreamExt, stream};
 use ical::{DAY_MS, LocalZone, Occurrence, midnight};
 use jiff::Timestamp;
@@ -196,6 +197,7 @@ async fn serve(context: &Context) -> Result<(), Stop> {
     let mut looks = every(LOOK);
     let mut months = Vec::new();
     let mut is_start = true;
+    let mut wakes = Wakes::default();
     loop {
         feeds = feeds_of(context.connections(), feeds, is_start);
         is_start = false;
@@ -227,6 +229,12 @@ async fn serve(context: &Context) -> Result<(), Stop> {
                     }
                     // Only a setting changed (how near is near): nothing is asked again.
                     publish(context, &feeds, &months).await;
+                }
+                () = wakes.next() => {
+                    for feed in feeds.iter_mut().filter(|feed| feed.failed) {
+                        feed.due = None;
+                    }
+                    break;
                 }
                 _ = looks.tick() => {
                     let shown = month::shown(context, Timestamp::now().as_millisecond());

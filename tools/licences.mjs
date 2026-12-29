@@ -14,6 +14,7 @@ const NAMES = /^(licen[sc]e|copying|copyright|notice|unlicense)(?!.*\.(ya?ml|jso
  */
 const WITHOUT = {
   "alloc-stdlib": { as: "alloc-no-stdlib" },
+  "asn1-rs-impl": { as: "asn1-rs" },
   "jsonschema-graph": { as: "jsonschema" },
   "jsonschema-macros": { as: "jsonschema" },
   "jsonschema-macros-core": { as: "jsonschema" },

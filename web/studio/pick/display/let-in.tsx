@@ -59,6 +59,7 @@ export function LetIn({ displays, which, screens = [], others, editors, onClose,
   const way = WAYS[isWay(kind) ? kind : NEW];
   const { now: network } = useNetwork();
   const isEditor = kind === EDITOR;
+  const open = network?.secure ? "What goes over the network is encrypted only at an https address." : undefined;
   const pc = network?.pc ? `http://${network.pc.toLowerCase()}:${network.port}/` : PAGE;
 
   const letIn = async (event: FormEvent<HTMLFormElement>) => {
@@ -110,7 +111,7 @@ export function LetIn({ displays, which, screens = [], others, editors, onClose,
             It can then change your screens, widgets, themes and library, until you revoke its access. Your settings,
             passwords, programs, packages and alerts are not told to it.{" "}
             {others
-              ? "Network traffic is unencrypted."
+              ? (open ?? "Network traffic is unencrypted.")
               : "Turn on Let other devices connect in Settings › Network first."}
           </small>
         </>
@@ -133,7 +134,7 @@ export function LetIn({ displays, which, screens = [], others, editors, onClose,
           </p>
           <small className={styles.lead}>
             {others
-              ? "Another device gets nothing but that code until you pair it. What goes over the network isn't encrypted."
+              ? `Another device gets nothing but that code until you pair it. ${open ?? "What goes over the network isn't encrypted."}`
               : "Only this PC can open the page of a display."}{" "}
             After pairing, its address includes an access key. Keep it private.
           </small>

@@ -3,6 +3,7 @@ use super::Plugins;
 use super::door::No;
 use super::one::{One, lock};
 use super::pictures::Media;
+use sidegrid_sources::asking::Wanted;
 use std::sync::Arc;
 
 /// Whose it is.
@@ -39,6 +40,7 @@ impl Plugins {
     pub async fn picture(
         &self,
         key: &str,
+        wanted: Option<Wanted>,
         may: impl Fn(&str) -> bool,
     ) -> Option<Result<(Media, Of), String>> {
         let one = {
@@ -49,7 +51,7 @@ impl Plugins {
         };
         let fetched = tokio::select! {
             () = one.ends() => Err(No::Over),
-            fetched = one.links.fetch(key, &one.door, &one.waits) => fetched,
+            fetched = one.links.fetch(key, wanted, &one.door, &one.waits) => fetched,
         };
         let key = key.to_string();
         Some(match fetched {

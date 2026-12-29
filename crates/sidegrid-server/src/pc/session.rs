@@ -1,14 +1,17 @@
-//! The end of the Windows session: signing out, a restart, or an installer that closes what it replaces. Only a window hears of
-//! it, so there is one that is never shown.
+//! The end of the Windows session: signing out, a restart, or an installer that closes what it replaces. And that the PC woke up. Only a
+//! window hears of either, so there is one that is never shown.
 use super::wide;
+use sidegrid_sources::wake;
 use std::ptr::{null, null_mut};
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows_sys::Win32::System::Power::RegisterSuspendResumeNotification;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DispatchMessageW, GetMessageW, GetSystemMetrics, MSG,
-    RegisterClassW, SM_SHUTTINGDOWN, WM_ENDSESSION, WM_QUERYENDSESSION, WNDCLASSW,
+    CreateWindowExW, DEVICE_NOTIFY_WINDOW_HANDLE, DefWindowProcW, DispatchMessageW, GetMessageW,
+    GetSystemMetrics, MSG, PBT_APMRESUMEAUTOMATIC, RegisterClassW, SM_SHUTTINGDOWN, WM_ENDSESSION,
+    WM_POWERBROADCAST, WM_QUERYENDSESSION, WNDCLASSW,
 };
 
 static ENDING: AtomicBool = AtomicBool::new(false);
@@ -45,6 +48,11 @@ unsafe extern "system" fn hear(window: HWND, message: u32, w: WPARAM, l: LPARAM)
             }
             0
         }
+        // Said each time, whoever or whatever woke it.
+        WM_POWERBROADCAST if w == PBT_APMRESUMEAUTOMATIC as usize => {
+            wake::came();
+            1
+        }
         // SAFETY: handed on as it came.
         _ => unsafe { DefWindowProcW(window, message, w, l) },
     }
@@ -79,6 +87,8 @@ fn listen() {
         if window.is_null() {
             return;
         }
+        // A PC that stays half awake with its screen off says it only to who asked. One that hears it twice counts it once.
+        RegisterSuspendResumeNotification(window, DEVICE_NOTIFY_WINDOW_HANDLE);
         let mut message: MSG = std::mem::zeroed();
         while GetMessageW(&mut message, null_mut(), 0, 0) > 0 {
             DispatchMessageW(&message);

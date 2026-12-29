@@ -22,6 +22,7 @@ pub mod live;
 mod near;
 pub mod pace;
 mod plain;
+pub mod range;
 pub mod service;
 pub mod socket;
 
@@ -472,6 +473,22 @@ impl Net {
             origin.held = Spot::default();
         }
         spots.remove(address);
+    }
+
+    /// The PC woke up: what failed before says nothing of now. Only a wait that a host asked for stays.
+    fn woke(&self) {
+        let mut hosts = self.hosts.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut spots = self.spots.lock().unwrap_or_else(PoisonError::into_inner);
+        for origin in hosts.values_mut().filter(|origin| !origin.held.asked) {
+            origin.held = Spot::default();
+        }
+        spots.retain(|_, spot| spot.named().is_some());
+    }
+
+    /// The same for all the clients there are.
+    pub(crate) fn woke_all() {
+        let all = [SHARED.get(), OUTSIDE.get()].into_iter().flatten();
+        all.flatten().for_each(|net| net.woke());
     }
 
     /// How long nothing will be asked of `url` after its last failure, as the wait of the address or of its host says.
