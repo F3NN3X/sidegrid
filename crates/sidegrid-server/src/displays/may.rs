@@ -6,7 +6,7 @@ use crate::values::about::{fits, named};
 use crate::values::known::row_of;
 use crate::values::pattern::Pattern;
 use serde_json::{Map, Value};
-use sidegrid_formats::foreign::{TWITCH, is_ours_only};
+use sidegrid_formats::foreign::{is_for_audience, is_ours_only};
 use sidegrid_formats::screen::{Shown, Uses};
 use sidegrid_formats::used::{Follow, Given, Next, Sent};
 use std::collections::{BTreeSet, HashSet};
@@ -225,7 +225,7 @@ pub fn is_sent(
             // value or a script. A game can be the one of a
             // row, as on a wall of them, but nothing of a package has one here: see `foreign` in sidegrid-formats.
             (Given::Any, Some(_)) => {
-                ![START, RUN, STOP].contains(&command) && !command.starts_with(TWITCH)
+                ![START, RUN, STOP].contains(&command) && !is_for_audience(command)
             }
             (Given::This(wanted), Some(value)) => same(wanted, value),
         };

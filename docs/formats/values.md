@@ -747,6 +747,19 @@ Your Steam profile, friends, current game, achievements and library.
 | `steam.games` | Games owned | number |
 | `steam.lifetime` | Total playtime | number, s |
 
+### Streamer.bot
+
+The actions of Streamer.bot, to run them with a button.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `streamerbot.connected` | Streamer.bot is connected | bool |
+| `streamerbot.actions` | Actions of Streamer.bot | list of items with id, name, group |
+
+| Command | What it does | Needs |
+| --- | --- | --- |
+| `streamerbot.run` | Run an action of Streamer.bot | action (text) |
+
 ### Timer
 
 Countdown timer and repeating focus sessions with breaks.

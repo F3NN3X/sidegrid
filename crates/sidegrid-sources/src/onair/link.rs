@@ -257,12 +257,19 @@ async fn run<P: Program>(ctx: &Context, air: &Air, saved: Option<&Connection>) {
 /// The address to open: a saved one is `http://`, which is taken as `ws://`; `ws://` is allowed too.
 /// `https://` and `wss://` are refused: this client has no TLS.
 pub(crate) fn socket_url(which: Which, address: &str) -> Result<url::Url, &'static str> {
-    let invalid = which.wrong_address();
+    url_of(address, which.wrong_address(), which.no_tls())
+}
+
+pub(crate) fn url_of(
+    address: &str,
+    invalid: &'static str,
+    no_tls: &'static str,
+) -> Result<url::Url, &'static str> {
     let mut url = url::Url::parse(address).map_err(|_| invalid)?;
     match url.scheme() {
         "ws" => {}
         "http" => url.set_scheme("ws").map_err(|()| invalid)?,
-        "https" | "wss" => return Err(which.no_tls()),
+        "https" | "wss" => return Err(no_tls),
         _ => return Err(invalid),
     }
     if !url.username().is_empty() || url.password().is_some() || url.fragment().is_some() {
@@ -285,6 +292,11 @@ async fn connect<P: Program>(config: &Connection) -> Result<(Socket, P::Greeting
 
 async fn open(which: Which, config: &Connection) -> Result<Socket, Fail> {
     let url = socket_url(which, &address_of(which, config)).map_err(Fail::Stays)?;
+    open_at(&url, which.wrong_address()).await
+}
+
+/// Opens a socket on this PC or at home, and nowhere else. `wrong`: what is said of any other address.
+pub(crate) async fn open_at(url: &url::Url, wrong: &'static str) -> Result<Socket, Fail> {
     // A local socket is the exception to HTTP's loopback rule. Pin the
     // checked addresses by connecting to them directly, including for LAN hosts.
     let host = url.host_str().ok_or(Fail::Lost)?.trim_matches(['[', ']']);
@@ -299,7 +311,7 @@ async fn open(which: Which, config: &Connection) -> Result<Socket, Fail> {
             .iter()
             .any(|a| !is_here(a) && !may_reach(a.ip(), Reach::Typed))
     {
-        return Err(Fail::Stays(which.wrong_address()));
+        return Err(Fail::Stays(wrong));
     }
     let tcp = if addresses.iter().all(is_here) {
         // All at once: Windows takes two seconds to say no, and localhost is two of them.

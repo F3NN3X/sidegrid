@@ -15,7 +15,7 @@ const not = (why: string): Went => ({ isDone: false, why });
 type Word = string | number | boolean;
 type Kind = "text" | "number" | "bool";
 const [START_GAME, RUN_SCENE] = ["games.start", "scenes.run"];
-/** The server holds these to the card they come from (`is_ours_only` in sidegrid-formats), and all of Twitch and Discord. */
+/** The server holds these to the card they come from (`is_ours_only` in sidegrid-formats), and all of Twitch, Discord and Streamer.bot. */
 const OF_CARD = [START_GAME, RUN_SCENE, "scenes.stop"];
 const isOfCard = (name: string) => OF_CARD.includes(name) || name.startsWith("twitch.") || isPersonal(name);
 /** What opens something of its own each time, or can. */

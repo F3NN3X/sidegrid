@@ -107,7 +107,7 @@ impl Check<'_> {
             self.sink.error(
                 Rule::Meaning,
                 at,
-                format!("\"{name}\" is of the user's own calls, and no package gets it"),
+                format!("\"{name}\" is only for the user's own widgets and those of Sidegrid: no package gets it"),
                 "put a widget of Sidegrid that shows it on the screen, such as sidegrid/call",
             );
         }

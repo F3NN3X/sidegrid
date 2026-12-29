@@ -9339,6 +9339,10 @@
               "type": "boolean",
               "description": "Keys may start the games on this PC, as long as they may start programs. Left out: false."
             },
+            "streamerbot": {
+              "type": "boolean",
+              "description": "Keys may run the actions of Streamer.bot. Left out: false."
+            },
             "twitch": {
               "type": "boolean",
               "description": "Keys may make clips and markers, change the title and category, run ads and give shout-outs on the user's Twitch channel. Left out: false."
@@ -15298,7 +15302,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "description": "The card it comes from, by its id on the screen. games.start, scenes.run, scenes.stop and what begins with discord. or twitch. are refused to a display without it, and the card has to be one that sends that itself. A key of a rail is a card too."
+          "description": "The card it comes from, by its id on the screen. games.start, scenes.run, scenes.stop and what begins with discord., streamerbot. or twitch. are refused to a display without it, and the card has to be one that sends that itself. A key of a rail is a card too."
         },
         "confirmed": {
           "type": "boolean",

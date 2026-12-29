@@ -19,8 +19,14 @@ pub const RUN_SCENE: &str = "scenes.run";
 /// The command that ends one that runs.
 pub const STOP_SCENE: &str = "scenes.stop";
 
-/// What the commands for streamers begin with: they act before the audience of the user's channel.
-pub const TWITCH: &str = "twitch.";
+/// What the commands for streamers begin with: they act before the audience of the user's channel, and an action of Streamer.bot can do
+/// anything that its user made it do.
+const AUDIENCE: [&str; 2] = ["twitch.", "streamerbot."];
+
+/// Whether a command does something that others can notice. Only what stands in the screen itself is sent with one.
+pub fn is_for_audience(command: &str) -> bool {
+    AUDIENCE.iter().any(|front| command.starts_with(front))
+}
 
 /// The widget that can keep its user signed in, and its setting for that.
 const WEB_PAGE: &str = "sidegrid/web-page";
@@ -29,11 +35,11 @@ const KEEP: &str = "keep";
 /// The value that has the user's scenes.
 const SCENES: &str = "scenes.list";
 
-/// What the names begin with that say who the user speaks with, and what can be done there. No package gets them, also not when somebody
+/// What the names begin with that say who the user speaks with, or what a streamer has planned, and what can be done there. No package gets them, also not when somebody
 /// types one of them in a setting of its widget.
-const PERSONAL: [&str; 1] = ["discord."];
+const PERSONAL: [&str; 2] = ["discord.", "streamerbot."];
 
-/// Whether a value or a command is of the user's calls, by the name it is declared under.
+/// Whether a value or a command is of that, by the name it is declared under.
 pub fn is_personal(name: &str) -> bool {
     PERSONAL.iter().any(|front| name.starts_with(front))
 }
@@ -41,7 +47,7 @@ pub fn is_personal(name: &str) -> bool {
 /// Whether only the widgets of Sidegrid and what the user made send this command.
 pub fn is_ours_only(command: &str) -> bool {
     [START_GAME, RUN_SCENE, STOP_SCENE].contains(&command)
-        || command.starts_with(TWITCH)
+        || is_for_audience(command)
         || is_personal(command)
 }
 

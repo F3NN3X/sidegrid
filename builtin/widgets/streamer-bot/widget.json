@@ -1,0 +1,95 @@
+{
+  "format": 1,
+  "title": "Streamer.bot",
+  "icon": "robot",
+  "about": "A button for each action of Streamer.bot that you choose.",
+  "size": { "min": { "width": 140, "height": 96 }, "usual": { "width": 420, "height": 180 } },
+  "needs": "streamerbot.connected",
+  "idle": "Streamer.bot isn't connected",
+  "hint": "Add Streamer.bot in Data sources, and turn on Streamer.bot actions in Settings › Safety",
+  "settings": [
+    {
+      "type": "choice",
+      "id": "actions",
+      "title": "Actions",
+      "hint": "They come from Streamer.bot while it is connected.",
+      "from": "streamerbot.actions",
+      "many": true,
+      "default": []
+    },
+    {
+      "type": "number",
+      "id": "columns",
+      "title": "Buttons per row",
+      "hint": "Use 0 to fit as many as possible.",
+      "min": 0,
+      "max": 12,
+      "default": 0
+    }
+  ],
+  "view": {
+    "col": [
+      {
+        "repeat": "set.actions",
+        "fill": true,
+        "gap": 8,
+        "grow": 1,
+        "empty": "No actions chosen",
+        "across": "auto",
+        "wide": 100,
+        "if": { "value": "set.columns", "is": 0 },
+        "as": {
+          "row": [
+            {
+              "col": [{ "text": "{streamerbot.actions.{item}.name}", "lines": 3, "align": "center" }],
+              "box": "tile",
+              "align": "center",
+              "justify": "center",
+              "grow": 1,
+              "tap": { "do": "streamerbot.run", "with": { "action": "{item}" } },
+              "if": "streamerbot.actions.{item}.name"
+            },
+            {
+              "text": "Not there, or turned off in Streamer.bot",
+              "style": "label",
+              "size": "XS",
+              "align": "center",
+              "lines": 3,
+              "if": "!streamerbot.actions.{item}.name"
+            }
+          ]
+        }
+      },
+      {
+        "repeat": "set.actions",
+        "fill": true,
+        "gap": 8,
+        "grow": 1,
+        "empty": "No actions chosen",
+        "across": "set.columns",
+        "if": { "value": "set.columns", "above": 0 },
+        "as": {
+          "row": [
+            {
+              "col": [{ "text": "{streamerbot.actions.{item}.name}", "lines": 3, "align": "center" }],
+              "box": "tile",
+              "align": "center",
+              "justify": "center",
+              "grow": 1,
+              "tap": { "do": "streamerbot.run", "with": { "action": "{item}" } },
+              "if": "streamerbot.actions.{item}.name"
+            },
+            {
+              "text": "Not there, or turned off in Streamer.bot",
+              "style": "label",
+              "size": "XS",
+              "align": "center",
+              "lines": 3,
+              "if": "!streamerbot.actions.{item}.name"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

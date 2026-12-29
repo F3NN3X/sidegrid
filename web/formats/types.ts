@@ -8465,6 +8465,10 @@ export interface SafetySettings {
    */
   games?: boolean;
   /**
+   * Keys may run the actions of Streamer.bot. Left out: false.
+   */
+  streamerbot?: boolean;
+  /**
    * Keys may make clips and markers, change the title and category, run ads and give shout-outs on the user's Twitch channel. Left out: false.
    */
   twitch?: boolean;
@@ -10934,7 +10938,7 @@ export interface WireDo {
     [k: string]: string | number | boolean;
   };
   /**
-   * The card it comes from, by its id on the screen. games.start, scenes.run, scenes.stop and what begins with discord. or twitch. are refused to a display without it, and the card has to be one that sends that itself. A key of a rail is a card too.
+   * The card it comes from, by its id on the screen. games.start, scenes.run, scenes.stop and what begins with discord., streamerbot. or twitch. are refused to a display without it, and the card has to be one that sends that itself. A key of a rail is a card too.
    */
   card?: string;
   /**

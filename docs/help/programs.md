@@ -6,6 +6,7 @@ A display button can control OBS or Meld Studio, press a Stream Deck key, contro
 
 - **OBS Studio**, **Meld Studio** and **Stream Deck** are added under [Data sources](connections.md).
 - **Discord** is added there too: see [Your Discord call](#your-discord-call).
+- **Streamer.bot** is added there: see [Streamer.bot](#streamerbot).
 - **Twitch** can do more than show your stream: see [Your Twitch channel](#your-twitch-channel).
 - Music and volumes come from Windows, and **Wave Link** is found while it runs.
 
@@ -52,6 +53,17 @@ The widget **Twitch buttons** makes a clip, sets a marker, changes your title an
 
 The buttons always work on the channel you signed in with, even if you entered another one to show. Clips, markers and shout-outs need a live stream, markers also past broadcasts, and ads a Twitch affiliate or partner. To take the rights back, turn the setting off and sign in again, or remove Sidegrid under Connections on Twitch.
 
+## Streamer.bot
+
+The widget **Streamer.bot** has a button for each of its actions that you choose. A button of your own can run one too.
+
+1. In Streamer.bot, open **Servers/Clients** and then **WebSocket Server**. Turn on **Authentication**, enter a password and press **Start Server**.
+2. Add **Streamer.bot** under [Data sources](studio:sources), with the same password.
+3. Turn on **Streamer.bot actions** in [Settings › Safety](settings:safety).
+4. Add the widget and choose the actions.
+
+An action can do anything you made it do there, such as write in your chat or start a program. Sidegrid only says which one to run. Displays can run only the actions on their own buttons, and widgets from somebody else can't run any. An action that is gone or turned off in Streamer.bot isn't run.
+
 ## Make a button
 
 1. In [Edit](studio:edit), add the **Buttons** widget and choose it.
@@ -78,6 +90,7 @@ For a button on every page, put it on [the page rail](pinned.md#the-page-rail).
 - To press Stream Deck keys, switch on **Press Stream Deck keys** for the display under [Screens](studio:screens).
 - To start and stop a stream, turn on **Start and stop the stream in OBS or Meld Studio** in [Settings › Safety](settings:safety). The button has to be held.
 - For clips, titles, ads and shout-outs on Twitch, turn on **Twitch buttons** there too, and sign in to Twitch again.
+- To run actions of Streamer.bot, turn on **Streamer.bot actions** there.
 
 ## Starting a program
 

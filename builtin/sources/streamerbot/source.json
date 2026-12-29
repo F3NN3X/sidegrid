@@ -1,0 +1,48 @@
+{
+  "format": 1,
+  "title": "Streamer.bot",
+  "about": "The actions of Streamer.bot, to run them with a button.",
+  "keep": 12,
+  "connection": {
+    "title": "Streamer.bot",
+    "about": "Runs the actions you choose. Turn on Streamer.bot actions in Settings › Safety first.",
+    "address": "yours",
+    "example": "http://127.0.0.1:8080",
+    "default": "http://127.0.0.1:8080",
+    "one": true,
+    "fields": [
+      {
+        "type": "secret",
+        "id": "password",
+        "title": "Password",
+        "hint": "Leave blank if Authentication is off in Streamer.bot."
+      }
+    ],
+    "setup": [
+      "In Streamer.bot, open Servers/Clients and then WebSocket Server.",
+      "Turn on Authentication there and enter a password. Without it every program on this PC can run your actions.",
+      "Press Start Server, and leave Auto Start on."
+    ]
+  },
+  "values": {
+    "streamerbot.connected": { "label": "Streamer.bot is connected", "type": "bool" },
+    "streamerbot.actions": {
+      "label": "Actions of Streamer.bot",
+      "type": "list",
+      "key": "id",
+      "fields": { "id": { "type": "id" }, "name": { "type": "text" }, "group": { "type": "text" } }
+    }
+  },
+  "commands": {
+    "streamerbot.run": {
+      "title": "Run an action of Streamer.bot",
+      "with": {
+        "action": {
+          "type": "text",
+          "required": true,
+          "about": "Enter the action's ID directly. Values can't supply it."
+        }
+      }
+    }
+  }
+}
