@@ -312,6 +312,9 @@ fn what_a_widget_lets_somebody_choose_is_looked_at_as_what_it_is() {
             { "type": "action", "id": "e", "title": "E", "default": { "do": "obs.scene", "with": { "scene": "Scene seven" } } },
             { "type": "list", "id": "f", "title": "F", "fields": [{ "type": "text", "id": "g", "title": "G", "default": "Oslo" }],
               "default": [{ "g": "Oslo" }] },
+            { "type": "action", "id": "i", "title": "I", "default": { "do": "openrgb.color", "with": { "color": "#ff8800" } } },
+            { "type": "action", "id": "j", "title": "J", "default": { "do": "openrgb.color", "with": { "color": "Attic lamp" } } },
+            { "type": "action", "id": "k", "title": "K", "default": { "do": "openrgb.color", "with": { "color": "#ff8800", "device": "1f2e3d" } } },
             { "type": "values", "id": "h", "title": "H", "default": ["cpu.load", "batteries.my-phone.level", "drives.c.free"] }
         ],
         "presets": [{ "id": "p", "title": "Oslo", "settings": { "a": "Oslo", "c": "oslo", "d": "Scene seven", "h": ["cpu.load"] } }],
@@ -330,8 +333,12 @@ fn what_a_widget_lets_somebody_choose_is_looked_at_as_what_it_is() {
     }
     assert_eq!(doc["settings"][1]["default"], "weather.temp");
     assert_eq!(doc["settings"][2]["default"], "x");
+    let color = json!({ "do": "openrgb.color", "with": { "color": "#ff8800" } });
+    assert_eq!(doc["settings"][6]["default"], color, "a color is nobody's");
+    assert_eq!(doc["settings"][7].get("default"), None);
+    assert_eq!(doc["settings"][8].get("default"), None);
     assert_eq!(
-        doc["settings"][6]["default"],
+        doc["settings"][9]["default"],
         json!(["cpu.load", "drives.c.free"]),
         "“Load” is no name here"
     );

@@ -75,6 +75,11 @@ export function partUnder(x: number, y: number): string | undefined {
   return frame ? under(frame, x, y)?.dataset.at : undefined;
 }
 
+/** All of a shared part stands where that one does: then it is the outermost of them. */
+const wholeOf = (node: HTMLElement): HTMLElement => {
+  const outer = node.parentElement?.closest<HTMLElement>("[data-at]");
+  return outer && outer.dataset.at === node.dataset.at ? wholeOf(outer) : node;
+};
 const titleOf = (widget: Widget, at: string) => {
   const part = partAt(widget, at);
   return part ? nameOf(part.spec) : (KINDS[at.slice(FROM_SCRIPT.length)] ?? "");
@@ -98,7 +103,10 @@ interface ViewProps {
   /** Such as `mine/desk`. */
   on: string;
   name: string;
+  /** As it is drawn, with its shared parts filled in. */
   widget: Widget;
+  /** The same as its file has it. */
+  raw: Widget;
   seat: Seat;
   card: Card;
   size: Size;
@@ -116,7 +124,7 @@ interface ViewProps {
 
 /** The widget in one size. A press chooses a part of it, and what is chosen has a line round it wherever it is drawn. */
 function View(props: ViewProps) {
-  const { which, title, caption, on, name, widget, seat, card, size, k, place, arrangement } = props;
+  const { which, title, caption, on, name, widget, raw, seat, card, size, k, place, arrangement } = props;
   const { chosen, target, onHold, onSeen } = props;
   const drawn = useOne(name, widget, seat, card, size);
   const frame = useRef<HTMLDivElement>(null);
@@ -139,7 +147,7 @@ function View(props: ViewProps) {
       at === undefined
         ? []
         : all
-            .flatMap((node) => (node.dataset.at === at ? [placeOf(node)] : []))
+            .flatMap((node) => (node.dataset.at === at && wholeOf(node) === node ? [placeOf(node)] : []))
             .filter((p) => p.width > 0 && p.height > 0);
     const next = { chosen: placed(chosen), target: placed(target) };
     setLines((now) => (JSON.stringify(now) === JSON.stringify(next) ? now : next));
@@ -193,7 +201,7 @@ function View(props: ViewProps) {
         style={{ width: width * k, height: height * k, "--k": k } as CSSProperties}
         onPointerMove={({ clientX, clientY, buttons }) => {
           const node = buttons === 0 ? under(frame.current, clientX, clientY) : undefined;
-          const next = node && { title: titleOf(widget, node.dataset.at as string), at: placeOf(node) };
+          const next = node && { title: titleOf(raw, node.dataset.at as string), at: placeOf(wholeOf(node)) };
           setOver((now) => (JSON.stringify(now) === JSON.stringify(next) ? now : next));
         }}
         onPointerLeave={() => setOver(undefined)}
@@ -314,7 +322,8 @@ function arranged(room: Size, sizes: readonly Size[]): Laid {
 /** As the widget is while what it waits for isn't there. */
 const waiting = (widget: Widget): Widget => ({ ...widget, needs: "set.nothing-is-called-this" });
 
-interface Props extends Pick<ViewProps, "on" | "name" | "widget" | "seat" | "card" | "chosen" | "target" | "onHold"> {
+interface Props
+  extends Pick<ViewProps, "on" | "name" | "widget" | "raw" | "seat" | "card" | "chosen" | "target" | "onHold"> {
   /** All that is drawn now, in any of the sizes, and which arrangement each of them shows. */
   onSeen: (seen: readonly Seen[], arranged: Arranged) => void;
   /** The sizes show what it says when there is nothing. */

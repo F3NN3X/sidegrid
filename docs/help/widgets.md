@@ -162,6 +162,12 @@ Network speed and optional addresses for each adapter.
 
 You choose: Show disconnected adapters, Hide addresses, Hardware details.
 
+### PC lights
+
+Color, brightness and profiles for the lights in OpenRGB, all of them or one.
+
+You choose: Lights, Name, Brightness, Colors, Your colors, Off and Give back, Profiles.
+
 ### Power
 
 Combined and individual CPU and GPU power use.

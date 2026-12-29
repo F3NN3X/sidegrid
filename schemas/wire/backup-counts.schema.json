@@ -13,6 +13,11 @@
       "minimum": 0,
       "description": "Of the user's own."
     },
+    "pieces": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "The shared parts in them."
+    },
     "themes": {
       "type": "integer",
       "minimum": 0,

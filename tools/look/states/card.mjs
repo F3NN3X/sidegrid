@@ -1,6 +1,6 @@
 // The panel on the right in Edit: the settings of a card, or of the page.
 import { readFileSync } from "node:fs";
-import { button, LONG, programs, text } from "../made-up.mjs";
+import { button, LONG, otherPcs, programs, text, withOtherPcs } from "../made-up.mjs";
 import { hills, lay } from "./library.mjs";
 
 const card = (id, at, more) => ({ id, widget: `sidegrid/${id}`, at, ...more });
@@ -238,6 +238,15 @@ export const states = [
       },
     }),
   ),
+  at("value", {
+    name: "pcs",
+    answers: { "/api/connections": { connections: otherPcs }, "/api/values": withOtherPcs },
+    async open(p) {
+      await label(p).locator('[aria-haspopup="listbox"]').first().click();
+      await p.getByRole("combobox", { name: "Search values" }).fill("gaming cpu");
+      await p.getByText(/^Attic: /).waitFor();
+    },
+  }),
   at("when", { act: unfold("Show only when") }),
   at("clock", { name: "when-none", at: "edit/cards/system", act: unfold("Show only when") }),
   at("touch", { act: unfold("Tap, hold and swipe") }),

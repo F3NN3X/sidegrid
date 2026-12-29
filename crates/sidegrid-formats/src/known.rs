@@ -3,6 +3,7 @@ use crate::foreign;
 use crate::installed;
 use crate::names::Catalog;
 use crate::package::{as_source, embedded_known, embedded_sources, entries};
+use crate::piece::{Pieces, filled_in};
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::fs;
@@ -15,6 +16,8 @@ pub struct Known {
     pub widgets: BTreeMap<String, Value>,
     pub themes: BTreeMap<String, Value>,
     pub screens: BTreeMap<String, Value>,
+    /// The shared parts of the user's own. The widgets have them filled in. No package has any.
+    pub pieces: Pieces,
     /// The values its plugin brings, by the names the plugin gives them. None without a plugin.
     pub values: Option<Catalog>,
     /// Why there are no values, when its plugin.json is missing or cannot be read.
@@ -60,12 +63,23 @@ impl Known {
         };
         // What a package may not do is out of its files before anybody has them: the studio, a display, or whoever makes a copy.
         let mut widgets = kind("widgets", "widget.json");
+        let pieces = match id {
+            "mine" => kind("pieces", "piece.json"),
+            _ => Pieces::new(),
+        };
+        if id == "mine" {
+            let all = widgets.into_iter();
+            widgets = all
+                .map(|(id, widget)| (id, filled_in(widget, &pieces)))
+                .collect();
+        }
         widgets
             .values_mut()
             .for_each(|widget| foreign::of_widget(id, widget));
         let mut found = Self {
             id: id.to_string(),
             widgets,
+            pieces,
             themes: kind("themes", "theme.json"),
             screens: BTreeMap::new(),
             values,

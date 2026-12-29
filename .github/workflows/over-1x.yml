@@ -1,7 +1,8 @@
 name: Over 1.x
 # The installers themselves, on a machine of GitHub's that is thrown away: InfoPanel Studio 1.4, then the real Sidegrid over it, and then
-# 1.4 again. On a second machine the same installer meets an empty Windows, and the first start has to show. It publishes nothing, knows
-# no secret, and only starts by hand. Do this before a finished version.
+# 1.4 again. On a second machine the same installer meets an empty Windows, and the first start has to show. On a third it is installed
+# beside InfoPanel Studio 1.3, and on a fourth a folder of the user's is on a network drive. It publishes nothing, knows no secret, and
+# only starts by hand. Do this before a finished version.
 on:
   workflow_dispatch:
 
@@ -15,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [try, empty]
+        what: [try, empty, beside]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,3 +35,24 @@ jobs:
           GH_TOKEN: ${{ github.token }}
       - if: failure()
         run: node tools/release/over-1x.mjs logs
+
+  # What a user made, saved, opened and compared, with the folder on a share of this machine.
+  share:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build
+      - run: |
+          New-Item -ItemType Directory "$env:RUNNER_TEMP\shared" | Out-Null
+          New-SmbShare -Name shared -Path "$env:RUNNER_TEMP\shared" -FullAccess "$env:COMPUTERNAME\$env:USERNAME" | Out-Null
+          net use S: \\localhost\shared
+      - run: cargo test --locked -p sidegrid-server --test kept
+        env:
+          SIDEGRID_TEST_FOLDER: S:\

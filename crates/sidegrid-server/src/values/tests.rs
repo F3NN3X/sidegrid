@@ -629,6 +629,20 @@ fn a_plugin_leaves_room_for_the_others_and_for_what_is_read_here() {
     assert_eq!(held.slots().len(), 15_000);
 }
 
+#[test]
+fn other_pcs_take_no_place_from_this_one() {
+    let (mut held, now) = held();
+    held.come("sensors-pc", now);
+    let names = |of: &str, n: usize| -> Vec<Reading> {
+        let names = (0..n).map(|n| Reading::new(format!("{of}.{n}"), 1));
+        names.collect()
+    };
+    held.publish("sensors-pc", names("sensors-pc.one.x", 9000), now);
+    assert!(held.is_full && held.slots().len() == 8000);
+    held.publish("sensor-api", names("sensors.x", 20_000), now);
+    assert_eq!(held.slots().len(), 28_000);
+}
+
 /// An update opens a value that was private. What was read before that stays private, also what the old script says after it.
 #[test]
 fn what_was_private_when_it_was_read_never_reaches_a_remote() {

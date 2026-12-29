@@ -93,6 +93,7 @@ const LEAST: Readonly<Record<string, number>> = {
   "wavelink.send.level value": 10,
   "wavelink.input.gain value": 50,
   "screen.brightness value": 10,
+  "openrgb.brightness value": 50,
   // The start of the track.
   "media.seek value": 0,
 };

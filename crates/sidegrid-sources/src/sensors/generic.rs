@@ -3,7 +3,7 @@ use super::heart;
 use super::units::Unknown;
 use super::wire::Sensor;
 use crate::reading::{Described, Kind, Reading};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 /// The longest label a value may have.
 const LABEL: usize = 60;
@@ -14,11 +14,13 @@ const HASH: usize = 7;
 
 /// What a name begins with.
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Front {
+pub enum Front<'a> {
     /// Whichever program is the main one.
     Main,
     RustPanel,
     InfoPanel,
+    /// Rust Panel on another PC, by the id of its connection.
+    Pc(&'a str),
 }
 
 pub struct Everything {
@@ -28,7 +30,7 @@ pub struct Everything {
 }
 
 /// `kinds` is what each name was when it was first met: one that changes between number and text stays what it was, and the other is empty.
-pub fn all(front: Front, sensors: &[Sensor], kinds: &mut HashMap<String, Kind>) -> Everything {
+pub fn all(front: Front<'_>, sensors: &[Sensor], kinds: &mut HashMap<String, Kind>) -> Everything {
     let mut every = Everything {
         described: Vec::new(),
         readings: Vec::new(),
@@ -68,15 +70,30 @@ pub fn all(front: Front, sensors: &[Sensor], kinds: &mut HashMap<String, Kind>) 
     every
 }
 
+/// What a name was when it was first met is kept, but not of every name that a program ever made up.
+pub fn forget(kinds: &mut HashMap<String, Kind>, now: &[Described], most: usize) {
+    if kinds.len() > most {
+        let names: HashSet<&str> = now.iter().map(|one| one.name.as_str()).collect();
+        kinds.retain(|name, _| names.contains(name.as_str()));
+    }
+}
+
 /// `libre.some_id` is `sensors.libre.some-id`, or the same with another front. The name comes from the key alone, never from where the key is in a list.
-pub fn name_of(front: Front, key: &str) -> String {
+pub fn name_of(front: Front<'_>, key: &str) -> String {
     let (source, id) = key.split_once('.').unwrap_or(("sensor", key));
     let (source, id) = (id_of(source, ID), id_of(id, ID));
     match front {
         Front::Main => format!("sensors.{source}.{id}"),
         Front::RustPanel => format!("sensors-rust-panel.{source}.{id}"),
         Front::InfoPanel => format!("sensors-infopanel.{source}.{id}"),
+        Front::Pc(pc) => format!("sensors-pc.{pc}.{source}.{id}"),
     }
+}
+
+/// What all names with this front are below, such as `sensors-pc.gaming`.
+pub fn below(front: Front<'_>) -> String {
+    let name = name_of(front, "a.b");
+    name.trim_end_matches(".a.b").to_string()
 }
 
 /// A part of a name is small letters, digits and dashes, at most `longest`. When something had to be changed beyond a `_` for a `-`, or cut,
@@ -180,6 +197,26 @@ mod tests {
         let then = all(Front::Main, &[sensor(None, Some("oops"))], &mut kinds);
         assert_eq!(then.described[0].kind, Kind::Number);
         assert!(then.readings[0].value.is_null());
+    }
+
+    #[test]
+    fn names_that_are_gone_arent_kept_for_ever() {
+        let mut kinds = HashMap::new();
+        for round in 0..5 {
+            let sensor = |n| Sensor {
+                key: format!("libre.r{round}x{n}"),
+                name: "A".into(),
+                number: Some(1.0),
+                text: None,
+                unit: "%".into(),
+            };
+            let all_now: Vec<_> = (0..50).map(sensor).collect();
+            let every = all(Front::Main, &all_now, &mut kinds);
+            forget(&mut kinds, &every.described, 100);
+            assert!(kinds.len() <= 100);
+            let mut now = every.described.iter();
+            assert!(now.all(|one| kinds.contains_key(&one.name)));
+        }
     }
 
     #[test]

@@ -15,7 +15,7 @@ import { type Chip, Chips } from "../../ui/chips.tsx";
 import { Icon } from "../../ui/icon.tsx";
 import { Empty } from "../../ui/note.tsx";
 import { theLive } from "../live.ts";
-import { isOwn } from "../pick/sensors/own.ts";
+import { isOtherPc, isOwn } from "../pick/sensors/own.ts";
 import { find, inOrder } from "../pick/value/found.ts";
 import { useAnswers } from "../pick/value/now.ts";
 import { useWritten } from "../pick/value/written.ts";
@@ -204,7 +204,8 @@ export function Values({ list, source, onSource, onAbout, chosen, onChoose, clea
   // Hundreds are put in order only when a source comes or goes.
   const every = useMemo(() => {
     const sources = list.sources.map((one) => ({ ...one, isAway: answers(one.reader) === false }));
-    const own = list.values.filter((value) => value.source === SENSORS || isOwn(value.source));
+    const isSensor = (of: string) => of === SENSORS || isOwn(of) || isOtherPc(of);
+    const own = list.values.filter((value) => isSensor(value.source));
     const devices = devicesOf(own.map(({ label, given }) => given ?? label));
     return inOrder(sources).map(({ id, title, hidden }) => ({
       ...{ id, title, hidden },

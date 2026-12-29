@@ -404,6 +404,61 @@ test("a card that fills the display keeps its drawer and its arrangement, and a 
   }
 });
 
+test("a tap that opens a page and then full screen has a pinned card fill the display there, and no other", async ({
+  page,
+}) => {
+  let shows;
+  const both = [{ page: "two" }, { full: 0 }];
+  const card = (id, at, tap) => ({ id, widget: "mine/plain", at, ...(tap && { tap }) });
+  const display = await madeUpDisplay({
+    screen: {
+      format: 1,
+      title: "Wide",
+      size: { width: 1200, height: 480 },
+      grid: { columns: 2, rows: 1, gap: 8, pad: 8 },
+      theme: "sidegrid/classic",
+      pinned: [{ id: "stays", edge: "left", size: 200, widget: "mine/plain", tap: both }],
+      pages: [
+        { id: "one", title: "One", cards: [card("same", [0, 0, 1, 1], both)] },
+        { id: "two", title: "Two", cards: [card("same", [1, 0, 1, 1])] },
+      ],
+    },
+    widgets: { "mine/plain": { format: 1, title: "Plain", icon: "cpu", view: { text: "Plain" } } },
+    known: {},
+    values: {},
+    said: (path, { page }) => {
+      if (path === "/api/touch" && page) shows(page);
+      return [200];
+    },
+  });
+  try {
+    await page.setViewportSize({ width: 1200, height: 480 });
+    await page.goto(display.address);
+    const at = (id) => page.locator(`[data-card="${id}"]`);
+    const wide = page.locator(".card[data-wide]");
+    // The page comes before the answer to the touch, or a while after it.
+    for (const wait of [undefined, 400]) {
+      shows = (to) => (wait ? setTimeout(display.show, wait, to) : display.show(to));
+      await expect(page.locator('.stage[data-page="one"]')).toHaveCount(1);
+      await at("stays").click();
+      await expect(page.locator('.stage[data-page="two"]')).toHaveCount(1);
+      await expect(wide).toHaveAttribute("data-card", "stays");
+      await later(page);
+      await expect(wide).toHaveCount(1);
+      display.show("one");
+      await expect(wide).toHaveCount(0);
+      // The one that is called the same on the other page is another card.
+      await at("same").click();
+      await expect(page.getByText("This card isn't on the page that is open now.").first()).toBeVisible();
+      await expect(page.locator('.stage[data-page="two"]')).toHaveCount(1);
+      await expect(wide).toHaveCount(0);
+      display.show("one");
+    }
+  } finally {
+    await display.remove();
+  }
+});
+
 const CLIP = "a".repeat(32);
 const CAMERA = "b".repeat(32);
 

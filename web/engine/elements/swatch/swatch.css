@@ -2,7 +2,9 @@
   --size: 10px;
   display: block;
   width: calc(var(--size) * var(--text));
-  height: calc(var(--size) * var(--text));
+  /* Where there is less room it is smaller, and still round. */
+  max-width: 100%;
+  aspect-ratio: 1;
   border-radius: 50%;
   background: var(--own-track);
 }

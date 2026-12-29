@@ -28,6 +28,7 @@ pub mod outside;
 mod pack;
 pub(crate) mod package;
 mod path;
+pub mod piece;
 mod plugin;
 mod plugin_run;
 pub mod private;

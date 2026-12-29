@@ -13,6 +13,7 @@ Each service sees your IP address. Most also receive the Sidegrid name, version 
 | Ask Themely for its list of packages | While a package from Themely is installed: two minutes after it starts, then every six hours, or half an hour after it couldn't be reached | `themely.dev` | A request for the whole list. When a package has to be signed anew, which one it is | It stops when you remove the last package from Themely |
 | Update packages from Themely | With that list | `themely.dev` | Which package it is, and your sign-in when the package costs something | **Update packages automatically**, in [Settings › Updates](settings:updates) |
 | Read the sensors | All the time | Rust Panel, on this PC at `127.0.0.1:39210`, or what answers in the same way at `127.0.0.1:3921`, or at the address you gave | A request for the readings. To the address you gave also the key that Rust Panel there gave Sidegrid, and once the code for it, with the name of your PC | It stays on this PC unless you give another address |
+| Read the sensors of another PC beside this one | Once when Sidegrid starts or you save it, and every two seconds while something uses its values and for 30 seconds after that. While it doesn't answer: every ten seconds when something uses its values, and otherwise once a minute | Rust Panel at the address you gave | A request for the readings, with the key that Rust Panel there gave Sidegrid, and once the code for it, with the name of your PC | Remove that PC under [Data sources](studio:sources), or turn it off there |
 | Read the sensors of InfoPanel 2 | Once a second, when it is connected and is the one that is read | InfoPanel 2, on this PC only | A request for the readings, with the key it gave Sidegrid | Remove InfoPanel 2 under [Data sources](studio:sources) |
 
 ## Themely
@@ -51,6 +52,7 @@ Nothing here is asked before you add the connection under [Data sources](studio:
 | Host to ping | While something uses it, every 5 seconds or as you set | The hosts you named | Nothing: a connection is opened and closed |
 | OBS | While connected | This PC, or the address you gave | The password, in the way OBS asks for it, and what your keys do |
 | Meld Studio | While connected | This PC, or the address you gave | What your keys do. It asks for no password |
+| OpenRGB | While connected | OpenRGB on this PC | The name Sidegrid, and what your buttons do to the lights. Its answers have the names and serial numbers of your lights, and Sidegrid passes on only the names |
 | Stream Deck | While connected | The Stream Deck app on this PC | The decks and what their keys show |
 
 **Wave Link** needs no connection: while it runs on this PC, Sidegrid talks to it, and tells it what you change with your keys and faders. None of that leaves the PC.

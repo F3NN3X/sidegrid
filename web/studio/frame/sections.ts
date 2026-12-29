@@ -49,7 +49,13 @@ export const SECTIONS: readonly [Section, ...Section[]] = [
   },
   { id: "edit", title: "Edit", icon: "edit", load: () => import("../edit/section.tsx") },
   { id: "theme", title: "Theme", icon: "palette", load: () => import("../theme/section.tsx") },
-  { id: "widgets", title: "Widgets", icon: "widgets", load: () => import("../widgets/section.tsx") },
+  {
+    id: "widgets",
+    title: "Widgets",
+    icon: "widgets",
+    parts: ["shared-parts"],
+    load: () => import("../widgets/section.tsx"),
+  },
   {
     id: "builder",
     title: "Edit widget",

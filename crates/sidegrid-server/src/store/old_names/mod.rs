@@ -169,16 +169,50 @@ const GONE: [(&str, &[&str]); 3] = [
     (
         "size",
         &[
-            "Blocks", "Chart", "Clock", "Col", "Compass", "Divider", "Draw", "Fader", "Gauge",
-            "Heading", "Heat", "Meter", "Repeat", "Rings", "Row", "Spectrum", "Sunpath", "Table",
-            "Timeline", "Trend", "Video", "Web",
+            "Blocks",
+            "Chart",
+            "Clock",
+            "Col",
+            "Compass",
+            "Divider",
+            "Draw",
+            "Fader",
+            "Gauge",
+            "Heading",
+            "Heat",
+            "Meter",
+            "PieceElement",
+            "Repeat",
+            "Rings",
+            "Row",
+            "Spectrum",
+            "Sunpath",
+            "Table",
+            "Timeline",
+            "Trend",
+            "Video",
+            "Web",
         ],
     ),
     (
         "state",
         &[
-            "Art", "Blocks", "Chart", "Clock", "Compass", "Divider", "Draw", "Heat", "Meter",
-            "Share", "Spectrum", "Sunpath", "Swatch", "Video", "Web",
+            "Art",
+            "Blocks",
+            "Chart",
+            "Clock",
+            "Compass",
+            "Divider",
+            "Draw",
+            "Heat",
+            "Meter",
+            "PieceElement",
+            "Share",
+            "Spectrum",
+            "Sunpath",
+            "Swatch",
+            "Video",
+            "Web",
         ],
     ),
     ("format", &["Blocks", "Heat", "Rings"]),
@@ -241,7 +275,8 @@ fn rename(root: &Path, kind: Kind, doc: &mut Node) -> bool {
             let is_old = units.is_some_and(|units| units.call("seconds", "showSeconds"));
             gone.iter().fold(is_old, |old, path| doc.drop(path) | old)
         }
-        Kind::Displays | Kind::Alerts | Kind::Scenes | Kind::Library => false,
+        // There were none before the names of now.
+        Kind::Displays | Kind::Alerts | Kind::Scenes | Kind::Library | Kind::Pieces => false,
     }
 }
 

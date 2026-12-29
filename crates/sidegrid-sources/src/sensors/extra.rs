@@ -2,7 +2,8 @@
 //! somebody asks for a value of it. When it is the main one its answer is taken from there, and it isn't asked twice.
 use super::generic::{self, Front};
 use super::programs::{
-    Client, Miss, Not, chosen, client, empty, is_same, real, title_of, usual_first,
+    Client, Miss, Not, TOO_LARGE, chosen, client, empty, is_same, large, real, title_of,
+    usual_first,
 };
 use super::reader::{Body, Found, note, parse};
 use super::rust_panel::Api;
@@ -68,6 +69,13 @@ impl Share {
         *self.main() = None;
     }
 
+    /// What the main one has heard of this place, when that is no older than this.
+    pub(super) fn fresh_at(&self, place: &str, most: Duration) -> Option<(Arc<wire::Answer>, Api)> {
+        let main = self.main().clone()?;
+        let is_it = is_same(&main.place, place) && main.at.elapsed() < most;
+        is_it.then_some((main.answer, main.api?))
+    }
+
     pub(super) fn has_infopanel(&self) -> bool {
         self.has_infopanel.load(Ordering::SeqCst)
     }
@@ -76,7 +84,7 @@ impl Share {
 /// A sensor program under its own name.
 pub struct Extra {
     /// Never the main one: that is [`super::SensorApi`].
-    who: Front,
+    who: Front<'static>,
     share: Arc<Share>,
     every: Duration,
     idle: Duration,
@@ -125,7 +133,7 @@ impl Extra {
         Self::of(Front::InfoPanel, share)
     }
 
-    fn of(who: Front, share: Arc<Share>) -> Self {
+    fn of(who: Front<'static>, share: Arc<Share>) -> Self {
         Self {
             who,
             share,
@@ -161,7 +169,7 @@ impl Extra {
     fn place(&self) -> Option<String> {
         match self.who {
             Front::InfoPanel => Some(infopanel::PLACE.to_string()),
-            Front::RustPanel | Front::Main => self.at.clone().or_else(usual_first),
+            Front::RustPanel | Front::Main | Front::Pc(_) => self.at.clone().or_else(usual_first),
         }
     }
 
@@ -187,7 +195,7 @@ impl Extra {
 
     fn not_there(&self) -> Stop {
         match self.who {
-            Front::RustPanel | Front::Main => Stop::new("not-found", NO_RUST_PANEL),
+            Front::RustPanel | Front::Main | Front::Pc(_) => Stop::new("not-found", NO_RUST_PANEL),
             Front::InfoPanel => Stop::new("not-running", NO_INFOPANEL),
         }
     }
@@ -196,14 +204,14 @@ impl Extra {
 impl Source for Extra {
     fn id(&self) -> &'static str {
         match self.who {
-            Front::RustPanel | Front::Main => "sensors-rust-panel",
+            Front::RustPanel | Front::Main | Front::Pc(_) => "sensors-rust-panel",
             Front::InfoPanel => "sensors-infopanel",
         }
     }
 
     fn declares(&self) -> &'static [&'static str] {
         match self.who {
-            Front::RustPanel | Front::Main => &["sensors-rust-panel"],
+            Front::RustPanel | Front::Main | Front::Pc(_) => &["sensors-rust-panel"],
             Front::InfoPanel => &["sensors-infopanel"],
         }
     }
@@ -272,7 +280,9 @@ impl Extra {
         if !kept.described.is_empty() {
             context.describe(Vec::new());
         }
+        pictures::leave_all(context, self.who);
         *kept = Kept {
+            pictures: kept.pictures.rested(),
             kinds: std::mem::take(&mut kept.kinds),
             ..Kept::default()
         };
@@ -306,6 +316,9 @@ impl Extra {
             }
             Now::Not(why) => {
                 kept.names.clear();
+                if why.code == TOO_LARGE {
+                    context.log_once(TOO_LARGE, &why.say);
+                }
                 why.into_state()
             }
         };
@@ -338,6 +351,14 @@ impl Extra {
         let body = match &mut kept.found {
             Some(found) => match found.next(client).await {
                 Ok(body) => body,
+                Err(Miss::Large) => {
+                    // It is there. Whoever looks for it anew says that of its connection too.
+                    kept.found = None;
+                    return Now::Not(match self.who {
+                        Front::InfoPanel => large("InfoPanel 2", wire::LARGEST),
+                        _ => large(RUST_PANEL, wire::LARGEST),
+                    });
+                }
                 Err(_) => return Now::Silent,
             },
             None => match self.open(context, client).await {
@@ -412,6 +433,7 @@ impl Extra {
             .is_some_and(|last| Arc::ptr_eq(last, answer));
         if !is_same {
             let every = generic::all(self.who, &answer.sensors, &mut kept.kinds);
+            generic::forget(&mut kept.kinds, &every.described, 2 * wire::MOST);
             if kept.described != every.described {
                 context.describe(every.described.clone());
                 kept.described.clone_from(&every.described);
@@ -431,6 +453,7 @@ impl Extra {
             context.fresh();
         } else {
             if let Some(api) = api {
+                kept.pictures.stay = Some(self.idle);
                 kept.pictures.put(
                     self.who,
                     &answer.sensors,
@@ -445,7 +468,7 @@ impl Extra {
         }
         if answer.sensors.is_empty() {
             let who = match self.who {
-                Front::RustPanel | Front::Main => RUST_PANEL,
+                Front::RustPanel | Front::Main | Front::Pc(_) => RUST_PANEL,
                 Front::InfoPanel => "InfoPanel 2",
             };
             return Stop::new("empty", empty(Some(who.into()))).into_state();

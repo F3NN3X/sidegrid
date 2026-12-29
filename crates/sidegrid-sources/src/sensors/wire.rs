@@ -2,8 +2,8 @@
 use super::units::{Scale, scale};
 use serde_json::Value;
 
-/// The largest answer that is read. The owner's whole list is about a quarter of a megabyte.
-pub const LARGEST: usize = 16 * 1024 * 1024;
+/// The largest answer that is read. The whole list of a full PC is about a quarter of a megabyte, and the main source can be another PC.
+pub const LARGEST: usize = 4 * 1024 * 1024;
 /// An answer larger than this is parsed on a thread of its own, so that the others are not held up.
 pub const PARSED_APART: usize = 256 * 1024;
 /// More readings than this are not taken.

@@ -1,0 +1,48 @@
+.shared {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
+  gap: 12px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shared > li {
+  display: grid;
+  grid-template-rows: 1fr;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bar);
+}
+
+.shared > li > :first-child {
+  margin-bottom: 6px;
+  border-radius: 6px;
+}
+
+.shared > li > :last-child {
+  margin-top: 6px;
+}
+
+.none {
+  aspect-ratio: 280 / 200;
+  background: var(--field);
+}
+
+.shared b {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.shared small {
+  color: var(--dim);
+}
+
+.used {
+  margin: 0;
+  padding-left: 18px;
+}

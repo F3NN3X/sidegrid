@@ -77,12 +77,12 @@ export function count(node: unknown, id: string, of: Of): number {
 }
 
 /**
- * Where it is started from: the pages with a key for it, the widgets of the user's own, and the games they added. `of`: it is something else
+ * Where it is started from: the pages with a key for it, the widgets and shared parts of the user's own, and the games they added. `of`: it is something else
  * than a program.
  */
 export function usesOf(
   id: string,
-  { screens, widgets }: Pick<Around, "screens" | "widgets">,
+  { screens, widgets, pieces }: Pick<Around, "screens" | "widgets"> & Partial<Pick<Around, "pieces">>,
   games: readonly OwnGame[] = [],
   of: Of = { command: START, key: PROGRAM },
 ): string[] {
@@ -95,6 +95,9 @@ export function usesOf(
   const inWidgets = [...widgets.values()].flatMap(({ doc }) =>
     doc && count(doc, id, of) > 0 ? [`the widget ${doc.title}`] : [],
   );
+  const inShared = [...(pieces?.values() ?? [])].flatMap(({ doc }) =>
+    doc && count(doc, id, of) > 0 ? [`the shared part ${doc.title}`] : [],
+  );
   const inGames = games.filter((game) => game.program === id).map((game) => `your game ${game.title}`);
-  return [...onScreens, ...inWidgets, ...inGames];
+  return [...onScreens, ...inWidgets, ...inShared, ...inGames];
 }

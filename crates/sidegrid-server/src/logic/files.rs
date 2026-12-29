@@ -79,7 +79,12 @@ fn stamp(path: &Path) -> Option<(SystemTime, u64)> {
 
 fn stamps(root: &Path, name: &str, shown: &Shown) -> Stamps {
     let part = |name: &str, kind: &str| part_folder(root, name, kind);
+    let pieces = root.join("mine/pieces");
     let mut files = vec![root.join("mine/widgets"), root.join("mine/themes")];
+    // Any of them can be in a widget here: which ones are is no longer in it.
+    let all = std::fs::read_dir(&pieces).into_iter().flatten().flatten();
+    files.extend(all.map(|one| one.path().join("piece.json")));
+    files.push(pieces);
     // What is gone now can be there again.
     files.extend([root.join(INSTALLED), root.join(MARKET)]);
     files.extend(part(name, "screens").map(|f| f.join("screen.json")));

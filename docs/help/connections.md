@@ -8,7 +8,7 @@ Connections that need attention appear first, followed by those providing data, 
 
 Some packages keep a live connection open, so a change shows at once. When you install one, Sidegrid shows you what it connects to and what it sends there each time. If the connection is lost, its card says **Live connection lost** and Sidegrid opens it again by itself. Until then it reads every few seconds if the package can, and otherwise the values are shown as old and then as `–`. After five minutes in which nothing uses its values, the connection rests until something does.
 
-Rust Panel and InfoPanel 2 stand at the top, under **Sensors of this PC**. Rust Panel needs nothing on this PC, and on another one only a code: see [Sensor source](values.md#sensor-source). Both can be used at once: see [Values of both programs at once](values.md#values-of-both-programs-at-once).
+Rust Panel and InfoPanel 2 stand at the top, under **Sensors of this PC**. Rust Panel needs nothing on this PC, and on another one only a code: see [Sensor source](values.md#sensor-source). Both can be used at once: see [Values of both programs at once](values.md#values-of-both-programs-at-once). Readings of more PCs come beside them: see [Other PCs beside this one](values.md#other-pcs-beside-this-one).
 
 <!-- made: connections -->
 
@@ -49,6 +49,23 @@ OBS Studio stream status, scenes and bitrate.
 1. In OBS, open Tools and then WebSocket Server Settings.
 2. Turn the server on.
 3. Choose Show Connect Info, and copy the password.
+
+## OpenRGB
+
+Profiles, colors and brightness for the lights that OpenRGB knows. Only on this PC.
+
+1. Install OpenRGB 0.7 or newer on this PC, and see that it finds your lights.
+2. In OpenRGB, open SDK Server and start the server. Have it start with OpenRGB in its settings.
+3. Save a profile in OpenRGB with your lights as they are now. Loading it brings them back.
+4. Leave the port as it is.
+
+## Sensors of another PC
+
+Show temperatures, loads and fans of another PC beside those of this one. Rust Panel has to run there. Up to four PCs.
+
+1. On the other PC, open Rust Panel's settings, Data API, and select Let a PC in.
+2. Enter a name for that PC here, and its address with the port, such as http://192.168.1.20:39210.
+3. Enter the six letters and press Save. They are valid once, for five minutes.
 
 ## Steam
 

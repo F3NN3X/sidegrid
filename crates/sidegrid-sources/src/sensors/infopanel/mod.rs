@@ -8,7 +8,7 @@ mod key;
 mod names;
 mod pasted;
 
-use super::programs::{Client, Miss, Not};
+use super::programs::{Client, Miss, Not, large};
 use super::wire::{Answer, MOST, PARSED_APART, Sensor};
 use crate::connection::{Connection, Secret};
 use crate::host::Context;
@@ -81,7 +81,7 @@ async fn find(client: &Client, all: Vec<Door>, key: &Secret) -> Result<(Door, Va
     // Something that is no InfoPanel 2 is as good as nothing: 1.x has the same name.
     Err(match not {
         Not::Shut => Stop::new("refused", REFUSED),
-        Not::Nobody | Not::Nonsense => Stop::new("not-running", NOT_RUNNING),
+        Not::Nobody | Not::Nonsense | Not::Large => Stop::new("not-running", NOT_RUNNING),
     })
 }
 
@@ -240,6 +240,7 @@ impl Reader {
                 Not::Nobody => Stop::new("not-running", NOT_RUNNING),
                 Not::Shut => Stop::new("refused", REFUSED),
                 Not::Nonsense => Stop::new("unreadable", NONSENSE),
+                Not::Large => large("InfoPanel 2", super::wire::LARGEST),
             }),
         }
     }

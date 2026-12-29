@@ -132,6 +132,11 @@ impl Asked {
         Self { command, ..self }
     }
 
+    /// Whoever waited to hear how it went has given up.
+    pub(crate) fn is_gone(&self) -> bool {
+        self.went.as_ref().is_some_and(oneshot::Sender::is_closed)
+    }
+
     /// Whoever hears nothing before this is gone takes it as not done.
     pub fn answer(self, went: Went) {
         if let Some(hears) = self.went {

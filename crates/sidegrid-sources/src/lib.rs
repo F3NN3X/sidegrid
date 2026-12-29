@@ -28,6 +28,7 @@ mod net;
 mod notices;
 mod obs;
 mod onair;
+mod openrgb;
 mod ping;
 pub mod programs;
 mod reading;
@@ -73,6 +74,7 @@ pub use net::stand_in;
 pub use notices::Notices;
 pub use obs::Obs;
 pub use onair::OnAir;
+pub use openrgb::OpenRgb;
 pub use ping::Ping;
 pub use reading::{Command, Described, Kind, NOT_RUNNING, Notice, Reading, State, Stop, finite};
 pub use recorder::Recorder;
@@ -85,8 +87,12 @@ pub mod infopanel {
 pub mod rust_panel {
     pub use crate::sensors::rust_panel::{ID, KEY, key_of};
 }
+/// Rust Panel on other PCs beside this one: what their connections belong to, and how many there can be.
+pub mod other_pcs {
+    pub use crate::sensors::others::{ID, LEFT, MOST, STILL, attempt, key_of};
+}
 pub use sensors::{
-    Extra as SensorExtra, Program as SensorProgram, Refusal as SensorRefusal, SensorApi,
+    Extra as SensorExtra, OtherPcs, Program as SensorProgram, Refusal as SensorRefusal, SensorApi,
     Share as SensorShare, attempt as try_sensors, programs as sensor_programs,
 };
 pub use steam::Steam;
@@ -105,6 +111,7 @@ pub async fn attempt(source: &str, connection: &Connection) -> Result<(), String
         "calendar" => calendar::attempt(connection).await,
         "obs" => onair::link::attempt::<Obs>(connection).await,
         "meld" => onair::link::attempt::<Meld>(connection).await,
+        "openrgb" => openrgb::attempt(connection).await,
         "ping" => ping::attempt(connection).await,
         "steam" => steam::attempt(connection).await,
         infopanel::ID => sensors::infopanel::attempt(connection).await,
@@ -125,7 +132,8 @@ pub fn all() -> Vec<Arc<dyn Source>> {
         Arc::new(Clock),
         Arc::new(SensorApi::default().sharing(&sensors)),
         Arc::new(SensorExtra::rust_panel(Arc::clone(&sensors))),
-        Arc::new(SensorExtra::infopanel(sensors)),
+        Arc::new(SensorExtra::infopanel(Arc::clone(&sensors))),
+        Arc::new(OtherPcs::new(sensors)),
         Arc::new(Audio::default()),
         Arc::new(Machine::default()),
         Arc::new(Media::default()),
@@ -137,6 +145,7 @@ pub fn all() -> Vec<Arc<dyn Source>> {
         Arc::new(Obs::new(Arc::clone(&air))),
         Arc::new(Meld::new(Arc::clone(&air))),
         Arc::new(OnAir::new(air)),
+        Arc::new(OpenRgb),
         Arc::new(Ping::default()),
         Arc::new(deck::StreamDeck::default()),
         Arc::new(Steam),

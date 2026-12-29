@@ -1,7 +1,9 @@
 // What a screen is drawn with, beside its own file: every widget and theme there is, what each value is, the user's connections, and how
 // numbers are written. There is one of it for the whole window. It is asked for when somebody first needs it, and then only what changed.
 import { useSyncExternalStore } from "react";
+import { filledIn, givenIn, type Pieces, sharedIn } from "../../engine/piece.ts";
 import type {
+  Piece,
   Screen,
   Theme,
   Widget,
@@ -23,7 +25,7 @@ import type {
 import { seldom } from "../../screen/seldom.ts";
 import { isEditor } from "../editor.ts";
 import { onAgain, theLive } from "../live.ts";
-import { isOwn } from "../pick/sensors/own.ts";
+import { isOtherPc, isOwn } from "../pick/sensors/own.ts";
 import { ask, onServer } from "../server.ts";
 
 /** A widget, a theme or a screen by its name, such as `sidegrid/cpu` or `mine/desk`. Without `doc` it can't be used now. */
@@ -41,7 +43,14 @@ export interface OfPlugin extends WireShownConnection {
 
 /** Each part of it is the same object as before unless it says something else. */
 export interface Around {
+  /** With what their shared parts have in them, as they are drawn. */
   widgets: Named<Widget>;
+  /** The user's shared parts, by their ids. */
+  pieces: Named<Piece>;
+  /** The names of the widgets that use each of them. */
+  usedIn: Readonly<Record<string, readonly string[]>>;
+  /** The same for each thing that may differ in it: the widgets that say their own. Also what it had before. */
+  givenIn: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
   themes: Named<Theme>;
   screens: Named<Screen>;
   /** What can be done, by the names an action has for it. */
@@ -67,16 +76,58 @@ export interface Around {
 
 const same = <T>(before: T, now: T): T => (JSON.stringify(before) === JSON.stringify(now) ? before : now);
 
-let now: Partial<Around> = {};
+/** `raw`: the widgets as their files have them. */
+type Read = Around & { raw: Named<Widget> };
+let now: Partial<Read> = {};
 let whole: Around | undefined;
 const listeners = new Set<() => void>();
 
-function put(more: Partial<Around>) {
+/** What each was made of the last time, so one that says the same is the same object. */
+let filled = new Map<string, { of: Part<Widget>; with: readonly unknown[]; part: Part<Widget> }>();
+
+/** The widgets as they are drawn. Only those of the user's own can have a shared part. */
+function drawnAs(raw: Named<Widget>, pieces: Named<Piece>): Pick<Around, "widgets" | "usedIn" | "givenIn"> {
+  const docs: Pieces = docsOf(pieces);
+  const usedIn: Record<string, string[]> = {};
+  const given: Record<string, Record<string, string[]>> = {};
+  const next: typeof filled = new Map();
+  for (const [name, part] of raw) {
+    const its = name.startsWith("mine/") && part.doc ? sharedIn(part.doc) : [];
+    if (its.length === 0) continue;
+    for (const id of its) usedIn[id] = [...(usedIn[id] ?? []), name];
+    for (const { piece, take } of givenIn(part.doc as Widget)) {
+      given[piece] ??= {};
+      const of = given[piece];
+      of[take] = [...new Set([...(of[take] ?? []), name])];
+    }
+    const has = its.map((id) => pieces.get(id));
+    const had = filled.get(name);
+    const isSame = had?.of === part && had.with.length === has.length && had.with.every((one, i) => one === has[i]);
+    next.set(name, isSame ? had : { of: part, with: has, part: { ...part, doc: filledIn(part.doc as Widget, docs) } });
+  }
+  const isSame = next.size === filled.size && [...next].every(([name, one]) => filled.get(name) === one);
+  if (isSame && raw === now.raw && now.widgets && now.usedIn && now.givenIn)
+    return { widgets: now.widgets, usedIn: now.usedIn, givenIn: now.givenIn };
+  filled = next;
+  const widgets = next.size === 0 ? raw : new Map([...raw].map(([name, part]) => [name, next.get(name)?.part ?? part]));
+  return {
+    widgets,
+    usedIn: same(now.usedIn, usedIn) as Around["usedIn"],
+    givenIn: same(now.givenIn, given) as Around["givenIn"],
+  };
+}
+
+/** What can be used of them, by their ids. */
+export const docsOf = (pieces: Named<Piece>): Pieces =>
+  Object.fromEntries([...pieces].flatMap(([id, { doc }]) => (doc ? [[id, doc]] : [])));
+
+function put(more: Partial<Read>) {
   const next = { ...now, ...more };
-  const names = Object.keys(next) as (keyof Around)[];
+  if (next.raw && next.pieces && (more.raw || more.pieces)) Object.assign(next, drawnAs(next.raw, next.pieces));
+  const names = Object.keys(next) as (keyof Read)[];
   if (names.every((name) => next[name] === now[name])) return;
   now = next;
-  if (now.widgets && now.known && now.connections && now.places && now.lacks) whole = now as Around;
+  if (now.widgets && now.known && now.connections && now.places && now.lacks) whole = now as Read;
   for (const call of listeners) call();
 }
 
@@ -115,6 +166,14 @@ function named<T>(list: WirePartsPart[], before: Named<T> = new Map()): Named<T>
   return all.length === before.size && all.every(([name, part]) => before.get(name) === part) ? before : new Map(all);
 }
 
+/** Shared parts are named by their ids alone: there are none but the user's. */
+function byId(all: Named<Piece>, before: Named<Piece> | undefined): Named<Piece> {
+  const next = new Map([...all].map(([name, part]) => [name.slice("mine/".length), part]));
+  const isSame = before?.size === next.size && [...next].every(([id, part]) => before.get(id) === part);
+  return isSame ? before : next;
+}
+const byName = (all: Named<Piece>): Named<Piece> => new Map([...all.values()].map((part) => [part.name, part]));
+
 /** What the engine has to know of each. */
 const commandsOf = ({ commands }: WireParts): Around["commands"] =>
   Object.fromEntries(
@@ -136,7 +195,8 @@ async function readParts() {
   const unused = packages?.packages.filter(({ state }) => state !== "ok") ?? [];
   const lacks = unused.map(({ id, state }) => [id, state === "ok" || state === "unknown" ? "missing" : state]);
   put({
-    widgets: named(parts.widgets, now.widgets),
+    raw: named(parts.widgets, now.raw),
+    pieces: byId(named(parts.pieces, now.pieces && byName(now.pieces)), now.pieces),
     themes: named(parts.themes, now.themes),
     screens: named(parts.screens, now.screens),
     commands: same(now.commands, commandsOf(parts)) as Around["commands"],
@@ -178,7 +238,7 @@ async function readConnections() {
 }
 
 /** One of the user's own was changed, by whoever: only that is read. */
-async function readOne(kind: "widgets" | "themes" | "screens", id: string, isGone: boolean): Promise<void> {
+async function readOne(kind: "widgets" | "pieces" | "themes" | "screens", id: string, isGone: boolean): Promise<void> {
   const name = `mine/${id}`;
   let doc: unknown;
   let version: string | undefined;
@@ -198,13 +258,15 @@ async function readOne(kind: "widgets" | "themes" | "screens", id: string, isGon
       return again();
     }
   }
-  const before = now[kind] as Named<never> | undefined;
-  const had = before?.get(name);
+  const into = kind === "widgets" ? "raw" : kind;
+  const key = kind === "pieces" ? id : name;
+  const before = now[into] as Named<never> | undefined;
+  const had = before?.get(key);
   if (!before || (had?.version === version && (had !== undefined) === isThere)) return;
   const next = new Map(before);
-  if (!isThere) next.delete(name);
-  else next.set(name, { files: had?.files ?? [], name, version, doc: doc as never });
-  put({ [kind]: next });
+  if (!isThere) next.delete(key);
+  else next.set(key, { files: had?.files ?? [], name, version, doc: doc as never });
+  put({ [into]: next });
 }
 
 /** Milliseconds in which more changes are waited for: a slider saves many times a second. */
@@ -228,7 +290,8 @@ function told({ kind, id, file, version }: WireChanged) {
   if (kind === "packages" || kind === "settings" || kind === "connections") soon("known", readKnown);
   if (kind === "packages" || kind === "connections") soon("connections", readConnections);
   if (kind === "packages" || kind === "settings") return soon("parts", readParts);
-  if ((kind !== "widgets" && kind !== "themes" && kind !== "screens") || id === undefined) return;
+  if (kind !== "widgets" && kind !== "pieces" && kind !== "themes" && kind !== "screens") return;
+  if (id === undefined) return;
   // What lies beside it is only in the list of all.
   if (file !== undefined) soon("parts", readParts);
   else soon(`${kind}/${id}`, () => readOne(kind, id, version === undefined));
@@ -248,7 +311,7 @@ function begin() {
 
 /** What each value is, asked for anew: a sensor program that is only read while somebody asks for it can have gone from it. */
 export async function again() {
-  if (now.known?.some(({ source }) => isOwn(source))) await readKnown();
+  if (now.known?.some(({ source }) => isOwn(source) || isOtherPc(source))) await readKnown();
 }
 
 const wondering = seldom(readKnown);

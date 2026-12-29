@@ -477,6 +477,25 @@ Each is there as `onair.obs.…` and `onair.meld.…` too, for one of the two.
 | `onair.pause` | Pause or resume recording | program (text), on (bool) |
 | `onair.stream` | Start or stop the stream | program (text), on (bool) |
 
+### PC lights
+
+The lights and profiles of OpenRGB.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `openrgb.connected` | OpenRGB is connected | bool |
+| `openrgb.main` | All lights together, as in the list | id |
+| `openrgb.devices` | Lights | list of items with id, name, kind, lights, color, brightness, state, saves, changed |
+| `openrgb.profiles` | Profiles of OpenRGB | list of items with id, name |
+
+| Command | What it does | Needs |
+| --- | --- | --- |
+| `openrgb.profile` | Load a profile of OpenRGB | profile (text) |
+| `openrgb.color` | Set lights to a color | color (text), device (text) |
+| `openrgb.brightness` | Set the brightness of lights | value (number), device (text) |
+| `openrgb.off` | Turn lights off | device (text) |
+| `openrgb.back` | Give lights back | device (text) |
+
 ### This PC
 
 What the sensors of this PC say: processor, graphics card, memory, drives, network, fans, power and programs.
@@ -600,6 +619,14 @@ Every reading of InfoPanel 2, even when another program is your sensor source.
 | Name | What it is | Takes |
 | --- | --- | --- |
 | `sensors-infopanel.*.*` | A reading of InfoPanel 2 | number |
+
+### Sensors of another PC
+
+Readings of other PCs with Rust Panel, beside those of this one.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `sensors-pc.*.*.*` | A reading of Rust Panel on another PC | number |
 
 ### Rust Panel
 

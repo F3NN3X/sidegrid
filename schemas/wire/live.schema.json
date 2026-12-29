@@ -669,6 +669,7 @@
                   "library",
                   "screens",
                   "widgets",
+                  "pieces",
                   "themes",
                   "changes",
                   "packages"
