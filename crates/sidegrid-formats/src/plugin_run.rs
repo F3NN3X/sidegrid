@@ -2,10 +2,9 @@
 use crate::effect::limits;
 use crate::explain::join;
 use crate::finding::{Level, Rule, Sink};
-use crate::names::nearest;
+use crate::names::{nearest, safe};
 use crate::package::{entries, exact_file, exact_folder, read_json};
 use crate::path::{fill_path, holds};
-use crate::widget::safe;
 use serde::Serialize;
 use serde_json::{Map, Value};
 use sidegrid_scripts::{Extras, Helper, Script, Trouble};

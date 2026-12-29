@@ -347,6 +347,31 @@ mod tests {
         assert!(!may.value("discord.room.30.people") && !may.value("discord.channels"));
     }
 
+    /// `web/engine/values/names.test.ts` reads the same words: a page asks for these names.
+    #[test]
+    fn a_widget_that_repeats_what_was_picked_reads_the_names_that_a_page_asks_for() {
+        let shared = include_str!("../../../../tests/cases/parts.json");
+        let shared: Value = serde_json::from_str(shared).expect("the cases");
+        let root = std::env::temp_dir().join(format!("sidegrid-parts-{}", std::process::id()));
+        let widget = json!({ "format": 1, "title": "One", "settings": [
+            { "id": "rooms", "type": "choice", "title": "Rooms", "from": "discord.channels", "many": true, "default": [] }
+        ], "view": { "repeat": "set.rooms", "as": { "number": "discord.room.{item}.people" } } });
+        let folder = root.join("mine/widgets/one");
+        std::fs::create_dir_all(&folder).expect("a folder");
+        std::fs::write(folder.join("widget.json"), widget.to_string()).expect("written");
+        for case in shared["cases"].as_array().expect("cases") {
+            let doc = json!({ "theme": "sidegrid/classic", "pages": [{ "id": "one", "cards": [
+                { "id": "a", "widget": "mine/one", "at": [0, 0, 1, 1], "settings": { "rooms": [case["word"]] } }
+            ] }] });
+            let may = May::of(&sidegrid_formats::screen::shown(&root, doc), &Map::new());
+            let part = case["part"].as_str().expect("a part");
+            let name = format!("discord.room.{part}.people");
+            assert_eq!(may.value(&name), !part.is_empty(), "{case}");
+            assert!(!may.value("discord.room.other.people"), "{case}");
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
     #[test]
     fn a_screen_with_nothing_private_shows_only_what_it_names() {
         let may = may("cpu.load");
