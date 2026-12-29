@@ -1,11 +1,14 @@
 //! The thread of one connection: each ask in its own time, the values it brings, and what to do when one fails. Whatever it waits for or
 //! hangs on is only its own.
+mod open;
+
 use super::door::REPEATS;
 use super::fit::{Fit, Room};
 use super::one::One;
 use super::pictures::Found;
 use super::run::{Runs, Wrong};
 use crate::values::plugins::Watched;
+use open::Open;
 use serde_json::{Map, Value};
 use sidegrid_scripts::{Failures, Helper, Outcome};
 use sidegrid_sources::{Reading, State};
@@ -27,6 +30,8 @@ const SOON: Duration = Duration::from_secs(30);
 const APART: Duration = Duration::from_secs(3);
 /// So many different lines one connection writes in the log.
 const MOST_LINES: usize = 200;
+/// What stands in for a connection that is closed because nobody looks is done at most this often, and its values last until the next time.
+const UNSEEN: Duration = Duration::from_secs(60);
 const LEFT_OUT: &str = "Some readings are unsupported. See the log for details.";
 const TOO_MUCH: &str = "Connection data limit reached. Some readings omitted.";
 
@@ -36,6 +41,10 @@ struct Due {
     every: Duration,
     keep: Duration,
     after: Option<String>,
+    /// The connection that it stands in for.
+    when_down: Option<String>,
+    /// The values it brought the last time.
+    names: BTreeSet<String>,
     /// The names it watches, and what stood for their `*` when it was done last, at `began`.
     watches: Vec<String>,
     watched: Watched,
@@ -52,14 +61,14 @@ fn names(all: &Value) -> Vec<String> {
     all.filter_map(Value::as_str).map(str::to_string).collect()
 }
 
+fn seconds(of: &Value, key: &str) -> Option<Duration> {
+    Duration::try_from_secs_f64(of[key].as_f64()?).ok()
+}
+
 /// The asks for this kind of connection.
 fn all(plugin: &Value, kind: &str, now: Instant) -> Vec<Due> {
     let asks = plugin["asks"].as_object().into_iter().flatten();
     let is_its = |ask: &Value| ask["connection"].as_str().is_none_or(|own| own == kind);
-    let seconds = |ask: &Value, key: &str| {
-        let seconds = ask[key].as_f64()?;
-        Duration::try_from_secs_f64(seconds).ok()
-    };
     let one = |(name, ask): (&String, &Value)| {
         let every = seconds(ask, "every").unwrap_or(SOON);
         let every = every.max(Duration::from_secs(1));
@@ -68,6 +77,8 @@ fn all(plugin: &Value, kind: &str, now: Instant) -> Vec<Due> {
             every,
             keep: seconds(ask, "keep").unwrap_or(every * 10),
             after: ask["after"].as_str().map(str::to_string),
+            when_down: ask["whenDown"].as_str().map(str::to_string),
+            names: BTreeSet::new(),
             watches: names(&ask["watches"]),
             watched: Watched::new(),
             began: None,
@@ -101,6 +112,12 @@ pub fn tried(plugin: &Value, kind: &str) -> Vec<String> {
 pub struct Worker {
     one: Arc<One>,
     due: Vec<Due>,
+    /// The connections that stay open.
+    opens: Vec<Open>,
+    /// The script reads nothing of any of them before this, so all of them together take no more than their part of the time.
+    next_call: Instant,
+    /// The one that is looked at first the next time.
+    turn: usize,
     /// What came back the last time, by the ask.
     last: Map<String, Value>,
     /// What it has brought.
@@ -115,6 +132,9 @@ impl Worker {
         let kind = one.kind["id"].as_str().unwrap_or_default();
         Self {
             due: all(&one.brought.plugin, kind, Instant::now()),
+            opens: open::all(&one.brought.plugin, kind, Instant::now()),
+            next_call: Instant::now(),
+            turn: 0,
             one,
             last: Map::new(),
             room: Room::default(),
@@ -132,7 +152,7 @@ impl Worker {
         let one = Arc::clone(&self.one);
         let mut runs = Runs::new(&one, helper, net);
         let watches = self.due.iter().any(|due| !due.watches.is_empty());
-        let mut pages = watches.then(|| one.pages());
+        let mut pages = (watches || !self.opens.is_empty()).then(|| one.pages());
         while !one.is_over() {
             let again = one.take_again();
             let now = Instant::now();
@@ -143,10 +163,14 @@ impl Worker {
                 pages.mark_unchanged();
                 self.look_at_pages();
             }
+            let soon = self.tend(&mut runs);
+            let now = Instant::now();
             match self.next() {
+                _ if one.is_over() => {}
                 Some((at, next)) if next <= now => self.ask(at, &mut runs),
                 next => {
-                    let next = next.map_or(now + LOOK, |(_, next)| next);
+                    let next = next.map(|(_, next)| next).into_iter().chain(soon).min();
+                    let next = next.unwrap_or(now + LOOK);
                     runs.net
                         .block_on(wait(&one, &mut pages, next.min(now + LOOK)));
                     self.look(&mut runs);
@@ -160,28 +184,39 @@ impl Worker {
         let works = |due: &&mut Due| due.went.as_ref().is_none_or(Result::is_ok);
         let watching = self.due.iter_mut().filter(|d| !d.watches.is_empty());
         for due in watching.filter(works) {
-            let shown = self.one.watched(&due.watches);
-            let is_told = |(name, all): (&String, &BTreeSet<String>)| {
-                let told = due.watched.get(name);
-                all.is_empty() || told.is_some_and(|told| all.is_subset(told))
-            };
-            if !shown.iter().all(is_told) {
+            if !is_told(&self.one, &due.watches, &due.watched) {
                 let soon = due.began.map_or(due.next, |began| began + APART);
                 due.next = due.next.min(soon);
             }
         }
     }
 
-    /// The ask that is due first, and when. One that needs another waits until that has worked.
+    /// The one that an ask stands in for.
+    fn instead(&self, due: &Due) -> Option<&Open> {
+        let name = due.when_down.as_ref()?;
+        self.opens.iter().find(|open| open.name == *name)
+    }
+
+    /// The ask that is due first, and when. One that needs another waits until that has worked, and one that stands in for a connection
+    /// until that is lost.
     fn next(&self) -> Option<(usize, Instant)> {
         let is_free = |due: &Due| {
             let after = due.after.as_ref();
             after.is_none_or(|after| self.last.contains_key(after))
+                && !self.instead(due).is_some_and(Open::works)
+        };
+        let next = |due: &Due| match due.began.filter(|_| self.is_unseen(due)) {
+            Some(began) => due.next.max(began + UNSEEN),
+            None => due.next,
         };
         let all = self.due.iter().enumerate();
         all.filter(|(_, due)| is_free(due))
-            .map(|(at, due)| (at, due.next))
+            .map(|(at, due)| (at, next(due)))
             .min_by_key(|(_, next)| *next)
+    }
+
+    fn is_unseen(&self, due: &Due) -> bool {
+        self.instead(due).is_some_and(Open::rests)
     }
 
     fn ask(&mut self, at: usize, runs: &mut Runs<'_>) {
@@ -232,13 +267,37 @@ impl Worker {
         self.say();
     }
 
-    /// Hands over what the script made, as far as plugin.json declares it.
+    /// Hands over what the script made for an ask.
     fn keep(&mut self, at: usize, outcome: Outcome) {
+        let due = &self.due[at];
+        let keep = match self.instead(due) {
+            // A message has it done, and until the next one nothing else is so.
+            Some(open) if open.works() => due.keep.max(open::ALIVE),
+            Some(open) if open.rests() => due.keep.max(UNSEEN * 5 / 2),
+            _ => due.keep,
+        };
+        let is_live = self.instead(due).is_some_and(Open::works);
+        let (names, is_full) = self.take_in(outcome, keep);
+        let due = &mut self.due[at];
+        let before = std::mem::replace(&mut due.names, names);
+        if is_live {
+            // Those were to last until the next message, and they aren't brought any more.
+            let gone = before.difference(&due.names).cloned().collect();
+            let keep = due.keep;
+            self.lose(&gone, keep);
+        }
+        if is_full {
+            self.due[at].note = Some(TOO_MUCH);
+        }
+    }
+
+    /// Hands over what the script made, as far as plugin.json declares it. The names of that, and whether some was too much.
+    fn take_in(&mut self, outcome: Outcome, keep: Duration) -> (BTreeSet<String>, bool) {
         for line in outcome.log {
             self.write(format!("says {line}"));
         }
         let one = Arc::clone(&self.one);
-        let (plugin, keep) = (&one.brought.plugin, self.due[at].keep);
+        let plugin = &one.brought.plugin;
         let mut found = Vec::new();
         let mut picture = |name: &str, named: &str| {
             let one = Found::new(&one.source, plugin, &one.door, name, named)?;
@@ -255,11 +314,9 @@ impl Worker {
         };
         let kept = fit.all(outcome.value, &plugin["values"]);
         let (dropped, is_full) = (fit.dropped, fit.is_full);
-        if is_full {
-            self.due[at].note = Some(TOO_MUCH);
-        }
         self.left_out |= !dropped.is_empty();
         dropped.into_iter().for_each(|line| self.write(line));
+        let names = kept.iter().map(|(name, _)| name.clone()).collect();
         let whole = |(name, value)| Reading::new(format!("{}.{name}", one.source), value);
         let readings: Vec<_> = kept.into_iter().map(whole).collect();
         one.links.come(
@@ -267,6 +324,15 @@ impl Worker {
             found,
         );
         one.publish(readings, keep);
+        (names, is_full)
+    }
+
+    /// Nobody brings these any more: they grow old from now on.
+    fn lose(&mut self, names: &BTreeSet<String>, keep: Duration) {
+        if !names.is_empty() {
+            self.room.still(names, Instant::now() + keep);
+            self.one.lose(names, keep);
+        }
     }
 
     /// Writes a line in the log, the first time.
@@ -288,13 +354,19 @@ impl Worker {
             due.failures.failed(now);
             due.next = due.next.max(now + due.failures.wait(now));
         }
+        self.all_fall(&why);
     }
 
     /// Says how the connection is doing: well when any ask works, with what doesn't as a note.
     fn say(&self) {
         let went = || self.due.iter().filter_map(|due| due.went.as_ref());
         let wrong = went().find_map(|went| went.as_ref().err());
-        let works = went().any(Result::is_ok);
+        let is_open = self.opens.iter().any(Open::works);
+        // What stands in for a lost one is done in a moment.
+        let is_soon = wrong.is_none() && self.is_stood_in_for();
+        let works = is_open || is_soon || went().any(Result::is_ok);
+        let (lost, lost_shows) = self.down().unzip();
+        let lost_shows = lost_shows.flatten();
         let note = || {
             let note = self.due.iter().find_map(|due| due.note);
             note.or(self.left_out.then_some(LEFT_OUT))
@@ -304,15 +376,29 @@ impl Worker {
                 code: wrong.code.into(),
                 say: wrong.say.clone(),
             },
+            None if !works && lost.is_some() => State::Stopped {
+                code: "asked".into(),
+                say: lost.unwrap_or_default(),
+            },
             wrong => State::Ok {
                 note: wrong
                     .map(|w| w.say.clone())
+                    .or(lost)
                     .or_else(|| note().map(str::to_string)),
             },
         };
-        self.one
-            .say(state, wrong.and_then(|wrong| wrong.shows.as_deref()));
+        let shows = wrong.and_then(|wrong| wrong.shows.as_deref());
+        self.one.say(state, shows.or(lost_shows));
     }
+}
+
+/// Whether what pages show of these names is all known to whom it was told as `watched`.
+fn is_told(one: &One, watches: &[String], watched: &Watched) -> bool {
+    let is_known = |(name, all): (&String, &BTreeSet<String>)| {
+        let told = watched.get(name);
+        all.is_empty() || told.is_some_and(|told| all.is_subset(told))
+    };
+    one.watched(watches).iter().all(is_known)
 }
 
 /// Waits until then, unless the connection is over or something is to be done at once.

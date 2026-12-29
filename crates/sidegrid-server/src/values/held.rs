@@ -4,7 +4,7 @@ use super::pasts::Pasts;
 use super::rows::Rows;
 use serde_json::Value;
 use sidegrid_sources::{Reading, State};
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -46,6 +46,8 @@ pub struct Slot {
     changed: u64,
     /// It was read longer ago than what is told with it, since this version.
     late: Option<u64>,
+    /// Since when nobody knows whether it is still so, though its source goes on.
+    lost: Option<Instant>,
 }
 
 struct Source {
@@ -126,6 +128,7 @@ impl Slot {
     /// It was read again just now. Whether it was told to be old, so that has to be taken back.
     fn read_again(&mut self, now: Instant, version: u64) -> bool {
         self.read = now;
+        self.lost = None;
         if self.late.take().is_none() {
             return false;
         }
@@ -356,6 +359,7 @@ impl Held {
             read: now,
             changed: self.version + 1,
             late: None,
+            lost: None,
         });
         self.names.insert(name, self.slots.len() - 1);
         Some(self.slots.len() - 1)
@@ -416,12 +420,35 @@ impl Held {
 
     /// What a source published last is still so.
     pub fn fresh(&mut self, source: &str, now: Instant) -> Told {
+        let last = self.source(source).map(|at| &self.sources[at].last);
+        let last = last.cloned().unwrap_or_default();
+        self.are_still(&last, now)
+    }
+
+    /// The same of some values of a source, by their names there.
+    pub fn still(&mut self, source: &str, names: &BTreeSet<String>, now: Instant) -> Told {
+        let own = self.of(source, names);
+        self.are_still(&own, now)
+    }
+
+    fn of(&self, source: &str, names: &BTreeSet<String>) -> Vec<usize> {
+        let own = |name: &String| self.names.get(format!("{source}.{name}").as_str());
+        names.iter().filter_map(own).copied().collect()
+    }
+
+    /// Nobody knows from now on whether these are still so. They last this long yet.
+    pub fn lose(&mut self, source: &str, names: &BTreeSet<String>, keep: Duration, now: Instant) {
+        for at in self.of(source, names) {
+            let slot = &mut self.slots[at];
+            slot.traits.keep = Some(keep);
+            (slot.read, slot.lost) = (now, Some(now));
+        }
+    }
+
+    fn are_still(&mut self, own: &[usize], now: Instant) -> Told {
         let mut told = Told::default();
-        let Some(source) = self.source(source) else {
-            return told;
-        };
         let version = self.version + 1;
-        for at in &self.sources[source].last {
+        for at in own {
             let slot = &mut self.slots[*at];
             told.slow |= slot.read_again(now, version);
             if slot.traits.history
@@ -474,7 +501,7 @@ impl Held {
                 }
                 self.pasts.gone(&slot.name, &mut told.keep);
             } else {
-                let down = self.sources[slot.source].down;
+                let down = self.sources[slot.source].down.or(slot.lost);
                 let down = down.is_some_and(|since| now.saturating_duration_since(since) >= PAUSE);
                 if slot.late.is_some()
                     || !(down

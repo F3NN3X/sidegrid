@@ -45,6 +45,7 @@
   const MOST_LINES = 200;
   const LONGEST_LINE = 500;
   const MOST_NOTES = 64 * 1024;
+  const MOST_KEPT = 1024 * 1024;
   const MOST_READINGS = 10000;
   const MOST_WAITING = 64;
   const MOST_NODES = 1000000;
@@ -75,6 +76,7 @@
   return function start(namespace, name, inputText) {
     const input = parse(inputText);
     const notes = input.notes && typeof input.notes === "object" ? input.notes : {};
+    const kept = input.kept && typeof input.kept === "object" ? input.kept : undefined;
     const lines = [];
     const readings = {};
     const asks = [];
@@ -126,13 +128,15 @@
     const done = (async () => {
       const run = namespace[name];
       if (typeof run !== "function") return stringify({ missing: true });
-      const answer = await run(input.args, freeze({ ask, last: input.last, fields: input.fields, watched: input.watched, notes, earlier, log }));
+      const answer = await run(input.args, freeze({ ask, last: input.last, fields: input.fields, watched: input.watched, notes, kept, earlier, log }));
       const value = answer === undefined ? null : answer;
       const wrong = unfit(value);
       if (wrong) return stringify({ bad: wrong });
-      const kept = stringify(notes);
-      if (kept !== undefined && kept.length > MOST_NOTES) return stringify({ notesTooBig: kept.length });
-      return stringify({ value, log: lines, earlier: readings, notes });
+      const noted = stringify(notes);
+      if (noted !== undefined && noted.length > MOST_NOTES) return stringify({ notesTooBig: noted.length });
+      const held = kept && stringify(kept);
+      if (held !== undefined && held.length > MOST_KEPT) return stringify({ keptTooBig: held.length });
+      return stringify({ value, log: lines, earlier: readings, notes, kept });
     })();
 
     return {

@@ -106,6 +106,7 @@ fn run_call(
         last: object("last"),
         fields: object("fields"),
         watched: serde_json::from_value(call["watched"].clone()).unwrap_or_default(),
+        kept: call["kept"].clone(),
     };
     let function = call["function"].as_str().unwrap_or_default().to_string();
     let mut broke = false;
@@ -147,6 +148,7 @@ fn run_call(
         .collect();
     Ok(json!({ "done": {
         "value": outcome.value, "log": outcome.log, "earlier": earlier, "notes": engine.notes(),
+        "kept": outcome.kept,
     } }))
 }
 

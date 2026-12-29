@@ -4,7 +4,7 @@ use super::door::No;
 use super::one::One;
 use super::sending::Sends;
 use crate::values::plugins::Watched;
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 use sidegrid_scripts::{Extras, Helper, Limits, Load, Outcome, Script, Trouble};
 use sidegrid_sources::asking::Fail;
 use std::borrow::Cow;
@@ -48,7 +48,7 @@ impl Wrong {
         }
     }
 
-    fn script(why: &Trouble) -> Self {
+    pub fn script(why: &Trouble) -> Self {
         let (say, code) = match why {
             Trouble::NotShutIn(_) => (NOT_SHUT_IN, "shut-in"),
             _ => (MISTAKE, "script"),
@@ -169,6 +169,25 @@ impl<'a> Runs<'a> {
             .ok_or_else(|| Trouble::Missing("the script".into()))
     }
 
+    /// Whether the script has a function for this.
+    pub fn has(&mut self, name: &str) -> Result<bool, Wrong> {
+        let script = self.script().map_err(|why| Wrong::script(&why))?;
+        Ok(script.exports().iter().any(|(own, _)| own == name))
+    }
+
+    /// Has the script read what came over a connection that stays open. It can ask for nothing there. `kept` is what it had of it.
+    pub fn hear(
+        &mut self,
+        name: &str,
+        messages: Vec<Value>,
+        extras: &Extras,
+    ) -> Result<Outcome, Trouble> {
+        let mut asker =
+            |_: &str, _: &Value| Err(Trouble::Refused("a live connection can't ask".into()));
+        self.script()?
+            .call(name, &json!({ "messages": messages }), extras, &mut asker)
+    }
+
     /// Does one ask, and gives what the script made of it and what it was given. `last` is what came for the others, and `watched` what
     /// pages show of what it watches.
     pub fn ask(
@@ -186,14 +205,7 @@ impl<'a> Runs<'a> {
         let late = |_| No::Net(Fail::Error("it did not answer in time".into()));
         let got = got.map_err(late).and_then(|got| got);
         let got = Value::Object(got.map_err(|no| Wrong::asked(&no))?);
-        let extras = Extras {
-            last: last.clone(),
-            fields: one.door.fields.clone(),
-            watched: watched
-                .iter()
-                .map(|(name, all)| (name.clone(), all.iter().cloned().collect()))
-                .collect(),
-        };
+        let extras = extras(one, last.clone(), watched);
         let mut script = self.script.take();
         let mut failed = None;
         let mut asker = |what: &str, given: &Value| {
@@ -222,6 +234,18 @@ impl<'a> Runs<'a> {
             None => Wrong::script(&why),
         });
         Ok((done?, got))
+    }
+}
+
+/// What a function gets beside what came.
+pub fn extras(one: &One, last: Map<String, Value>, watched: &Watched) -> Extras {
+    let watched = watched.iter();
+    let watched = watched.map(|(name, all)| (name.clone(), all.iter().cloned().collect()));
+    Extras {
+        last,
+        fields: one.door.fields.clone(),
+        watched: watched.collect(),
+        ..Extras::default()
     }
 }
 
