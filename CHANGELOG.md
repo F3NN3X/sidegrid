@@ -2,6 +2,11 @@
 
 ## Next
 
+- Web pages on a card respond to touchscreens that Sidegrid reads over USB: tap, scroll and use two fingers. This works on displays that are windows of the Sidegrid app, not in a browser or Rust Panel. As with a mouse, a touch on the web page no longer runs the card's own tap, hold or swipe action.
+- Restoring a backup and installing a package also work when Sidegrid's folder is on a network drive.
+
+## 2026.1229.1-beta.1, 29 December 2026
+
 - The new **Games** widget shows the games installed on this PC from Steam, Epic and Xbox as a wall of covers. Tap one for details and **Play**, or let a tap start it. **One game** shows a single game with large artwork.
 - A display can start a game after you turn on **Start games from a display** in Settings › Safety. It is off until then, and **Start programs from a display** must be on too. You can add your own games there.
 - **Friends** can show your friends' Steam pictures. Turn on **Pictures**. Initials are shown while a picture is missing.
@@ -37,7 +42,6 @@
 - A card can fill the display. The Web page widget has a **Full screen button**, which is on for new cards. For any other card, choose **Full screen** under **Tap, hold and swipe**. Close it with the button or Escape, or have it close by itself after a while. A web page or video keeps going.
 - Choosing **Change what the widget remembers** for a tap no longer breaks the panel.
 - Widget authors can use the action `full`, and `full` and `fullMinutes` on a `web` element.
-- Restoring a backup and installing a package also work when Sidegrid's folder is on a network drive.
 - Two quick taps on a key now count as two, also while the first command is still running. The second one used to get lost.
 - While you drag a fader, the number beside it shows the volume you are setting.
 - Meters keep their bars on small cards: the numbers make room. **Now playing** keeps its progress bar on low cards.
