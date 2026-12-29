@@ -2,6 +2,13 @@
 
 ## Next
 
+- **Settings › Network** lists the hostnames of this PC that can't be in the certificate for the secure connection, and says why.
+- Before you send a package to Themely, Sidegrid says if it has code in it that runs on the PC of everybody who installs it.
+- When the PC wakes up, a live connection of a data source that broke off just before is opened again at once.
+- `sidegrid picture` no longer gives up on a picture when the PC is very busy.
+
+## 2026.1229.5, 29 December 2026
+
 New in Sidegrid
 
 This is the first version of Sidegrid that is no beta. It replaces InfoPanel Studio and was written from scratch. It can't open what you made in InfoPanel Studio. Your old files stay on your PC, and you can go back. Read "Coming from InfoPanel Studio" in Help before you install, and don't uninstall the old app first: https://sidegrid.themely.dev/docs/coming-from-infopanel-studio
@@ -34,13 +41,6 @@ Temperatures, load and fans come from Rust Panel or InfoPanel 2. One of them has
 From now on a new version comes out whenever something is ready. If you used a beta, you get these versions from now on. If you also want betas again, choose "Include betas" in Settings, Updates.
 
 GitHub calls this version a pre-release. That is only because the updater of InfoPanel Studio would otherwise offer it as its own update.
-
-Also new since the last beta:
-
-- **Settings › Network** lists the hostnames of this PC that can't be in the certificate for the secure connection, and says why.
-- Before you send a package to Themely, Sidegrid says if it has code in it that runs on the PC of everybody who installs it.
-- When the PC wakes up, a live connection of a data source that broke off just before is opened again at once.
-- `sidegrid picture` no longer gives up on a picture when the PC is very busy.
 
 ## 2026.1229.4-beta.1, 29 December 2026
 
