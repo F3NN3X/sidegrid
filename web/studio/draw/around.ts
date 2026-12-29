@@ -304,7 +304,10 @@ function begin() {
   if (hasBegun) return;
   hasBegun = true;
   // Before anything is read: what changes after that is told.
-  theLive().on("files", ({ files }) => files.forEach(told));
+  const live = theLive();
+  live.on("files", ({ files }) => files.forEach(told));
+  // One that answers now can have brought others, or be read from another program.
+  live.onStates(() => soon("known", readKnown));
   onServer(() => void readAll());
   onAgain(() => void readAll());
 }

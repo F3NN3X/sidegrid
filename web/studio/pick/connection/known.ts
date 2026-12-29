@@ -79,18 +79,12 @@ export function useList(isShown: boolean): WireValueList | undefined {
       clearTimeout(timer);
       timer = setTimeout(read, SOON);
     };
-    let states = "";
     const ends = [
       onServer(read),
       onAgain(read),
       live.on("files", ({ files }) => files.some(({ kind }) => CHANGES.includes(kind)) && soon()),
-      // One that answers now can have brought others.
-      live.onStates(() => {
-        const next = Object.entries(live.sources()).map(([id, { state }]) => `${id} ${state}`);
-        if (next.join() === states) return;
-        states = next.join();
-        soon();
-      }),
+      // One that answers now can have brought others. It is told so also when it only stopped for a moment, as for another program.
+      live.onStates(soon),
     ];
     return () => {
       clearTimeout(timer);
