@@ -1,6 +1,6 @@
 //! The pictures that plugins of Rust Panel give. A reading has only the way to one: a path from another PC, and an address on this PC
 //! from this one. Neither is anything that a page could open, so they are fetched here and handed over.
-use super::generic::name_of;
+use super::generic::{Front, name_of};
 use super::programs::{Client, Miss, is_this_pc, picture};
 use super::rust_panel::Api;
 use super::wire::Sensor;
@@ -120,9 +120,10 @@ impl Pictures {
         due
     }
 
-    /// Puts what a page can open in the place of each way to one, and has those fetched that somebody looks at.
+    /// `front`: what the names of the readings begin with. Puts what a page can open in the place of each way to one, and has those fetched that somebody looks at.
     pub fn put(
         &mut self,
+        front: Front,
         sensors: &[Sensor],
         readings: &mut [Reading],
         context: &Context,
@@ -131,7 +132,7 @@ impl Pictures {
     ) {
         let ways = sensors.iter().filter_map(|sensor| {
             let path = path_in(sensor.text.as_deref()?)?;
-            Some((name_of(&sensor.key), path.to_string()))
+            Some((name_of(front, &sensor.key), path.to_string()))
         });
         let ways: HashMap<String, String> = ways.collect();
         if ways.is_empty() {

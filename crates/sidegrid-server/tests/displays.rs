@@ -284,6 +284,27 @@ fn a_name_of_the_users_own_reaches_a_display_and_goes_away_again() {
     assert_eq!(uses, json!({ "uses": [on], "unsure": [] }));
 }
 
+/// Wherever they are: a rule and an alert count as a card does, and one name counts once.
+#[test]
+fn the_values_of_a_sensor_program_that_are_in_use_are_counted() {
+    let server = Server::start("used");
+    let name = |id: &str| format!("sensors-infopanel.libre.{id}");
+    let mut desk = screen(&name("a"));
+    desk["rules"][0]["when"] = json!({ "value": name("b"), "above": 1 });
+    put(&server, "/api/files/screens/desk", &desk);
+    let when = |id: &str| json!({ "value": name(id), "above": 1 });
+    let alerts = json!([
+        { "id": "one", "title": "One", "severity": "warning", "when": when("a") },
+        { "id": "two", "title": "Two", "severity": "warning", "when": when("c") },
+    ]);
+    let alerts = json!({ "format": 1, "alerts": alerts });
+    put(&server, "/api/files/alerts", &alerts);
+    let told = told(&server.as_app("GET", "/api/sensor-programs", &[], b""));
+    let _: types::WireSensorPrograms =
+        serde_json::from_value(told.clone()).expect("as the schema has it");
+    assert_eq!(told["used"], json!({ "rust-panel": 0, "infopanel": 3 }));
+}
+
 #[test]
 fn the_rules_say_which_one_decides_and_a_page_is_tried_on_one_display() {
     let server = Server::start("rules");

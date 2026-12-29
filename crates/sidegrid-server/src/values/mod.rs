@@ -26,7 +26,7 @@ use crate::history::History;
 use crate::live::Connections;
 use crate::log;
 use crate::store::{Place, Store, WIDTHS};
-use about::About;
+use about::{About, OF_PROGRAM};
 use held::{Held, Slot, Told};
 use message::Listener;
 pub use named::read_with_others;
@@ -462,8 +462,12 @@ impl Values {
         self.pictures.place(version, may)
     }
 
-    /// How many sources have answered again, when this one just has. One that waits was not away.
+    /// How many sources have answered again, when this one just has. One that waits was not away. A sensor program that is read beside
+    /// the main one comes and goes with who asks for it.
     fn came_back(&self, source: &str, state: &State) -> Option<u32> {
+        if source.starts_with(OF_PROGRAM) {
+            return None;
+        }
         let mut away = lock(&self.away);
         match state {
             State::Ok { .. } if away.0.remove(source) => {
@@ -480,7 +484,11 @@ impl Values {
 
     /// The sources as values of their own, so a widget can show which ones answer.
     fn services(&self, held: &Held) -> Vec<Reading> {
-        let sources = held.states(0).filter(|(id, _)| ***id != *APP);
+        // A sensor program that nobody asks for by its name isn't missing.
+        let is_resting =
+            |id: &str, state: &State| id.starts_with(OF_PROGRAM) && *state == State::Waiting;
+        let sources = held.states(0);
+        let sources = sources.filter(|(id, state)| ***id != *APP && !is_resting(id, state));
         let rows = sources.map(|(id, state)| service(id, &self.title(id), state));
         let rows: Vec<Value> = rows.collect();
         let answer = rows.iter().filter(|r| r["state"] == "ok").count();

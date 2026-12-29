@@ -9,6 +9,9 @@ use sidegrid_formats::types::{WireSensorTry, WireTried};
 use sidegrid_sources::{Host, SensorProgram, infopanel, rust_panel, sensor_programs, try_sensors};
 use std::sync::Arc;
 
+/// How the values of each program begin by its own name.
+const OWN: [&str; 2] = ["sensors-rust-panel.", "sensors-infopanel."];
+
 type App = State<Arc<Shared>>;
 
 pub async fn programs(State(shared): App) -> Answer {
@@ -24,7 +27,14 @@ pub async fn programs(State(shared): App) -> Answer {
         told
     };
     let programs: Vec<_> = programs.into_iter().map(one).collect();
-    Ok(json(StatusCode::OK, &value!({ "programs": programs })))
+    let mut told = value!({ "programs": programs });
+    // Which programs there are is known without it.
+    let used = shared.files(|store| store.values_below(&OWN)).await;
+    if let Some(used) = used.ok().filter(|used| !used.is_empty()) {
+        let of = |front: &str| used.iter().filter(|name| name.starts_with(front)).count();
+        told["used"] = value!({ "rust-panel": of(OWN[0]), "infopanel": of(OWN[1]) });
+    }
+    Ok(json(StatusCode::OK, &told))
 }
 
 /// Asks once, and saves nothing.

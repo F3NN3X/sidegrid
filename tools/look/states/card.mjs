@@ -148,6 +148,17 @@ const at = (of, more) => ({
   ...more,
 });
 
+/** The sensors of the PC again, as InfoPanel 2 has them. */
+const withOther = (all) => ({
+  ...all,
+  values: [
+    ...all.values,
+    ...all.values
+      .filter(({ source }) => source === "sensors")
+      .map((one) => ({ ...one, id: one.id.replace("sensors.", "sensors-infopanel."), source: "sensors-infopanel" })),
+  ],
+});
+
 export const states = [
   // The first has the screen that all of them are looked at in.
   at("strip", { files: { "widgets/looked-drives": drives, "screens/cards": screen }, before: lay(library) }),
@@ -213,6 +224,20 @@ export const states = [
     },
   }),
   at("value", { name: "list", open: (p) => label(p).locator('[aria-haspopup="listbox"]').first().click() }),
+  ...["both", "reads"].map((name) =>
+    at("value", {
+      name,
+      answers: {
+        "/api/sensor-programs": { programs: [{ address: "http://infopanel-2.localhost", main: false, answers: true }] },
+        ...(name === "both" && { "/api/values": withOther }),
+      },
+      async open(p) {
+        await label(p).locator('[aria-haspopup="listbox"]').first().click();
+        if (name === "both") await p.getByRole("combobox", { name: "Search values" }).fill("cpu total");
+        else await p.getByText("Reading InfoPanel 2…").waitFor();
+      },
+    }),
+  ),
   at("when", { act: unfold("Show only when") }),
   at("clock", { name: "when-none", at: "edit/cards/system", act: unfold("Show only when") }),
   at("touch", { act: unfold("Tap, hold and swipe") }),
