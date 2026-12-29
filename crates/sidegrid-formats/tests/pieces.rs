@@ -139,6 +139,20 @@ fn one_that_needs_something_of_each_widget_is_checked_too() {
     );
 }
 
+/// The part is looked at several times, and none of its mistakes gets lost in that, however many there are.
+#[test]
+fn many_mistakes_in_a_shared_part_are_all_said() {
+    let folder = Folder::new("many");
+    for many in [45, 50, 60, 300] {
+        let view = json!({ "col": vec![json!({ "gauge": "cpu.nothing" }); many] });
+        let piece = json!({ "format": 1, "title": "P", "view": view });
+        let said = folder.wrong(Place::Piece("p"), &piece);
+        let errors = said.iter().filter(|(level, _)| *level == Level::Error);
+        // The last one says that there are more.
+        assert_eq!(errors.count(), many.min(201), "{many}");
+    }
+}
+
 /// What is wrong with the shared part itself is said, however near it is to something that each widget has to say.
 #[test]
 fn a_mistake_beside_what_each_widget_says_is_found() {

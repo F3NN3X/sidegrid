@@ -296,20 +296,22 @@ pub(crate) fn check(piece: &Value, sink: &mut Sink, check: &mut dyn FnMut(&Value
         let element = json!({ "piece": "itself", "with": made_up(piece, at) });
         let view = placed(&element, &pieces, "view", false, &mut Vec::new());
         let alone = json!({ "format": 1, "title": piece["title"], "view": view });
-        let before = sink.findings.len();
-        check(&alone, sink);
-        let said = sink.findings.split_off(before);
+        // A list of its own each time: one takes only so many, and what it left out would be missing in the next.
+        let mut said = Sink::new(sink.file.clone());
+        check(&alone, &mut said);
+        sink.capped |= said.capped;
         kept = Some(match kept {
-            None => said,
+            None => said.findings,
             Some(mut kept) => {
-                kept.retain(|own| said.iter().any(|other| is_same(own, other)));
+                kept.retain(|own| said.findings.iter().any(|other| is_same(own, other)));
                 kept
             }
         });
     }
     let kept = kept.into_iter().flatten();
-    sink.findings
-        .extend(kept.filter(|own| !is_of_an_item(piece, own)));
+    for own in kept.filter(|own| !is_of_an_item(piece, own)) {
+        sink.add(own.level, own.rule, &own.at, own.problem, own.fix);
+    }
 }
 
 /// What stands for a value that each widget has to say: one of each kind. What is wrong with the shared part itself is wrong with all of
