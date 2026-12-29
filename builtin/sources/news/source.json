@@ -2,7 +2,7 @@
   "format": 1,
   "title": "News headlines",
   "about": "The latest headlines from the news sites you choose.",
-  "keep": 300,
+  "keep": 10800,
   "connection": {
     "title": "News feed",
     "about": "Shows the headlines of a site in the News headlines widget. Tap one for its summary. You can add up to 12.",

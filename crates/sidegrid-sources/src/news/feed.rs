@@ -16,7 +16,7 @@ use std::time::Instant;
 /// So deep its parts can lie in each other. A feed has five levels, and what it quotes some more.
 const DEEP: usize = 100;
 /// So much of one text is kept until its tags are out of it, in bytes.
-const TAKEN: usize = 64 * 1024;
+const TAKEN: usize = 1024 * 1024;
 const TITLE: usize = 200;
 const TEXT: usize = 400;
 const NAME: usize = 60;
@@ -71,6 +71,7 @@ fn letters(body: &[u8]) -> Result<Cow<'_, str>, &'static str> {
         return Err(NO_LETTERS);
     }
     let head = String::from_utf8_lossy(&body[..body.len().min(200)]).to_ascii_lowercase();
+    let head: String = head.chars().filter(|c| !c.is_whitespace()).collect();
     let named = head.split_once("encoding=").and_then(|(_, rest)| {
         let quote = rest.chars().next().filter(|c| "\"'".contains(*c))?;
         rest[1..].split_once(quote).map(|(name, _)| name)
@@ -80,6 +81,13 @@ fn letters(body: &[u8]) -> Result<Cow<'_, str>, &'static str> {
     let has_good = parts.any(|part| !part.valid().is_ascii());
     match named {
         None | Some("utf-8") if has_good => return Ok(String::from_utf8_lossy(body)),
+        // Nobody says what it is, and no word of Western Europe has four such letters in a row.
+        None if body
+            .windows(4)
+            .any(|four| four.iter().all(|byte| *byte >= 0xc0)) =>
+        {
+            return Err(NO_LETTERS);
+        }
         None | Some("utf-8" | "us-ascii" | "iso-8859-1" | "iso-8859-15" | "windows-1252") => {}
         Some(_) => return Err(NO_LETTERS),
     }
@@ -106,16 +114,17 @@ enum Form {
 /// What is read of an entry, the best first where several say the same. Names are taken as nearly all feeds write them.
 const TITLES: [&str; 2] = ["title", "dc:title"];
 const TEXTS: [&str; 4] = ["description", "summary", "content", "content:encoded"];
-const TIMES: [&str; 7] = [
-    "pubDate",
-    "published",
-    "atom:published",
-    "updated",
-    "atom:updated",
-    "dc:date",
-    "date",
-];
+const TIMES: [&str; 5] = ["pubDate", "published", "updated", "dc:date", "date"];
 const NAMED: [&str; 3] = ["guid", "id", "link"];
+
+/// Tags inside a word or a sentence. All others part what stands before them from what comes after.
+const INLINE: [&str; 14] = [
+    "a", "abbr", "b", "code", "em", "i", "mark", "q", "s", "small", "span", "strong", "sub", "sup",
+];
+
+fn is_inline(name: &str) -> bool {
+    INLINE.contains(&name.rsplit(':').next().unwrap_or(name))
+}
 
 /// The texts of an entry by their names.
 type Texts = Vec<(&'static str, String)>;
@@ -161,10 +170,25 @@ impl State {
         }
         if let Some((_, _, text)) = &mut self.text {
             // Two paragraphs are two words.
-            text.push(' ');
+            if !is_inline(whole) {
+                text.push(' ');
+            }
             return Ok(());
         }
+        // The old one can have a prefix for all but the frame.
+        if self.form == Some(Form::Rdf)
+            && deep == 2
+            && self.front.is_empty()
+            && let Some((front, "channel" | "item")) = whole.rsplit_once(':')
+        {
+            self.front = format!("{front}:");
+        }
         let name = whole.strip_prefix(self.front.as_str()).unwrap_or(whole);
+        // These two are those of Atom, whatever a feed calls it.
+        let name = match name.rsplit_once(':') {
+            Some((_, time @ ("published" | "updated"))) => time,
+            _ => name,
+        };
         if let Some((at, texts)) = &mut self.entry {
             if deep != *at + 1 {
                 return Ok(());
@@ -205,14 +229,16 @@ impl State {
         Ok(())
     }
 
-    fn closes(&mut self, deep: usize, now: i64) {
+    fn closes(&mut self, whole: &str, deep: usize, now: i64) {
         if let Some((_, name, text)) = self.text.take_if(|(at, ..)| *at == deep) {
             match &mut self.entry {
                 Some((_, texts)) => keep(texts, name, text),
                 None if self.name.is_none() => self.name = plain(&text, NAME),
                 None => {}
             }
-        } else if let Some((_, _, text)) = &mut self.text {
+        } else if let Some((_, _, text)) = &mut self.text
+            && !is_inline(whole)
+        {
             text.push(' ');
         }
         if let Some((_, texts)) = self.entry.take_if(|(at, _)| *at == deep)
@@ -285,10 +311,10 @@ pub(super) fn read(
             }
             Event::Empty(part) => {
                 state.opens(&part, state.deep + 1)?;
-                state.closes(state.deep + 1, now);
+                state.closes(part.name().as_ref(), state.deep + 1, now);
             }
-            Event::End(_) => {
-                state.closes(state.deep, now);
+            Event::End(part) => {
+                state.closes(part.name().as_ref(), state.deep, now);
                 state.deep = state.deep.saturating_sub(1);
             }
             Event::Text(said) => state.says(&said.into_inner()),
@@ -329,6 +355,22 @@ fn hash_of(text: &str) -> u64 {
     hasher.finish()
 }
 
+/// The same place, whatever is said of where one comes from.
+fn place_of(link: &str) -> String {
+    let (link, part) = link.split_once('#').unwrap_or((link, ""));
+    let (page, asks) = link.split_once('?').unwrap_or((link, ""));
+    let asks = asks.split('&').filter(|one| !one.starts_with("utm_"));
+    let asks = asks.collect::<Vec<_>>().join("&");
+    let mut place = page.to_string();
+    for (sign, more) in [('?', asks.as_str()), ('#', part)] {
+        if !more.is_empty() {
+            place.push(sign);
+            place.push_str(more);
+        }
+    }
+    place
+}
+
 fn entry_of(texts: &Texts, now: i64) -> Option<Entry> {
     let of = |names: &[&str]| {
         let mut all = names.iter();
@@ -344,11 +386,7 @@ fn entry_of(texts: &Texts, now: i64) -> Option<Entry> {
     // Some have only a text.
     let title = title.or_else(|| Some(shortened(text.as_deref()?, TITLE)))?;
     let named = of(&NAMED).unwrap_or(&title).trim();
-    // The same place, whatever is said of where one comes from.
-    let link = of(&["link"]).map(|link| {
-        let link = link.trim().split('#').next().unwrap_or_default();
-        hash_of(link.split("?utm_").next().unwrap_or_default())
-    });
+    let link = of(&["link"]).map(|link| hash_of(&place_of(link.trim())));
     let at = of(&TIMES).and_then(time_of);
     let at = at.filter(|at| (0..now + DAY).contains(at));
     Some(Entry {
@@ -706,6 +744,41 @@ mod tests {
             (atom.title.as_str(), atom.link),
             ("One two", Some(hash_of("https://example.com/1")))
         );
+        for (link, place) in [
+            (
+                "https://a.example/?utm_source=x&p=1",
+                "https://a.example/?p=1",
+            ),
+            (
+                "https://a.example/?p=1&utm_source=x#v3",
+                "https://a.example/?p=1#v3",
+            ),
+            (
+                "https://a.example/one?utm_a=1&utm_b=2",
+                "https://a.example/one",
+            ),
+        ] {
+            assert_eq!(place_of(link), place);
+        }
+        // Prefixes of a feed's own choosing, and tags inside a word.
+        let net = of(
+            r#"<rss xmlns:a10="x"><channel><item><title>x</title><a10:updated>2026-10-01T09:00:00Z</a10:updated></item></channel></rss>"#,
+        );
+        assert_eq!(net.unwrap().entries[0].at, Some(NOW - 3 * hour));
+        let rdf = of("<rdf:RDF><rss:channel><rss:title>N</rss:title></rss:channel><rss:item><rss:title>One</rss:title></rss:item></rdf:RDF>").unwrap();
+        assert_eq!((rdf.name.as_deref(), rdf.entries.len()), (Some("N"), 1));
+        let joined = of(
+            r#"<feed><entry><title type="xhtml"><div><b>H</b>arbour<br/>Post</div></title></entry></feed>"#,
+        );
+        assert_eq!(joined.unwrap().entries[0].title, "Harbour Post");
+        let picture = format!(
+            "<rss><channel><item><title>x</title><description>&lt;img src='{}'&gt;Text</description></item></channel></rss>",
+            "A".repeat(100_000)
+        );
+        assert_eq!(
+            of(&picture).unwrap().entries[0].text.as_deref(),
+            Some("Text")
+        );
         let named =
             |body: &[u8]| read(body, NOW, 10, later()).map(|feed| feed.name.unwrap_or_default());
         let of_title = |head: &str, title: &[u8]| {
@@ -726,9 +799,13 @@ mod tests {
             of_title("<?xml version='1.0' encoding='utf-8'?>", b"\xc3\xb8 \xf8!"),
             Ok("ø \u{fffd}!".into())
         );
-        assert_eq!(
-            of_title("<?xml version='1.0' encoding='windows-1251'?>", b"\xf8"),
-            Err(NO_LETTERS)
-        );
+        for head in [
+            "<?xml version='1.0' encoding='windows-1251'?>",
+            "<?xml version='1.0' encoding = 'windows-1251'?>",
+            "",
+        ] {
+            let privet = b"\xcf\xf0\xe8\xe2\xe5\xf2";
+            assert_eq!(of_title(head, privet), Err(NO_LETTERS), "{head}");
+        }
     }
 }
