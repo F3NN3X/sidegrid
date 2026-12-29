@@ -255,11 +255,15 @@ impl<'a> Check<'a> {
         (!["", "auto"].contains(&chosen)).then(|| chosen.into())
     }
 
-    /// What `{item}` can be here, when it is one of those that are picked in a setting of the card.
-    pub(super) fn picked_items(&self) -> Vec<String> {
+    /// What `{item}` can be here, when it is one of those that are picked in a setting of the card. With nothing picked it is nothing.
+    /// None: it is something else, or nobody knows yet what is picked.
+    pub(super) fn picked_items(&self) -> Option<Vec<String>> {
         match self.frames.last() {
-            Some(Frame::Plain(Some(id))) => self.picked(id),
-            _ => Vec::new(),
+            Some(Frame::Plain(Some(id))) if self.chosen.is_some() && !self.autos.contains(id) => {
+                let words = self.picked(id).into_iter();
+                Some(words.filter(|word| !word.is_empty()).collect())
+            }
+            _ => None,
         }
     }
 
@@ -310,10 +314,9 @@ impl<'a> Check<'a> {
         }
         let has_item = |value: &Value| value.as_str() == Some("{item}");
         let of_items = with.is_some_and(|with| with.values().any(has_item));
-        let items = self.picked_items();
-        if !of_items || items.is_empty() {
+        let Some(items) = self.picked_items().filter(|_| of_items) else {
             return vec![self.sent_with(command, with, adds_value, None)];
-        }
+        };
         let one = |item: &String| self.sent_with(command, with, adds_value, Some(item));
         items.iter().map(one).collect()
     }

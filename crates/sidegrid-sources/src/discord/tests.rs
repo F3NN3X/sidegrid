@@ -201,6 +201,89 @@ async fn a_sign_in_goes_first_and_a_wrong_client_stops_it() {
 }
 
 #[tokio::test]
+async fn only_the_chosen_channels_are_read_and_joining_leaves_no_call_by_itself() {
+    let desk = Desk::open(world());
+    desk.recorder
+        .want_only(&["discord.count", "discord.room.20.people"]);
+    desk.says("room.20.count", 1.into()).await;
+    desk.says("room.20.name", "Channel 20".into()).await;
+    desk.says("room.20.here", false.into()).await;
+    let asked = |what: &str| {
+        let world = desk.discord.world();
+        world.asked.iter().any(|one| one.trim() == what)
+    };
+    assert!(!asked("GET_GUILDS"), "nobody chooses a channel");
+
+    let to = json!({ "channel": "20" });
+    let went = desk.ask("join", to.clone()).await;
+    assert_eq!(went, Err(IN_A_CALL.into()));
+    desk.says("room.20.here", false.into()).await;
+    assert_eq!(desk.ask("move", to.clone()).await, Ok(()));
+    desk.says("room.20.here", true.into()).await;
+    desk.says("room.20.count", 2.into()).await;
+    assert_eq!(desk.ask("leave", json!({})).await, Ok(()));
+    desk.says("room.20.count", 1.into()).await;
+    assert_eq!(desk.ask("join", to).await, Ok(()));
+    desk.says("count", 2.into()).await;
+
+    // Nothing of it goes out while something is recorded, and all of it goes with the last who wants it.
+    desk.recorder
+        .want_only(&["discord.channels", "discord.room.10.people"]);
+    let all = json!([{ "id": "10", "name": format!("{SERVER}: Channel 10") },
+        { "id": "20", "name": format!("{SERVER}: Channel 20") }]);
+    desk.says("channels", all).await;
+    desk.says("room.10.name", "Channel 10".into()).await;
+    desk.says("room.20.name", Value::Null).await;
+    desk.is_on.send_replace(true);
+    desk.says("channels", Value::Null).await;
+    desk.says("room.10.name", Value::Null).await;
+    desk.says("room.10.people", Value::Null).await;
+    desk.says("room.10.count", 1.into()).await;
+}
+
+#[tokio::test]
+async fn the_list_of_channels_says_what_is_missing_and_goes_with_the_line() {
+    let desk = Desk::open(world());
+    desk.discord.world().refuses = Some("GET_CHANNELS");
+    desk.recorder.want_only(&["discord.channels"]);
+    desk.says("channels", json!([])).await;
+    let says = |desk: &Desk| desk.recorder.values()["discord.unlisted"].to_string();
+    assert!(says(&desk).contains("didn't answer"), "{}", says(&desk));
+    // Who opens it again asks again.
+    desk.recorder.want_only(&["discord.count"]);
+    desk.says("channels", Value::Null).await;
+    desk.discord.world().refuses = None;
+    desk.recorder.want_only(&["discord.channels"]);
+    let is_there = |desk: &Desk| desk.recorder.values()["discord.channels"][1]["id"] == "20";
+    desk.until("they are there", is_there).await;
+    desk.says("unlisted", Value::Null).await;
+    desk.recorder.set_connections("discord", Vec::new());
+    desk.says("channels", Value::Null).await;
+}
+
+#[tokio::test]
+async fn the_name_of_a_server_that_did_not_answer_is_asked_for_again() {
+    let mut start = world();
+    start.refuses = Some("GET_GUILD");
+    let desk = Desk::open(start);
+    desk.recorder.want_only(&["discord.room.20.server"]);
+    desk.says("room.20.count", 1.into()).await;
+    desk.says("room.20.server", Value::Null).await;
+    desk.discord.world().refuses = None;
+    desk.says("room.20.server", SERVER.into()).await;
+}
+
+#[test]
+fn a_list_without_end_is_cut_and_has_each_channel_once() {
+    let mut found = Found::default();
+    for id in (0..3000).chain(0..10) {
+        found.put(&id.to_string(), "x");
+    }
+    assert_eq!(found.rows.len(), found::MOST_LISTED);
+    assert!(found.lacks().is_some_and(|say| say.contains("first 2000")));
+}
+
+#[tokio::test]
 async fn names_are_hidden_at_once_also_while_discord_is_asked_something() {
     let desk = Desk::open(world());
     desk.says("count", 2.into()).await;
@@ -231,6 +314,26 @@ async fn a_mute_that_comes_late_is_asked_about_too() {
     desk.discord.world().is_silent = Some("SET_VOICE_SETTINGS");
     let went = desk.ask("mute", json!({ "on": true })).await;
     assert_eq!(went, Err(NOT_CONFIRMED.into()));
+    desk.says("muted", true.into()).await;
+    desk.until("it is ours", |desk| desk.holds.load(Ordering::SeqCst))
+        .await;
+}
+
+#[tokio::test]
+async fn a_mute_is_waited_for_also_when_something_else_changes_first() {
+    let desk = Desk::open(world());
+    desk.says("muted", false.into()).await;
+    desk.discord.world().is_deaf_to_us = true;
+    let went = desk.ask("mute", json!({ "on": true })).await;
+    assert_eq!(went, Err(NOT_CONFIRMED.into()));
+    let say = |data: Value| {
+        let world = desk.discord.world();
+        world.say("VOICE_SETTINGS_UPDATE", None, data);
+    };
+    say(json!({ "mute": false, "deaf": true }));
+    desk.says("deafened", true.into()).await;
+    assert!(!desk.holds.load(Ordering::SeqCst));
+    say(json!({ "mute": true, "deaf": false }));
     desk.says("muted", true.into()).await;
     desk.until("it is ours", |desk| desk.holds.load(Ordering::SeqCst))
         .await;

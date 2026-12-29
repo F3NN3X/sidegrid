@@ -30,10 +30,12 @@ const KINDS: readonly [string, readonly string[]][] = [
   ["Agents, alerts and services", ["agents", "alerts", "internet", "news", "ping", "services"]],
 ];
 
-const has = (setting: Setting | undefined, ...types: Setting["type"][]): boolean =>
-  setting !== undefined &&
-  (types.includes(setting.type) ||
-    (setting.type === "list" && setting.fields.some(({ type }) => types.includes(type))));
+/** What the setting is for that comes first: a value of any kind, or something to do. A list is for the first of these in its rows. */
+const firstOf = (setting: Setting | undefined): "value" | "action" | undefined => {
+  const types = setting?.type === "list" ? setting.fields.map(({ type }) => type) : [setting?.type];
+  const found = types.find((type) => type === "value" || type === "values" || type === "action");
+  return found === "values" ? "value" : found;
+};
 
 /** Every name in a part of a widget's file, as often as it is there. */
 function* namesIn(node: unknown, widget: Widget): Generator<string> {
@@ -96,9 +98,9 @@ function describe({ name, doc }: Usable, index: Index, { packages, titles }: Tit
   const its = from.includes(".") ? own : (source ?? main);
   const kindOf = () => {
     if (from === "mine") return OWN;
-    if (has(settings[0], "value", "values")) return ANY;
+    if (firstOf(settings[0]) === "value") return ANY;
     if (from.includes(".")) return packages[from] ?? from;
-    if (has(settings[0], "action")) return REST;
+    if (firstOf(settings[0]) === "action") return REST;
     return KINDS.find(([, all]) => its !== undefined && all.includes(its))?.[0] ?? REST;
   };
   const kind = kindOf();

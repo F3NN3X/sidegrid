@@ -33,6 +33,11 @@ pub trait Host: Send + Sync + 'static {
     fn seen(&self, _source: &str, _name: &str) -> bool {
         false
     }
+    /// The names below `under`, with a dot after it, that a page which shows something or a rule asks for itself. For what is made up from
+    /// what somebody chose, such as a channel, and is read only for those.
+    fn named(&self, _source: &str, _under: &str) -> Vec<String> {
+        Vec::new()
+    }
     /// Hands over a picture (never more than [`PICTURE_LARGEST`], and `media_type` is what its first bytes say). The address that
     /// comes back is what is published as the value; the server keeps the last picture of each name.
     fn picture(
@@ -251,6 +256,11 @@ impl Context {
     /// Whether a page listens to a name under `pattern`, such as `audio.devices`.
     pub fn wanted(&self, pattern: &str) -> bool {
         self.host.wanted(self.source, pattern)
+    }
+
+    /// The names below `under` that somebody asks for.
+    pub fn named(&self, under: &str) -> Vec<String> {
+        self.host.named(self.source, under)
     }
 
     /// Whether a page that shows something names this very value.

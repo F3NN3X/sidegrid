@@ -54,6 +54,14 @@ test("the second touch that the server asked for is for what the first one was",
   expect(await other?.again?.(true)).toEqual(CHANGED);
 });
 
+test("a command that wants a second touch says what that one does, in its own words", () => {
+  const { scope } = card({ "made.word": "one" });
+  const says = (confirm: string) =>
+    ({ ...scope, about: () => ({ confirm, ask: "Leave this call and join?" }) }) as unknown as Scope;
+  expect(deedOf(go("made.a"), says("twice"))).toMatchObject({ needs: "twice", ask: "Leave this call and join?" });
+  expect(deedOf(go("made.a"), says("hold"))?.ask).toBeUndefined();
+});
+
 // The server does the same in a scene, by the same table (http/scenes.rs).
 test("a value comes to a command as the command takes it", async () => {
   for (const { kind, value, comes } of all) {

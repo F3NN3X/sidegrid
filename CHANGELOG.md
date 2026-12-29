@@ -7,6 +7,7 @@
 - The new widget **Connection health** says where your connection has trouble: at this PC, your router, your provider or the internet, with response time and lost data for each. There is nothing to set up.
 - **Test** in Data sources shows a green check mark when the connection works. It was a warning sign.
 - Graphics that are part of the processor are no longer counted twice in the total power and the power breakdown. On such a PC the total goes down, and the row for graphics is gone when the processor reports its own power.
+- The new widget **Voice channels** shows who is in the Discord channels you choose, with buttons to join them. Joining takes two taps, and it asks before it takes you out of another call. **Buttons** has a preset with mute, deafen and leave for Discord, and any button can now be lit while a value is on.
 - The new widget **News headlines** shows the latest headlines of the sites you choose. Add the address of their RSS or Atom feed under Data sources › **News feed**. Tap a headline for its summary.
 - The new widget **Twitch buttons** makes clips and markers, sets your title and category, runs ads and gives shout-outs. Turn on **Twitch buttons** in Settings › Safety first, then sign in to Twitch again: it asks for the rights these need. Without them Sidegrid only reads, as before. The Buttons widget and scenes can do the same.
 - The new widget **Streamer.bot** has a button for each of its actions that you choose. Add Streamer.bot in Data sources, and turn on **Streamer.bot actions** in Settings › Safety first.

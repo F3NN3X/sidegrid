@@ -51,6 +51,71 @@ fn person(said: &Value) -> Option<(String, Person)> {
     Some((text(&user["id"])?, person))
 }
 
+/// Those who are there, by their names.
+fn sorted(people: &BTreeMap<String, Person>) -> impl Iterator<Item = (&String, &Person)> {
+    let mut all: Vec<_> = people.iter().collect();
+    all.sort_by_cached_key(|(id, one)| (one.name.to_lowercase(), (*id).clone()));
+    all.into_iter().take(MOST)
+}
+
+/// The values of a channel that somebody chose, by its id.
+const OF_ROOM: [&str; 5] = ["name", "server", "people", "count", "here"];
+/// So many of them, from the first on, have names in them.
+const NAMED: usize = 3;
+
+fn of_room(id: &str, what: &str) -> String {
+    format!("discord.room.{id}.{what}")
+}
+
+fn without(id: &str, all: &[&str]) -> Vec<Reading> {
+    let none = |what: &&str| Reading::new(of_room(id, what), Value::Null);
+    all.iter().map(none).collect()
+}
+
+/// Nothing is known of this channel any more, or nobody asks.
+pub fn no_room(id: &str) -> Vec<Reading> {
+    without(id, &OF_ROOM)
+}
+
+/// Takes away only what anybody could be known by.
+pub fn no_names(id: &str) -> Vec<Reading> {
+    without(id, &OF_ROOM[..NAMED])
+}
+
+impl Room {
+    /// From what Discord says of a channel. Its server is only said by its id.
+    pub fn read(id: &str, channel: &Value, server: Option<String>) -> Self {
+        let all = channel["voice_states"].as_array();
+        Self {
+            id: id.to_string(),
+            name: text(&channel["name"]),
+            server,
+            people: all.map(|all| all.iter().filter_map(person).collect()),
+        }
+    }
+
+    /// Who talks isn't in it: Discord says that only of the user's own call. `is_here`: that is this one.
+    pub fn readings(&self, me: &str, is_here: bool, hides: bool) -> Vec<Reading> {
+        let people = self.people.as_ref();
+        let rows = people.filter(|_| !hides).map(|people| {
+            let row = |(id, one): (&String, &Person)| {
+                json!({ "id": id, "name": one.name, "muted": one.is_muted,
+                    "deafened": one.is_deafened, "me": *id == me })
+            };
+            sorted(people).map(row).collect::<Vec<_>>()
+        });
+        let shown = |text: &Option<String>| text.clone().filter(|_| !hides);
+        let one = |what: &str, value: Value| Reading::new(of_room(&self.id, what), value);
+        vec![
+            one("name", json!(shown(&self.name))),
+            one("server", json!(shown(&self.server))),
+            one("count", json!(people.map(BTreeMap::len))),
+            one("people", json!(rows)),
+            one("here", json!(is_here)),
+        ]
+    }
+}
+
 impl Call {
     pub fn room(&self) -> Option<&Room> {
         self.room.as_ref()?.as_ref()
@@ -68,11 +133,8 @@ impl Call {
 
     /// Who is there, all of them.
     pub fn fill(&mut self, channel: &Value) {
-        let all = channel["voice_states"].as_array();
-        let all = all.map(|all| all.iter().filter_map(person).collect());
         if let Some(room) = self.room.as_mut().and_then(Option::as_mut) {
-            room.name = text(&channel["name"]);
-            room.people = all;
+            *room = Room::read(&room.id, channel, room.server.take());
         }
     }
 
@@ -110,13 +172,11 @@ impl Call {
         let shown = room.filter(|_| !hides);
         let people = room.and_then(|room| room.people.as_ref());
         let rows = people.filter(|_| !hides).map(|people| {
-            let mut all: Vec<_> = people.iter().collect();
-            all.sort_by_cached_key(|(id, one)| (one.name.to_lowercase(), (*id).clone()));
             let row = |(id, one): (&String, &Person)| {
                 json!({ "id": id, "name": one.name, "talks": one.talks, "muted": one.is_muted,
                     "deafened": one.is_deafened, "me": *id == self.me })
             };
-            all.into_iter().take(MOST).map(row).collect::<Vec<_>>()
+            sorted(people).map(row).collect::<Vec<_>>()
         });
         vec![
             Reading::new("discord.in-call", self.room.as_ref().map(Option::is_some)),

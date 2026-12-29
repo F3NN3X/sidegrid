@@ -177,9 +177,9 @@ const byName = (all: Named<Piece>): Named<Piece> => new Map([...all.values()].ma
 /** What the engine has to know of each. */
 const commandsOf = ({ commands }: WireParts): Around["commands"] =>
   Object.fromEntries(
-    commands.map(({ name, command: { title, confirm, with: all = {} } }) => {
+    commands.map(({ name, command: { title, confirm, ask, with: all = {} } }) => {
       const types = Object.entries(all).map(([key, one]) => [key, typeof one === "string" ? one : one.type]);
-      return [name, { title, confirm, with: Object.fromEntries(types) } as WireCommand];
+      return [name, { title, confirm, ask, with: Object.fromEntries(types) } as WireCommand];
     }),
   );
 

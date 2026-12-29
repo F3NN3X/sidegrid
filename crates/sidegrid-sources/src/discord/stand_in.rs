@@ -25,6 +25,8 @@ pub struct World {
     pub is_deaf_to_us: bool,
     /// This command is never answered.
     pub is_silent: Option<&'static str>,
+    /// This one is refused.
+    pub refuses: Option<&'static str>,
     /// Somebody comes into the channel with this id right after the one who asks for it was told who is there.
     pub comes: Option<(String, String)>,
     /// Every command that came, with its event.
@@ -95,6 +97,9 @@ impl World {
         let (with, event) = (&asked["args"], asked["evt"].as_str());
         self.asked
             .push(format!("{what} {}", event.unwrap_or_default()));
+        if self.refuses == Some(what) {
+            return Err((4003, "Invalid guild"));
+        }
         match what {
             "AUTHENTICATE" => {
                 let token = with["access_token"].as_str().unwrap_or_default();
@@ -131,13 +136,22 @@ impl World {
                 Ok(self.now.as_ref().map_or(Value::Null, |id| self.channel(id)))
             }
             "SELECT_VOICE_CHANNEL" => {
-                assert!(with["channel_id"].is_null(), "it only leaves");
-                self.go(None);
-                Ok(Value::Null)
+                let to = with["channel_id"].as_str().map(str::to_string);
+                if to.is_some() && self.now.is_some() && with["force"] != true {
+                    return Err((5003, "Select voice force required"));
+                }
+                self.go(to.as_deref());
+                Ok(to.map_or(Value::Null, |id| self.channel(&id)))
             }
             "GET_CHANNEL" => {
                 let id = with["channel_id"].as_str().unwrap_or_default().to_string();
                 Ok(self.channel(&id))
+            }
+            "GET_GUILDS" => Ok(json!({ "guilds": [{ "id": "7", "name": SERVER }] })),
+            "GET_CHANNELS" => {
+                let voice = self.channels.keys().map(|id| self.channel(id));
+                let text = json!({ "id": "99", "name": "Words", "type": 0 });
+                Ok(json!({ "channels": voice.chain([text]).collect::<Vec<_>>() }))
             }
             "GET_GUILD" => Ok(json!({ "id": "7", "name": SERVER })),
             _ => Err((4002, "Invalid command")),

@@ -28,6 +28,8 @@ pub(crate) const SILENT: Duration = Duration::from_secs(10);
 pub(crate) const RETRY: Duration = Duration::from_secs(30);
 #[cfg(test)]
 pub(crate) const RETRY: Duration = Duration::from_millis(300);
+/// The same right after a line that was good: most often the program was closed, and that is known with the next try.
+const SOON: Duration = Duration::from_millis(if cfg!(test) { 50 } else { 2000 });
 /// The largest message. Meld Studio sends all its scenes with all their layers in one.
 const LARGEST: usize = 4 << 20;
 /// So many commands can wait for a session.
@@ -196,6 +198,7 @@ async fn run<P: Program>(ctx: &Context, air: &Air, saved: Option<&Connection>) {
     };
     // A wrong password or address is not tried again until the connection changes; a lost one is, later.
     let mut stays = false;
+    let mut retry = RETRY;
     match result {
         Ok((mut socket, greeting)) => {
             let peer = socket.get_ref().peer_addr();
@@ -216,7 +219,9 @@ async fn run<P: Program>(ctx: &Context, air: &Air, saved: Option<&Connection>) {
                 let _ = P::session(&mut desk, &mut socket, mic, greeting).await;
             }
             nothing();
-            // It was closed, most likely. The next try says if it is something else.
+            // It was closed, most likely. The next try says if it is something else, and comes soon: until then it can be on.
+            air.expect(P::WHICH);
+            retry = SOON;
             tell(match is_here {
                 true => not_running(),
                 false => stopped(P::WHICH.away()),
@@ -224,6 +229,7 @@ async fn run<P: Program>(ctx: &Context, air: &Air, saved: Option<&Connection>) {
         }
         Err(Fail::Stays(reason)) => {
             stays = true;
+            air.expect(P::WHICH);
             ctx.state(stopped(reason));
             tell(stopped(reason));
         }
@@ -235,13 +241,16 @@ async fn run<P: Program>(ctx: &Context, air: &Air, saved: Option<&Connection>) {
             air.not_running(P::WHICH);
             tell(stopped(P::WHICH.away()));
         }
-        Err(Fail::Lost) => tell(stopped(P::WHICH.away())),
+        Err(Fail::Lost) => {
+            air.expect(P::WHICH);
+            tell(stopped(P::WHICH.away()));
+        }
     }
     let wait = async {
         if stays {
             std::future::pending::<()>().await;
         } else {
-            tokio::time::sleep(RETRY).await;
+            tokio::time::sleep(retry).await;
         }
     };
     tokio::pin!(wait);

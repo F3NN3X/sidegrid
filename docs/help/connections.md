@@ -29,7 +29,7 @@ Connect a calendar using a private iCal link from Google Calendar, Outlook or iC
 
 ## Discord
 
-See who is in your call and who talks, and mute yourself. Discord wants each person to make a small "app" of their own for this. It's free, takes about five minutes, and you do it once. Only for Discord on this PC.
+See who is in your call and who talks, mute yourself, and join a channel. Discord wants each person to make a small "app" of their own for this. It's free, takes about five minutes, and you do it once. Only for Discord on this PC.
 
 1. Open discord.com/developers/applications and sign in. The page is made for programmers. You need only two places on it.
 2. Press New Application. Give it any name, such as My panel, and press Create. Make it for your own account, not for a team.
