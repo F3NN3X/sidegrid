@@ -19,6 +19,7 @@ mod keys;
 mod kind;
 mod library;
 mod old_names;
+mod pace;
 pub mod picture;
 mod replaced;
 mod rescue;
@@ -44,7 +45,8 @@ pub use copy::built_in_files;
 pub use inside::{Backup, Counts, Inside as InBackup, Package};
 pub use kind::{Doc, Kind};
 pub use library::{
-    Face, LARGEST_FONT, LARGEST_SIDE, Listed as InLibrary, Use, bare, made_again, pack,
+    Face, LARGEST_FONT, LARGEST_SIDE, Listed as InLibrary, Place, Use, WIDTHS, bare, made_again,
+    pack, width_for,
 };
 pub use replaced::Copy;
 pub use rescue::{Before, Lost, lost_settings};
@@ -56,6 +58,7 @@ pub use watch::{EVERY as LOOKS_EVERY, Hears, Name};
 use crate::{clock, log};
 use backup::Instead;
 use health::Health;
+use pace::Pace;
 use restore::About;
 use serde_json::Value;
 use sidegrid_formats::types::WireDataState;
@@ -67,7 +70,7 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};
 use std::fs::File;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 use std::time::Duration;
 use watch::Watch;
@@ -197,6 +200,8 @@ pub struct Store {
     gate: RwLock<()>,
     /// Held while a backup is made or put back: one at a time.
     making: Mutex<()>,
+    /// So many wait for that.
+    waiting: AtomicUsize,
     locks: Mutex<HashMap<PathBuf, Arc<Mutex<()>>>>,
     halfway: AtomicBool,
     health: Health,
@@ -239,6 +244,7 @@ impl Store {
             changes: RwLock::new(()),
             gate: RwLock::new(()),
             making: Mutex::default(),
+            waiting: AtomicUsize::default(),
             locks: Mutex::default(),
             halfway: AtomicBool::default(),
             health: Health::default(),
@@ -334,7 +340,7 @@ impl Store {
     /// Makes the backup between two versions, before the new one changes anything. `ready` is called as soon as nothing can be
     /// changed any more, and from then on everything can be read. Saving goes on once the documents are in the backup.
     pub fn settle(&self, ready: impl FnOnce()) {
-        let _one = lock(&self.making);
+        let _one = self.my_turn();
         let alone = self.changes.write().unwrap_or_else(PoisonError::into_inner);
         let is_due = !self.halfway.load(Ordering::SeqCst) && self.is_new_program();
         // By its old names a document can't be read, so nobody does before it has the new ones.
@@ -391,7 +397,19 @@ impl Store {
             let _own = lock(&own);
             self.bytes(doc)
         };
-        backup::make(&self.root, why, instead, &read, have_documents)
+        let pace = match why {
+            Why::Schedule => Pace::making_way(&self.waiting),
+            _ => Pace::default(),
+        };
+        backup::make(&self.root, why, instead, &read, have_documents, &pace)
+    }
+
+    /// The turn to make a backup or put one back, for somebody who waits for it: one on a schedule hurries up then.
+    fn my_turn(&self) -> MutexGuard<'_, ()> {
+        self.waiting.fetch_add(1, Ordering::SeqCst);
+        let turn = lock(&self.making);
+        self.waiting.fetch_sub(1, Ordering::SeqCst);
+        turn
     }
 
     /// Says something in the status, or stops saying it.
@@ -1077,7 +1095,7 @@ impl Store {
     }
 
     pub fn delete_backup(&self, name: &str) -> Result<(), Refused> {
-        let _one = lock(&self.making);
+        let _one = self.my_turn();
         self.change(|| backup::delete(&self.root, name))
     }
 
@@ -1089,7 +1107,7 @@ impl Store {
 
     /// Whoever saves meanwhile doesn't wait for it.
     pub fn back_up(&self) -> Result<Made, Refused> {
-        let _one = lock(&self.making);
+        let _one = self.my_turn();
         self.can_change()?;
         self.change(|| self.make_backup(Why::You, None, || {}))
     }
@@ -1097,7 +1115,7 @@ impl Store {
     /// The one without which no other version is put in the place of this one. That version makes another when it starts, with what was
     /// saved until then, and takes this one away.
     pub fn back_up_before_update(&self) -> Result<Made, Refused> {
-        let _one = lock(&self.making);
+        let _one = self.my_turn();
         self.can_change()?;
         let made = self.change(|| self.make_backup(Why::Update, None, || {}))?;
         versions::is_leaving(&self.root, &self.program, &made.name);
@@ -1108,7 +1126,7 @@ impl Store {
     /// was, it only goes on with `accept`. The keys are in no backup and stay as they are, so they alone are nothing to ask about. What
     /// is allowed on this PC stays too, and who gets in when the backup came from a file.
     pub fn restore(&self, name: &str, accept: bool) -> Result<Restored, Refused> {
-        let _one = lock(&self.making);
+        let _one = self.my_turn();
         self.can_change()?;
         let file = backup::find(&self.root, name)?;
         let About { left, packages } = self.change(|| restore::unpack(&self.root, &file))?;

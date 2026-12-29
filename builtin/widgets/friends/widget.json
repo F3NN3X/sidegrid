@@ -23,7 +23,8 @@
     {
       "type": "switch",
       "id": "badges",
-      "title": "Initials",
+      "title": "Pictures",
+      "hint": "Initials are shown while a picture is missing.",
       "if": { "value": "set.view", "not": "table" },
       "default": false
     },
@@ -107,6 +108,7 @@
             {
               "lamp": "item.state",
               "letters": "{item.name}",
+              "picture": "steam.faces.{item.id}.picture",
               "state": {
                 "ok": { "value": "item.state", "is": "Online" },
                 "on": { "value": "item.state", "is": ["In game", "In-Game"] },
@@ -225,6 +227,7 @@
               {
                 "lamp": "item.state",
                 "letters": "{item.name}",
+              "picture": "steam.faces.{item.id}.picture",
                 "state": {
                   "ok": { "value": "item.state", "is": "Online" },
                   "on": { "value": "item.state", "is": ["In game", "In-Game"] },

@@ -83,6 +83,7 @@ const LISTS: Readonly<Record<string, readonly string[]>> = {
   "wavelink.solo channel": ["wavelink.channels"],
   "obs.scene scene": ["obs.scenes"],
   "meld.scene scene": ["meld.scenes"],
+  "games.start game": ["games"],
   "deck.press deck": ["deck.decks"],
   "deck.press key": ["deck.{deck}.keys"],
   "deck.page deck": ["deck.decks"],

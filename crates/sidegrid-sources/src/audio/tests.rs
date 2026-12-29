@@ -123,6 +123,9 @@ async fn a_made_up_machine_is_read_commanded_and_measured_only_while_wanted() {
     );
     command("audio.mute", json!({ "channel": "app:b.exe" }));
     command("audio.solo", json!({ "channel": "app:a.exe" }));
+    // It is on already.
+    command("audio.solo", json!({ "channel": "app:a.exe", "on": true }));
+    command("audio.mute", json!({ "channel": "app:b.exe", "on": true }));
     command("audio.use", json!({ "channel": "output:one" }));
     command("audio.use", json!({ "channel": "app:a.exe" }));
     command("audio.level", json!({ "channel": "app:gone", "value": 1 }));
@@ -140,6 +143,11 @@ async fn a_made_up_machine_is_read_commanded_and_measured_only_while_wanted() {
                 muted: false
             },
             // What was asked is what b is, though Windows has not said so: the solo mutes it again.
+            Act::Mute {
+                id: "app:b.exe".into(),
+                muted: true
+            },
+            // And so again: it is told what to be, not to turn over.
             Act::Mute {
                 id: "app:b.exe".into(),
                 muted: true
@@ -233,6 +241,44 @@ async fn a_solo_pressed_twice_at_once_gives_back_what_was_and_follows_the_apps_t
     settle().await;
     let back: Vec<Act> = asked.try_iter().collect();
     assert!(back.contains(&mute("app:d", false)) && back.contains(&mute("app:b", true)));
+    running.stop().await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn told_to_mute_everything_else_it_does_so_when_only_the_apps_were_muted_for_it() {
+    let (_channels, seen) = watch::channel(Some(vec![
+        channel("app:a", Kind::App, 50, false, false),
+        channel("app:b", Kind::App, 50, false, false),
+        channel("input:mic", Kind::Input, 50, false, true),
+    ]));
+    let (_levels, heard) = watch::channel(Levels::default());
+    let (acts, asked) = mpsc::channel();
+    let link = Link {
+        channels: seen,
+        levels: heard,
+        send: Box::new(move |act| acts.send(act).unwrap()),
+        measure: Box::new(|_| {}),
+        hung: Box::new(|| false),
+        guard: Box::new(()),
+    };
+    let host = Arc::new(Recorder::new());
+    let running = start(Arc::new(Audio::on(Made::of(link))), host.clone());
+    settle().await;
+    for name in ["audio.solo", "audio.solo-all"] {
+        running.command(Command {
+            name: name.into(),
+            with: json!({ "channel": "app:a", "on": true }),
+        });
+    }
+    settle().await;
+    let mute = |id: &str| Act::Mute {
+        id: id.into(),
+        muted: true,
+    };
+    assert_eq!(
+        asked.try_iter().collect::<Vec<_>>(),
+        [mute("app:b"), mute("input:mic")]
+    );
     running.stop().await;
 }
 

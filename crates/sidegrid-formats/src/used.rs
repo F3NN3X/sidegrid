@@ -10,6 +10,8 @@ pub struct Used {
     pub private: BTreeMap<String, String>,
     /// Commands of Sidegrid's own sources: the command, the source's title and the command's title.
     pub commands: BTreeMap<String, (String, String)>,
+    /// Of those, what the widgets of Sidegrid do on the screens of the package. Some of that the package can't do itself.
+    pub lent: BTreeSet<String>,
     /// Web pages by id: a short name and a sentence.
     pub webs: BTreeMap<String, (String, String)>,
     /// Every value by the name it is read as. One part of a name that is only known while it runs is a `*`.
@@ -18,6 +20,8 @@ pub struct Used {
     pub sent: Vec<Sent>,
     /// The screens that are shown by a touch.
     pub screens: BTreeSet<String>,
+    /// What still follows on the same touch, once another screen is there.
+    pub follows: Vec<Follow>,
     /// The pictures from the internet that a card gives its widget, as they are written.
     pub pictures: BTreeSet<String>,
     /// The settings of the package's own widgets that whatever is typed in is read from, as `widget/setting`.
@@ -46,8 +50,25 @@ pub struct Sent {
     pub command: String,
     /// What it is given. What it takes and isn't given there is not in it.
     pub with: BTreeMap<String, Given>,
+    /// The card it is sent from, by its id. None: from a key of a rail or the island, or from something else that is no card.
+    pub card: Option<String>,
     /// It is sent from a row, which is of one connection when the card shows several.
     pub of_row: bool,
+}
+
+/// What is done after a touch showed this other screen, in the order it is done.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Follow {
+    pub screen: String,
+    pub then: Vec<Next>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Next {
+    /// One of these commands is sent. There are several when a card is for several connections.
+    Sent(Vec<Sent>),
+    /// And another screen is shown.
+    Screen(String),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -66,14 +87,24 @@ impl Used {
             self.private.extend(all.map(|name| (name, label.clone())));
         }
         self.names.extend(own.names.iter().flat_map(|n| named(n)));
-        for sent in own.sent {
+        let all = |sent: &Sent| -> Vec<Sent> {
             let all = named(&sent.command).into_iter();
-            self.sent.extend(all.map(|command| Sent {
+            all.map(|command| Sent {
                 command,
-                with: sent.with.clone(),
-                of_row: sent.of_row,
+                ..sent.clone()
+            })
+            .collect()
+        };
+        self.sent.extend(own.sent.iter().flat_map(&all));
+        let next = |next: Next| match next {
+            Next::Sent(sent) => Next::Sent(sent.iter().flat_map(&all).collect()),
+            screen => screen,
+        };
+        self.follows
+            .extend(own.follows.into_iter().map(|follow| Follow {
+                then: follow.then.into_iter().map(next).collect(),
+                ..follow
             }));
-        }
         self.commands.extend(own.commands);
         self.webs.extend(own.webs);
         self.screens.extend(own.screens);

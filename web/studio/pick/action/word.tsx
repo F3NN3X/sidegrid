@@ -11,7 +11,7 @@ import { Line } from "../../form/line.tsx";
 import { inWords } from "../../form/words.ts";
 import { Kept } from "../kept.tsx";
 import { Template, useKept } from "../template.tsx";
-import { isFilled, type Needs, typeOf, type Word } from "./steps.ts";
+import { isFilled, type Needs, ON, typeOf, type Word } from "./steps.ts";
 
 const TYPED: How = { as: "typed", isTyped: true };
 /** As long as a text can be, as schemas/template.schema.json has it. */
@@ -85,6 +85,24 @@ export function WordLine({ id, needs, start, isFixed = false, lists = [], value,
     );
   }
   const { type, isOptional, about } = needs;
+  if (type === "bool" && isOptional) {
+    // Left out is something else than off: a command that turns something over does that then.
+    const say = (said: string) => onValue(said === "" ? undefined : said === "on");
+    const left = id === ON ? "Toggle" : "Not set";
+    return (
+      <Line label={id === ON ? "Set to" : label} hint={about}>
+        <Choice
+          options={[
+            { value: "", title: left },
+            { value: "on", title: "On" },
+            { value: "off", title: "Off" },
+          ]}
+          value={value === undefined ? "" : value ? "on" : "off"}
+          onChange={({ target }) => say(target.value)}
+        />
+      </Line>
+    );
+  }
   const hint = [about, isOptional && "Optional."].filter(Boolean).join(" ") || undefined;
   if (type === "bool")
     return (

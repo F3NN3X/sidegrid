@@ -337,6 +337,10 @@
           "type": "boolean",
           "description": "Only writes down what would have been started. Left out: false."
         },
+        "games": {
+          "type": "boolean",
+          "description": "Keys may start the games on this PC, as long as they may start programs. Left out: false."
+        },
         "stream": {
           "type": "boolean",
           "description": "Keys may start and stop the stream in OBS or Meld Studio. Left out: false."
@@ -353,6 +357,58 @@
       "additionalProperties": false,
       "title": "SafetySettings",
       "description": "What a display and a package may do."
+    },
+    "games": {
+      "type": "object",
+      "properties": {
+        "own": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "id.schema.json",
+                "description": "What stands after own- in the list of games."
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60,
+                "pattern": "\\S",
+                "description": "The name people see."
+              },
+              "program": {
+                "$ref": "id.schema.json",
+                "description": "Which of the programs in safety.approved starts it."
+              },
+              "picture": {
+                "type": "string",
+                "pattern": "^mine/[^/\\\\]+$",
+                "maxLength": 200,
+                "description": "Its cover, from the library."
+              },
+              "wide": {
+                "type": "string",
+                "pattern": "^mine/[^/\\\\]+$",
+                "maxLength": 200,
+                "description": "Its wide picture, from the library."
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "program"
+            ],
+            "additionalProperties": false,
+            "title": "OwnGame"
+          },
+          "maxItems": 200,
+          "description": "Games that no shop on this PC knows. Left out: none."
+        }
+      },
+      "additionalProperties": false,
+      "title": "GamesSettings",
+      "description": "The games on this PC."
     },
     "notices": {
       "type": "object",

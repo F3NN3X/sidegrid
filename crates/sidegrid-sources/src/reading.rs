@@ -94,6 +94,13 @@ pub struct Command {
     pub with: Value,
 }
 
+impl Command {
+    /// What it is to be afterwards. None: the other way than it is.
+    pub fn on(&self) -> Option<bool> {
+        self.with["on"].as_bool()
+    }
+}
+
 /// How a command went: done, or why not, in a sentence for whoever asked.
 pub type Went = Result<(), String>;
 
@@ -113,6 +120,11 @@ impl From<Command> for Asked {
 }
 
 impl Asked {
+    /// The same for another one: whoever waits hears how that went.
+    pub(crate) fn with_command(self, command: Command) -> Self {
+        Self { command, ..self }
+    }
+
     /// Whoever hears nothing before this is gone takes it as not done.
     pub fn answer(self, went: Went) {
         if let Some(hears) = self.went {

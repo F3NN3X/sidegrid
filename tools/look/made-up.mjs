@@ -44,6 +44,13 @@ const batteries = Object.fromEntries(
 export const sensors = { ...JSON.parse(readFileSync(PC, "utf8")).sensors, ...batteries, ...more };
 
 const program = (id, title, run, more) => ({ id, title, run, ...more });
+/** Two games that the user added: one whose program may start, and one whose program may not any more. */
+export const games = {
+  own: [
+    { id: "paper", title: "Paper Moon", program: "editor-0123456789ab" },
+    { id: "long", title: LONG.slice(0, 60), program: "gone-0123456789ab" },
+  ],
+};
 /** What the server says where a key may start two programs. */
 export const programs = {
   "/api/files/settings": {
@@ -68,6 +75,7 @@ export const programs = {
     lacks: { "long-0123456789ab": "Program not found. Check the file path." },
     starts: [
       ["started", "Desk"],
+      ["handed", "Desk", { title: "Harbour Lights", program: "steam-10" }],
       ["failed", "Desk", { say: "This program requires administrator rights. Choose a different program." }],
       ["tried", undefined],
       ["off", LONG],

@@ -4,7 +4,7 @@ use super::{Air, Which};
 use crate::connection::{Connection, Secret};
 use crate::host::Context;
 use crate::net::{Reach, may_reach, pace};
-use crate::reading::{Command, NOT_RUNNING, Reading, State, Stop};
+use crate::reading::{Asked, NOT_RUNNING, Reading, State, Stop};
 use crate::ticker::every;
 use futures_util::{SinkExt, StreamExt, future::select_ok};
 use serde_json::Value;
@@ -70,7 +70,7 @@ pub(crate) struct Desk<'a> {
     air: &'a Air,
     which: Which,
     /// What is asked of whichever program a card shows. It goes with the session, and what waits in it too.
-    asked: mpsc::Receiver<Command>,
+    asked: mpsc::Receiver<Asked>,
 }
 
 impl Desk<'_> {
@@ -79,10 +79,10 @@ impl Desk<'_> {
         self.ctx.publish(readings);
     }
 
-    pub async fn command(&mut self) -> Option<Command> {
+    pub async fn asked(&mut self) -> Option<Asked> {
         tokio::select! {
-            command = self.ctx.command() => command,
-            command = self.asked.recv() => command,
+            asked = self.ctx.asked() => asked,
+            asked = self.asked.recv() => asked,
         }
     }
 
@@ -175,7 +175,7 @@ async fn run<P: Program>(ctx: &Context, air: &Air, saved: Option<&Connection>) {
     let result = loop {
         tokio::select! {
             biased;
-            _ = ctx.command() => {},
+            Some(asked) = ctx.asked() => asked.answer(Err(P::WHICH.not_connected().into())),
             result = &mut ready => break result,
             _ = beat.tick() => ctx.fresh(),
         }
@@ -226,7 +226,7 @@ async fn run<P: Program>(ctx: &Context, air: &Air, saved: Option<&Connection>) {
     tokio::pin!(wait);
     loop {
         tokio::select! {
-            _ = ctx.command() => {},
+            Some(asked) = ctx.asked() => asked.answer(Err(P::WHICH.not_connected().into())),
             _ = beat.tick() => ctx.fresh(),
             _ = &mut wait => return,
         }

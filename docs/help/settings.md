@@ -68,7 +68,9 @@ Most settings apply immediately. Press `Ctrl+Z` to undo. **Let other devices con
 - **Widget and theme scripts.** Scripts run without file or network access. Turn off to disable scripted widgets and effects.
 - **Start programs from a display.** Anyone at a display can run the programs below on this PC using your account.
 - **Allowed programs.** Only the program and arguments you approve can run. Displays can't add arguments.
-- **Test without starting programs.** Button presses appear below. No programs run.
+- **Start games from a display.** Anyone at a display can start the games on this PC. Start programs from a display must be on too.
+- **Your own games.** Add games that Steam, Epic and Xbox don't have. They appear in the widgets Games and One game.
+- **Test without starting programs.** Button presses appear below. No programs or games start.
 - **Program launch history.** Shows the last 200 attempts and their displays, newest first. History stays on this PC and isn't backed up.
 - **Start and stop the stream in OBS or Meld Studio.** Anyone at a display can start or stop your live stream by holding a button.
 - **Answer coding agents from a display.** Anyone at an enabled display can approve file changes or run programs on this PC. Enable individual displays in Screens.

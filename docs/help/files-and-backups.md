@@ -34,7 +34,7 @@ Backups you make yourself, imported ones and those made before an update, restor
 
 If a scheduled backup fails, for example because the disk is almost full, Studio says why, and Sidegrid tries again every hour. No backup is deleted then.
 
-A backup leaves out linked folders, and connections that can't be read. Studio says so, and keeps the older scheduled backups until one is complete.
+A backup leaves out linked folders and files whose names are too long or not allowed. If that happens, or a screen, widget or settings file is damaged, Studio says which, and keeps the older scheduled backups until one is complete.
 
 Scheduled backups are on the same drive as Sidegrid. Now and then, use **Download copy** and keep one on another drive.
 

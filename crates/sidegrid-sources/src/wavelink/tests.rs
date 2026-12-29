@@ -430,6 +430,12 @@ async fn an_input_and_a_solo_are_what_wave_link_is_asked_for_and_given_back() {
             json!({ "channel": "c1", "value": 50 }),
             json!({ "id": "c1", "level": 0.5 }),
         ),
+        // It is muted by now, and stays so.
+        (
+            "wavelink.mute",
+            json!({ "channel": "c1", "on": true }),
+            json!({ "id": "c1", "isMuted": true }),
+        ),
         (
             "wavelink.mute",
             json!({ "channel": "c1" }),
@@ -526,6 +532,12 @@ async fn a_channel_in_one_mix_is_set_there_and_nowhere_else() {
         (
             "wavelink.send.mute",
             json!({ "channel": "c1", "mix": "m1" }),
+            to_mix(json!({ "id": "m1", "isMuted": false })),
+        ),
+        // It is off already, and is told so again.
+        (
+            "wavelink.send.mute",
+            json!({ "channel": "c1", "mix": "m1", "on": false }),
             to_mix(json!({ "id": "m1", "isMuted": false })),
         ),
     ] {

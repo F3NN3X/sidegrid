@@ -71,6 +71,9 @@ export interface Needs {
 export const needsOf = (of: CommandParameter): Needs =>
   typeof of === "string" ? { type: of, isOptional: true } : { ...of, isOptional: of.required !== true };
 
+/** By this a command that turns something over is told what to make of it. */
+export const ON = "on";
+
 /** What a word is before somebody says what. */
 export const NONE = { text: "", number: 0, bool: false };
 /**

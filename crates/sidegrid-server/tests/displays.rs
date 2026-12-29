@@ -1050,3 +1050,42 @@ fn what_fingers_do_on_one_display_is_allowed_there_and_on_no_other() {
     give(&Value::Null);
     assert_eq!(post(&desk, "/api/do", &dim), no);
 }
+
+/// A key can show another screen first and do something after that. It is on the screen that was there when it was touched.
+#[test]
+fn what_follows_another_screen_on_the_same_key_is_still_done() {
+    let server = Server::start("after-a-screen");
+    let dim = json!({ "do": "screen.brightness", "with": { "value": 40 } });
+    let mut first = screen("clock.day");
+    let last = json!({ "do": "screen.brightness", "with": { "value": 42 } });
+    let on = |to: &str| json!({ "screen": to });
+    let unlock = json!({ "do": "screen.lock", "with": { "on": false } });
+    first["pages"][0]["cards"][0]["tap"] =
+        json!([on("mine/other"), unlock, dim, on("mine/third"), last]);
+    // Another key of the same screen, which wasn't touched.
+    let more = json!({ "do": "screen.brightness", "with": { "value": 41 } });
+    first["pages"][0]["cards"][0]["hold"] = more.clone();
+    put(&server, "/api/files/screens/open", &first);
+    let mut other = screen("clock.day");
+    other["title"] = "Other".into();
+    put(&server, "/api/files/screens/other", &other);
+    put(&server, "/api/files/screens/third", &other);
+    let (typed, secret) = server.wait();
+    let to = json!({ "title": "desk", "screen": "mine/open" });
+    assert_eq!(server.let_in("displays", &typed, &to).status, 201);
+    let paired = told(&server.fetch(&secret));
+    let desk = paired["key"].as_str().expect("a key");
+    let post = |path: &str, body: &Value| ask(&server, desk, "POST", path, body);
+
+    assert_eq!(post("/api/touch", &on("mine/other")).0, 204);
+    let no = (403, "not-on-it".to_string());
+    assert_eq!(post("/api/do", &more), no, "of another key");
+    assert_eq!(post("/api/do", &last), no, "not yet");
+    assert_eq!(post("/api/do", &unlock).0, 202);
+    assert_eq!(post("/api/do", &dim).0, 202, "that is the next");
+    assert_eq!(post("/api/do", &dim), no, "once");
+    assert_eq!(post("/api/touch", &on("mine/other")), no);
+    assert_eq!(post("/api/touch", &on("mine/third")).0, 204);
+    assert_eq!(post("/api/do", &last).0, 202, "what follows the second one");
+    assert_eq!(post("/api/do", &last), no);
+}

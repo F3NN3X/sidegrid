@@ -166,6 +166,7 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
         values,
         history,
         displays: Arc::new(displays),
+        before: Arc::default(),
         logic: Arc::new(Logic::default()),
         market,
         packages,

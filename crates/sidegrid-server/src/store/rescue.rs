@@ -2,8 +2,7 @@
 //! while no server has the folder. Beginning anew is a route of the server too.
 use super::backup::{self, Instead, Why};
 use super::{
-    Doc, Kind, LAST_GOOD, MadeFrom, Refused, Saved, Store, aside, disk, lock, replaced, restore,
-    settings,
+    Doc, Kind, LAST_GOOD, MadeFrom, Refused, Saved, Store, aside, disk, replaced, restore, settings,
 };
 use crate::clock;
 use serde_json::Value;
@@ -72,7 +71,7 @@ impl Store {
     /// Takes away what a restore would bring back, and nothing else, after a backup of it. Without that backup nothing is done. What isn't
     /// in it is said first, and it only goes on with `accept`.
     pub fn begin_anew(&self, accept: bool) -> Result<Before, Refused> {
-        let _one = lock(&self.making);
+        let _one = self.my_turn();
         self.can_change()?;
         let old: Vec<_> = restore::old_settings(&self.root)
             .filter(|name| name != LAST_GOOD)

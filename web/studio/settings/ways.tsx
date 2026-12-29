@@ -11,6 +11,7 @@ import { Others, Port, Running } from "./network.tsx";
 import { Report } from "./report.tsx";
 import { Reset } from "./reset.tsx";
 import type { Row, RowId } from "./rows.ts";
+import { OwnGames } from "./safety/games.tsx";
 import { Allowed, Started } from "./safety/programs.tsx";
 import { Terminal } from "./terminal.tsx";
 import { Touchscreens } from "./touchscreens.tsx";
@@ -144,6 +145,8 @@ export const WAYS: Record<RowId, Way> = {
   scripts: { control: onOff(true) },
   programs: { control: onOff(false) },
   allowed: { Whole: Allowed },
+  games: { control: onOff(false) },
+  "own-games": { Whole: OwnGames },
   trial: { control: onOff(false) },
   starts: { Whole: Started },
   stream: { control: onOff(false) },

@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import type { Lamp, StateWord } from "../../../formats/types";
 import { setRound } from "../../frames";
 import type { Scope, Shown } from "../../scope";
@@ -7,6 +8,7 @@ import { roleOf } from "../../values/reading";
 import { mark, say } from "../../write";
 import { common, isLoud, lettersOf } from "../common";
 import { Drawn } from "../drawn";
+import { shows } from "../image/image";
 
 /** The one word the lamp shows: what the widget says it means, what its value means, or whether it is on. */
 function wordOf(now: Shown, given: string[]): string {
@@ -41,17 +43,41 @@ export function LampElement({ spec, scope }: { spec: Lamp; scope: Scope }) {
       }
     };
   };
-  const { size, letters } = spec;
+  const { size, letters, picture } = spec;
   const lamp = { className: "lamp", "data-part": "lamp", role: "img", ref: scope.write(start) };
   if (letters === undefined) return <span {...lamp} {...common(spec)} data-size={size ?? "S"} />;
   return (
     <span className="initials" {...common(spec)} data-size={size ?? "M"}>
       <span className="name-of" data-part="avatar">
+        {picture !== undefined && <Picture of={picture} scope={scope} />}
         <Letters of={letters} scope={scope} />
       </span>
       <span {...lamp} />
     </span>
   );
+}
+
+/** Over the letters, which are seen until it is there. */
+function Picture({ of, scope }: { of: string; scope: Scope }) {
+  const ref = useMemo(
+    () => (node: HTMLImageElement | null) => {
+      if (!node) return undefined;
+      const read = scope.raw(of);
+      const shown = shows(node, scope.source, (isThere) => mark(node, "data-there", isThere ? "" : undefined));
+      const stop = scope.add((look: Look) => {
+        const { value } = read(look);
+        const wanted = typeof value === "string" && value !== "" ? value : undefined;
+        shown.show(wanted);
+        mark(node, "data-wanted", wanted);
+      });
+      return () => {
+        stop();
+        shown.end();
+      };
+    },
+    [of, scope],
+  );
+  return <img alt="" draggable={false} ref={ref} />;
 }
 
 /** For a name that is empty. */

@@ -39,7 +39,8 @@ const LEAST = 0.75;
 /** Seconds one that a rule opened stays. */
 const STAYS = 20;
 
-const ALL = {};
+/** The one that is open can be anywhere in the list. */
+const ALL = { limit: Number.POSITIVE_INFINITY };
 const idOf = ({ open }: Spec) => open.replace(/^my\./, "");
 
 /** Opens the details from a rail, where nothing in the card is large enough to be touched by itself: at the first there is. */

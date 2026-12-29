@@ -1,12 +1,12 @@
 //! What a display may see and do: what the screen it shows names, and what the user has several fingers do on it. Nothing else. It is
 //! worked out when these are read, and every request and every message is held against it.
-use crate::programs::START;
+use crate::programs::{START, START_GAME};
 use crate::values::about::{fits, named};
 use crate::values::known::row_of;
 use crate::values::pattern::Pattern;
 use serde_json::{Map, Value};
 use sidegrid_formats::screen::Shown;
-use sidegrid_formats::used::{Given, Sent};
+use sidegrid_formats::used::{Follow, Given, Next, Sent};
 use std::collections::{BTreeSet, HashSet};
 
 #[derive(Debug, Default, Clone)]
@@ -16,6 +16,7 @@ pub struct May {
     open: Vec<String>,
     commands: Vec<Sent>,
     screens: BTreeSet<String>,
+    follows: Vec<Follow>,
     files: BTreeSet<String>,
     pictures: BTreeSet<String>,
     fonts: BTreeSet<String>,
@@ -38,6 +39,7 @@ impl May {
             open,
             commands: uses.commands.clone(),
             screens: uses.screens.clone(),
+            follows: uses.follows.clone(),
             files: uses.files.clone(),
             pictures: uses.pictures.clone(),
             fonts: fonts.iter().map(|font| font.to_lowercase()).collect(),
@@ -55,6 +57,7 @@ impl May {
         all.open.extend(own.open);
         all.commands.extend(own.commands);
         all.screens.extend(own.screens);
+        all.follows.extend(own.follows);
         all.files.extend(own.files);
         all.pictures.extend(own.pictures);
         all.fonts.extend(own.fonts);
@@ -110,30 +113,21 @@ impl May {
         all
     }
 
-    /// Whether the screen sends this command with this. What it leaves open can be anything, but not which of several connections it is
-    /// for: the page doesn't send it then, except from a row, which is of one of them. `is_only`: whether no other connection could be
-    /// meant by a name with a `*` for it.
+    /// Whether the screen sends this command with this. `card` and `is_only`: as `is_sent` has them.
     pub fn command(
         &self,
         command: &str,
         with: &Map<String, Value>,
+        card: Option<&str>,
         is_only: impl Fn(&str) -> bool,
     ) -> bool {
-        self.commands.iter().any(|sent| {
-            let is_open = named(&sent.command).is_some_and(|name| name.connection == "*");
-            if is_open && !sent.of_row && fits(&sent.command, command) && !is_only(command) {
-                return false;
-            }
-            let is_it = |(key, given): (&String, &Given)| match (given, with.get(key)) {
-                (_, None) => false,
-                // A program is started only when the screen itself says which: not a row, a value or a script.
-                (Given::Any, Some(_)) => command != START,
-                (Given::This(wanted), Some(value)) => same(wanted, value),
-            };
-            fits(&sent.command, command)
-                && sent.with.len() == with.len()
-                && sent.with.iter().all(is_it)
-        })
+        is_sent(&self.commands, (command, with, card), is_only)
+    }
+
+    /// What the keys that show this other screen do after that.
+    pub fn rests(&self, screen: &str) -> Vec<Vec<Next>> {
+        let own = self.follows.iter().filter(|follow| follow.screen == screen);
+        own.map(|follow| follow.then.clone()).collect()
     }
 
     /// The names of the commands it can send. A connection that isn't named is a `*`.
@@ -176,6 +170,34 @@ impl May {
     pub fn widget(&self, name: &str) -> bool {
         self.is_editor || self.widgets.contains(name)
     }
+}
+
+/// Whether one of these is this command with this. What it leaves open can be anything, but not which of several connections it is for: the
+/// page doesn't send it then, except from a row, which is of one of them. `is_only`: whether no other connection could be meant by a name
+/// with a `*` for it. `card` is the card it comes from, as the page says it: what starts a game is held to what that card sends, or a
+/// button of a package beside a wall of games would do what the wall may.
+pub fn is_sent(
+    all: &[Sent],
+    (command, with, card): (&str, &Map<String, Value>, Option<&str>),
+    is_only: impl Fn(&str) -> bool,
+) -> bool {
+    all.iter().any(|sent| {
+        if command == START_GAME && sent.card.is_some() && sent.card.as_deref() != card {
+            return false;
+        }
+        let is_open = named(&sent.command).is_some_and(|name| name.connection == "*");
+        if is_open && !sent.of_row && fits(&sent.command, command) && !is_only(command) {
+            return false;
+        }
+        let is_it = |(key, given): (&String, &Given)| match (given, with.get(key)) {
+            (_, None) => false,
+            // A program is started only when the screen itself says which: not a row, a value or a script. A game can be the one of a
+            // row, as on a wall of them, but nothing of a package has one here: see `foreign` in sidegrid-formats.
+            (Given::Any, Some(_)) => command != START,
+            (Given::This(wanted), Some(value)) => same(wanted, value),
+        };
+        fits(&sent.command, command) && sent.with.len() == with.len() && sent.with.iter().all(is_it)
+    })
 }
 
 /// The fonts of the library that are named anywhere in what was changed in a theme. One of the theme's own has no `mine/` in front.
@@ -323,7 +345,10 @@ mod tests {
             let may = May::of(&shown, &Map::new());
             for program in ["obs", "meld"] {
                 let with = json!({ "program": program });
-                let is_sent = may.command("onair.stream", with.as_object().expect("one"), |_| true);
+                let is_sent =
+                    may.command("onair.stream", with.as_object().expect("one"), None, |_| {
+                        true
+                    });
                 assert_eq!(is_sent, steered.contains(&program), "{chosen}: {program}");
             }
         }
@@ -334,14 +359,14 @@ mod tests {
         let may = may("cpu.load");
         let with = |with: Value| with.as_object().cloned().expect("an object");
         let any = |_: &str| true;
-        assert!(may.command("timer.start", &with(json!({ "minutes": 5 })), any));
+        assert!(may.command("timer.start", &with(json!({ "minutes": 5 })), None, any));
         for (command, given) in [
             ("timer.start", json!({ "minutes": 6 })),
             ("timer.start", json!({})),
             ("timer.start", json!({ "minutes": 5, "more": 1 })),
             ("timer.stop", json!({})),
         ] {
-            assert!(!may.command(command, &with(given), any), "{command}");
+            assert!(!may.command(command, &with(given), None, any), "{command}");
         }
         assert!(may.screen("mine/other") && !may.screen("mine/third"));
         assert!(may.file("desk.webp") && !may.file("other.webp"));
@@ -354,6 +379,7 @@ mod tests {
         let sent = |of_row| Sent {
             command: "pkg.acme.nas.*.restart".into(),
             with: Default::default(),
+            card: None,
             of_row,
         };
         let sends = |of_row, is_only: bool| {
@@ -362,7 +388,9 @@ mod tests {
                 commands,
                 ..May::default()
             };
-            may.command("pkg.acme.nas.cellar.restart", &Map::new(), |_| is_only)
+            may.command("pkg.acme.nas.cellar.restart", &Map::new(), None, |_| {
+                is_only
+            })
         };
         assert!(sends(false, true) && !sends(false, false));
         assert!(sends(true, false), "each row is of one of them");
