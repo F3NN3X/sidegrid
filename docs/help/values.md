@@ -38,10 +38,10 @@ When the one you chose doesn't answer and the other does, Sidegrid says so, with
 While Rust Panel and InfoPanel 2 both run on this PC, you can choose values of either. Widgets such as **CPU**, batteries, games and heart rate always use the program chosen above.
 
 1. Select a value in a widget's settings, or open **Values** when you add a widget.
-2. The values of the other program come at the end of the list after about two seconds. Type its name to see only those, such as `infopanel gpu`.
+2. The values of the other program appear near the end of the list after about two seconds. Type its name to see only those, such as `infopanel gpu`.
 3. Choose one. It stays with that program, also when you choose another sensor source later.
 
-When that program isn't running, the value is empty. The other program's reading never takes its place. [Data sources](studio:sources) shows how many values your screens use from it.
+When that program isn't running, the value is empty. The other program's reading never takes its place. [Data sources](studio:sources) shows how many of its values are in use.
 
 The other program is read every two seconds, and only while something uses its values or a list of values is open. InfoPanel 2 has to be [connected](#from-infopanel-2) first. Rust Panel on another PC can't be read beside another program yet.
 

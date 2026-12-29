@@ -25,6 +25,8 @@ struct Kept {
     notices: Vec<Notice>,
     notices_gone: Vec<String>,
     connections: Vec<(String, Connection)>,
+    /// How each connection was said to be doing, by its id.
+    said: Vec<(String, State)>,
     /// What each source keeps on the disk, and how long that takes to write.
     disk: BTreeMap<String, Value>,
     writing: Duration,
@@ -119,6 +121,11 @@ impl Recorder {
     /// Every state that was told, with the source that told it.
     pub fn states(&self) -> Vec<(String, State)> {
         self.kept().states.clone()
+    }
+
+    /// Every state that was told of a connection, with its id.
+    pub fn connection_states(&self) -> Vec<(String, State)> {
+        self.kept().said.clone()
     }
 
     /// How often a source said that what it had published was still so.
@@ -217,6 +224,10 @@ impl Host for Recorder {
             .filter(|(of, _)| of == source)
             .map(|(_, c)| c.clone())
             .collect()
+    }
+
+    fn connection(&self, _source: &str, id: &str, state: State) {
+        self.kept().said.push((id.to_string(), state));
     }
 
     fn kept(&self, source: &str) -> Result<Option<Value>, Unread> {

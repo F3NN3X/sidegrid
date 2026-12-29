@@ -610,6 +610,9 @@ async fn each_program_has_names_of_its_own_whichever_is_the_main_one() {
     let before = infopanel_asked();
     tokio::time::sleep(SLOWER * 3).await;
     assert_eq!(infopanel_asked(), before);
+    // Nor is it there to be chosen.
+    let is_own = |name: &String| name.starts_with(own_infopanel);
+    assert!(!host.described().keys().any(is_own));
     for one in running {
         one.stop().await;
     }
@@ -635,4 +638,68 @@ async fn a_test_build_of_infopanel_is_no_rust_panel() {
     running.stop().await;
     panel.abort();
     assert_eq!(*asked.lock().expect("held"), 0);
+}
+
+#[tokio::test]
+async fn a_key_that_was_refused_stays_refused_when_nobody_asks_any_more() {
+    let program = pc();
+    program.lock().expect("held").refuses = true;
+    let (port, server) = serve(program).await;
+    let (at, panel) = rust_panel(Arc::default(), Arc::default(), "rust-panel").await;
+    let host = Arc::new(Recorder::new().with_setting("network.data.address", json!(at)));
+    let connection = Connection::new("ip", "InfoPanel 2").with_secret("key", KEY);
+    host.set_connections("infopanel", vec![connection]);
+    host.want_only(&["cpu.load"]);
+    let share = Arc::new(SensorShare::default());
+    let main = SensorApi::every(FAST).sharing(&share);
+    let main = start(Arc::new(main), host.clone());
+    until("the main one", || host.values().contains_key("cpu.load")).await;
+    let ports = Arc::new(Mutex::new(vec![(port, 1)]));
+    let extra = SensorExtra::infopanel(share).with_limits(FAST, SLOWER);
+    let extra = start(Arc::new(extra.with_infopanel(ports)), host.clone());
+    let is_refused = || {
+        let last = host.connection_states().pop();
+        matches!(last, Some((_, State::Stopped { code, .. })) if code == "refused")
+    };
+    host.want_only(&["sensors-infopanel.*"]);
+    until("a word on the key", is_refused).await;
+    host.want_only(&["cpu.load"]);
+    until("a rest", || {
+        host.states().last() == Some(&("sensors-infopanel".into(), State::Waiting))
+    })
+    .await;
+    assert!(is_refused());
+    extra.stop().await;
+    main.stop().await;
+    panel.abort();
+    server.abort();
+}
+
+/// With Auto-detect the main one can have ended, and be started again only later.
+#[tokio::test]
+async fn both_are_read_while_there_is_no_main_one() {
+    let (port, server) = serve(pc()).await;
+    let load = Arc::new(Mutex::new(11));
+    let (at, panel) = rust_panel(load, Arc::default(), "rust-panel").await;
+    let host = Arc::new(Recorder::new());
+    let connection = Connection::new("ip", "InfoPanel 2").with_secret("key", KEY);
+    host.set_connections("infopanel", vec![connection]);
+    let share = Arc::new(SensorShare::default());
+    let ports = Arc::new(Mutex::new(vec![(port, 1)]));
+    let one = SensorExtra::rust_panel(share.clone()).with_limits(FAST, FAST);
+    let other = SensorExtra::infopanel(share).with_limits(FAST, FAST);
+    let running = [
+        start(Arc::new(one.at(&at)), host.clone()),
+        start(Arc::new(other.with_infopanel(ports)), host.clone()),
+    ];
+    let now = |front: &str| host.values().get(&format!("{front}.{TOTAL}")).cloned();
+    until("both", || {
+        now("sensors-rust-panel") == Some(json!(11)) && now("sensors-infopanel") == Some(json!(37))
+    })
+    .await;
+    for one in running {
+        one.stop().await;
+    }
+    panel.abort();
+    server.abort();
 }

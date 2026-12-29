@@ -12718,6 +12718,13 @@ export interface WireSeenAlert {
  */
 export interface WireSensorPrograms {
   programs: WireSensorProgram[];
+  /**
+   * How many values of each program the user's screens, widgets, alerts and gestures use by its own name, whichever is the main one. Left out: none is used, or that can't be read now.
+   */
+  used?: {
+    "rust-panel": number;
+    infopanel: number;
+  };
 }
 export interface WireSensorProgram {
   /**

@@ -1,7 +1,9 @@
 //! One of the two programs by its own name, whichever is the main one: `sensors-rust-panel.*` and `sensors-infopanel.*`. Only while
 //! somebody asks for a value of it. When it is the main one its answer is taken from there, and it isn't asked twice.
 use super::generic::{self, Front};
-use super::programs::{Client, Miss, Not, chosen, client, empty, real, title_of, usual_first};
+use super::programs::{
+    Client, Miss, Not, chosen, client, empty, is_same, real, title_of, usual_first,
+};
 use super::reader::{Body, Found, note, parse};
 use super::rust_panel::Api;
 use super::{ANSWER_WITHIN, EXTRA, FAILURES, infopanel, pictures, units, wire};
@@ -96,6 +98,8 @@ enum Now {
 #[derive(Default)]
 struct Kept {
     found: Option<Found>,
+    /// It was there when it was looked for last.
+    is_well: bool,
     /// What was read last, and what it said.
     body: Option<(Body, Arc<wire::Answer>)>,
     /// When the main one had what was taken from it.
@@ -161,17 +165,24 @@ impl Extra {
         }
     }
 
-    /// Whether the main one reads it, or looks for it.
+    /// Whether the main one reads it, or is told to.
     fn is_mains(&self, context: &Context) -> bool {
-        let place = self.place();
         match chosen(context) {
-            Some(address) => real(&address) == place,
+            Some(address) => match real(&address) {
+                Some(address) => self.is_at(&address),
+                None => self.place().is_none(),
+            },
+            // While the main one reads nothing, somebody else has to.
             None => self
                 .share
                 .main()
                 .as_ref()
-                .is_none_or(|main| Some(&main.place) == place.as_ref()),
+                .is_some_and(|main| self.is_at(&main.place)),
         }
+    }
+
+    fn is_at(&self, address: &str) -> bool {
+        self.place().is_some_and(|own| is_same(&own, address))
     }
 
     fn not_there(&self) -> Stop {
@@ -244,17 +255,25 @@ impl Extra {
         }
     }
 
-    /// Nobody asks any more. What its values are called stays, for who chooses one.
+    /// Nobody asks any more, so there is nothing to choose of it either.
     fn rest(&self, context: &Context, kept: &mut Kept) {
         let connection = infopanel::connection(context).filter(|_| self.who == Front::InfoPanel);
-        if let Some(connection) = connection.filter(|_| !self.is_mains(context)) {
+        let has_other = self
+            .share
+            .main()
+            .as_ref()
+            .is_some_and(|main| !self.is_at(&main.place));
+        // What is wrong with it still is.
+        if let Some(connection) = connection.filter(|_| kept.is_well && has_other) {
             let note = Some(EXTRA.into());
             infopanel::say(context, &connection, State::Ok { note });
         }
         self.share_infopanel(false);
+        if !kept.described.is_empty() {
+            context.describe(Vec::new());
+        }
         *kept = Kept {
             kinds: std::mem::take(&mut kept.kinds),
-            described: std::mem::take(&mut kept.described),
             ..Kept::default()
         };
         context.state(State::Waiting);
@@ -300,7 +319,7 @@ impl Extra {
     fn of_main(&self, kept: &mut Kept) -> Now {
         let main = self.share.main().clone();
         // It can look for another one by itself.
-        let main = main.filter(|main| Some(&main.place) == self.place().as_ref());
+        let main = main.filter(|main| self.is_at(&main.place));
         match main.filter(|main| kept.main_at != Some(main.at)) {
             Some(main) => {
                 kept.main_at = Some(main.at);
@@ -323,10 +342,14 @@ impl Extra {
             },
             None => match self.open(context, client).await {
                 Ok((found, body)) => {
+                    kept.is_well = true;
                     kept.found = Some(found);
                     body
                 }
-                Err(why) => return Now::Not(why),
+                Err(why) => {
+                    kept.is_well = false;
+                    return Now::Not(why);
+                }
             },
         };
         let api = match &kept.found {

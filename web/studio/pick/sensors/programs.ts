@@ -1,5 +1,5 @@
 // Which program the sensors of the PC come from, and how each of the two is doing.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   Settings,
   WireConnection,
@@ -7,14 +7,13 @@ import type {
   WireSensorProgram,
   WireSensorPrograms,
 } from "../../../formats/types.ts";
-import { useAround } from "../../draw/around.ts";
 import type { Doc } from "../../files/document.ts";
 import { addressIn, INFOPANEL, RUST_PANEL, short, withAddress } from "../../files/sensor-address.ts";
 import { useFile } from "../../files/use.ts";
 import { useEvery } from "../../frame/every.ts";
 import { say } from "../../frame/messages.tsx";
 import { ask } from "../../server.ts";
-import { isFar, type Known, TITLES, usedIn, type Which, whichOf } from "./how.ts";
+import { isFar, type Known, TITLES, type Which, whichOf } from "./how.ts";
 import { SENSORS, useStates } from "./states.ts";
 
 /** Where one is read when it is chosen: where Rust Panel was the last time, or else on this PC. A program that answers as Rust Panel and is another one is taken as it was found. */
@@ -67,7 +66,7 @@ const EVERY = 10_000;
 
 /** The programs that answer now, asked again whenever `when` is another one. `of`: what was chosen when they were asked for. */
 function usePrograms(when: string, of: string | undefined) {
-  const [found, setFound] = useState<{ of?: string; programs: WireSensorProgram[] }>();
+  const [found, setFound] = useState<WireSensorPrograms & { of?: string }>();
   const last = useRef(0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: it is asked again for each.
   const look = useCallback(async () => {
@@ -76,9 +75,9 @@ function usePrograms(when: string, of: string | undefined) {
     try {
       const answer = await ask("/api/sensor-programs");
       if (!answer.ok) return;
-      const { programs } = (await answer.json()) as WireSensorPrograms;
+      const { programs, used } = (await answer.json()) as WireSensorPrograms;
       // An older answer can come after a newer one.
-      if (own === last.current) setFound({ of, programs });
+      if (own === last.current) setFound({ of, programs, used });
     } catch {
       // How the source is doing is known without it.
     }
@@ -95,9 +94,7 @@ export function usePick(infopanel: WireConnection | undefined, count?: number) {
   const found = usePrograms(`${state?.state} ${state?.code} ${infopanel?.id} ${infopanel?.state}`, chosen);
   const programs = found?.programs;
   const kept = useKept(`${chosen} ${state?.state}`);
-  const screens = useAround()?.screens;
-  const used = useMemo(() => screens && usedIn(screens), [screens]);
-  const known: Known = { chosen, programs, state, infopanel, count, kept, used };
+  const known: Known = { chosen, programs, state, infopanel, count, kept, used: found?.used };
   const main = programs?.find((one) => one.main);
   /** The one to switch to: what was chosen doesn't answer, and this does. */
   const instead =

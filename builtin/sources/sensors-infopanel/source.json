@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "InfoPanel 2",
-  "about": "Every reading of InfoPanel 2, also while the sensors come from another program.",
+  "about": "Every reading of InfoPanel 2, even when another program is your sensor source.",
   "keep": 12,
   "values": {
     "sensors-infopanel.*.*": {

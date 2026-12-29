@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { WireSensorProgram, WireSensorPrograms } from "../../../formats/types.ts";
-import { useKnown, wonder } from "../../draw/around.ts";
+import { again, useKnown, wonder } from "../../draw/around.ts";
 import { theLive } from "../../live.ts";
 import { ask } from "../../server.ts";
 import { isBeside, TITLES, type Which, whichOf } from "../sensors/how.ts";
@@ -13,7 +13,9 @@ function Other({ which }: { which: Which }) {
   const source = OWN[which];
   const known = useKnown();
   const state = useStates()[source];
-  useEffect(() => theLive().listen(`${source}.*`, wonder), [source]);
+  const names = useRef(new Set<string>());
+  names.current = useMemo(() => new Set(known?.map(({ id }) => id)), [known]);
+  useEffect(() => theLive().listen(`${source}.*`, (name) => names.current.has(name) || wonder(name)), [source]);
   if (known?.some((value) => value.source === source)) return null;
   return (
     <p className={styles.hidden} role="status">
@@ -27,6 +29,8 @@ export function Others() {
   const [programs, setPrograms] = useState<readonly WireSensorProgram[]>([]);
   useEffect(() => {
     let isOver = false;
+    // Those that nobody asks for any more are gone from it.
+    void again();
     ask("/api/sensor-programs")
       .then(async (answer) => (answer.ok ? ((await answer.json()) as WireSensorPrograms).programs : []))
       // Those of the main one can be chosen without it.

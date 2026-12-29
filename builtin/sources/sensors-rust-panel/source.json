@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Rust Panel",
-  "about": "Every reading of Rust Panel on this PC, also while the sensors come from another program.",
+  "about": "Every reading of Rust Panel on this PC, even when another program is your sensor source.",
   "keep": 12,
   "values": {
     "sensors-rust-panel.*.*": {
