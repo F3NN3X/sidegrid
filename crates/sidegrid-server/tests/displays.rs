@@ -1059,7 +1059,9 @@ fn what_follows_another_screen_on_the_same_key_is_still_done() {
     let mut first = screen("clock.day");
     let last = json!({ "do": "screen.brightness", "with": { "value": 42 } });
     let on = |to: &str| json!({ "screen": to });
-    first["pages"][0]["cards"][0]["tap"] = json!([on("mine/other"), dim, on("mine/third"), last]);
+    let unlock = json!({ "do": "screen.lock", "with": { "on": false } });
+    first["pages"][0]["cards"][0]["tap"] =
+        json!([on("mine/other"), unlock, dim, on("mine/third"), last]);
     // Another key of the same screen, which wasn't touched.
     let more = json!({ "do": "screen.brightness", "with": { "value": 41 } });
     first["pages"][0]["cards"][0]["hold"] = more.clone();
@@ -1079,6 +1081,7 @@ fn what_follows_another_screen_on_the_same_key_is_still_done() {
     let no = (403, "not-on-it".to_string());
     assert_eq!(post("/api/do", &more), no, "of another key");
     assert_eq!(post("/api/do", &last), no, "not yet");
+    assert_eq!(post("/api/do", &unlock).0, 202);
     assert_eq!(post("/api/do", &dim).0, 202, "that is the next");
     assert_eq!(post("/api/do", &dim), no, "once");
     assert_eq!(post("/api/touch", &on("mine/other")), no);

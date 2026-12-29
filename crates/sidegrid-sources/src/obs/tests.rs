@@ -280,6 +280,17 @@ async fn told_to_be_on_or_off_it_never_turns_the_other_way_and_says_what_was_ref
             send(&mut socket, reply(code, &asked["requestId"])).await.unwrap();
             assert_eq!(hears.await.unwrap().is_ok(), is_done, "{sent} {code}");
         }
+        // Somebody else starts it: a toggle, a hotkey or OBS itself.
+        for (state, is_done) in [("STARTING", false), ("STOPPED", true)] {
+            let state = format!("OBS_WEBSOCKET_OUTPUT_{state}");
+            let data = json!({"outputActive":false,"outputState":state});
+            let event = json!({"op":5,"d":{"eventType":"StreamStateChanged","eventData":data}});
+            send(&mut socket, event).await.unwrap();
+            let hears = ask("obs.stream", false);
+            let asked = next_done(&mut socket).await;
+            send(&mut socket, reply(501, &asked["requestId"])).await.unwrap();
+            assert_eq!(hears.await.unwrap().is_ok(), is_done, "{state}");
+        }
         assert!(ask("obs.mic", true).await.unwrap().is_err(), "none was chosen");
         running.stop().await;
     })

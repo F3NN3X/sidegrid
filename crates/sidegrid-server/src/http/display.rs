@@ -315,7 +315,14 @@ pub async fn command(State(shared): App, Extension(caller): Who, uri: Uri, body:
         Value::Object(with) => with,
         _ => Map::new(),
     };
+    let is_only = |command: &str| shared.values.connections_for(command) <= 1;
+    let is_it = |next: &Next| match next {
+        Next::Sent(all) => is_sent(all, &command, &with, is_only),
+        Next::Screen(_) => false,
+    };
     if unlocks(&command, &with) {
+        // It may always be done, and is ticked off all the same, for what comes after it.
+        next_of(&shared, &caller, is_it);
         let display = display(&caller, &uri)?;
         shared
             .logic
@@ -327,11 +334,6 @@ pub async fn command(State(shared): App, Extension(caller): Who, uri: Uri, body:
     let mut was = None;
     // What was pressed can always go up again: also when the screen is another one by now, or it was switched off.
     if finger.as_ref().is_none_or(|(finger, _)| finger != "up") {
-        let is_only = |command: &str| shared.values.connections_for(command) <= 1;
-        let is_it = |next: &Next| match next {
-            Next::Sent(all) => is_sent(all, &command, &with, is_only),
-            Next::Screen(_) => false,
-        };
         // Also when the screen that is there now has it too, so that what comes after it is the next.
         was = next_of(&shared, &caller, is_it);
         let may = shared.may(&caller);

@@ -270,9 +270,13 @@ async fn session(desk: &mut Desk<'_>, socket: &mut Socket, mic: Option<&str>) ->
                     Some(5) => {
                         event(socket, &mut live, mic, d).await?;
                         let state = d["eventData"]["outputState"].as_str().unwrap_or_default();
-                        let is_over = ["_STARTED", "_STOPPED"].iter().any(|end| state.ends_with(end));
-                        if d["eventType"] == "StreamStateChanged" && is_over {
-                            starting = None;
+                        if d["eventType"] == "StreamStateChanged" {
+                            // Also one that a toggle, a hotkey or somebody at OBS starts.
+                            if state.ends_with("_STARTING") {
+                                starting = Some(Instant::now());
+                            } else if ["_STARTED", "_STOPPED"].iter().any(|end| state.ends_with(end)) {
+                                starting = None;
+                            }
                         }
                     }
                     Some(7) if d["requestStatus"]["result"] == true => live.reply(d),
