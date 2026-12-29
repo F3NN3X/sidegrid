@@ -215,6 +215,7 @@ fn create(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         .on_navigation(|to| to.origin().ascii_serialization() == ORIGIN)
         .build()?;
     engine::watch(&window);
+    engine::shows_menu_for_text(&window);
     window.set_zoom(windows::scale(app))?;
     places::put(&window, SIZE, SIZE)?;
     window.show()?;
