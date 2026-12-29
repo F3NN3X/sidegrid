@@ -1,6 +1,6 @@
 # What's new in Sidegrid
 
-## Next
+## 2026.1229.5, 29 December 2026
 
 New in Sidegrid
 
