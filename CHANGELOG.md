@@ -1,5 +1,10 @@
 # What's new in Sidegrid
 
+## Next
+
+- You can choose the microphone from a display, as you could the output: in Single volume control, set **View** to **Button** and **Button action** to **Select microphone**. It shows which one Windows uses, and which one it keeps for calls if that is another. Any other button can do it too, with **Use this output or microphone**.
+- New values: **Data to the graphics card (PCIe)** and **Data from the graphics card (PCIe)**, when your sensor app reads them.
+
 ## 2026.1230.1, 30 December 2026
 
 - A web page in Sidegrid's own browser, such as YouTube, no longer starts from the beginning when the display shows another screen for a moment, for example for an alert. It goes on for up to 5 minutes. The app's log now says why such a page was closed or stopped, without its address.
@@ -7,8 +12,6 @@
 - Before you send a package to Themely, Sidegrid says if it has code in it that runs on the PC of everybody who installs it.
 - When the PC wakes up, a live connection of a data source that broke off just before is opened again at once.
 - `sidegrid picture` no longer gives up on a picture when the PC is very busy.
-- You can choose the microphone from a display, as you could the output: in Single volume control, set **View** to **Button** and **Button action** to **Select microphone**. It shows which one Windows uses, and which one it keeps for calls if that is another. Any other button can do it too, with **Use this output or microphone**.
-- New values: **Data to the graphics card (PCIe)** and **Data from the graphics card (PCIe)**, when your sensor app reads them.
 - A fader can be a **Filled field**, which is wide and fills up with its number on it, or a **Dial**, which you turn with one finger along its ring. A tap on a dial does nothing, so the volume doesn't jump. Choose it as **Fader** in Single volume control, or as **Fader style** in Wave Link mixer and Volumes with upright faders.
 - For whoever makes widgets: a fader's `look` has the styles `fill` and `dial`, `number` to write the value on them, and `track: "warmth"` for the colours of a lamp from warm to cold.
 
