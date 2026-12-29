@@ -317,6 +317,27 @@ fn what_one_display_searches_for_reaches_nobody_else() {
     assert!(studio.ask("POST", "/api/do", &hidden).0 >= 400);
     assert_eq!(searches(), 1);
 
+    // One that waits for its turn, and that nobody waits for any more, is never asked.
+    {
+        let mut state = accounts.state();
+        (state.slow_at, state.slow) = ("/v1/search", Duration::from_millis(1500));
+    }
+    std::thread::scope(|all| {
+        let first = all.spawn(|| find(&mine, "first").0);
+        studio.wait("it is asked", || (searches() == 2).then_some(()));
+        use std::io::Write;
+        let host = format!("127.0.0.1:{}", studio.server.port);
+        let body = json!({ "card": "a", "find": "left behind" }).to_string();
+        let mut left = std::net::TcpStream::connect(&host).expect("connected");
+        let long = body.len();
+        write!(left, "POST /api/search HTTP/1.1\r\nHost: {host}\r\nAuthorization: {other}\r\nContent-Type: application/json\r\nContent-Length: {long}\r\n\r\n{body}").expect("asked");
+        std::thread::sleep(Duration::from_millis(300));
+        drop(left);
+        assert_eq!(first.join().expect("an answer"), 200);
+    });
+    accounts.state().slow = Duration::ZERO;
+    assert_eq!((find(&mine, "third").0, searches()), (200, 3));
+
     // It plays just what was touched, and then the other display is told that something plays.
     accounts.state().player =
         json!({ "is_playing": true, "item": { "uri": "spotify:track:zz", "name": "Else" } });

@@ -343,7 +343,12 @@ pub fn table() -> Vec<Route> {
         route(Method::POST, "/api/setup", Display, setup::tell),
         route(Method::POST, "/api/seen", Display, alerts::seen),
         route(Method::POST, "/api/do", Display, display::command),
-        route(Method::POST, "/api/search", Display, super::search::search),
+        route(
+            Method::POST,
+            super::search::PATH,
+            Display,
+            super::search::search,
+        ),
         route(Method::GET, "/api/control", Control, control::read),
         route(Method::GET, "/api/control/live", Control, control::live),
         route(Method::POST, "/api/control", Control, control::change),

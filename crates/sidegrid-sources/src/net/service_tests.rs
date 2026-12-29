@@ -64,13 +64,15 @@ async fn a_key_follows_no_redirect_and_a_command_is_sent_once() {
 async fn who_asks_at_its_own_pace_leaves_no_address_behind() {
     let net = Net::relaxed();
     let (url, seen) = serve(vec![reply("500 Oops", "", ""), reply("500 Oops", "", "")]).await;
-    for path in ["one", "two"] {
+    for path in ["one", "two?q=lantern7713"] {
         let url = url.join(path).unwrap();
         let done = net.service(&ask(url.as_str(), &[])).await;
         assert!(matches!(done.err(), Some(Fail::Error(_))));
     }
     assert_eq!(seen.lock().unwrap().len(), 2);
     assert!(net.spots.lock().unwrap().is_empty());
+    // What somebody looks for isn't noted either.
+    assert!(!super::pace::holds("lantern7713"));
 }
 
 /// One that never comes holds nothing else of the same server, unless that has asked to wait.

@@ -12,6 +12,7 @@ use serde_json::{Map, Value, json as value};
 use sidegrid_formats::types::WireSearch;
 use std::sync::Arc;
 
+pub const PATH: &str = "/api/search";
 /// What a card sends that opens the search. The page opens it, and this is what lets the display ask here.
 const OPENS: &str = "spotify.search";
 const SOURCE: &str = "spotify";
