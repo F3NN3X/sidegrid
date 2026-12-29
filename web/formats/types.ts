@@ -10834,6 +10834,10 @@ export interface WireDisplay {
    */
   connections: number;
   /**
+   * All of them came by https. Left out: not so, or none is connected.
+   */
+  secure?: boolean;
+  /**
    * The screen it shows now. Left out: none.
    */
   screen?: string;
@@ -12321,6 +12325,10 @@ export interface WireNetwork {
    * The port when the settings name none.
    */
   usual: number;
+  /**
+   * Other devices can come by https too, at the same port, once they have the certificate. Left out: they can't.
+   */
+  secure?: boolean;
   next?: WireMove;
 }
 /**
@@ -12564,6 +12572,10 @@ export interface WireOwnScreen {
    * Where on the user's own network a web page may be from, as origins. Left out: nowhere.
    */
   frames?: string[];
+  /**
+   * The page came by http, and could have come by https at the same address. Left out: not so.
+   */
+  secure?: boolean;
   units: WireUnits;
 }
 export interface WireShownConnection {
@@ -13255,6 +13267,65 @@ export interface WireSaved {
    * Of a copy: what the user has to know of it, such as which of its alerts are switched off.
    */
   say?: string;
+}
+/**
+ * GET /api/secure, and the answer of whatever changes it: https for other devices, and the certificate they need for that.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireSecure".
+ */
+export interface WireSecure {
+  /**
+   * It is wanted.
+   */
+  on: boolean;
+  /**
+   * There is a certificate that can be used now. Other devices also have to be allowed to connect.
+   */
+  works: boolean;
+  /**
+   * Why it doesn't work though it is on.
+   */
+  why?: string;
+  certificate?: WireCertificate;
+  /**
+   * Addresses and names of this PC now that the certificate isn't good for. Left out: none.
+   */
+  leftOut?: string[];
+}
+/**
+ * The one a device installs. Left out: there is none.
+ */
+export interface WireCertificate {
+  /**
+   * SHA-256 of it, in small hexadecimal digits.
+   */
+  fingerprint: string;
+  /**
+   * When it runs out, in UTC.
+   */
+  until: string;
+  /**
+   * That is within 60 days, or over.
+   */
+  ends: boolean;
+  /**
+   * The names of this PC it is good for.
+   */
+  names: string[];
+  /**
+   * The networks it is good for, such as 192.168.1.0/24.
+   */
+  networks: string[];
+}
+/**
+ * PUT /api/secure: whether other devices can come by https.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireSecureOn".
+ */
+export interface WireSecureOn {
+  on: boolean;
 }
 /**
  * That the user has seen a text that was written by hand.

@@ -8,7 +8,7 @@ import { useFile } from "../files/use.ts";
 import { Line } from "../form/line.tsx";
 import { inApp, restartServer } from "../frame/app.ts";
 import { useDisplays } from "../frame/displays.ts";
-import { choose, isElsewhere, move, stay, useNetwork, wantedOf } from "../frame/network.ts";
+import { choose, forOthers, isElsewhere, move, stay, useNetwork, wantedOf } from "../frame/network.ts";
 import { useWrong } from "../frame/wrong.ts";
 import type { Row } from "./rows.ts";
 
@@ -36,7 +36,9 @@ export function Running({ row }: { row: Row }) {
     </Button>
   );
   const here = now && `http://localhost:${now.port}`;
-  const others = now?.others && now.pc ? `, and on other devices http://${now.pc.toLowerCase()}:${now.port}` : "";
+  const there = forOthers(now);
+  const secure = there?.https ? `, or with the certificate ${there.https}` : "";
+  const others = there ? `, and on other devices ${there.http}${secure}` : "";
   return (
     <>
       <Rows label={row.title}>

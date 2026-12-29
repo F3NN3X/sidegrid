@@ -23,6 +23,10 @@
       "maximum": 65535,
       "description": "The port when the settings name none."
     },
+    "secure": {
+      "type": "boolean",
+      "description": "Other devices can come by https too, at the same port, once they have the certificate. Left out: they can't."
+    },
     "next": {
       "$ref": "move.schema.json",
       "description": "What the settings say, when that is something else: it counts once the server moves there, or starts again."

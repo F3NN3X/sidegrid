@@ -146,6 +146,10 @@
       },
       "description": "Where on the user's own network a web page may be from, as origins. Left out: nowhere."
     },
+    "secure": {
+      "type": "boolean",
+      "description": "The page came by http, and could have come by https at the same address. Left out: not so."
+    },
     "units": {
       "$ref": "units.schema.json"
     }

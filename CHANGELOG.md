@@ -23,6 +23,7 @@
 - You stay signed in to Google and Twitch unless they end the sign-in itself. Before, a wrong client secret signed you out too. Now the connection says what is wrong, and goes on once it is put right.
 - The **Games** widget no longer lists tools of Steam such as Proton, Steam Linux Runtime and Source SDK.
 - Calendar: an appointment in the hour that comes twice when the clocks go back is no longer an hour late, and a whole day that ends on its own date is shown.
+- **Secure connection (https)** in Settings › Network encrypts what goes to other devices. Sidegrid makes a certificate, and you install it once on each device. Displays then go to the secure address by themselves, and an iPhone or iPad there can stay awake. It is off until you turn it on. Read Help › Displays › A secure connection first: it says which devices can do it, and what to watch out for.
 
 ## 2026.1229.1-beta.1, 29 December 2026
 

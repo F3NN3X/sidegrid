@@ -4,6 +4,7 @@ use super::answer::{Answer, Wrong, json, raw_json};
 use super::control::within;
 use super::live::not_on_it;
 use super::scenes::{self, RUN, STOP};
+use super::secure::IsSecure;
 use super::{Shared, asked, display, no_display, pages, said};
 use crate::displays::Caller;
 use crate::displays::before::Rest;
@@ -30,7 +31,12 @@ use std::sync::Arc;
 type App = State<Arc<Shared>>;
 type Who = Extension<Caller>;
 
-pub async fn screen(State(shared): App, Extension(caller): Who, uri: Uri) -> Answer {
+pub async fn screen(
+    State(shared): App,
+    Extension(caller): Who,
+    Extension(is_secure): Extension<IsSecure>,
+    uri: Uri,
+) -> Answer {
     let told = shared.logic.told(&display(&caller, &uri)?);
     let told = told.ok_or_else(Wrong::missing)?;
     let mut own = value!({
@@ -38,6 +44,9 @@ pub async fn screen(State(shared): App, Extension(caller): Who, uri: Uri) -> Ans
         "widgets": {}, "themes": {}, "changes": {}, "gone": [], "lacks": {}, "units": shared.values.units(),
         "frames": shared.frames(),
     });
+    if is_secure == IsSecure(false) && shared.is_secure_offered() {
+        own["secure"] = true.into();
+    }
     if let Some(screen) = &told.screen {
         own["name"] = screen.name.clone().into();
         own["screen"] = screen.shown.screen.clone();

@@ -4,7 +4,7 @@ import { Button } from "../../ui/button.tsx";
 import { Note } from "../../ui/note.tsx";
 import { Rows, Row as Shown } from "../../ui/rows.tsx";
 import { say } from "../frame/messages.tsx";
-import { useNetwork } from "../frame/network.ts";
+import { forOthers, useNetwork } from "../frame/network.ts";
 import { Link, Part } from "./part.tsx";
 import type { Row } from "./rows.ts";
 
@@ -22,7 +22,7 @@ export function Addresses({ row }: { row: Row }) {
   const [why, setWhy] = useState("");
   if (!now) return null;
   const here = `http://127.0.0.1:${now.port}`;
-  const there = now.others && now.pc ? `http://${now.pc.toLowerCase()}:${now.port}` : undefined;
+  const there = forOthers(now);
   const copy = async (address: string) => {
     try {
       await navigator.clipboard.writeText(address);
@@ -51,7 +51,9 @@ export function Addresses({ row }: { row: Row }) {
       {why && <Note kind="alert">{why}</Note>}
       <small>
         They begin with {here} on this PC
-        {there ? `, and with ${there} on other devices. ` : ". Other devices can't connect now. "}
+        {there
+          ? `, and with ${there.http}${there.https ? ` or ${there.https}` : ""} on other devices. `
+          : ". Other devices can't connect now. "}
         <Link to={GUIDE}>How to use them</Link>
       </small>
     </Part>

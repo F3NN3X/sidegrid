@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./screen.css";
 import { hasKey, pair } from "./server.ts";
@@ -49,4 +49,10 @@ function Screen() {
 // Another key in the address is another display.
 window.addEventListener("hashchange", () => location.reload());
 
-createRoot(document.getElementById("app") as HTMLElement).render(<Screen />);
+/** Not on the way of a display: it is for a device that is to trust this PC. */
+const Certificate = lazy(() => import("./certificate/certificate.tsx"));
+const isCertificate = location.pathname === "/certificate";
+
+createRoot(document.getElementById("app") as HTMLElement).render(
+  <Suspense>{isCertificate ? <Certificate /> : <Screen />}</Suspense>,
+);

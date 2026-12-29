@@ -43,13 +43,22 @@ export const choose = (chosen: Partial<WireMove>) => put({ chosen: { ...state.ch
 /** Whether the user chose something that isn't done yet. */
 export const isChosen = () => !state.isMoving && Object.keys(state.chosen).length > 0 && isElsewhere(state);
 
-async function read() {
+/** Asks again, for whoever changed something about it. */
+export async function read() {
   try {
     const answer = await ask("/api/network");
     if (answer.ok) put({ now: (await answer.json()) as WireNetwork });
   } catch {
     // The window says that the server doesn't answer.
   }
+}
+
+/** Where other devices find it. Undefined: they can't connect, or Windows doesn't say what it calls this PC. */
+export function forOthers(now: WireNetwork | undefined): { http: string; https?: string } | undefined {
+  if (!now?.others || !now.pc) return undefined;
+  const pc = now.pc.toLowerCase();
+  // The certificate isn't good for a name without a point.
+  return { http: `http://${pc}:${now.port}`, ...(now.secure && { https: `https://${pc}.local:${now.port}` }) };
 }
 
 /** Has the server go there. When it can't, everything stays, and why is said. */
