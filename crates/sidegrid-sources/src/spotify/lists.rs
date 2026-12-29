@@ -75,8 +75,11 @@ impl Page {
     }
 
     fn name(&self, field: &str) -> String {
-        let front = if self.of == Of::Lists { LISTS } else { SONGS };
-        format!("{front}.{}.{field}", self.part())
+        let part = self.part();
+        match self.of {
+            Of::Lists => format!("spotify.lists.{part}.{field}"),
+            _ => format!("spotify.songs.{part}.{field}"),
+        }
     }
 
     fn beside(&self, at: usize) -> Value {
