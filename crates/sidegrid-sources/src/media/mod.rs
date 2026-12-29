@@ -1,11 +1,13 @@
 //! What is playing, as Windows' media session says it. The session is read on a thread of its own (`win.rs`) and changes by
 //! Windows' events; what this file does is turn those changes into values, and the people's commands into acts.
+pub(crate) mod beside;
 pub(crate) mod cover;
 mod length;
 pub(crate) mod tint;
 
 use crate::host::{Context, Run, Source};
 use crate::reading::{Command, Reading, State, Stop, finite};
+use beside::Beside;
 use serde_json::Value;
 use std::sync::Arc;
 use std::time::Duration;
@@ -24,6 +26,8 @@ pub struct Track {
     pub artist: String,
     pub album: String,
     pub app: String,
+    /// Whether that app is Spotify, by its id and not by its name.
+    pub in_spotify: bool,
     pub playing: bool,
     /// Seconds, as its player says it: what of it counts is said in `length.rs`.
     pub length: Option<f64>,
@@ -44,6 +48,8 @@ pub enum Act {
     Next,
     Back,
     Seek(f64),
+    /// This one, and only if Spotify is the current one when it is done.
+    InSpotify(Box<Act>, beside::Hears),
 }
 
 /// A way to the session: what Windows gives, and what is asked of it.
@@ -62,7 +68,7 @@ pub trait Machine: Send + Sync + 'static {
     fn open(&self) -> Result<Link, Stop>;
 }
 
-pub struct Media<M: Machine = System>(M);
+pub struct Media<M: Machine = System>(M, Arc<Beside>);
 
 #[cfg(windows)]
 pub type System = crate::win::media::System;
@@ -77,15 +83,16 @@ impl Machine for System {
     }
 }
 
-impl Default for Media {
-    fn default() -> Self {
-        Self::on(System::default())
+impl Media {
+    /// `beside`: for who reads one of the players by itself.
+    pub fn new(beside: Arc<Beside>) -> Self {
+        Self(System::default(), beside)
     }
 }
 
 impl<M: Machine> Media<M> {
     pub fn on(machine: M) -> Self {
-        Self(machine)
+        Self(machine, Arc::default())
     }
 }
 
@@ -106,6 +113,9 @@ impl<M: Machine> Source for Media<M> {
         Box::pin(async move {
             let mut link = self.0.open()?;
             let mut shown = Shown::default();
+            // Once it reads no more it knows of nothing.
+            let _gone = Gone(&self.1);
+            self.1.show(link.tracks.borrow().as_ref());
             shown.publish(context, link.tracks.borrow_and_update().clone());
             context.state(State::Ok { note: None });
             let mut alive = crate::ticker::every(Duration::from_secs(1));
@@ -118,8 +128,10 @@ impl<M: Machine> Source for Media<M> {
                             return Err(Stop::new("gone", "The media session reader ended."));
                         }
                         let track = link.tracks.borrow_and_update().clone();
+                        self.1.show(track.as_ref());
                         shown.publish(context, track);
                     }
+                    act = self.1.asked() => (link.send)(act),
                     _ = alive.tick() => {
                         // A call that hangs makes the source say so, and ok when it is back.
                         let hung = (link.hung)();
@@ -150,6 +162,14 @@ impl<M: Machine> Source for Media<M> {
                 }
             }
         })
+    }
+}
+
+struct Gone<'a>(&'a Beside);
+
+impl Drop for Gone<'_> {
+    fn drop(&mut self) {
+        self.0.show(None);
     }
 }
 

@@ -236,6 +236,7 @@ async fn a_refresh_runs_once_is_written_first_and_outlives_a_failure_and_a_resta
     let done = Arc::clone(&own).came_back(back).await;
     assert_eq!(done, Ok(()));
     let first = token(&own, None).await.expect("a token");
+    let since = own.signed_in(&id).expect("today");
     let refreshes = || accounts.state().count("grant_type=refresh_token");
     assert_eq!(refreshes(), 0);
 
@@ -266,6 +267,8 @@ async fn a_refresh_runs_once_is_written_first_and_outlives_a_failure_and_a_resta
     // A stop right after it loses nothing.
     let own = saved(&root);
     assert_eq!(token(&own, None).await, Ok(two.clone()));
+    // The day of the sign-in stays: some end so long after it, however often they were renewed.
+    assert_eq!(own.signed_in(&id), Some(since));
 
     // While another program holds the file the new one is kept in memory, and written as soon as it can be.
     let held = {

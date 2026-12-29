@@ -2,6 +2,7 @@
 //! Every wait has a limit, so a player that never answers costs one read and not the thread. Nothing is written to the session
 //! but the four acts of the source.
 
+use crate::media::beside::{for_program, is_spotify};
 use crate::media::cover::{self, Change};
 use crate::media::tint;
 use crate::media::{Act, Link, Machine, Track};
@@ -373,6 +374,7 @@ fn read(session: &Session, id: &str, covers: &mut Covers, busy: &super::Busy) ->
         artist,
         album,
         app: app_name(id),
+        in_spotify: is_spotify(id),
         playing,
         length: length.map(|ms| ms as f64 / 1000.0),
         position: position.map(|ms| ms as f64 / 1000.0),
@@ -408,6 +410,8 @@ fn act(session: &Session, act: Act) {
                     .TryChangePlaybackPositionAsync(start.saturating_add((seconds * 1e7) as i64)),
             );
         }
+        // Nobody asked whose session it is.
+        Act::InSpotify(..) => {}
     }
 }
 
@@ -498,7 +502,7 @@ fn run(
         }
         for a in acts.drain(..) {
             if let Some(f) = &followed {
-                busy.call(|| act(&f.session, a));
+                for_program(a, &f.id, |a| busy.call(|| act(&f.session, a)));
             }
         }
         let read = followed

@@ -89,6 +89,7 @@ const LISTS: Readonly<Record<string, readonly string[]>> = {
   "openrgb.off device": ["openrgb.devices"],
   "openrgb.back device": ["openrgb.devices"],
   "games.start game": ["games"],
+  "streamerbot.run action": ["streamerbot.actions"],
   "scenes.run scene": ["scenes.list"],
   "scenes.stop scene": ["scenes.list"],
   "deck.press deck": ["deck.decks"],

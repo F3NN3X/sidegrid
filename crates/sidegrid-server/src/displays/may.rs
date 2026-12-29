@@ -9,16 +9,17 @@ use serde_json::{Map, Value};
 use sidegrid_formats::foreign::{is_for_audience, is_ours_only};
 use sidegrid_formats::screen::{Shown, Uses};
 use sidegrid_formats::used::{Follow, Given, Next, Sent};
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
-/// The list of the scenes.
-const SCENES: &str = "scenes.list";
+/// The lists of which a display is told only the rows that its cards name: what a scene does and why it failed is only for who can run it, and
+/// so is what a streamer has planned.
+const ROWS: [&str; 2] = ["scenes.list", "streamerbot.actions"];
 
 #[derive(Debug, Default, Clone)]
 pub struct May {
     names: HashSet<String>,
-    /// The scenes it is told of, when that isn't all of them: what each does and why it failed is only for who can run it.
-    scenes: Option<BTreeSet<String>>,
+    /// The rows it is told of, for each of [`ROWS`] where that isn't all of them.
+    rows: BTreeMap<&'static str, BTreeSet<String>>,
     /// Names with a `*` for a part that is only known while it runs.
     open: Vec<String>,
     commands: Vec<Sent>,
@@ -43,7 +44,7 @@ impl May {
             uses.values.iter().cloned().partition(|n| n.contains('*'));
         Self {
             names: names.into_iter().collect(),
-            scenes: scenes_of(uses),
+            rows: rows_of(uses),
             open,
             commands: uses.commands.clone(),
             screens: uses.screens.clone(),
@@ -61,15 +62,15 @@ impl May {
     pub fn and(&self, other: &Self) -> Self {
         let mut all = self.clone();
         let own = other.clone();
-        all.scenes = match (self.value(SCENES), other.value(SCENES)) {
-            (true, true) => self
-                .scenes
-                .as_ref()
-                .zip(own.scenes.as_ref())
-                .map(|(a, b)| a | b),
-            (true, false) => self.scenes.clone(),
-            _ => own.scenes,
+        let rows = |list: &&'static str| {
+            let both = match (self.value(list), other.value(list)) {
+                (true, true) => self.rows(list).zip(other.rows(list)).map(|(a, b)| a | b),
+                (true, false) => self.rows(list).cloned(),
+                _ => other.rows(list).cloned(),
+            };
+            Some((*list, both?))
         };
+        all.rows = ROWS.iter().filter_map(rows).collect();
         all.names.extend(own.names);
         all.open.extend(own.open);
         all.commands.extend(own.commands);
@@ -99,7 +100,7 @@ impl May {
 
     /// The rows of a list it is told of, by their keys. None: all there are.
     pub fn rows(&self, list: &str) -> Option<&BTreeSet<String>> {
-        self.scenes.as_ref().filter(|_| list == SCENES)
+        self.rows.get(list)
     }
 
     /// Whether it may know how a source is doing. A plugin's says what the user calls a server, so it has to show a value of it.
@@ -194,12 +195,15 @@ impl May {
     }
 }
 
-/// The scenes a screen shows. None: all there are.
-fn scenes_of(uses: &Uses) -> Option<BTreeSet<String>> {
-    let own = uses.rows.iter().filter(|(list, _)| list == SCENES);
-    let own: BTreeSet<_> = own.map(|(_, key)| key.clone()).collect();
-    let is_all = uses.wholes.contains(SCENES) || own.contains("*");
-    (!is_all).then_some(own)
+/// The rows of [`ROWS`] that a screen shows. A list isn't in it when that is all there are.
+fn rows_of(uses: &Uses) -> BTreeMap<&'static str, BTreeSet<String>> {
+    let of = |list: &&'static str| {
+        let own = uses.rows.iter().filter(|(of, _)| of == list);
+        let own: BTreeSet<_> = own.map(|(_, key)| key.clone()).collect();
+        let is_all = uses.wholes.contains(*list) || own.contains("*");
+        (!is_all).then_some((*list, own))
+    };
+    ROWS.iter().filter_map(of).collect()
 }
 
 /// Whether one of these is this command with this. What it leaves open can be anything, but not which of several connections it is for: the
@@ -291,6 +295,50 @@ mod tests {
             })
         };
         assert!(runs("night") && runs("day") && !runs("other"));
+    }
+
+    /// Its rules want no gestures and no automations, and nothing of it beside other services.
+    #[test]
+    fn what_spotify_plays_is_only_for_its_own_widget() {
+        let next = json!({ "do": "spotify.next" });
+        let own = json!({ "do": "this.next" });
+        let music = |more: Value| {
+            let mut card =
+                json!({ "id": "m", "widget": "sidegrid/music-spotify", "at": [0, 0, 1, 1] });
+            let more = more.as_object().cloned().unwrap_or_default();
+            card.as_object_mut().expect("a card").extend(more);
+            card
+        };
+        let may = |cards: Value| {
+            let doc =
+                json!({ "theme": "sidegrid/classic", "pages": [{ "id": "one", "cards": cards }] });
+            let shown = sidegrid_formats::screen::shown(Path::new("no such folder"), doc);
+            May::of(&shown, &Map::new())
+        };
+        let sends = |may: &May, command: &str, card: &str| {
+            let with = Map::new();
+            may.command(command, &with, Some(card), |_| true)
+        };
+        let theirs = may(json!([
+            { "id": "a", "widget": "sidegrid/value", "at": [0, 0, 1, 1], "settings": { "value": "spotify.title" }, "tap": next },
+            { "id": "b", "widget": "sidegrid/buttons", "at": [1, 0, 1, 1], "swipe": { "left": next },
+              "settings": { "buttons": [{ "title": "Next", "act": next }] } }
+        ]));
+        assert!(!theirs.value("spotify.title"));
+        assert!(!sends(&theirs, "spotify.next", "a") && !sends(&theirs, "spotify.next", "b"));
+        let both = may(
+            json!([music(json!({})), { "id": "a", "widget": "sidegrid/clock", "at": [1, 0, 1, 1], "tap": next }]),
+        );
+        assert!(both.value("spotify.title") && sends(&both, "spotify.next", "m"));
+        assert!(!sends(&both, "spotify.next", "a"));
+        // What is written on the card itself adds nothing. The widget has no way to turn it off with one word, so that one tells.
+        let off = json!({ "do": "this.shuffle", "with": { "on": false } });
+        let held = may(json!([music(
+            json!({ "hold": off, "swipe": { "left": own } })
+        )]));
+        let with = json!({ "on": false });
+        let with = with.as_object().expect("an object");
+        assert!(!held.command("spotify.shuffle", with, Some("m"), |_| true));
     }
 
     /// What one card allows.

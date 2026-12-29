@@ -320,6 +320,17 @@ const TEXTS: Record<string, string[]> = {
   "steam.news.date": ["Dec 18", "Dec 12", "Nov 30"],
   "discord.channel": ["Harbour bar"],
   "discord.server": ["Lantern club"],
+  "spotify.title": ["Paper Boats on the River"],
+  "spotify.artist": ["Low Tide, The Harbour Lights"],
+  "spotify.album": ["Harbour Lights"],
+  "spotify.device": ["Living room"],
+  "spotify.says": ["Spotify wants a break until 14:20."],
+  "spotify.told": ["Added to Liked Songs"],
+  "spotify.no-queue": ["Spotify wants a break until 14:20."],
+  "spotify.no-devices": ["Spotify wants a break until 14:20."],
+  "spotify.devices.name": ["Living room", "This PC", "Phone"],
+  "spotify.queue.title": ["Tin Rockets", "Meadow Keeper", "Low Orbit"],
+  "spotify.queue.artist": ["Low Tide", "Old Lantern", "The Harbour Lights"],
   "discord.room.sidegrid-1.name": ["Harbour bar"],
   "discord.room.sidegrid-2.name": ["Quiet corner"],
   "discord.room.sidegrid-3.name": ["Game night"],
@@ -327,6 +338,8 @@ const TEXTS: Record<string, string[]> = {
   "calendar.next": ["Team lunch"],
   "calendar.month": ["September 2026"],
   "scenes.list.name": ["Start streaming", "Good night", "Film"],
+  "streamerbot.actions.name": ["Wave hello", "Start the quiz", "Thank the raid"],
+  "streamerbot.actions.group": ["Chat"],
   "scenes.list.text": ["Step 2 of 5"],
   "agents.sessions.agent": ["Claude Code", "Codex"],
   "agents.done": ["harbour"],
@@ -362,6 +375,7 @@ const STANDS: Record<string, Partial<Record<Sample, string>>> = {
   "onair.auto.program": { usual: "obs", trouble: "obs", long: "obs", largest: "obs" },
   "onair.obs.program": { usual: "obs", trouble: "obs", long: "obs", largest: "obs" },
   "onair.meld.program": { usual: "meld", trouble: "meld", long: "meld", largest: "meld" },
+  "spotify.repeat": { usual: "off", trouble: "one", long: "all", largest: "all" },
   "timer.state": { usual: "running", trouble: "done", long: "paused", largest: "off" },
   "net.kind": { usual: "cable", trouble: "none", long: "wifi", largest: "wifi" },
   "weather.wind.point": { usual: "sw", trouble: "nw", long: "ne", largest: "n" },
@@ -518,6 +532,18 @@ const OFF: Record<string, readonly Sample[]> = {
   "discord.room.sidegrid-2.here": ["usual", "long", "largest"],
   "discord.room.sidegrid-3.here": ["usual", "long", "largest"],
   "discord.deafened": ["usual", "long", "largest"],
+  "spotify.explicit": ["usual"],
+  // A song on most of them, and an episode on one.
+  "spotify.episode": ["usual", "long", "trouble"],
+  "spotify.shuffle": ["usual"],
+  "spotify.liked": ["usual", "largest"],
+};
+/** Texts that are there only now and then: on these pictures. */
+const SOMETIMES: Record<string, readonly Sample[]> = {
+  "spotify.says": ["trouble"],
+  "spotify.told": ["long"],
+  "spotify.no-queue": ["trouble"],
+  "spotify.no-devices": ["trouble"],
 };
 /** The same in a chosen channel, where nobody can say who talks. */
 const roomOf = (count: number) => (sample: Sample) =>
@@ -693,6 +719,7 @@ function sampled(name: string, value: Value, sample: Sample, known: Known, i = 0
       // As the rows are named, so a value that names one finds it.
       return `sidegrid-${i + 1}`;
     case "text":
+      if (SOMETIMES[name] && !SOMETIMES[name].includes(sample)) return null;
       return textOf(name, sample, i);
     case "meter":
       return sample === "largest"

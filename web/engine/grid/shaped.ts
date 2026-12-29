@@ -20,6 +20,16 @@ export function shapeOf(card: Card | Pinned, widget: Widget | undefined): "capsu
   return word === "capsule" || word === "flush" ? word : undefined;
 }
 
+const known = new WeakMap<Widget, boolean>();
+
+/** Whether it shows a cover that nothing may lie over. */
+export function hasArtwork(widget: Widget | undefined): boolean {
+  if (!widget) return false;
+  const has = known.get(widget) ?? JSON.stringify(widget).includes('"artwork"');
+  known.set(widget, has);
+  return has;
+}
+
 const ends = ({ left, top, width, height }: Box) => ({ left, top, right: left + width, bottom: top + height });
 /** Less than this apart two edges are one, in px. */
 const SAME = 1;

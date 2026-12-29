@@ -1,9 +1,10 @@
-//! Signing in to a service, and staying signed in: what is asked of Twitch, Google, Steam and Discord for that, and nothing of where a token is
-//! kept. That is the server's, which is the only one that has a refresh token. A source asks it for a token each time it needs one.
+//! Signing in to a service, and staying signed in: what is asked of Twitch, Google, Steam, Discord and Spotify for that, and nothing of where
+//! a token is kept. That is the server's, which is the only one that has a refresh token. A source asks it for a token each time it needs one.
 //!
 //! Nothing here says what a token, a key or a code is: not in an error, and not in `Debug`.
 pub mod discord;
 pub mod google;
+pub mod spotify;
 pub mod steam;
 pub mod twitch;
 
@@ -36,6 +37,8 @@ pub struct Tokens {
     pub refresh: Secret,
     /// When the access token runs out by this PC's clock, in milliseconds since 1970.
     pub until: i64,
+    /// When the user signed in, by the same clock. A new token of the same sign-in has the old day. None: it was before this was kept.
+    pub since: Option<i64>,
 }
 
 /// Why there is no new token.
@@ -74,6 +77,8 @@ pub fn goes_to(source: &str, secret: &str) -> Option<&'static str> {
         ("youtube", REFRESH | google::SECRET) => google::TOKEN,
         ("steam", steam::KEY) => steam::API,
         ("discord", ACCESS | REFRESH) => discord::HOST,
+        ("spotify", ACCESS) => spotify::API,
+        ("spotify", REFRESH) => spotify::TOKEN,
         ("deck", deck::KEY) => deck::PLACE,
         // On this PC and nowhere else, at whichever port it has.
         ("infopanel", infopanel::KEY) => "http://127.0.0.1",
@@ -91,6 +96,7 @@ pub async fn renew(
         "twitch" => twitch::renew(refresh, Pace::Own).await,
         "youtube" => google::renew(connection, refresh).await,
         "discord" => discord::renew(connection, refresh).await,
+        "spotify" => spotify::renew(connection, refresh).await,
         _ => Err(NotRenewed::Refused),
     }
 }
@@ -103,6 +109,8 @@ pub async fn revoke(source: &str, client: &str, tokens: &Tokens) -> bool {
             "twitch" => twitch::revoke(tokens).await,
             "youtube" => google::revoke(&tokens.refresh).await,
             "discord" => discord::revoke(client, &tokens.refresh).await,
+            // It has nothing to ask for that: the user does it there.
+            "spotify" => false,
             _ => true,
         }
     };
@@ -115,6 +123,9 @@ pub fn not_revoked(source: &str) -> &'static str {
         "twitch" => "Couldn't revoke Twitch access. Remove Sidegrid in Twitch Connections.",
         "discord" => {
             "Couldn't revoke Discord access. Remove your app in Discord, under User Settings > Authorized Apps."
+        }
+        "spotify" => {
+            "Sidegrid deleted its Spotify sign-in. To end it at Spotify too, remove your app at spotify.com/account/apps."
         }
         "infopanel" => {
             "Sidegrid deleted its local key. Revoke it in the InfoPanel 2 editor. A pasted token keeps all its permissions until then."
@@ -147,6 +158,7 @@ fn tokens(answer: &Value, old: Option<&Secret>) -> Option<Tokens> {
         access: new("access_token")?,
         refresh: new("refresh_token").or_else(|| old.cloned())?,
         until: now() + seconds.clamp(60, 90 * 86_400) * 1000,
+        since: Some(now()),
     })
 }
 
@@ -203,6 +215,33 @@ fn renewed(service: &str, said: &Said, old: &Secret) -> Result<Tokens, NotRenewe
             let say = format!("{service} returned error {status}. Retrying automatically.");
             Err(NotRenewed::Later(say))
         }
+    }
+}
+
+/// The same for an app of the user's own that has no secret. Only what says that this sign-in is over ends it: a client that is refused is
+/// one the user can still put right, and `wrong_client` says how.
+fn only_over(
+    service: &str,
+    wrong_client: &str,
+    said: &Said,
+    old: &Secret,
+) -> Result<Tokens, NotRenewed> {
+    let answer = said.json();
+    let later = |say: String| Err(NotRenewed::Later(say));
+    match (said.status, text(&answer, "error")) {
+        (200, _) => tokens(&answer, Some(old)).map_or_else(
+            || {
+                later(format!(
+                    "Unexpected answer from {service}. Retrying automatically."
+                ))
+            },
+            Ok,
+        ),
+        (400 | 401, "invalid_grant") => Err(NotRenewed::Refused),
+        (400 | 401, "invalid_client") => later(wrong_client.into()),
+        (status, _) => later(format!(
+            "{service} returned error {status}. Retrying automatically."
+        )),
     }
 }
 
@@ -333,6 +372,34 @@ mod tests {
         ] {
             let later = renewed("X", &said(status, body), &old);
             assert!(matches!(later, Err(NotRenewed::Later(_))), "{status}");
+        }
+    }
+
+    #[test]
+    fn without_a_secret_only_a_sign_in_that_is_over_signs_out() {
+        let old = Secret::new("old");
+        let said = |status, body: &str| {
+            let said = Said {
+                headers: Default::default(),
+                status,
+                is_whole: true,
+                body: body.as_bytes().to_vec(),
+            };
+            only_over("X", "Copy it again.", &said, &old)
+        };
+        let over = said(400, r#"{"error":"invalid_grant"}"#);
+        assert_eq!(over, Err(NotRenewed::Refused));
+        for (status, body) in [
+            (401, r#"{"error":"invalid_client"}"#),
+            (400, r#"{"error":"invalid_request"}"#),
+            (401, "{}"),
+            (429, "{}"),
+            (200, "{}"),
+        ] {
+            assert!(
+                matches!(said(status, body), Err(NotRenewed::Later(_))),
+                "{body}"
+            );
         }
     }
 }

@@ -6,6 +6,8 @@ A display button can control OBS or Meld Studio, press a Stream Deck key, contro
 
 - **OBS Studio**, **Meld Studio** and **Stream Deck** are added under [Data sources](connections.md).
 - **Discord** is added there too: see [Your Discord call](#your-discord-call).
+- **Spotify** too: see [Music from Spotify](#music-from-spotify).
+- **Streamer.bot** is added there: see [Streamer.bot](#streamerbot).
 - **Twitch** can do more than show your stream: see [Your Twitch channel](#your-twitch-channel).
 - Music and volumes come from Windows, and **Wave Link** is found while it runs.
 
@@ -29,6 +31,20 @@ The widget **PC lights** sets one light or all of them to a color, dims them, an
 - OpenRGB doesn't say whether a light did what it was told. Sidegrid shows what OpenRGB believes.
 - The last one to change a light is right. The programs of the makers, Windows' Dynamic Lighting, a game or an effect in OpenRGB can change it again, and Sidegrid doesn't win it back.
 - Some lights write every change to their own memory, which wears out in time. Where OpenRGB says so, Sidegrid changes such a light at most every 2 seconds. This hasn't been tried with a real light yet, and an older OpenRGB may not say it. It never saves to a light itself, and never changes your profiles.
+
+## Music from Spotify
+
+The widget **Now playing** shows any player of this PC and needs nothing from you. The widget **Music from Spotify** shows what plays in your Spotify wherever it plays, also on your phone or a speaker. It has shuffle, repeat, Liked Songs, what comes next, and moves the music to another device. The list button at the top opens the whole title and more buttons, also on a small card. Add Spotify [under Data sources](connections.md#spotify) first. You need Spotify Premium.
+
+- It's read every 10 seconds while it plays and a display shows it, and every 30 seconds while it's paused or nothing plays. So a change made on your phone can take that long.
+- **Spotify signs you out every six months.** Data sources says so two weeks ahead. Press **Sign in** again there.
+- If Spotify wants a break, the card says until when. Meanwhile play, pause, next and previous still work while Spotify plays on this PC, and nothing new is read.
+- An episode has 15 seconds back and ahead instead of previous and next. A button that Spotify doesn't allow right now isn't there.
+- **Open Spotify** opens it on this PC, whichever display you touch.
+- Spotify's rules allow only touches on this widget. So your own buttons, gestures, scenes, rules and remotes can't control it, no package can use any of it, and a theme's effects don't lie over the cover.
+- What plays is kept only in memory, and there is no history of it.
+
+Sidegrid isn't made or approved by Spotify. Spotify's name and logo belong to Spotify AB. The app you made there is yours, under Spotify's terms, and Spotify can end it. To stop using it, remove Spotify under [Data sources](studio:sources), and then your app at [spotify.com/account/apps](https://www.spotify.com/account/apps/), because Sidegrid can't do that for you.
 
 ## Your Discord call
 
@@ -60,6 +76,17 @@ When Twitch doesn't answer in time, the button says whether nothing was sent, or
 
 To take the rights back, turn the setting off and sign in again, or remove Sidegrid under Connections on Twitch.
 
+## Streamer.bot
+
+The widget **Streamer.bot** has a button for each of its actions that you choose. A button of your own can run one too.
+
+1. In Streamer.bot, open **Servers/Clients** and then **WebSocket Server**. Leave **Endpoint** at `/`. Turn on **Authentication** and **Enforce**, enter a password and press **Start Server**. Without **Enforce**, every program on this PC can run your actions, also with a password: Data sources tells you so.
+2. Add **Streamer.bot** under [Data sources](studio:sources), with the same password.
+3. Turn on **Streamer.bot actions** in [Settings › Safety](settings:safety).
+4. Add the widget and choose the actions.
+
+An action can do anything you made it do there, such as write in your chat or start a program. Sidegrid only says which one to run. Displays can run only the actions on their own buttons, and screens and widgets from somebody else can't run any. Make a copy of such a screen, and choose your own actions there. An action that is gone or turned off in Streamer.bot isn't run. **Sent to Streamer.bot** means that it has taken the action. Neither the button nor a scene waits for its end: the next step of a scene follows at once. If Streamer.bot doesn't answer at all, the button says so: look there before you try again.
+
 ## Make a button
 
 1. In [Edit](studio:edit), add the **Buttons** widget and choose it.
@@ -86,6 +113,7 @@ For a button on every page, put it on [the page rail](pinned.md#the-page-rail).
 - To press Stream Deck keys, switch on **Press Stream Deck keys** for the display under [Screens](studio:screens).
 - To start and stop a stream, turn on **Start and stop the stream in OBS or Meld Studio** in [Settings › Safety](settings:safety). The button has to be held.
 - For clips, titles, ads and shout-outs on Twitch, turn on **Twitch buttons** there too, and sign in to Twitch again.
+- To run actions of Streamer.bot, turn on **Streamer.bot actions** there.
 
 ## Starting a program
 

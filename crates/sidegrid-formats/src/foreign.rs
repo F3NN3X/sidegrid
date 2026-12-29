@@ -4,7 +4,8 @@
 //! A package can have those widgets on its screens, but not choose scenes for them: the user does that in a copy. Buttons for an audience do
 //! nothing at all there, and a copy of the screen has none of their settings: what they say would be somebody else's words.
 //!
-//! What is of a person's calls ([`PERSONAL`]) is for no package either, and neither are the values of it: [`may_read`] says that one.
+//! What is of a person's calls, music and stream ([`PERSONAL`]) is for no package either, and neither are the values of it: [`may_read`] says that
+//! one. What is [`is_bound`] isn't even for the user's own buttons, rules and scenes.
 //!
 //! [`may_send`] is the one place that says so. It is asked with the name a command is declared under, never with what is written in a file:
 //! when a package is read ([`of_widget`], [`of_screen`]), and once more when it is worked out what each card of a screen sends
@@ -21,8 +22,9 @@ pub const RUN_SCENE: &str = "scenes.run";
 /// The command that ends one that runs.
 pub const STOP_SCENE: &str = "scenes.stop";
 
-/// What the commands begin with that act before the audience of the user's channel.
-const AUDIENCE: [&str; 1] = ["twitch."];
+/// What the commands for streamers begin with: they act before the audience of the user's channel, and an action of Streamer.bot can do
+/// anything that its user made it do.
+const AUDIENCE: [&str; 2] = ["twitch.", "streamerbot."];
 
 /// The widget that can keep its user signed in, and its settings for that.
 const WEB_PAGE: &str = "sidegrid/web-page";
@@ -31,11 +33,25 @@ pub(crate) const KEEP: [&str; 4] = ["keep", "runs", "sees", "agent"];
 /// The value that has the user's scenes.
 const SCENES: &str = "scenes.list";
 
-/// What the names begin with that say who the user speaks with, and what can be done there. No package gets them, also not when somebody
-/// types one of them in a setting of its widget.
-const PERSONAL: [&str; 1] = ["discord."];
+/// What the names begin with that say who the user speaks with, what they play or what a streamer has planned, and what can be done there. No
+/// package gets them, also not when somebody types one of them in a setting of its widget.
+const PERSONAL: [&str; 3] = ["discord.", "streamerbot.", BOUND];
 
-/// Whether a value or a command is of the user's calls, by the name it is declared under.
+/// Spotify's rules want its buttons and what it plays only in what is made for them: no gestures, no automations and nothing beside other
+/// services. So these names are found only as `this.` in a widget whose `source` it is.
+const BOUND: &str = "spotify.";
+
+/// Whether a value or a command is only for a widget that is made for its source, by the name it is declared under.
+pub fn is_bound(name: &str) -> bool {
+    name.starts_with(BOUND)
+}
+
+/// Whether the source of a widget is one of those. What the user adds to a card of it, such as a touch, has no part in it.
+pub(crate) fn has_bound(source: Option<&str>) -> bool {
+    source.is_some_and(|source| BOUND.strip_suffix('.') == Some(source))
+}
+
+/// Whether a value or a command is of that ([`PERSONAL`]), by the name it is declared under.
 pub fn is_personal(name: &str) -> bool {
     PERSONAL.iter().any(|front| name.starts_with(front))
 }
@@ -272,7 +288,10 @@ mod tests {
             (None, RUN_SCENE),
             (Some("scenes"), "this.run"),
             (None, "discord.mute"),
+            (None, "streamerbot.run"),
+            (None, "twitch.ad"),
             (Some("discord"), "this.leave"),
+            (Some("spotify"), "this.next"),
         ] {
             let start = json!({ "do": name, "with": { "game": "steam-10" } });
             let mut doc = json!({
@@ -326,7 +345,8 @@ mod tests {
             { "widget": "sidegrid/scenes", "settings": { "scenes": ["night"], "columns": 2 } },
             { "widget": "sidegrid/value", "tap": { "do": "scenes.stop", "with": { "scene": "night" } } },
             { "widget": "sidegrid/voice-channels", "settings": { "channels": ["10"], "people": false } },
-            { "widget": "sidegrid/twitch-buttons", "settings": { "ads": true, "length": 180, "plans": [{ "title": "Mine" }], "friends": [{ "channel": "x" }] } }
+            { "widget": "sidegrid/twitch-buttons", "settings": { "ads": true, "length": 180, "plans": [{ "title": "Mine" }], "friends": [{ "channel": "x" }] } },
+            { "widget": "sidegrid/streamer-bot", "settings": { "actions": ["47da7c2c-1b7e-4ee7-9bbf-306bf18ff1b8"], "columns": 2 } }
         ] }] });
         let was = screen.clone();
         of_screen("mine", &mut screen, &[]);
@@ -335,7 +355,7 @@ mod tests {
         let left = json!({ "pages": [{ "cards": [
             { "widget": "sidegrid/scenes", "settings": { "columns": 2 } }, { "widget": "sidegrid/value" },
             { "widget": "sidegrid/voice-channels", "settings": { "people": false } },
-            { "widget": "sidegrid/twitch-buttons", "settings": {} }
+            { "widget": "sidegrid/twitch-buttons", "settings": {} }, { "widget": "sidegrid/streamer-bot", "settings": {} }
         ] }] });
         assert_eq!(screen, left);
     }

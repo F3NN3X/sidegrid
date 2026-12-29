@@ -16,6 +16,9 @@
 - The new widget **Twitch buttons** makes clips and markers, sets your title and category, runs ads and gives shout-outs. Turn on **Twitch buttons** in Settings › Safety first, then sign in to Twitch again: it asks for the rights these need. What your viewers notice takes two taps, and after the first the display says what goes out. Without them Sidegrid only reads, as before. The Buttons widget and scenes can do the same.
 - When one button does several things, the question after the first tap names each of them that has to be confirmed. For a scene too it says what will be done, also when a gesture with several fingers runs it. A button that has to be held names them as well.
 - A field that you leave blank in a list of a widget's settings, such as a row of buttons, now counts as blank and not as missing. A few widgets from packages may show such a row a little differently.
+- The new widget **Streamer.bot** has a button for each of its actions that you choose. Add Streamer.bot in Data sources, and turn on **Streamer.bot actions** in Settings › Safety first.
+- OBS and Meld Studio are reached at home or over a VPN, such as Hamachi, and no longer over the open internet: nothing between the two is encrypted. With another address, their connection says so.
+- The new widget **Music from Spotify** shows what plays in your Spotify on any device, with buttons, Liked Songs, what comes next and a way to move the music to another device. Add Spotify in Data sources: you make a small app of your own there first, which takes about five minutes, and you need Spotify Premium. See Help › Programs you can control.
 
 ## 2026.1229.2-beta.1, 29 December 2026
 

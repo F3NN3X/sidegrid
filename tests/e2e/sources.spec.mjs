@@ -1,8 +1,8 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
-import { giveToken, listen, ownServer } from "./server.mjs";
+import { giveToken, listen, ownServer, savedDoc } from "./server.mjs";
 
 // A made-up sensor program. The ports where Sidegrid would look for the real ones are this one's alone.
 let load = 12;
@@ -30,7 +30,7 @@ let server;
 /** Which program is chosen, as it is on the disk. */
 const chosen = () => {
   const file = join(server.folder, "state/settings.json");
-  return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")).network?.data.address : undefined;
+  return existsSync(file) ? savedDoc(file).network?.data.address : undefined;
 };
 
 test.beforeAll(async () => {

@@ -1,6 +1,7 @@
 // Every value there is as something to choose: what it is called, and where it is from. Pure.
 import { own } from "../../../engine/own.ts";
 import { calledIn, safe } from "../../../engine/values/names.ts";
+import { isBound } from "../../../engine/values/personal.ts";
 import type { ValueSetting, WireSource, WireValue } from "../../../formats/types.ts";
 import { isOwn, OTHER_PCS } from "../sensors/own.ts";
 
@@ -25,7 +26,7 @@ export interface Found {
 
 /** Sidegrid's own sources in the order they are looked for. The connections of plugins come after them, and at last what has no meaning. */
 const ORDER =
-  "pc batteries heart media audio wavelink game steam clock calendar timer weather onair obs meld twitch youtube chat discord deck energy internet news ping openrgb agents alerts services app".split(
+  "pc batteries heart media audio wavelink spotify game steam clock calendar timer weather onair obs meld twitch youtube streamerbot chat discord deck energy internet news ping openrgb agents alerts services app".split(
     " ",
   );
 const LAST = "sensors";
@@ -87,7 +88,7 @@ export const hiddenOf = (sources: readonly WireSource[]) => sources.filter(({ hi
 
 /** All that can be chosen but of sources that are hidden, first of the sources that answer. Of each source those in its lists come last. */
 export function allOf({ known: every, sources, rows, answers, only }: Asked): Found[] {
-  const known = every.filter(({ id }) => !TWICE.test(id));
+  const known = every.filter(({ id }) => !TWICE.test(id) && !isBound(id));
   const offered = known.filter((value) => isOffered(value.type, only));
   const lists = known.filter(hasNames);
   const by = (all: WireValue[], id: string) => all.filter(({ source }) => source === id);

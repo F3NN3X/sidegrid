@@ -2,7 +2,7 @@ import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { madeUpPc } from "./made-up.mjs";
-import { giveToken, SAVED } from "./server.mjs";
+import { giveToken, SAVED, savedText } from "./server.mjs";
 
 let pc;
 let token;
@@ -228,9 +228,10 @@ test("a small gauge with a setting of its own is built part by part, and a card 
   await expect(studio.getByRole("dialog")).toContainText("Shelf (First)");
   await studio.getByRole("dialog").getByRole("button", { name: "Delete setting" }).click();
   await expect(shown).toContainText("42");
-  expect((await own()).settings).toBeUndefined();
-  const [left] = (await (await pc.ask("GET", "api/files/screens/shelf")).json()).pages[0].cards;
-  expect(left.settings).toBeUndefined();
+  // The page shows it before it is saved.
+  await expect.poll(async () => (await own()).settings).toBeUndefined();
+  const shelf = async () => (await (await pc.ask("GET", "api/files/screens/shelf")).json()).pages[0].cards;
+  await expect.poll(async () => (await shelf())[0].settings).toBeUndefined();
 });
 
 test("a gauge is made from nothing, put on a page, and its card chooses what it shows; its file is changed as text", async ({
@@ -351,7 +352,7 @@ test("the script of a widget is changed as text, only when it can be read, and u
   const file = studio.getByLabel("Widget script");
   await expect(file).toHaveValue(first);
   await expect(studio.getByRole("region", { name: "Read permissions" })).toContainText("cpu.load");
-  const saved = () => readFileSync(join(folder, "view.js"), "utf8");
+  const saved = () => savedText(folder, "view.js");
   await file.fill(`\n${first.replace("});", "}")}`);
   await expect(studio.getByRole("list", { name: "Mistakes" })).toContainText(/Line [23]/);
   await studio.keyboard.press("Control+s");

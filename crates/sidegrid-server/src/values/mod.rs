@@ -563,6 +563,10 @@ impl Host for Values {
         Box::pin(Arc::clone(&self.saved).token(source, id, refused))
     }
 
+    fn signed_in(&self, _source: &str, id: &str) -> Option<i64> {
+        self.saved.signed_in(id)
+    }
+
     fn kept(&self, source: &str) -> Result<Option<Value>, Unread> {
         self.read_kept(source)
     }

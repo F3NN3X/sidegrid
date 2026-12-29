@@ -71,9 +71,14 @@ pub async fn picture(
         let place = shared.values.place_of_picture(&version, may);
         return in_size(shared, &version, place.ok_or_else(Wrong::missing)?, &uri).await;
     };
+    let how_long = if picture.may_stay {
+        FOR_EVER
+    } else {
+        "no-store"
+    };
     let headers = [
         (header::CONTENT_TYPE, picture.media_type.as_str()),
-        (header::CACHE_CONTROL, FOR_EVER),
+        (header::CACHE_CONTROL, how_long),
     ];
     Ok((headers, picture.bytes.clone()).into_response())
 }

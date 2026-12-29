@@ -12,7 +12,7 @@ use crate::values::commands::{NotDone, check, declared};
 use crate::values::known::Known;
 use axum::http::StatusCode;
 use serde_json::{Map, Value, json};
-use sidegrid_formats::foreign::is_for_audience;
+use sidegrid_formats::foreign::{is_bound, is_for_audience};
 use sidegrid_formats::types::{Scene, SceneStep, SceneStepElse, Scenes as File};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -22,6 +22,7 @@ use tokio::sync::watch;
 /// The commands, and what they are given.
 pub use sidegrid_formats::foreign::{RUN_SCENE as RUN, STOP_SCENE as STOP};
 const SCENE: &str = "scene";
+const RUN_ACTION: &str = "streamerbot.run";
 /// Whoever runs one hears how it went when that takes no longer. A page waits for ten seconds.
 const ANSWERS: Duration = Duration::from_secs(8);
 /// That it is done is shown for so long.
@@ -406,6 +407,10 @@ async fn one(shared: &Arc<Shared>, by: &By, action: &Value) -> Result<(), Wrong>
         return Ok(done?);
     }
     let command = action["do"].as_str().unwrap_or_default();
+    if is_bound(command) {
+        let say = "This can only be done on its own card.";
+        return Err(Wrong::new(StatusCode::FORBIDDEN, "card", say));
+    }
     let with = given(shared, command, action["with"].as_object())?;
     if command.starts_with("screen.") && command != "screen.mute" {
         display()?;
@@ -437,6 +442,9 @@ fn given(
         let Some(name) = name.and_then(|text| text.strip_suffix('}')) else {
             return Ok((key.clone(), as_kind(value, kind)));
         };
+        if command == RUN_ACTION {
+            return no("A value can't choose which action is run. Choose it in the scene.");
+        }
         if is_for_audience(command) {
             return no("A value can't choose what your viewers get. Enter it in the scene.");
         }

@@ -1,11 +1,10 @@
 //! Signing in to Discord: the program on this PC asks the user, over its pipe, and gives a code that is traded for tokens on the web. The
 //! app is the user's own. It is a public client, so there is no secret, and PKCE stands in for it.
-use super::{NotRenewed, Ticket, Tokens, challenge, send, text, tokens};
+use super::{NotRenewed, Ticket, Tokens, challenge, only_over, send, text, tokens};
 use crate::connection::{Connection, Secret};
 use crate::discord::link::{CANCELLED, Fail, Line, REDIRECT, SCOPE, find};
 use crate::discord::place;
 use crate::net::Pace;
-use crate::net::service::Said;
 use serde_json::json;
 use std::time::Duration;
 
@@ -20,6 +19,8 @@ const SCOPES: [&str; 4] = ["rpc", "identify", "rpc.voice.read", "rpc.voice.write
 /// How long the user has to answer. Whoever asks can end it sooner.
 const PATIENCE: Duration = Duration::from_secs(5 * 60);
 
+/// The same of an app that was changed since.
+const CLOSED: &str = "Turn on Public Client in your app, under OAuth2.";
 const PUBLIC: &str = "Turn on Public Client in your app, under OAuth2. Then sign in again.";
 
 fn client(connection: &Connection) -> &str {
@@ -114,26 +115,8 @@ pub(super) async fn renew(connection: &Connection, refresh: &Secret) -> Result<T
         Pace::Own,
     )
     .await;
-    renewed(&said.map_err(NotRenewed::Later)?, refresh)
-}
-
-/// Only what says that this sign-in is over ends it. A client that is refused is one the user can still put right.
-fn renewed(said: &Said, old: &Secret) -> Result<Tokens, NotRenewed> {
-    let answer = said.json();
-    let later = |say: String| Err(NotRenewed::Later(say));
-    match (said.status, text(&answer, "error")) {
-        (200, _) => tokens(&answer, Some(old)).map_or_else(
-            || later("Unexpected answer from Discord. Retrying automatically.".into()),
-            Ok,
-        ),
-        (400 | 401, "invalid_grant") => Err(NotRenewed::Refused),
-        (400 | 401, "invalid_client") => {
-            later("Turn on Public Client in your app, under OAuth2.".into())
-        }
-        (status, _) => later(format!(
-            "Discord returned error {status}. Retrying automatically."
-        )),
-    }
+    let said = said.map_err(NotRenewed::Later)?;
+    only_over("Discord", CLOSED, &said, refresh)
 }
 
 /// Takes the sign-in back. The refresh token takes the other one with it.
@@ -151,32 +134,4 @@ pub(super) async fn revoke(client: &str, refresh: &Secret) -> bool {
     )
     .await;
     said.is_ok_and(|said| said.status == 200)
-}
-
-#[test]
-fn only_a_sign_in_that_is_over_signs_out() {
-    let old = Secret::new("old");
-    let said = |status, body: &str| {
-        let said = Said {
-            headers: Default::default(),
-            status,
-            is_whole: true,
-            body: body.as_bytes().to_vec(),
-        };
-        renewed(&said, &old)
-    };
-    let over = said(400, r#"{"error":"invalid_grant"}"#);
-    assert_eq!(over, Err(NotRenewed::Refused));
-    for (status, body) in [
-        (401, r#"{"error":"invalid_client"}"#),
-        (400, r#"{"error":"invalid_request"}"#),
-        (401, "{}"),
-        (429, "{}"),
-        (200, "{}"),
-    ] {
-        assert!(
-            matches!(said(status, body), Err(NotRenewed::Later(_))),
-            "{body}"
-        );
-    }
 }

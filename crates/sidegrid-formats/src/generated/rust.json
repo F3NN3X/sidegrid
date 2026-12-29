@@ -4905,9 +4905,10 @@
             "cover",
             "avatar",
             "disc",
-            "record"
+            "record",
+            "artwork"
           ],
-          "description": "plain, in the theme's frame for covers or portraits, or round as a disc. record is a black record with the picture on its label, and an arm that lies on it while it turns."
+          "description": "plain, in the theme's frame for covers or portraits, or round as a disc. record is a black record with the picture on its label, and an arm that lies on it while it turns. artwork shows all of a cover just as it is: without the theme's frame, with small corners, and without the theme's effects on its card."
         },
         "fit": {
           "type": "string",
@@ -9372,6 +9373,10 @@
               "type": "boolean",
               "description": "Keys may start the games on this PC, as long as they may start programs. Left out: false."
             },
+            "streamerbot": {
+              "type": "boolean",
+              "description": "Keys may run the actions of Streamer.bot. Left out: false."
+            },
             "twitch": {
               "type": "boolean",
               "description": "Keys may make clips and markers, change the title and category, run ads and give shout-outs on the user's Twitch channel. Left out: false."
@@ -10924,6 +10929,13 @@
             }
           ],
           "description": "Turns it: a speed in rpm, or a value that is on."
+        },
+        "logo": {
+          "type": "string",
+          "enum": [
+            "spotify"
+          ],
+          "description": "The mark of a service in the place of the icon, as the service wants it: black or white, with room round it. No theme redraws it."
         }
       },
       "required": [
@@ -15366,7 +15378,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "description": "The card it comes from, by its id on the screen. games.start, scenes.run, scenes.stop and what begins with discord. or twitch. are refused to a display without it, and the card has to be one that sends that itself. A key of a rail is a card too."
+          "description": "The card it comes from, by its id on the screen. games.start, scenes.run, scenes.stop and what begins with discord., streamerbot., twitch. or spotify. are refused to a display without it, and the card has to be one that sends that itself. A key of a rail is a card too."
         },
         "confirmed": {
           "type": "boolean",

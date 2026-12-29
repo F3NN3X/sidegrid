@@ -3,6 +3,7 @@
 use super::{Air, Which};
 use crate::connection::{Connection, Secret};
 use crate::host::Context;
+use crate::net::near::is_beside;
 use crate::net::{Reach, may_reach, pace};
 use crate::reading::{Asked, NOT_RUNNING, Reading, State, Stop};
 use crate::ticker::every;
@@ -22,19 +23,24 @@ use tokio_tungstenite::{
 };
 
 pub(crate) const LIMIT: Duration = Duration::from_secs(4);
+/// Nothing is encrypted here, so none of it goes over the internet.
+pub(crate) const AT_HOME: &str =
+    "Use the address the PC has at home, such as 192.168.1.20, or in a VPN that is on.";
 /// A program that said nothing for so long is gone.
 pub(crate) const SILENT: Duration = Duration::from_secs(10);
 #[cfg(not(test))]
 pub(crate) const RETRY: Duration = Duration::from_secs(30);
 #[cfg(test)]
 pub(crate) const RETRY: Duration = Duration::from_millis(300);
+/// The same for what somebody has to put right first, here or there: a VPN that isn't on yet, or a setting of the program.
+pub(crate) const SLOWLY: Duration = Duration::from_millis(if cfg!(test) { 300 } else { 120_000 });
 /// The same right after a line that was good: most often the program was closed, and that is known with the next try.
 const SOON: Duration = Duration::from_millis(if cfg!(test) { 50 } else { 2000 });
 /// A line was good when it lasted this long. A program that ends each one at once is not asked every other second.
 const LASTED: Duration = Duration::from_secs(30);
 
 /// How long until the next try, after a line that lasted this long.
-pub(super) fn again(lasted: Duration) -> Duration {
+pub(crate) fn again(lasted: Duration) -> Duration {
     if lasted < LASTED { RETRY } else { SOON }
 }
 /// The largest message. Meld Studio sends all its scenes with all their layers in one.
@@ -236,7 +242,12 @@ async fn run<P: Program>(ctx: &Context, air: &Air, saved: Option<&Connection>) {
             });
         }
         Err(Fail::Stays(reason)) => {
-            stays = true;
+            // The PC can be found at home once its VPN is on.
+            if reason == AT_HOME {
+                retry = SLOWLY;
+            } else {
+                stays = true;
+            }
             air.expect(P::WHICH);
             ctx.state(stopped(reason));
             tell(stopped(reason));
@@ -274,12 +285,19 @@ async fn run<P: Program>(ctx: &Context, air: &Air, saved: Option<&Connection>) {
 /// The address to open: a saved one is `http://`, which is taken as `ws://`; `ws://` is allowed too.
 /// `https://` and `wss://` are refused: this client has no TLS.
 pub(crate) fn socket_url(which: Which, address: &str) -> Result<url::Url, &'static str> {
-    let invalid = which.wrong_address();
+    url_of(address, which.wrong_address(), which.no_tls())
+}
+
+pub(crate) fn url_of(
+    address: &str,
+    invalid: &'static str,
+    no_tls: &'static str,
+) -> Result<url::Url, &'static str> {
     let mut url = url::Url::parse(address).map_err(|_| invalid)?;
     match url.scheme() {
         "ws" => {}
         "http" => url.set_scheme("ws").map_err(|()| invalid)?,
-        "https" | "wss" => return Err(which.no_tls()),
+        "https" | "wss" => return Err(no_tls),
         _ => return Err(invalid),
     }
     if !url.username().is_empty() || url.password().is_some() || url.fragment().is_some() {
@@ -302,21 +320,29 @@ async fn connect<P: Program>(config: &Connection) -> Result<(Socket, P::Greeting
 
 async fn open(which: Which, config: &Connection) -> Result<Socket, Fail> {
     let url = socket_url(which, &address_of(which, config)).map_err(Fail::Stays)?;
+    open_at(&url, which.wrong_address()).await
+}
+
+/// Opens a socket on this PC or at home, and nowhere else. `wrong`: what is said of any other address.
+pub(crate) async fn open_at(url: &url::Url, wrong: &'static str) -> Result<Socket, Fail> {
     // A local socket is the exception to HTTP's loopback rule. Pin the
     // checked addresses by connecting to them directly, including for LAN hosts.
     let host = url.host_str().ok_or(Fail::Lost)?.trim_matches(['[', ']']);
     let port = url.port_or_known_default().ok_or(Fail::Lost)?;
-    let addresses: Vec<_> = tokio::net::lookup_host((host, port))
+    let mut addresses: Vec<_> = tokio::net::lookup_host((host, port))
         .await
         .map_err(|_| Fail::Lost)?
         .collect();
     let is_here = |a: &SocketAddr| a.ip().is_loopback();
-    if addresses.is_empty()
-        || addresses
-            .iter()
-            .any(|a| !is_here(a) && !may_reach(a.ip(), Reach::Typed))
-    {
-        return Err(Fail::Stays(which.wrong_address()));
+    // The name of a PC has one of the cable alone beside its own, which nobody can use without saying which cable.
+    addresses.retain(|a| is_here(a) || may_reach(a.ip(), Reach::Typed));
+    if addresses.is_empty() {
+        return Err(Fail::Stays(wrong));
+    }
+    // The name of a PC at home can have a public address beside its own.
+    addresses.retain(|a| is_here(a) || !may_reach(a.ip(), Reach::Public) || is_beside(a.ip()));
+    if addresses.is_empty() {
+        return Err(Fail::Stays(AT_HOME));
     }
     let tcp = if addresses.iter().all(is_here) {
         // All at once: Windows takes two seconds to say no, and localhost is two of them.

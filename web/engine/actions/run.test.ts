@@ -146,7 +146,7 @@ test("a scene is confirmed only once it was asked about", async () => {
 test("nothing is done before an audience from the screen of a package", async () => {
   const { sent, scope } = card({});
   const own = { ...scope, card: { id: "a" }, isForeign: true } as unknown as Scope;
-  const [clip, next] = ["twitch.clip", "media.next"].map((name) => deedOf([{ do: name } as Action], own));
+  const [clip, next] = ["streamerbot.run", "media.next"].map((name) => deedOf([{ do: name } as Action], own));
   expect((await clip?.run(true))?.why).toContain("Make a copy");
   await next?.run(true);
   expect(sent.map((one) => one.do)).toEqual(["media.next"]);

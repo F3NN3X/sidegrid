@@ -74,7 +74,8 @@ impl Program for Obs {
     }
 }
 
-fn auth(password: &str, salt: &str, challenge: &str) -> String {
+/// How OBS wants to hear that somebody knows the password, and Streamer.bot too: it is never sent itself.
+pub(crate) fn auth(password: &str, salt: &str, challenge: &str) -> String {
     let hash = |s: String| BASE64_STANDARD.encode(Sha256::digest(s.as_bytes()));
     hash(format!("{}{challenge}", hash(format!("{password}{salt}"))))
 }
