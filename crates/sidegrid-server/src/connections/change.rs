@@ -102,9 +102,10 @@ impl Saved {
                 .get(name)
                 .is_some_and(|s| !s.expose().is_empty())
         };
-        if !kind.needs().all(is_typed) {
+        if !kind.needs(&good.fields).all(is_typed) {
             let say = match kind.address {
                 Address::Link => "Paste the link.",
+                _ if kind.device => "Enter the passwords, or the community.",
                 _ => "Enter the key.",
             };
             return Err(Not::Typed(say.into()));
@@ -348,7 +349,10 @@ impl Saved {
             }
         }
         secrets.retain(|_, secret| !secret.expose().is_empty());
-        if !kind.needs().all(|name| secrets.contains_key(name)) {
+        if !kind
+            .needs(&good.fields)
+            .all(|name| secrets.contains_key(name))
+        {
             return Err(Not::Typed("Enter the key or the link.".into()));
         }
         let to = address.as_deref();

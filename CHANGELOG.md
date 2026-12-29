@@ -11,6 +11,8 @@
 - **Full screen** after **Open page** on one tap now works for pinned items: the page opens, and the item fills the display there. For other cards the display says that the card isn't on that page. Before, another card could fill the display.
 - Parts of your own widgets can be shared. Select a part and choose **Make shared part…**, then add it to other widgets and change it in one place. You choose which values and texts may differ from widget to widget. See Help › A widget of your own.
 - Restoring a backup and installing a package also work when Sidegrid's folder is on a network drive.
+- Packages can read a NAS, switch, router or UPS on your network over SNMP. Sidegrid asks for the user and passwords itself, keeps them encrypted, and only ever reads. You see what is read before you install the package. See Help › What you can connect. After you add such a device, an older Sidegrid can't read your connections any more. To go back to one, put back a backup from before.
+- Plugin authors can write `"speaks": "snmp"` on a connection and ask for `oids` or a `table`, with `"as": "rate"` for counters. Such a package has to say in `needs` which Sidegrid it needs.
 
 ## 2026.1229.1-beta.1, 29 December 2026
 

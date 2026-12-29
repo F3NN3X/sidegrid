@@ -163,6 +163,58 @@ export function changes({ messages }, { kept }) {
 
 A package with `live` or `whenDown` needs a Sidegrid that knows them: say so in `sidegrid.json` with `"needs": { "sidegrid": "…" }`. `check` names the version. To try the function, put messages in `dev/answer.json`: `"live": { "changes": [{ "id": "door", "state": "open" }] }`. Whoever installs the plugin reads what `signIn` and `start` send, word for word, so keep it under 2,000 characters.
 
+## A device that speaks SNMP
+
+A NAS, a switch, a router, a printer or a UPS often answers over SNMP. Write `"speaks": "snmp"` on the connection. The app then asks for the version, the user and the passwords itself, so there is no `auth`, and your script never sees them.
+
+```json
+"connections": [
+  {
+    "id": "snmp", "title": "NAS over SNMP", "address": "yours", "speaks": "snmp", "example": "192.168.1.20",
+    "setup": ["Open the control panel of your NAS and turn on SNMP.", "Add a user with SHA and AES."]
+  }
+],
+"asks": {
+  "about": { "every": 60, "get": { "system": { "oids": { "name": "1.3.6.1.2.1.1.5.0" } } } },
+  "storage": {
+    "every": 30,
+    "get": { "volumes": { "table": "1.3.6.1.2.1.25.2.3.1", "columns": { "name": 3, "unit": 4, "size": 5, "used": 6 } } }
+  },
+  "traffic": {
+    "every": 10,
+    "get": {
+      "ports": {
+        "table": "1.3.6.1.2.1.31.1.1.1",
+        "columns": { "name": 1, "in": { "column": 6, "as": "rate" }, "out": { "column": 10, "as": "rate" } }
+      }
+    }
+  }
+}
+```
+
+```js
+export const storage = ({ volumes }) => ({
+  volumes: volumes
+    .filter((one) => one.name?.startsWith("/") && one.unit && one.size)
+    .map((one) => ({
+      id: one.index,
+      name: one.name,
+      size: one.unit * one.size,
+      used: one.used === null ? null : one.unit * one.used,
+    })),
+});
+```
+
+- `oids` asks for single values, each by its whole OID, which mostly ends in `.0`. `table` is the entry of one table and `columns` the numbers of its columns. A larger part of what the device has, such as all of `1.3.6.1.2.1.25`, is refused. Each row also has `index`, a text.
+- **What the device doesn't have is `null`.** Pass it on as `null` and never as 0: devices leave out a lot.
+- **For a counter, write `"as": "rate"`.** The app works out how much it grows in a second. It is `null` the first time, after the device was started again, when the counter went back and after a long time without a reading, such as while the PC slept. Use the 64-bit columns where the device has them, such as 6 and 10 of `1.3.6.1.2.1.31.1.1.1`: a 32-bit counter is full after 34 seconds at 1 Gbit/s and begins again.
+- A number above 9007199254740991 comes as text. So does a text, and one that isn't readable, such as a network address, comes as `{ "hex": "001132…" }`. A time comes in seconds.
+- A device is only read. It has no `commands`, `live` or `pictures`, and no `then`: what is read all stands in `plugin.json`, and whoever installs the plugin reads it in words, such as "storage and memory" or "the command lines of running programs (can hold passwords)", or as an OID when nobody knows the words.
+- `every` is 5 seconds or more. Ask for what hardly changes once a minute.
+- The device has to be on the user's own network.
+
+In `dev/answer.json` an answer stands under the ask and the name under `get`: `"storage.volumes": [{ "index": "1", "name": "/", "unit": 4096, "size": 1000, "used": 400 }]`. A package with this needs a Sidegrid that knows it: `check` names the version for `needs`.
+
 ## What makes a good plugin
 
 - Each value has a `label`, because people choose values by name, and its base `unit`: `B/s`, never "MB/s". The widget shows it in whatever size fits.
@@ -209,6 +261,7 @@ Something the user adds: a server, an account or a place. The plugin runs once f
 - `about` (text): A sentence more.
 - `address` (`yours` or text, needed): yours: the user types where it is, on their own network. Or a fixed https address.
 - `example` (text): With yours: what an address looks like.
+- `speaks` (`snmp`): With yours: how the device is asked, when not over the web. snmp: a NAS, a switch, a router or a UPS, which can only be read. The app asks for the version, the user and the passwords itself, so there is no auth.
 - `auth` (Auth): How it signs in. Left out: not at all.
 - `fields` (list of ConnectionField): What else the user fills in. Secrets are only used for signing in.
 - `rate` (RequestLimit): How many requests the service allows in what time. The app holds the rest back.
@@ -377,12 +430,14 @@ What is asked together, and how often. plugin.js has a function with the same na
 
 ## Request
 
-One question to the connection: a path under its address. Fields and names in braces are filled in.
+One question to the connection: a path under its address, in which fields and names in braces are filled in. Of a device that speaks SNMP: values or a table.
 
 It is one of:
 
 - text
 - RequestOptions
+- SnmpValues
+- SnmpTable
 
 ## RequestOptions
 
@@ -392,6 +447,46 @@ It is one of:
 - `method` (`POST`): Only for a question that has to be sent and changes nothing on the server. Whoever installs the plugin is told of it. Left out: GET.
 - `body` (object): With POST: sent as JSON. Fields in braces are filled in.
 - `form` (Form): With POST: sent as a form, in place of body.
+
+## SnmpValues
+
+- `oids` (object of SnmpValue, by name, needed): With snmp: single values, by the names the function gets them by. What the device doesn't have is null.
+- `mayFail` (`true` or `false`): true: the plugin goes on without its answer, which is null then. Left out: the whole ask fails with it.
+
+## SnmpValue
+
+One value of a device, by its OID with all its parts, such as 1.3.6.1.2.1.1.5.0.
+
+It is one of:
+
+- text
+- SnmpValueOptions
+
+## SnmpValueOptions
+
+- `oid` (text, needed): Which one.
+- `as` (`rate`): rate: how much a counter grows in a second. The app works it out of two readings and the device's own clock. null the first time, after the device was started again, and when the counter went back.
+
+## SnmpTable
+
+- `table` (text, needed): With snmp: the entry of a table, such as 1.3.6.1.2.1.2.2.1. The function gets a list with a row for each, which has `index`, a text, and the columns by their names. What the device doesn't have is null.
+- `columns` (object of SnmpColumn, by name, needed): Its columns, by name. None can be called index.
+- `most` (whole number (1 to 1024)): So many rows at most. 256 when left out.
+- `mayFail` (`true` or `false`): true: the plugin goes on without its answer, which is null then. Left out: the whole ask fails with it.
+
+## SnmpColumn
+
+One column of a table, by its number.
+
+It is one of:
+
+- whole number (1 to 4294967295)
+- SnmpColumnOptions
+
+## SnmpColumnOptions
+
+- `column` (whole number (1 to 4294967295), needed): Which one.
+- `as` (`rate`): rate: how much a counter grows in a second. The app works it out of two readings and the device's own clock. null the first time, after the device was started again, and when the counter went back.
 
 ## LiveConnection
 

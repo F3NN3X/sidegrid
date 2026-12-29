@@ -19,6 +19,7 @@
 //! What is asked for is never in what an error says: an address can hold a key.
 pub mod certificate;
 pub mod live;
+mod near;
 pub mod pace;
 mod plain;
 pub mod service;
