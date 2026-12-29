@@ -1,6 +1,6 @@
 # What's new in Sidegrid
 
-## Next
+## 2026.1229.2-beta.1, 29 December 2026
 
 - The lights of your PC can be controlled through [OpenRGB](https://openrgb.org): add it in Data sources. The new widget **PC lights** sets colors and brightness for one light or all of them, turns them off, loads your OpenRGB profiles, and gives the lights back as they were. Buttons can do it too.
 - Scenes: several actions with one name, such as **Start streaming**. Make them under Rules › Scenes, with a wait before a step and what happens when one fails. Run them from any button, or with the new **Scenes** widget.
@@ -11,7 +11,6 @@
 - **Full screen** after **Open page** on one tap now works for pinned items: the page opens, and the item fills the display there. For other cards the display says that the card isn't on that page. Before, another card could fill the display.
 - Parts of your own widgets can be shared. Select a part and choose **Make shared part…**, then add it to other widgets and change it in one place. You choose which values and texts may differ from widget to widget. See Help › A widget of your own.
 - Restoring a backup and installing a package also work when Sidegrid's folder is on a network drive.
-- You can send a widget or a theme of your own to Themely, and a data source that you installed from its folder: **File › Send to Themely…**. Before anything is sent, Sidegrid shows what is in the file, what was left out, what in it looks like yours, and whether the version goes live by itself or a person at Themely looks at it first. **Yours** in the Marketplace shows how it stands. The sign-in for it is forgotten when Sidegrid closes.
 - Packages can read a NAS, switch, router or UPS on your network over SNMP. Sidegrid asks for the user and passwords itself, keeps them encrypted, and only ever reads. You see what is read before you install the package. See Help › What you can connect. After you add such a device, an older Sidegrid can't read your connections any more. To go back to one, put back a backup from before.
 - Plugin authors can write `"speaks": "snmp"` on a connection and ask for `oids` or a `table`, with `"as": "rate"` for counters. Such a package has to say in `needs` which Sidegrid it needs.
 - **Keep device awake** is now also meant for tablets that open an `http://` address, in Chrome, Edge or Firefox. If yours still goes dark, set its screen timeout. An iPhone or iPad needs an `https://` address, and the display says so.

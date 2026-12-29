@@ -124,11 +124,21 @@ for (const [, name] of JSON.stringify(widgets).matchAll(/"symbol":"\{(?:[^{}"]*\
 const needs = Object.values(widgets).flatMap((widget) =>
   widget.needs === undefined ? [] : namesIn(widget.needs).map((name) => asItComes(name, widget)),
 );
+/** What stands for the connections of a card that shows all of them, as the command makes their values up (picture/jobs.rs). */
+const MADE_UP = [
+  ["sidegrid-1", "Shelf"],
+  ["sidegrid-2", "Hallway"],
+  ["sidegrid-3", "Window"],
+];
 const valued = new Map<Sample, Map<string, unknown>>();
 /** The values of a kind: the same ones for all pictures. */
 function valuesFor(sample: Sample) {
   const examples = sample === "usual" ? Object.entries(given?.examples ?? {}) : [];
   const values = valued.get(sample) ?? new Map([...valuesOf(sources, sample, needs), ...examples, ...own]);
+  // The saved answers are the same for each connection: only their names tell them apart.
+  if (sample === "usual")
+    for (const [id, name] of MADE_UP)
+      for (const of of values.keys()) if (of.startsWith("pkg.") && of.endsWith(`.${id}.name`)) values.set(of, name);
   valued.set(sample, values);
   return values;
 }
@@ -209,6 +219,12 @@ function drawnOf(picture: Picture): Drawn {
     ...lacking(screen),
     values: known.map(({ id }) => id),
     units: { temperature: "C", wind: "m/s", clock: "24", showSeconds: true, date: "en-GB" },
+    connections: screen.pages
+      .flatMap(({ cards }) => cards)
+      .filter((card) => card.connections === "all" && card.widget)
+      .flatMap(({ widget = "" }) => widgets[widget]?.source ?? `pkg.${widget.split("/")[0]}`)
+      .filter((of, at, all) => all.indexOf(of) === at)
+      .flatMap((of) => MADE_UP.map(([id, name]) => ({ id, name, of }))),
   };
   return { own, known, units: own.units };
 }
