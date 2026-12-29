@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LiveMatch",
+  "description": "Which message is meant: one that has this in a field.",
+  "type": "object",
+  "properties": {
+    "at": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,60}(\\.[A-Za-z0-9_-]{1,60}){0,7}$",
+      "description": "Where the field stands in the JSON of the message, such as type."
+    },
+    "is": {
+      "anyOf": [
+        {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ]
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 20
+        }
+      ],
+      "description": "What the field is, or one of these."
+    }
+  },
+  "required": [
+    "at",
+    "is"
+  ],
+  "additionalProperties": false
+}

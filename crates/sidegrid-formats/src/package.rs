@@ -4,6 +4,7 @@ use crate::bundle;
 use crate::explain;
 use crate::finding::{Finding, Level, Report, Rule, Sink};
 use crate::known::{Known, plugin_of};
+use crate::later::needs_for_live;
 use crate::limit;
 use crate::names::{Catalog, PLUGIN, Scope, device, is_id, reserved};
 use crate::screen::{self, Around};
@@ -727,6 +728,18 @@ impl Run<'_> {
         }
         let valid = brought.is_some() && sink.findings.iter().all(|f| f.level != Level::Error);
         self.take(sink);
+        if doc.as_ref().is_some_and(plugin::live::is_used)
+            && let Some(least) = needs_for_live(&self.manifest)
+        {
+            let mut sink = self.sink(&self.root.join("sidegrid.json"));
+            sink.error(
+                Rule::Complete,
+                "needs.sidegrid",
+                "the plugin has \"live\" or \"whenDown\", and an older Sidegrid can't read those",
+                format!("write \"needs\": {{ \"sidegrid\": \"{least}\" }}, so that it says what it needs"),
+            );
+            self.take(sink);
+        }
         if let Some(doc) = doc.as_ref().filter(|_| valid) {
             let sinks = if self.setup.answers {
                 plugin_run::run(self.root, doc, &self.setup.helper).0

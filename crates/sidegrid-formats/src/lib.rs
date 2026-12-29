@@ -59,7 +59,7 @@ pub use package::{
     Folder, LARGEST_ANY as LARGEST_IN_PACKAGE, Setup, access, belongs, check_package,
     check_package_with, check_with, embedded_sources,
 };
-pub use path::{fill_path, percent_decode};
+pub use path::{at, fill_path, holds, percent_decode};
 pub use plugin::braces;
 pub use plugin_run::{Example, examples};
 pub use reading::{NotLooked, Reading, read_file};

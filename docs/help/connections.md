@@ -6,6 +6,8 @@ Connections that need attention appear first, followed by those providing data, 
 
 [Marketplace](studio:marketplace) packages add connection types. These cannot connect to this PC through localhost. After a failed sign-in, Sidegrid waits 30 minutes before retrying. Repeated failures extend the delay up to a day to avoid account lockouts. Updated credentials are tried immediately.
 
+Some packages keep a live connection open, so a change shows at once. When you install one, Sidegrid shows you what it connects to and what it sends there each time. If the connection is lost, its card says **Live connection lost** and Sidegrid opens it again by itself. Until then it reads every few seconds if the package can, and otherwise the values are shown as old and then as `–`. After five minutes in which nothing uses its values, the connection rests until something does.
+
 Rust Panel and InfoPanel 2 stand at the top, under **Sensors of this PC**. Rust Panel needs nothing on this PC, and on another one only a code: see [Sensor source](values.md#sensor-source).
 
 <!-- made: connections -->
