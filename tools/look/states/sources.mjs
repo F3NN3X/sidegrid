@@ -92,6 +92,22 @@ const unsure = [{ kind: "screens", id: "mine/hall", title: "Hall" }];
 const RUST_PANEL = "http://127.0.0.1:39210";
 const FAR = "http://192.0.2.20:39210";
 const NO_DRIVER = "Enable “Read all sensors” in InfoPanel 2 for CPU temperature, speed, power and motherboard fans.";
+/** With a screen that has three values of InfoPanel 2. */
+const withOther = (all) => ({
+  ...all,
+  screens: [
+    ...all.screens,
+    {
+      ...{ name: "mine/both", version: "1", files: [] },
+      doc: {
+        format: 1,
+        title: "Both",
+        pages: [],
+        values: ["a", "b", "c"].map((id) => `sensors-infopanel.libre.${id}`),
+      },
+    },
+  ],
+});
 const says = (words) => (p) => p.getByText(words);
 const alone = (p) => p.getByRole("region", { name: "Local PC sensors" });
 const isThere = text("Clear history");
@@ -162,6 +178,16 @@ export const states = [
     name: "live",
     answers: { "/api/connections": { connections }, "/api/sensor-programs": { programs: [main, other] } },
     until: says("Rust Panel 1.2 gives"),
+  },
+  {
+    // A screen has values of the program that isn't the main one, by its own name.
+    name: "beside",
+    answers: {
+      "/api/connections": { connections: [{ ...OFF, id: "ip", title: "InfoPanel 2", for: "infopanel", state: "ok" }] },
+      "/api/sensor-programs": { programs: [main, other] },
+      "/api/parts": withOther,
+    },
+    until: says("Also read: 3 values on your screens."),
   },
   {
     name: "sensors",

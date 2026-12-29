@@ -41,7 +41,7 @@ test.beforeAll(async () => {
   await new Promise((done) => program.close(done));
   await listen(infopanel);
   const ports = { SIDEGRID_SENSOR_PORTS: String(port), SIDEGRID_INFOPANEL_PORTS: String(infopanel.address().port) };
-  server = ownServer("clock,sensor-api", ports);
+  server = ownServer("clock,sensor-api,sensors-rust-panel,sensors-infopanel", ports);
 });
 
 test.afterAll(async () => {
@@ -124,7 +124,29 @@ test("from an empty folder to a value that lives, with a name of its own", async
   await giveToken(page, token);
   await expect(from("InfoPanel 2")).toBeChecked();
   await expect(sensors).toContainText("InfoPanel 2.0.0 gives 1 reading.", { timeout: 40_000 });
-  await expect(sensors).toContainText("Rust Panel 1.2 is running but isn't the active source.");
+  await expect(sensors).toContainText("Running. You can choose its values for a card.");
+  // Its values can be chosen beside those of the main one. Both have a value of this name, and each its own number.
+  const card = { id: "clock", widget: "sidegrid/clock", at: [0, 0, 4, 2] };
+  const pages = [
+    { id: "main", title: "Main", cards: [card] },
+    { id: "other", title: "Other", cards: [{ ...card, id: "second" }] },
+  ];
+  const size = { size: { width: 800, height: 480 }, grid: { columns: 4, rows: 2 } };
+  const made = await page.request.put(new URL("/api/files/screens/desk", server.display()).href, {
+    data: { format: 1, title: "Desk", ...size, theme: "sidegrid/classic", pages },
+    headers: { Authorization: `Bearer ${token}`, "If-None-Match": "*" },
+  });
+  expect(made.status(), await made.text()).toBe(201);
+  const rules = await page.context().newPage();
+  await rules.goto(server.studio("rules"));
+  await giveToken(rules, token);
+  await rules.getByRole("button", { name: "New rule" }).click();
+  await rules.getByRole("button", { name: "Choose a value" }).click();
+  await rules.getByRole("combobox", { name: "Search values" }).fill("rust panel cpu total");
+  await expect(rules.getByRole("option", { name: "CPU Total" })).toContainText("12 %", { timeout: 40_000 });
+  await rules.getByRole("combobox", { name: "Search values" }).fill("sensors.libre cpu total");
+  await expect(rules.getByRole("option", { name: "CPU Total" })).toContainText("56 %");
+  await rules.close();
   // It ends: the other one is offered, and taken only when the user says so.
   infopanel.closeAllConnections();
   await new Promise((done) => infopanel.close(done));
@@ -136,7 +158,7 @@ test("from an empty folder to a value that lives, with a name of its own", async
 
   await page.getByRole("button", { name: "All values" }).click();
   const search = page.getByRole("searchbox", { name: "Search values" });
-  await search.fill("total cpu");
+  await search.fill("sensors.libre total cpu");
   const row = page.getByRole("row", { name: "CPU Total" });
   await expect(row).toContainText("12 %");
   load = 34;
@@ -154,7 +176,7 @@ test("from an empty folder to a value that lives, with a name of its own", async
   const list = page.getByRole("table", { name: "Values" });
   await list.locator("tbody").evaluate((node) => node.scrollTo(0, node.scrollHeight));
   await expect(list.locator(`[aria-rowindex="${await list.getAttribute("aria-rowcount")}"]`)).toBeInViewport();
-  await search.fill("total cpu");
+  await search.fill("sensors.libre total cpu");
 
   await row.getByRole("button").click();
   const details = page.getByRole("complementary", { name: "Details" });
@@ -165,6 +187,6 @@ test("from an empty folder to a value that lives, with a name of its own", async
   await expect(named).toContainText("34 %");
   await details.getByRole("button", { name: "Reset Display name" }).click();
   await expect(named).toBeHidden();
-  await search.fill("total cpu");
+  await search.fill("sensors.libre total cpu");
   await expect(row).toContainText("34 %");
 });

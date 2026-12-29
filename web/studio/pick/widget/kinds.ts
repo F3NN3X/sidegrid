@@ -2,6 +2,7 @@
 import { asItComes } from "../../../engine/values/names.ts";
 import type { Setting, Widget, WireValue } from "../../../formats/types.ts";
 import type { Around, Part } from "../../draw/around.ts";
+import { OWN as OWN_NAMES } from "../sensors/own.ts";
 import { wordsIn } from "../value/found.ts";
 
 export interface Shown {
@@ -21,7 +22,7 @@ export const OWN = "Your own";
 const [ANY, REST] = ["Any value", "Buttons, pictures and pages"];
 /** What is read, by the ids of the sources. A package is a kind of its own, after these. */
 const KINDS: readonly [string, readonly string[]][] = [
-  ["This PC", ["pc", "batteries", "heart", "sensors"]],
+  ["This PC", ["pc", "batteries", "heart", "sensors", ...Object.values(OWN_NAMES)]],
   ["Music and sound", ["media", "audio", "wavelink"]],
   ["Games", ["game", "games", "steam"]],
   ["Time and weather", ["clock", "calendar", "timer", "weather"]],

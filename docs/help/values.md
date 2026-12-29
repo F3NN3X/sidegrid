@@ -31,7 +31,19 @@ Under [Data sources](studio:sources), **Sensors of this PC** has three choices, 
 - **InfoPanel 2**: only its sensors. Connect it once, see below. If it isn't connected, its form opens, and your choice applies once saved.
 - **Auto-detect** uses Rust Panel first, then InfoPanel 2 on this PC.
 
-When the one you chose doesn't answer and the other does, Sidegrid says so, with a button to switch. It never switches by itself then. Only one of the two is read at a time.
+When the one you chose doesn't answer and the other does, Sidegrid says so, with a button to switch. It never switches by itself then. With **Auto-detect**, the sensors can come from the other program when the first one is gone.
+
+### Values of both programs at once
+
+While Rust Panel and InfoPanel 2 both run on this PC, you can choose values of either. Widgets such as **CPU**, batteries, games and heart rate always use the program chosen above.
+
+1. Select a value in a widget's settings, or open **Values** when you add a widget.
+2. The values of the other program come at the end of the list after about two seconds. Type its name to see only those, such as `infopanel gpu`.
+3. Choose one. It stays with that program, also when you choose another sensor source later.
+
+When that program isn't running, the value is empty. The other program's reading never takes its place. [Data sources](studio:sources) shows how many values your screens use from it.
+
+The other program is read every two seconds, and only while something uses its values or a list of values is open. InfoPanel 2 has to be [connected](#from-infopanel-2) first. Rust Panel on another PC can't be read beside another program yet.
 
 Once you save the form of Rust Panel, it is the one that is chosen. The choice is also in [Settings › Network](settings:network), as an address.
 
@@ -69,7 +81,7 @@ To read is more than the sensors in InfoPanel: whoever has such a key can also s
 
 When you remove the connection, or paste another link, InfoPanel still lists the old key as "Sidegrid": it stays there until it is removed in InfoPanel's editor. A token that you made yourself can still do all that you allowed it.
 
-- **When both run**, the one you chose is read. While you have chosen none, that is Rust Panel.
+- **When both run**, the one you chose is used. While you have chosen none, that is Rust Panel. Single values can come from the other: see [Values of both programs at once](#values-of-both-programs-at-once).
 - **Switching sources** preserves most sensor assignments. For motherboard sensors such as fans, select the new name. InfoPanel uses the board name instead of the chip name.
 - **Unavailable readings** include batteries and individual game frames. Frame rate requires an InfoPanel plugin. For CPU temperature, clock and power, motherboard temperatures and fans, install PawnIO and enable **Read all sensors** in InfoPanel. Check Data sources for missing readings.
 - **Polling** happens once a second. InfoPanel reads all sensors, including those absent from the screen. If configured, its weather service also refreshes every 10–60 minutes while Sidegrid runs.

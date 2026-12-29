@@ -15,6 +15,7 @@ import { type Found, find } from "../../pick/value/found.ts";
 import { Hidden } from "../../pick/value/hidden.tsx";
 import { ValueList } from "../../pick/value/list.tsx";
 import { useNameOf, useValues } from "../../pick/value/now.ts";
+import { Others } from "../../pick/value/others.tsx";
 import { search, widgetsOf } from "../../pick/widget/kinds.ts";
 import { Shelf } from "../../pick/widget/shelf.tsx";
 import { ofWidget } from "../../pick/widget/thing.ts";
@@ -343,6 +344,7 @@ export function PickerPanel({ edit, desk, picker, isBeside, hasMoved, onLeave, o
                 onChoose={(value) => value && (goesInto ? putIn(goesInto, value, true) : add(ofValue(edit, value)))}
                 onDrag={(value, event) => drag(ofValue(now.current.edit, value), event)}
               />
+              <Others />
               <Hidden />
             </>
           )}
