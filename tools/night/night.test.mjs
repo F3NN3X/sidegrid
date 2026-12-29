@@ -1,33 +1,24 @@
 import { expect, test } from "vitest";
-import { wrongWithNights } from "../release/gate.mjs";
-import { isDue } from "./due.mjs";
+import { PACKAGES, wrongWithNights } from "../release/gate.mjs";
 import { failedLines, tell } from "./issue.mjs";
 
 const env = {
-  GITHUB_EVENT_NAME: "schedule",
   GITHUB_REPOSITORY: "o/r",
   GITHUB_RUN_ID: "7",
   GITHUB_SERVER_URL: "https://github.com",
   GITHUB_SHA: "new",
 };
 
-test("a night is skipped only when the last one was green and of this commit", () => {
-  const last = (head_sha, conclusion) => () => ({ workflow_runs: head_sha ? [{ head_sha, conclusion }] : [] });
-  expect(isDue(env, last("new", "success"))).toBe(false);
-  // Red after green: the last one counts, not an older green one of the same commit.
-  expect(isDue(env, last("new", "failure"))).toBe(true);
-  expect(isDue(env, last("new", "cancelled"))).toBe(true);
-  expect(isDue(env, last("old", "success"))).toBe(true);
-  expect(isDue(env, last())).toBe(true);
-  expect(isDue({ ...env, GITHUB_EVENT_NAME: "workflow_dispatch" }, last("new", "success"))).toBe(true);
-});
-
 /** GitHub with these runs, the newest first, one each night unless it says another day. */
 const nights =
   (...runs) =>
   (path) => {
+    const jobs = /runs\/(\d+)\/jobs/.exec(path);
+    if (jobs)
+      return { jobs: [{ conclusion: "success" }, { conclusion: runs[jobs[1]].isSkipped ? "skipped" : "success" }] };
     const since = /created=%3E%3D([\d-]+)/.exec(path)?.[1] ?? "";
     const all = runs.map((run, at) => ({
+      id: at,
       status: "completed",
       conclusion: "success",
       html_url: `u${at}`,
@@ -36,13 +27,14 @@ const nights =
     }));
     return { workflow_runs: all.filter((run) => run.created_at >= since) };
   };
-const wrong = (...runs) => wrongWithNights("o/r", nights(...runs));
+const NOON = new Date("2026-12-30T12:00:00Z");
+const wrong = (...runs) => wrongWithNights("o/r", nights(...runs), NOON);
 
 test("a finished version needs five green nights in a row, and hears how many there are", () => {
   expect(wrong({}, {}, {}, {}, {})).toEqual([]);
   expect(wrong({}, {}, {}, {}, {}, { conclusion: "failure" })).toEqual([]);
   expect(wrong({}, {}, {}, {})).toEqual([
-    "o/r has 4 green nights in a row, and a finished version needs 5: there are no more",
+    "o/r has 4 green nights in a row, and a finished version needs 5: no earlier night has run",
   ]);
   expect(wrong({}, { conclusion: "failure" }, {}, {}, {}, {}, {})).toEqual([
     'o/r has 1 green night in a row, and a finished version needs 5: the one of 2026-12-29 says "failure", u1',
@@ -50,13 +42,29 @@ test("a finished version needs five green nights in a row, and hears how many th
   // Two of one day are one night, and the last one counts.
   const same = { created_at: "2026-12-30T00:20:00Z" };
   expect(wrong({}, same, same, same, same)[0]).toMatch(/has 1 green night /);
-  expect(wrong({}, { ...same, conclusion: "failure" }, {}, {}, {}, {})).toEqual([]);
+  expect(wrong({}, { ...same, conclusion: "failure" }, ...[29, 28, 27, 26].map(on))).toEqual([]);
   // InfoPanel Studio's nights had the same name.
   expect(wrong({}, {}, {}, {}, { created_at: "2026-12-20T23:35:27Z" })[0]).toMatch(/has 4 /);
   // A red one that runs again doesn't let the green ones before it speak, and a new one says nothing yet.
   const now = { status: "in_progress", conclusion: null };
   expect(wrong({ ...now, run_attempt: 2 }, {}, {}, {}, {}, {})[0]).toMatch(/run again/);
   expect(wrong({ ...now, run_attempt: 1 }, {}, {}, {}, {}, {})).toEqual([]);
+});
+
+const on = (day) => ({ created_at: `2026-12-${day}T00:23:00Z` });
+
+test("the nights are on one day after the other, up to today or yesterday", () => {
+  expect(wrong(...[29, 28, 27, 26, 25].map(on))).toEqual([]);
+  expect(wrong(...[28, 27, 26, 25, 24].map(on))[0]).toMatch(/has 0 .+: none has run on 2026-12-29$/);
+  expect(wrong(...[30, 29, 27, 26, 25, 24].map(on))[0]).toMatch(/has 2 .+: none has run on 2026-12-28$/);
+});
+
+test("a night of Sidegrid's that skipped its jobs doesn't count and doesn't end the row, and one of the packages counts", () => {
+  const isSkipped = true;
+  expect(wrong({}, { isSkipped }, {}, {}, {}, {})).toEqual([]);
+  expect(wrong({}, { isSkipped }, { isSkipped }, { isSkipped }, { isSkipped })[0]).toMatch(/has 1 green night /);
+  const all = nights({}, { isSkipped }, { isSkipped }, { isSkipped }, { isSkipped });
+  for (const repo of PACKAGES) expect(wrongWithNights(repo, all, NOON)).toEqual([]);
 });
 
 /** What is written to GitHub for these jobs, with this issue open. */

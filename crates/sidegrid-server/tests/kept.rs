@@ -137,7 +137,8 @@ fn killed_while_it_saves_it_has_the_last_one_or_the_one_that_was_coming() {
     let (sent, saved) = (AtomicU64::new(0), AtomicU64::new(0));
     // One that goes takes its folder with it, so all stay until the end.
     let mut all = Vec::new();
-    for round in 0..12 {
+    // The last time it is only looked at.
+    for round in 0..=12 {
         let mut server = Server::on(root.clone());
         if round > 0 {
             let title = read(&server, SCREEN)["title"].clone();
@@ -147,7 +148,12 @@ fn killed_while_it_saves_it_has_the_last_one_or_the_one_that_was_coming() {
             assert_eq!(read(&server, SCREEN), screen(title), "round {round}");
             assert!(!root.join("state/set-aside").exists(), "nothing was broken");
         }
+        if round == 12 {
+            return;
+        }
         let (port, token) = (server.port, server.token.clone());
+        let from = saved.load(Ordering::SeqCst);
+        let has_saved = || saved.load(Ordering::SeqCst) > from;
         std::thread::scope(|scope| {
             scope.spawn(|| {
                 let ask = |method: &str, more: (&str, &str), body: &[u8]| {
@@ -172,15 +178,16 @@ fn killed_while_it_saves_it_has_the_last_one_or_the_one_that_was_coming() {
                     tag = done.header("etag").map(str::to_string);
                 }
             });
-            // Each time somewhere else in a save. The first has to have come.
+            // Each time somewhere else in a save, after the first one of this round.
             let began = Instant::now();
-            while saved.load(Ordering::SeqCst) == 0 && began.elapsed() < PATIENCE {
+            while !has_saved() && began.elapsed() < PATIENCE {
                 std::thread::sleep(Duration::from_millis(5));
             }
             std::thread::sleep(Duration::from_millis(60 + round * 7));
             server.child.kill().expect("killed");
         });
         server.child.wait().expect("ended");
+        assert!(has_saved(), "round {round}: nothing was saved");
         all.push(server);
     }
 }

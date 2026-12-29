@@ -664,6 +664,14 @@ test("a display goes to the monitor that is there in place of its own, and then 
 
   let monitors = { monitors: [main, other], remote: true };
   await studio.route("**/api/monitors", (route) => route.fulfill({ json: monitors }));
+  await studio.addInitScript(() => {
+    window.asking = 0;
+    const own = window.fetch;
+    window.fetch = (...what) => {
+      window.asking++;
+      return own(...what).finally(() => window.asking--);
+    };
+  });
   const began = Date.now();
   await studio.clock.install({ time: began });
   await studio.goto(server.studio("screens"));
@@ -674,11 +682,11 @@ test("a display goes to the monitor that is there in place of its own, and then 
   await studio.clock.pauseAt(began + 120_000);
   const use = studio.getByRole("button", { name: "Use it for “Desk”" });
   const minute = async () => {
-    // One look after the other, as the real ones are.
+    // One look after the other, as the real ones are. Two parts of the page look, and none may still wait for its answer when the test
+    // changes the monitors: it would hear of that before the press that is to meet it, and take the button away.
     for (let i = 0; i < 22; i++) {
-      const looked = studio.waitForResponse("**/api/monitors");
       await studio.clock.runFor(3000);
-      await looked;
+      await expect.poll(() => studio.evaluate(() => window.asking), { intervals: [10] }).toBe(0);
     }
   };
   // Over Remote Desktop there are others for a while, and one of several isn't known.

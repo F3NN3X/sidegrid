@@ -42,7 +42,7 @@ fn a_helper_that_does_not_read_is_ended_at_its_deadline() {
     };
     let result = Script::load(&source, limits, &helper("deaf", &["--deaf"]));
     assert!(
-        matches!(&result, Err(Trouble::Helper(why)) if why.contains("did not answer")),
+        matches!(&result, Err(Trouble::Helper(why)) if why.contains("did not answer within 1000 ms")),
         "{result:?}"
     );
     // Without that thread it would never end. On a busy PC the start of the helper alone takes seconds.

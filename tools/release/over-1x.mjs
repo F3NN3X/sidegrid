@@ -33,6 +33,8 @@ const OLDER = {
   name: "InfoPanel Studio",
   program: "infopanel-studio.exe",
   data: "InfoPanel/Dashboard",
+  /** What a user has in it. The rest it writes itself while it runs, such as its log. */
+  made: ["made-up.txt", "config.json", "studio-prefs.json", "integrations.json"],
 };
 const { LOCALAPPDATA: local, APPDATA: roaming } = process.env;
 const program = join(local, real.name);
@@ -231,9 +233,15 @@ async function tryBeside() {
   openIt();
   await isIts("it was opened");
   writeFileSync(join(itsData, "made-up.txt"), "made up");
+  await end(OLDER.program);
+  const madeOf = (all) => Object.fromEntries(Object.entries(all).filter(([name]) => OLDER.made.includes(name)));
+  const first = sums(itsData);
 
   run(resolve("target/release/bundle/nsis", builtOf(version)), ["/S"]);
   must(existsSync(itsProgram), "InfoPanel Studio 1.3 is still installed");
+  same(first, sums(itsData), "Sidegrid is installed: what InfoPanel Studio 1.3 has");
+  openIt();
+  await isIts("it was opened again");
   letWindowBeRead();
   open();
   await shows("that the port is taken", (page) => page.getByText("Port in use by another app"));
@@ -243,12 +251,13 @@ async function tryBeside() {
   // As Help says: quit the old one, then open Sidegrid.
   await end(OLDER.program);
   const before = sums(itsData);
+  same(madeOf(first), madeOf(before), "both ran: what a user has in InfoPanel Studio 1.3");
   open();
   await showsFirstStart();
   run(join(program, "sidegrid.exe"), ["--quit"]);
   run(join(program, "uninstall.exe"), ["/S", "/DELETEAPPDATA", `_?=${program}`]);
   must(!existsSync(ours), "Sidegrid's data is gone");
-  same(before, sums(itsData), "what InfoPanel Studio 1.3 has");
+  same(before, sums(itsData), "Sidegrid is gone: what InfoPanel Studio 1.3 has");
   openIt();
   await isIts("Sidegrid is gone");
   await end(OLDER.program);

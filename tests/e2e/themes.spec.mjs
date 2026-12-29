@@ -240,8 +240,9 @@ test("a display wears its pages' themes, changes them without building a card ag
   const before = await settledLeft();
   for (let i = 0; i < 200; i++) await change(i);
   const after = await settledLeft();
-  // Only more of them is something that is kept: fewer is what was still waiting to go at the first count.
-  for (const [what, count] of Object.entries(after)) expect(count, what).toBeLessThanOrEqual(before[what]);
+  expect([after.sheets, after.fonts]).toEqual([before.sheets, before.fonts]);
+  // Of these only more is something that is kept: fewer is what was still waiting to go at the first count.
+  for (const what of ["nodes", "listeners"]) expect(after[what], what).toBeLessThanOrEqual(before[what]);
   expect(await fits(page)).toBeGreaterThan(ran);
 });
 
