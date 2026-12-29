@@ -20,6 +20,8 @@ export interface Deleted {
   shown?: Shown[];
   wasUsual?: boolean;
   isTemplate?: boolean;
+  /** What was changed for it, to be as it was before. */
+  others?: { takeBack: () => Promise<unknown>; drop: () => void };
 }
 
 /** The newest first. */
@@ -38,7 +40,11 @@ export function useDeleted(kind: Kind): readonly Deleted[] {
   const now = useSyncExternalStore(listen, () => all);
   return useMemo(() => now.filter((one) => one.kind === kind), [now, kind]);
 }
-export const forget = (one: Deleted) => put(all.filter((other) => other !== one));
+const leave = (one: Deleted) => put(all.filter((other) => other !== one));
+export function forget(one: Deleted) {
+  leave(one);
+  one.others?.drop();
+}
 export const remember = (one: Deleted) => put([one, ...all]);
 
 /**
@@ -61,12 +67,13 @@ async function lookAgain() {
 theLive().on("restored", () => void lookAgain());
 onAgain(() => void lookAgain());
 
-/** Deletes a widget or a theme. Why it isn't, or undefined when it is. `around`: as it was when the user said so. */
+/** Deletes a widget, a shared part or a theme. Why it isn't, or undefined when it is. `around`: as it was when the user said so. */
 export async function remove(
-  kind: "widgets" | "themes",
+  kind: "widgets" | "pieces" | "themes",
   name: string,
   title: string,
   around: Around,
+  others?: Deleted["others"],
 ): Promise<string | undefined> {
   const id = idOf(name);
   const waits = await saved(name, kind === "themes" ? "changes" : kind);
@@ -74,24 +81,33 @@ export async function remove(
   const now = await versionOf(kind, id);
   if (now.version === undefined && now.why === undefined) return undefined;
   // One with a mistake goes only as the user knows it: it can have been put right by hand since.
-  const known = around[kind].get(name);
+  const known = around[kind].get(kind === "pieces" ? id : name);
   const isKnown = known?.version !== undefined && (now.version === undefined || !known.doc);
   const version = isKnown ? `"${known.version}"` : now.version;
   if (version === undefined) return `Couldn't delete ${title}. ${now.why}`;
   const not = await throwAway(kind, id, version);
   if (not && !(not.code === GONE && (await versionWhenBack(kind, id)) === undefined))
     return `Couldn't delete ${title}. ${not.say}`;
-  remember({ kind, id, title, version, restored: now.restored });
+  remember({ kind, id, title, version, restored: now.restored, others });
   return undefined;
 }
 
 /** Why it isn't back, or the name it has: another one can have its old name by now, and what had it shows that one. */
 export async function takeBack(one: Deleted): Promise<{ why: string } | { id: string; isBeside: boolean }> {
   // It isn't offered twice.
-  forget(one);
-  if (isThere(one, await versionOf(one.kind, one.id))) return { id: one.id, isBeside: false };
+  leave(one);
+  if (isThere(one, await versionOf(one.kind, one.id))) {
+    one.others?.drop();
+    return { id: one.id, isBeside: false };
+  }
   const back = await putBack(one.kind, one.id, one.version);
-  if (!("why" in back)) return { id: back.id, isBeside: back.id !== one.id };
+  if (!("why" in back)) {
+    const isBeside = back.id !== one.id;
+    if (!isBeside) await one.others?.takeBack();
+    one.others?.drop();
+    return { id: back.id, isBeside };
+  }
+  if (back.isGone) one.others?.drop();
   if (back.isGone) return { why: `Undo is no longer available for ${one.title}.` };
   remember(one);
   return { why: `Couldn't restore ${one.title}. ${back.why}` };

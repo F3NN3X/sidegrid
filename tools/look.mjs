@@ -255,10 +255,13 @@ try {
   token = await server.start();
   editor = await letIn();
   const files = all.flatMap((state) => Object.entries(state.files ?? {}));
+  const isPiece = ([name]) => name.startsWith("pieces/");
   const isScreen = ([name]) => name.startsWith("screens/");
   // What a screen has on it is there before it.
   const isChanges = ([name]) => name.startsWith("changes/");
-  await Promise.all(files.filter((one) => !isScreen(one) && !isChanges(one)).map(put));
+  // A widget names what it shares, a screen its widgets.
+  await Promise.all(files.filter(isPiece).map(put));
+  await Promise.all(files.filter((one) => !isPiece(one) && !isScreen(one) && !isChanges(one)).map(put));
   await Promise.all(files.filter(isChanges).map(put));
   await Promise.all(files.filter(isScreen).map(put));
   const waiting = [...jobs];

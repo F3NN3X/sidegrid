@@ -31,7 +31,7 @@ export function PutBack({ backup, inside, now, onClose }: Props) {
     onClose();
   };
   // What is in neither is no news.
-  const parts = PARTS.filter(({ key }) => inside[key] > 0 || !now || now[key] > 0);
+  const parts = PARTS.filter(({ key }) => (inside[key] ?? 0) > 0 || !now || (now[key] ?? 0) > 0);
   return (
     <Dialog
       help="files-and-backups/put-one-back"

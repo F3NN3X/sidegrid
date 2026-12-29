@@ -46,6 +46,7 @@ export const KINDS: Readonly<Record<string, string>> = {
   toggle: "Switch",
   divider: "Divider",
   draw: "Drawing",
+  piece: "Shared part",
 };
 
 /** The first word that is one, as the engine has it. Undefined: a newer version knows what it is. */
@@ -169,8 +170,10 @@ export function settingsIn(value: unknown): string[] {
 
 /** Those that the engine draws say where they stand. What comes from a script stands nowhere, and says only what it is. */
 const places = new WeakMap<object, string>();
-export function register(widget: Widget) {
-  for (const { at, spec } of partsOf(widget)) places.set(spec, at);
+/** `drawn`: the widget with its shared parts filled in. All that comes from one of those stands where that one does. */
+export function register(widget: Widget, drawn = widget) {
+  const shared = drawn === widget ? [] : partsOf(widget).filter(({ spec }) => "piece" in spec);
+  for (const { at, spec } of partsOf(drawn)) places.set(spec, shared.find((one) => isIn(at, one.at))?.at ?? at);
 }
 export const FROM_SCRIPT = "script ";
 marks.of = (spec) => places.get(spec) ?? `${FROM_SCRIPT}${kindOf(spec)}`;

@@ -14,6 +14,7 @@ export const WHY: Record<WireBackupFile["why"], string> = {
 export const PARTS: { key: Exclude<keyof WireBackupCounts, "settings" | "others">; one: string; title: string }[] = [
   { key: "screens", one: "screen", title: "Screens" },
   { key: "widgets", one: "widget", title: "Custom widgets" },
+  { key: "pieces", one: "shared part", title: "Shared parts" },
   { key: "themes", one: "theme", title: "Custom themes" },
   { key: "changes", one: "changed theme", title: "Changes to themes" },
   { key: "files", one: "library file", title: "Library files" },
@@ -25,7 +26,7 @@ export const PARTS: { key: Exclude<keyof WireBackupCounts, "settings" | "others"
 /** Such as "3 screens, 1 display and settings". */
 export function insideOf(counts: WireBackupCounts): string {
   const parts = PARTS.flatMap(({ key, one }) => {
-    const count = counts[key];
+    const count = counts[key] ?? 0;
     return count > 0 ? [`${count} ${one}${count === 1 ? "" : "s"}`] : [];
   });
   if (counts.settings) parts.push("settings");

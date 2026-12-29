@@ -17,11 +17,13 @@ import { fieldsOf, othersIn, type Field as PartField } from "../pick/part/fields
 import { LONGEST, MOST } from "../pick/part/limits.ts";
 import { kindOf, lineOf, nameOf, type Part, settingsIn } from "../pick/part/parts.ts";
 import { sourceFor } from "../pick/part/put.ts";
+import { asPiece, canDiffer, MOST_TAKES, takesOf } from "../pick/part/shared.ts";
 import type { Fields } from "../pick/part/words.ts";
 import { originOf } from "../pick/widget/kinds.ts";
 import { send, whyNot } from "../server.ts";
 import styles from "./panel.module.css";
-import { changePart, type Work } from "./work.ts";
+import { Takes } from "./shared.tsx";
+import { changePart, idOfShared, isSharedPart, type Work } from "./work.ts";
 
 interface SettingsProps {
   title: string;
@@ -102,6 +104,13 @@ export function PartPanel({
   const own = wrong.filter((one) => partOf(widget, one)?.at === at);
   const others = othersIn(kind, spec);
   const settingTitle = (id: string) => settings.find((one) => one.id === id)?.title;
+  const isInShared = isSharedPart(work.name);
+  /** Whether this field can be another one in each place, and what lets it. */
+  const tieFor = ({ key, control }: PartField) => {
+    if (!isInShared) return settings.length < MOST.settings ? onTie : undefined;
+    const isOne = control.is === "value" || control.is === "text";
+    return isOne && takesOf(widget).length < MOST_TAKES && canDiffer(control.is, spec[key]) ? onTie : undefined;
+  };
   return (
     <Details title={nameOf(spec)} about={part.of} onClose={onClose}>
       {(trouble || own.length > 0) && (
@@ -120,6 +129,7 @@ export function PartPanel({
         settings={settings.filter(({ id }) => its.includes(id))}
         {...{ chosen, onChosen }}
       />
+      <Takes {...{ spec, fields, written, setSpec }} />
       {fieldsOf(kind, spec).map((group) => (
         <Group key={group.title} title={group.title}>
           {group.fields.map((field) => (
@@ -127,7 +137,8 @@ export function PartPanel({
               key={field.key}
               {...{ field, spec, fields, written, setSpec, settingTitle }}
               onSetting={(id) => goTo(settingTitle(id) ?? "")}
-              onTie={settings.length < MOST.settings ? onTie : undefined}
+              onTie={tieFor(field)}
+              tieTip={isInShared ? "May differ per widget" : undefined}
               usualOf={(id) => {
                 const own = settings.find((one) => one.id === id);
                 return own && defaultOf(own);
@@ -161,11 +172,16 @@ const partOf = (widget: Widget, { at }: WireFinding): Part | undefined =>
 
 /** It throws when the server can't say. */
 export async function mistakesIn({ name, isMine }: Work, widget: Widget): Promise<WireFinding[]> {
+  if (isSharedPart(name)) return mistakesOf("pieces", idOfShared(name), asPiece(widget));
   // As the copy of it will say, so its own values are found.
   const source = isMine || originOf(name) !== "package" ? undefined : sourceFor(name, widget);
   const doc = source && /[{"]this\./.test(JSON.stringify(widget)) ? { ...widget, source } : widget;
   const id = isMine ? idOf(name) : "new";
-  const answer = await send("POST", `/api/check/widgets/${encodeURIComponent(id)}`, doc);
+  return mistakesOf("widgets", id, doc);
+}
+
+async function mistakesOf(kind: "widgets" | "pieces", id: string, doc: object): Promise<WireFinding[]> {
+  const answer = await send("POST", `/api/check/${kind}/${encodeURIComponent(id)}`, doc);
   if (!answer.ok) throw new Error(await whyNot(answer));
   const { findings } = (await answer.json()) as WireChecked;
   return findings.filter(({ level }) => level === "error");
@@ -253,13 +269,15 @@ export function WholePanel({ work, whose, wrong, trouble, chosen, onChosen, chil
             set("title", title, { as: "title", isTyped: true });
           }}
         />
-        <Field label="Short description">
-          <Text
-            value={widget.about ?? ""}
-            maxLength={LONGEST.about}
-            onChange={({ target }) => set("about", target.value || undefined, { as: "about", isTyped: true })}
-          />
-        </Field>
+        {!isSharedPart(work.name) && (
+          <Field label="Short description">
+            <Text
+              value={widget.about ?? ""}
+              maxLength={LONGEST.about}
+              onChange={({ target }) => set("about", target.value || undefined, { as: "about", isTyped: true })}
+            />
+          </Field>
+        )}
         <Line isWide label="Icon">
           <IconChoice
             value={widget.icon}

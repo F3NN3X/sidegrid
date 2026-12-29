@@ -11,6 +11,7 @@ import { lastOpen, ownOf } from "../draw/own.ts";
 import { asUse, placesOfWidget, unsureOf } from "../draw/used.ts";
 import { isEditor } from "../editor.ts";
 import { forget, remove, takeBack, useDeleted } from "../files/deleted.ts";
+import { removeShared } from "../files/deleted-shared.ts";
 import { idOf } from "../files/own.ts";
 import { MINE } from "../files/whole.ts";
 import { go, replace } from "../frame/address.ts";
@@ -28,6 +29,7 @@ import type { Thing } from "../pick/widget/thing.ts";
 import { BrokenOwn, WidgetDetails } from "./details.tsx";
 import { PutQuestion } from "./put.tsx";
 import { CopyQuestion } from "./questions.tsx";
+import { DeleteShared, SharedParts } from "./shared.tsx";
 import styles from "./widgets.module.css";
 
 /** Every widget there is, drawn with the user's values. The address says which kind of them: `#widgets/Games`. */
@@ -39,6 +41,7 @@ export default function Widgets({ rest: [kind, one] }: SectionProps) {
       asked={kind}
       brought={kind === "open" ? one : undefined}
       gone={kind === "delete" ? one : undefined}
+      goneShared={kind === "delete-shared" ? one : undefined}
     />
   ) : (
     <>
@@ -63,6 +66,7 @@ const LACKS: Partial<Record<Around["lacks"][string], string>> = {
 type Question =
   | { is: "copy"; name: string; title: string }
   | { is: "delete"; name: string; title: string; seen: Around }
+  | { is: "delete-shared"; id: string; title: string }
   | { is: "export"; name: string }
   | { is: "put"; thing: Thing };
 
@@ -73,9 +77,14 @@ interface AllProps {
   brought: string | undefined;
   /** One of the user's own that is to be deleted, asked for from there too. */
   gone: string | undefined;
+  /** The same of a shared part, by its id. */
+  goneShared: string | undefined;
 }
 
-function All({ around, asked: address, brought, gone }: AllProps) {
+/** What the address says for them. It is no category that a widget can have. */
+const SHARED = "shared-parts";
+
+function All({ around, asked: address, brought, gone, goneShared }: AllProps) {
   const widgets = useMemo(() => widgetsOf(around), [around]);
   const broken = useMemo(() => brokenOf(around), [around]);
   const [from, setFrom] = useState<From>("all");
@@ -90,7 +99,10 @@ function All({ around, asked: address, brought, gone }: AllProps) {
     choose(brought);
     replace("widgets");
   }, [brought]);
-  const deleted = useDeleted("widgets");
+  const deletedWidgets = useDeleted("widgets");
+  const deletedShared = useDeleted("pieces");
+  const deleted = useMemo(() => [...deletedWidgets, ...deletedShared], [deletedWidgets, deletedShared]);
+  const isShared = address === SHARED;
   const middle = useRef<HTMLDivElement>(null);
 
   // One whose file can't be read can't be drawn on, and Edit doesn't open it either.
@@ -162,17 +174,29 @@ function All({ around, asked: address, brought, gone }: AllProps) {
     replace("widgets");
     void deleteAsked.current(gone, around.widgets.get(gone)?.doc?.title ?? idOf(gone), true);
   }, [gone, around]);
+  useEffect(() => {
+    if (goneShared === undefined) return;
+    replace("widgets", SHARED);
+    const title = around.pieces.get(goneShared)?.doc?.title;
+    if (title !== undefined) ask({ is: "delete-shared", id: goneShared, title });
+  }, [goneShared, around]);
+  const deleteShared = async (id: string, title: string) => {
+    ask(undefined);
+    setFailed(await removeShared(id, title, around));
+    middle.current?.closest("main")?.scrollTo(0, 0);
+  };
   const bringBack = async (one: Parameters<typeof takeBack>[0]) => {
     const back = await takeBack(one);
     if ("why" in back) return setFailed(back.why);
     setFailed(undefined);
-    if (back.isBeside) say(`Restored ${one.title}. Existing cards still show the other widget with this name.`);
+    if (back.isBeside && one.kind === "pieces") say(`Restored ${one.title}. The widgets keep their own copies.`);
+    else if (back.isBeside) say(`Restored ${one.title}. Existing cards still show the other widget with this name.`);
     else say(`Restored ${one.title}.`);
   };
 
   const brokenOwn = broken.filter((name) => originOf(name) === "mine");
   const lacks = Object.entries(around.lacks);
-  const showsBroken = typed.trim() === "" && (kind === undefined || kind === OWN);
+  const showsBroken = !isShared && typed.trim() === "" && (kind === undefined || kind === OWN);
   const has = (origin: Origin) => widgets.some(({ name }) => originOf(name) === origin);
   const entry = (title: string, count: number, to?: string) => (
     <Entry
@@ -180,7 +204,7 @@ function All({ around, asked: address, brought, gone }: AllProps) {
       icon={to === undefined ? "widgets" : undefined}
       title={title}
       count={count}
-      on={kind === to}
+      on={to === undefined ? kind === undefined && !isShared : address === to}
       onChoose={() => {
         setTyped("");
         if (to === undefined) go("widgets");
@@ -201,10 +225,13 @@ function All({ around, asked: address, brought, gone }: AllProps) {
             {entry("All widgets", listed.length)}
             <h2 className={styles.head}>Categories</h2>
             {kinds.map((title) => entry(title, listed.filter((one) => one.kind === title).length, title))}
+            <h2 className={styles.head}>Your parts</h2>
+            {entry("Shared parts", around.pieces.size, SHARED)}
           </>
         }
         details={
           own &&
+          !isShared &&
           doc && (
             <WidgetDetails
               key={own.name}
@@ -218,7 +245,7 @@ function All({ around, asked: address, brought, gone }: AllProps) {
             />
           )
         }
-        detailsOf={own?.name}
+        detailsOf={isShared ? undefined : own?.name}
       >
         <div ref={middle} className={styles.middle}>
           {(failed || deleted.length > 0) && (
@@ -226,6 +253,13 @@ function All({ around, asked: address, brought, gone }: AllProps) {
               {failed && <Note kind="alert">{failed}</Note>}
               <DeletedNotes all={deleted} onBack={(one) => void bringBack(one)} onClose={forget} />
             </div>
+          )}
+          {isShared && (
+            <SharedParts
+              {...{ around, worn }}
+              name={drawnFor}
+              onDelete={(id, title) => ask({ is: "delete-shared", id, title })}
+            />
           )}
           {showsBroken && (from === "all" || from === "mine") && brokenOwn.length > 0 && (
             <Note kind="alert">
@@ -253,53 +287,55 @@ function All({ around, asked: address, brought, gone }: AllProps) {
               {!isEditor && <Button onClick={() => go("marketplace", "installed")}>Go to Marketplace</Button>}
             </Note>
           )}
-          <Shelf
-            isWhole
-            {...{ around, worn, widgets, only, chosen }}
-            name={drawnFor}
-            asked={typed}
-            onAsk={setTyped}
-            onChoose={({ name }) => choose(name)}
-            tools={
-              <>
-                <Segments
-                  label="Widget source"
-                  options={[
-                    { value: "all", title: "All" },
-                    { value: "sidegrid", title: "Built-in" },
-                    { value: "package", title: "Packages", off: !has("package") && lacks.length === 0 },
-                    { value: "mine", title: "My widgets", off: !has("mine") && brokenOwn.length === 0 },
-                  ]}
-                  value={from}
-                  onValue={setFrom}
-                />
-                {screens.length > 0 && (
-                  <div className={styles.wears}>
-                    <small>Preview theme</small>
-                    <Choice
-                      aria-label="Preview theme"
-                      value={on}
-                      options={screens.map(({ id, title }) => ({ value: id, title }))}
-                      onChange={({ target }) => setWearer(target.value)}
-                    />
-                  </div>
-                )}
-              </>
-            }
-            none={
-              <Empty icon="search" title={typed.trim() ? "No matching widgets" : "No widgets in this category"}>
-                <Button
-                  onClick={() => {
-                    setTyped("");
-                    setFrom("all");
-                    if (kind !== undefined) go("widgets");
-                  }}
-                >
-                  Show all
-                </Button>
-              </Empty>
-            }
-          />
+          {!isShared && (
+            <Shelf
+              isWhole
+              {...{ around, worn, widgets, only, chosen }}
+              name={drawnFor}
+              asked={typed}
+              onAsk={setTyped}
+              onChoose={({ name }) => choose(name)}
+              tools={
+                <>
+                  <Segments
+                    label="Widget source"
+                    options={[
+                      { value: "all", title: "All" },
+                      { value: "sidegrid", title: "Built-in" },
+                      { value: "package", title: "Packages", off: !has("package") && lacks.length === 0 },
+                      { value: "mine", title: "My widgets", off: !has("mine") && brokenOwn.length === 0 },
+                    ]}
+                    value={from}
+                    onValue={setFrom}
+                  />
+                  {screens.length > 0 && (
+                    <div className={styles.wears}>
+                      <small>Preview theme</small>
+                      <Choice
+                        aria-label="Preview theme"
+                        value={on}
+                        options={screens.map(({ id, title }) => ({ value: id, title }))}
+                        onChange={({ target }) => setWearer(target.value)}
+                      />
+                    </div>
+                  )}
+                </>
+              }
+              none={
+                <Empty icon="search" title={typed.trim() ? "No matching widgets" : "No widgets in this category"}>
+                  <Button
+                    onClick={() => {
+                      setTyped("");
+                      setFrom("all");
+                      if (kind !== undefined) go("widgets");
+                    }}
+                  >
+                    Show all
+                  </Button>
+                </Empty>
+              }
+            />
+          )}
         </div>
       </Layout>
       {question?.is === "put" && (
@@ -310,6 +346,16 @@ function All({ around, asked: address, brought, gone }: AllProps) {
       )}
       {question?.is === "export" && (
         <ExportDialog what={{ kind: "widget", name: question.name }} onClose={() => ask(undefined)} />
+      )}
+      {question?.is === "delete-shared" && (
+        <DeleteShared
+          title={question.title}
+          used={around.usedIn[question.id] ?? []}
+          isWhole={around.pieces.get(question.id)?.doc !== undefined}
+          around={around}
+          onYes={() => void deleteShared(question.id, question.title)}
+          onNo={() => ask(undefined)}
+        />
       )}
       {question?.is === "delete" && (
         <DeleteQuestion
