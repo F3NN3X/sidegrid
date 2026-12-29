@@ -28,7 +28,7 @@ type App = State<Arc<Shared>>;
 const PIECE: usize = 256 * 1024;
 const PIECES: usize = 4;
 
-fn told(Made { name, left }: Made) -> WireBackup {
+fn told(Made { name, left, .. }: Made) -> WireBackup {
     WireBackup { name, left }
 }
 

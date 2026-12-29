@@ -46,7 +46,7 @@ export function Backups({ row }: { row: Row }) {
   const [chosen, setChosen] = useState<WireBackupFile>();
   return (
     <Part row={row}>
-      {failed && <Note kind="alert">Scheduled backup failed. {failed} Sidegrid tries again every hour.</Note>}
+      {failed && <Note kind="alert">{failed.say}</Note>}
       {why && <Note kind="alert">{why}</Note>}
       {all?.backups.length === 0 && <p>No backups yet.</p>}
       {all && all.backups.length > 0 && (

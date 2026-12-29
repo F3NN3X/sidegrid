@@ -7550,7 +7550,7 @@ export interface UpdateSettings {
   packages?: boolean;
 }
 /**
- * Backups on a schedule. They don't come from a backup of another PC.
+ * Backups on a schedule. A backup that is put back leaves this as it is.
  */
 export interface BackupSettings {
   /**
@@ -12543,10 +12543,7 @@ export interface WireData {
    * What the user should know, each in a sentence: a restore that isn't finished, a file that is in use.
    */
   notes: string[];
-  /**
-   * Why the last backup on a schedule wasn't made. Left out: nothing is wrong with them.
-   */
-  backup?: string;
+  backup?: WireBackupTrouble;
   /**
    * Files that could not be used and were put aside, the newest first.
    */
@@ -12559,6 +12556,19 @@ export interface WireData {
    * Files that a later Sidegrid saved and this one can't read. They stay as they are.
    */
   later: WireLater[];
+}
+/**
+ * Why the last backup on a schedule wasn't made, or lacks something. Left out: nothing is wrong with them.
+ */
+export interface WireBackupTrouble {
+  /**
+   * Since when, in seconds since 1970. Another moment is another trouble: there was a good one in between.
+   */
+  since: number;
+  /**
+   * What it is and what happens now, in sentences.
+   */
+  say: string;
 }
 export interface WireAside {
   /**

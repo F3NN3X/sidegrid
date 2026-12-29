@@ -802,13 +802,13 @@ fn a_missed_time_is_made_up_once_and_only_scheduled_backups_go() {
     }
     let store = scratch.open();
     let day = 86_400;
-    let noon = clock::last_noon(1_798_000_000, false);
+    let noon = clock::of_here("2026-12-23T12:00").expect("a time");
     let look = |store: &Store, at: u64| {
         store.keep_schedule(at, |_| "why".into());
         names(store).len() - theirs.len()
     };
     assert_eq!(look(&store, noon + 60), 0, "nobody asked for any");
-    set(r#"{ "format": 1, "backups": { "every": "day", "keep": 2 } }"#);
+    set(r#"{ "format": 1, "backups": { "every": "day", "keep": 3 } }"#);
     assert_eq!(look(&store, noon + 60), 0, "none for before it was chosen");
     assert_eq!(look(&store, noon + day - 3700), 0);
     assert_eq!(look(&store, noon + day), 1);
@@ -817,43 +817,141 @@ fn a_missed_time_is_made_up_once_and_only_scheduled_backups_go() {
     let store = scratch.open();
     assert_eq!(look(&store, noon + 6 * day + 7200), 2);
     assert_eq!(look(&store, noon + 6 * day + 7230), 2);
-    let second = names(&store)[1].clone();
-    assert_eq!(look(&store, noon + 7 * day), 2);
+    let first = names(&store)[1].clone();
+    assert_eq!(look(&store, noon + 7 * day), 3);
+    assert_eq!(look(&store, noon + 7 * day + 13 * 3600), 3);
+    assert_eq!(look(&store, noon + 8 * day), 3);
     let all = names(&store);
-    assert!(!all.contains(&second) && all[0].ends_with("-schedule"));
+    assert!(!all.contains(&first) && all[0].ends_with("-schedule"));
     assert!(theirs.iter().all(|name| all.iter().any(|one| one == name)));
 
     // One that fails says so, takes nothing away, and is tried again after a while.
     let folder = scratch.0.join("backups");
     fs::rename(&folder, scratch.0.join("moved")).expect("moved");
     scratch.put("backups", "in the way");
-    store.keep_schedule(noon + 8 * day, |_| "why".into());
-    assert_eq!(store.noted(BACKUP).as_deref(), Some("why"));
+    store.keep_schedule(noon + 9 * day, |_| "why".into());
+    let trouble = store.trouble().expect("it says so");
+    assert!(trouble.say.contains("failed. why") && trouble.since == noon + 9 * day);
     fs::remove_file(&folder).expect("gone");
     fs::rename(scratch.0.join("moved"), &folder).expect("back");
     assert_eq!(names(&store), all);
-    look(&store, noon + 8 * day + 30);
+    look(&store, noon + 9 * day + 30);
     assert_eq!(names(&store), all, "it waits");
-    look(&store, noon + 8 * day + 3600);
-    assert!(names(&store) != all && store.noted(BACKUP).is_none());
+    look(&store, noon + 9 * day + 3600);
+    assert!(names(&store) != all && store.trouble().is_none());
 
     // The clock was years ahead for a moment.
     look(&store, noon + 9000 * day);
     let all = names(&store);
-    look(&store, noon + 9 * day);
-    assert_eq!(names(&store), all);
     look(&store, noon + 10 * day);
+    assert_eq!(names(&store), all);
+    look(&store, noon + 11 * day);
     assert_ne!(names(&store), all);
 
     // Every week only on Mondays, and none once it is off.
     set(r#"{ "format": 1, "backups": { "every": "week" } }"#);
-    let monday = clock::last_noon(noon + 20 * day, true);
-    assert_eq!(look(&store, monday - 6 * day), 2);
-    assert_eq!(look(&store, monday - day), 2);
-    assert_eq!(look(&store, monday), 3);
+    let monday = noon + 19 * day;
+    assert_eq!(look(&store, monday - 6 * day), 3);
+    assert_eq!(look(&store, monday - day), 3);
+    assert_eq!(look(&store, monday), 4);
     set(r#"{ "format": 1 }"#);
-    assert_eq!(look(&store, monday + 30 * day), 3);
+    assert_eq!(look(&store, monday + 30 * day), 4);
     assert!(!scratch.0.join("state/backup-times.json").exists());
+}
+
+/// A store with four backups on a schedule, that is due again a day later and keeps three. With the moment when the last one was made.
+fn on_schedule(scratch: &Scratch) -> (Store, u64) {
+    let every = r#"{ "format": 1, "backups": { "every": "day", "keep": 3 } }"#;
+    scratch.put("state/settings.json", every);
+    for number in 1..=4 {
+        let name = format!("backups/{number:06}-20260101-000000-schedule.zip");
+        scratch.put(&name, "a zip");
+    }
+    let store = scratch.open();
+    let noon = clock::of_here("2026-12-23T12:00").expect("a time");
+    store.keep_schedule(noon, |_| String::new());
+    assert_eq!(names(&store).len(), 4);
+    (store, noon)
+}
+
+#[test]
+fn a_scheduled_backup_that_lacks_something_deletes_none() {
+    let day = 86_400;
+    let look = |store: &Store, at: u64| {
+        store.keep_schedule(at, |why| format!("{why:?}"));
+        names(store).len()
+    };
+    let scratch = Scratch::new("schedule-lacks");
+    let outside = Scratch::new("schedule-lacks-outside");
+    let (store, noon) = on_schedule(&scratch);
+    scratch.put("mine/Thumbs.db", "nobody's");
+    fs::create_dir_all(scratch.0.join("mine/files")).expect("made");
+    let linked = scratch.0.join("mine/files/pictures");
+    link(&linked, &outside.0);
+    assert_eq!(look(&store, noon + day), 5);
+    let first = store.trouble().expect("it says so");
+    assert!(
+        first.say.contains("mine/files/pictures") && !first.say.contains("Thumbs"),
+        "{}",
+        first.say
+    );
+    fs::remove_dir(&linked).expect("unlinked");
+    scratch.put("state/connections.json", "{ not");
+    assert_eq!(look(&store, noon + 2 * day), 6);
+    let second = store.trouble().expect("it says so");
+    assert!(second.say.contains("state/connections.json"));
+    assert_eq!(second.since, first.since, "it goes on");
+    fs::remove_file(scratch.0.join("state/connections.json")).expect("gone");
+    // A file this app doesn't know is no reason to keep them all.
+    assert_eq!(look(&store, noon + 3 * day), 3);
+    assert!(store.trouble().is_none());
+}
+
+#[test]
+fn a_scheduled_backup_that_has_no_room_is_not_begun() {
+    let scratch = Scratch::new("schedule-room");
+    let (store, noon) = on_schedule(&scratch);
+    let before = names(&store);
+    lock(&store.schedule).free = |_| Ok(200 * 1024 * 1024);
+    let day = 86_400;
+    store.keep_schedule(noon + day, |why| format!("{why:?}"));
+    let trouble = store.trouble().expect("it says so");
+    assert!(
+        trouble.say.contains("Not enough disk space"),
+        "{}",
+        trouble.say
+    );
+    assert_eq!(names(&store), before);
+    // Another choice is another beginning.
+    let weekly = r#"{ "format": 1, "backups": { "every": "week", "keep": 3 } }"#;
+    scratch.put("state/settings.json", weekly);
+    store.keep_schedule(noon + day + 30, |_| String::new());
+    assert!(store.trouble().is_none());
+}
+
+#[test]
+fn no_backup_brings_back_its_schedule() {
+    let scratch = Scratch::new("schedule-restored");
+    let store = scratch.open();
+    let few = json!({ "every": "day", "keep": 3 });
+    let many = json!({ "every": "week", "keep": 30 });
+    let put = |backups: &Value| {
+        let all = json!({ "format": 1, "debug": true, "backups": backups });
+        scratch.put("state/settings.json", &all.to_string());
+    };
+    let now = || serde_json::from_str::<Value>(&scratch.text("state/settings.json")).expect("json");
+    scratch.put("state/settings.json", r#"{ "format": 1 }"#);
+    let without = store.back_up().expect("a backup").name;
+    put(&few);
+    let with = store.back_up().expect("a backup").name;
+    put(&many);
+    store.restore(&with, false).expect("restored");
+    assert_eq!(now()["backups"], many);
+    store.restore(&without, false).expect("restored");
+    assert_eq!(now(), json!({ "format": 1, "backups": many }));
+    scratch.put("state/settings.json", r#"{ "format": 1 }"#);
+    store.restore(&with, false).expect("restored");
+    assert_eq!(now(), json!({ "format": 1, "debug": true }));
 }
 
 /// A zip with these files, as somebody else could make it.

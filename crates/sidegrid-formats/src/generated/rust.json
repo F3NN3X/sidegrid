@@ -8649,14 +8649,14 @@
             },
             "keep": {
               "type": "integer",
-              "minimum": 1,
-              "maximum": 100,
+              "minimum": 3,
+              "maximum": 30,
               "description": "So many of those on a schedule stay. The oldest go when a new one is made. Left out: 7."
             }
           },
           "additionalProperties": false,
           "title": "BackupSettings",
-          "description": "Backups on a schedule. They don't come from a backup of another PC."
+          "description": "Backups on a schedule. A backup that is put back leaves this as it is."
         },
         "safety": {
           "type": "object",
@@ -18456,8 +18456,25 @@
               "description": "What the user should know, each in a sentence: a restore that isn't finished, a file that is in use."
             },
             "backup": {
-              "type": "string",
-              "description": "Why the last backup on a schedule wasn't made. Left out: nothing is wrong with them."
+              "type": "object",
+              "title": "WireBackupTrouble",
+              "properties": {
+                "since": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Since when, in seconds since 1970. Another moment is another trouble: there was a good one in between."
+                },
+                "say": {
+                  "type": "string",
+                  "description": "What it is and what happens now, in sentences."
+                }
+              },
+              "required": [
+                "since",
+                "say"
+              ],
+              "additionalProperties": false,
+              "description": "Why the last backup on a schedule wasn't made, or lacks something. Left out: nothing is wrong with them."
             },
             "aside": {
               "type": "array",

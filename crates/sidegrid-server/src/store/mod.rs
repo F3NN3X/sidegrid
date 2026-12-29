@@ -48,7 +48,7 @@ pub use library::{
 };
 pub use replaced::Copy;
 pub use rescue::{Before, Lost, lost_settings};
-pub use schedule::BACKUP;
+pub use schedule::Trouble;
 pub use settings::{settings, written};
 pub use value_uses::names;
 pub use watch::{EVERY as LOOKS_EVERY, Hears, Name};
@@ -209,6 +209,8 @@ pub struct Store {
     /// What a later version saved and this one can't read.
     later: Mutex<Vec<Doc>>,
     schedule: Mutex<schedule::Schedule>,
+    /// What is wrong with those backups. Apart, since the other is held as long as one is made.
+    trouble: Mutex<Option<Trouble>>,
 }
 
 /// A document with its bytes. None: another program holds it.
@@ -246,6 +248,7 @@ impl Store {
             restored: Mutex::default(),
             later: Mutex::default(),
             schedule: Mutex::default(),
+            trouble: Mutex::default(),
         };
         let found = restore::finish(root, MARK_PATIENCE);
         *lock(&store.restored) = restore::last(root);
@@ -398,11 +401,6 @@ impl Store {
             Some(say) => notes.insert(about, say.to_string()),
             None => notes.remove(about),
         };
-    }
-
-    /// What is said about one thing.
-    pub fn noted(&self, about: &str) -> Option<String> {
-        lock(&self.notes).get(about).cloned()
     }
 
     pub fn notes(&self) -> Vec<String> {

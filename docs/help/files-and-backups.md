@@ -32,7 +32,9 @@ If the PC is off or asleep at that time, or Sidegrid isn't running, one backup i
 
 Backups you make yourself, imported ones and those made before an update, restore or reset are never deleted by the schedule.
 
-If a scheduled backup fails, Studio says why, and Sidegrid tries again every hour. No backup is deleted then.
+If a scheduled backup fails, for example because the disk is almost full, Studio says why, and Sidegrid tries again every hour. No backup is deleted then.
+
+A backup leaves out linked folders, and connections that can't be read. Studio says so, and keeps the older scheduled backups until one is complete.
 
 Scheduled backups are on the same drive as Sidegrid. Now and then, use **Download copy** and keep one on another drive.
 
@@ -41,7 +43,7 @@ Scheduled backups are on the same drive as Sidegrid. Now and then, use **Downloa
 1. In Settings › Backups, select **Restore…** beside the backup. For a file from another PC, select **Browse…** first.
 2. Review the data that will be replaced, then select **Restore**.
 
-Sidegrid first makes a backup of how it is now, so you can go back.
+Sidegrid first makes a backup of how it is now, so you can go back. **Safety** and the backup schedule stay as they are now.
 
 ## Not in a backup
 

@@ -1,21 +1,18 @@
-import { useEffect, useState } from "react";
-import type { WireStatus } from "../../../formats/types.ts";
-import { ask, onServer } from "../../server.ts";
+import { useCallback, useState } from "react";
+import type { WireBackupTrouble, WireStatus } from "../../../formats/types.ts";
+import { useEvery } from "../../frame/every.ts";
+import { ask } from "../../server.ts";
 
-/** Why the last backup on a schedule wasn't made, looked at again each time somebody comes back to the window. */
+/** Studio can stay open for days: one that fails meanwhile is seen soon. */
+const EVERY = 60_000;
+
+/** What is wrong with the backups on a schedule, looked at again and again while somebody can see it. */
 export function useFailed() {
-  const [why, setWhy] = useState<string>();
-  useEffect(() => {
-    const look = async () => {
-      const answer = await ask("/api/status").catch(() => undefined);
-      if (answer?.ok) setWhy(((await answer.json()) as WireStatus).data?.backup);
-    };
-    const stop = onServer(look);
-    window.addEventListener("focus", look);
-    return () => {
-      stop();
-      window.removeEventListener("focus", look);
-    };
+  const [trouble, setTrouble] = useState<WireBackupTrouble>();
+  const look = useCallback(async () => {
+    const answer = await ask("/api/status").catch(() => undefined);
+    if (answer?.ok) setTrouble(((await answer.json()) as WireStatus).data?.backup);
   }, []);
-  return why;
+  useEvery(EVERY, look);
+  return trouble;
 }

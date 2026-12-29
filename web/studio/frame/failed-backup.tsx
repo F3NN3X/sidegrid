@@ -4,17 +4,15 @@ import { useFailed } from "../pick/backup/failed.ts";
 import { openSettings } from "./app.ts";
 import { Corner } from "./update/card.tsx";
 
-/** A backup on a schedule that wasn't made: nobody was there to see it. */
+/** A backup on a schedule that wasn't made, or lacks something: nobody was there to see it. Closed, it comes back for another one. */
 export function FailedBackup() {
-  const why = useFailed();
-  const [closed, setClosed] = useState<string>();
-  if (!why || closed === why) return null;
-  const close = () => setClosed(why);
+  const trouble = useFailed();
+  const [closed, setClosed] = useState<number>();
+  if (!trouble || closed === trouble.since) return null;
+  const close = () => setClosed(trouble.since);
   return (
     <Corner label="Scheduled backup">
-      <p>
-        <b>Scheduled backup failed.</b> {why}
-      </p>
+      <p>{trouble.say}</p>
       <Buttons>
         <Button kind="bare" onClick={close}>
           Close

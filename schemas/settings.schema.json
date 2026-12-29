@@ -274,14 +274,14 @@
         },
         "keep": {
           "type": "integer",
-          "minimum": 1,
-          "maximum": 100,
+          "minimum": 3,
+          "maximum": 30,
           "description": "So many of those on a schedule stay. The oldest go when a new one is made. Left out: 7."
         }
       },
       "additionalProperties": false,
       "title": "BackupSettings",
-      "description": "Backups on a schedule. They don't come from a backup of another PC."
+      "description": "Backups on a schedule. A backup that is put back leaves this as it is."
     },
     "safety": {
       "type": "object",
