@@ -1,6 +1,6 @@
 # What's new in Sidegrid
 
-## Next
+## 2026.1229.4-beta.1, 29 December 2026
 
 - **Playlists from Spotify** has a search: touch the magnifying glass, type, and touch a song, album, artist or playlist to play it. A display of this PC shows its own keys to type with. A phone, tablet or browser uses its own keyboard. You don't have to sign in again.
 
