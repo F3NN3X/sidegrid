@@ -7,6 +7,7 @@ use axum::extract::State;
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
 use serde::{Deserialize, Serialize};
+use sidegrid_formats::types::WireBeforeQuit;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -38,6 +39,14 @@ pub async fn follow(State(shared): State<Arc<Shared>>, body: Bytes) -> Answer {
             Err(Wrong::new(StatusCode::CONFLICT, "other", say))
         }
     }
+}
+
+/// Said when the user quits or installs an update while muted in a call from here.
+const UNMUTES: &str = "You are in a Discord call, and Sidegrid muted you. Discord will probably unmute you when Sidegrid closes. Mute yourself in Discord first.";
+
+pub async fn before_quit() -> Answer {
+    let say = sidegrid_sources::holds_mute().then(|| UNMUTES.to_string());
+    Ok(json(StatusCode::OK, &WireBeforeQuit { say }))
 }
 
 pub async fn stop(State(shared): State<Arc<Shared>>) -> Answer {

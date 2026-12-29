@@ -72,6 +72,16 @@ fn ask(run: &Run, path: &str, body: &[u8]) -> io::Result<u16> {
     client::ask(run.port, "POST", path, &headers, body, ANSWER).map(|reply| reply.status)
 }
 
+/// What changes outside the app when it closes, and what to do first. None: nothing, or the server doesn't say.
+pub fn before_quit(run: &Run) -> Option<String> {
+    let token = format!("Bearer {}", run.token);
+    let headers = [("Authorization", token.as_str())];
+    let reply = client::ask(run.port, "GET", "/api/before-quit", &headers, b"", SAYS);
+    let reply = reply.ok().filter(|reply| reply.status == 200)?;
+    let said: Value = serde_json::from_slice(&reply.body).ok()?;
+    said["say"].as_str().map(str::to_string)
+}
+
 /// Has the server make the backup before an update. When it can't, it says why.
 pub fn back_up(run: &Run) -> Result<(), String> {
     let token = format!("Bearer {}", run.token);

@@ -11,7 +11,7 @@ use crate::ticker::every;
 use serde_json::Value;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
-use tokio::sync::{Notify, mpsc};
+use tokio::sync::{Notify, mpsc, watch};
 
 /// So many scenes of a program are told. Nobody has as many.
 pub(crate) const MOST_SCENES: usize = 200;
@@ -105,6 +105,10 @@ struct Side {
     values: Vec<Reading>,
     /// The way to its session, as long as there is one.
     asks: Option<mpsc::Sender<Asked>>,
+    /// Whether it recorded or streamed when it was last heard. A line that is cut says nothing of that.
+    is_on: bool,
+    /// Whether it said so, or there is none. Until then it can be on.
+    is_known: bool,
 }
 
 impl Side {
@@ -131,10 +135,26 @@ impl Side {
 }
 
 /// What the two programs say now, and the way to each.
-#[derive(Default)]
 pub(crate) struct Air {
     sides: Mutex<[Side; 2]>,
     is_new: Notify,
+    /// What [`Self::watch`] says.
+    is_on: watch::Sender<bool>,
+}
+
+impl Default for Air {
+    fn default() -> Self {
+        Self {
+            sides: Mutex::default(),
+            is_new: Notify::new(),
+            is_on: watch::Sender::new(true),
+        }
+    }
+}
+
+/// Whether one of them is on, or could be.
+fn can_be_on(sides: &[Side; 2]) -> bool {
+    sides.iter().any(|side| side.is_on || !side.is_known)
 }
 
 impl Air {
@@ -143,8 +163,57 @@ impl Air {
     }
 
     fn tell(&self, which: Which, values: &[Reading]) {
-        self.sides()[which as usize].values = values.to_vec();
+        let is_on = {
+            let mut sides = self.sides();
+            let side = &mut sides[which as usize];
+            side.values = values.to_vec();
+            let now = ["streaming", "recording"].map(|what| side.get(which, what).as_bool());
+            if now.contains(&Some(true)) {
+                (side.is_on, side.is_known) = (true, true);
+            } else if now == [Some(false); 2] {
+                (side.is_on, side.is_known) = (false, true);
+            }
+            can_be_on(&sides)
+        };
+        self.say(is_on);
         self.is_new.notify_one();
+    }
+
+    fn say(&self, is_on: bool) {
+        self.is_on
+            .send_if_modified(|was| std::mem::replace(was, is_on) != is_on);
+    }
+
+    fn note(&self, which: Which, change: impl FnOnce(&mut Side)) {
+        let is_on = {
+            let mut sides = self.sides();
+            change(&mut sides[which as usize]);
+            can_be_on(&sides)
+        };
+        self.say(is_on);
+    }
+
+    /// There is no connection to this program, so nobody will hear of it.
+    fn forget(&self, which: Which) {
+        self.note(which, |side| {
+            (side.is_on, side.is_known) = (false, true);
+        });
+    }
+
+    /// There is a connection to it now that says nothing yet.
+    fn expect(&self, which: Which) {
+        self.note(which, |side| side.is_known = false);
+    }
+
+    /// Nobody listens where it would. What it was doing when it was last heard isn't over because of that.
+    fn not_running(&self, which: Which) {
+        self.note(which, |side| side.is_known = true);
+    }
+
+    /// Whether anything is recorded or streamed, or could be: a program that is connected and hasn't answered yet can be recording. When the
+    /// line to one is cut while it records, it stays so until that one says it is over.
+    pub(crate) fn watch(&self) -> watch::Receiver<bool> {
+        self.is_on.subscribe()
     }
 
     fn open(&self, which: Which, asks: mpsc::Sender<Asked>) {

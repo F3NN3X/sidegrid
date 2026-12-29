@@ -1,4 +1,4 @@
-//! In the place of Twitch, Google and Steam, all at one address on this PC. Each refresh token works once, and each access token until the
+//! In the place of Twitch, Google, Steam and Discord, all at one address on this PC. Each refresh token works once, and each access token until the
 //! next one is given out.
 #![allow(dead_code)]
 use serde_json::{Value, json};
@@ -97,6 +97,18 @@ impl State {
         self.access.remove(service);
     }
 
+    /// A code that is traded for tokens by who has what this challenge was made of.
+    pub fn code(&mut self, service: &str, challenge: &str) -> String {
+        let code = format!("{service}-code-{}-kept", self.given.len());
+        self.given.push(code.clone());
+        self.codes.insert(code.clone(), challenge.into());
+        code
+    }
+
+    pub fn is_good(&self, service: &str, token: &str) -> bool {
+        self.access.get(service).is_some_and(|own| own == token)
+    }
+
     /// The user takes back what they allowed.
     pub fn sign_out(&mut self, service: &str) {
         self.access.remove(service);
@@ -115,7 +127,7 @@ impl State {
             return (status, json!("not now"));
         }
         let field = |name: &str| form.get(name).cloned().unwrap_or_default();
-        let is_own = service == "tw" || field("client_secret") == CLIENT_SECRET;
+        let is_own = service != "yt" || field("client_secret") == CLIENT_SECRET;
         let is_good = match field("grant_type").as_str() {
             "refresh_token" => self.refresh.get(service) == Some(&field("refresh_token")),
             "authorization_code" => self.codes.remove(&field("code")).is_some_and(|challenge| {
@@ -171,6 +183,8 @@ impl State {
             }
             "/oauth2/token" => return self.token("tw", form),
             "/token" => return self.token("yt", form),
+            "/api/oauth2/token" => return self.token("dc", form),
+            "/api/oauth2/token/revoke" => json!({}),
             "/oauth2/revoke" | "/revoke" => {
                 if let Some(status) = self.revoke_says {
                     return (status, json!({}));
@@ -257,10 +271,7 @@ impl Accounts {
         let asked = fields(page.split_once('?').expect("a query").1);
         assert_eq!(asked["code_challenge_method"], "S256");
         let mut state = self.state();
-        let code = format!("google-code-{}-kept", state.given.len());
-        state.given.push(code.clone());
-        let challenge = asked["code_challenge"].clone();
-        state.codes.insert(code.clone(), challenge);
+        let code = state.code("google", &asked["code_challenge"]);
         (asked["state"].clone(), code)
     }
 

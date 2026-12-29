@@ -2,7 +2,7 @@
 //! it sends, and the files it is drawn with. What only the server reads, such as the conditions of its rules, is not in it.
 use super::{Around, Scene, items, text};
 use crate::finding::Sink;
-use crate::foreign::{self, may_send};
+use crate::foreign::{self, may_read, may_send};
 use crate::installed::{self, Use};
 use crate::known::{Known, OWN, plugin_of};
 use crate::limit;
@@ -162,6 +162,7 @@ fn shown_of(root: &Path, owner: Option<&str>, mut doc: Value) -> Shown {
         themes: BTreeMap::new(),
         gone: BTreeSet::new(),
         unread: BTreeSet::new(),
+        lent: BTreeSet::new(),
     };
     walk.screen(&doc);
     let mut uses = Uses {
@@ -223,6 +224,7 @@ pub(super) fn reach(doc: &Value, scope: &Scope<'_>, around: &Around<'_>, used: &
         themes: BTreeMap::new(),
         gone: BTreeSet::new(),
         unread: BTreeSet::new(),
+        lent: BTreeSet::new(),
     };
     walk.screen(&doc);
     used.lent.extend(walk.used.commands.keys().cloned());
@@ -301,6 +303,16 @@ struct Walk<'a> {
     gone: BTreeSet<String>,
     /// The packages whose plugin a widget of the user's own reads, and that can't be read.
     unread: BTreeSet<String>,
+    /// The values that a card may show and the screen by itself may not.
+    lent: BTreeSet<String>,
+}
+
+/// Takes out every value that isn't kept, by its name.
+fn hold_values(used: &mut Used, is_kept: impl Fn(&str) -> bool) {
+    used.names.retain(|name| is_kept(name));
+    used.wholes.retain(|name| is_kept(name));
+    used.rows.retain(|(list, _)| is_kept(list));
+    used.private.retain(|name, _| is_kept(name));
 }
 
 impl Walk<'_> {
@@ -310,6 +322,43 @@ impl Walk<'_> {
         let is_kept = |sent: &Sent| sent.card.is_some() || may_send(whose, &sent.command);
         self.used.sent.retain(is_kept);
         self.hold(0, is_kept);
+        let lent = std::mem::take(&mut self.lent);
+        let is_kept = |name: &str| may_read(whose, name) || lent.contains(name);
+        hold_values(&mut self.used, is_kept);
+    }
+
+    /// Does what a card needs, and takes in the values it may show: those of the user's calls only when a widget of Sidegrid or of the
+    /// user shows them. On a screen of a package that widget shows what it does by itself, and nothing that is said to it there.
+    fn values_of(&mut self, card: &Value, package: &str, work: impl FnOnce(&mut Self, &Value)) {
+        let before = Used {
+            names: std::mem::take(&mut self.used.names),
+            wholes: std::mem::take(&mut self.used.wholes),
+            rows: std::mem::take(&mut self.used.rows),
+            private: std::mem::take(&mut self.used.private),
+            ..Used::default()
+        };
+        work(self, card);
+        let is_ok = |name: &str| may_read(self.whose, name) && may_read(package, name);
+        if !self.used.names.iter().all(|name| is_ok(name)) {
+            let mut own = Used::default();
+            let id = text(card, "widget").split_once('/').map(|(_, id)| id);
+            let known = self
+                .scene
+                .uses(package)
+                .filter(|_| foreign::is_ours(package));
+            if let Some(found) = known.zip(id).and_then(|(known, id)| known.widgets.get(id)) {
+                let alone = serde_json::json!({});
+                widget::uses(found, &alone, None, self.scope, self.scene, &mut own);
+            }
+            hold_values(&mut self.used, |name| {
+                is_ok(name) || own.names.contains(name)
+            });
+            self.lent.extend(own.names);
+        }
+        self.used.names.extend(before.names);
+        self.used.wholes.extend(before.wholes);
+        self.used.rows.extend(before.rows);
+        self.used.private.extend(before.private);
     }
 
     /// Of what still follows once another screen is there, from this one on, only what is kept.
@@ -329,10 +378,10 @@ impl Walk<'_> {
     /// taken out of their files before: this is for a way to write it that nobody thought of there.
     fn card(&mut self, card: &Value) {
         let (before, followed) = (self.used.sent.len(), self.used.follows.len());
-        self.all_of_card(card);
-        let sent = self.used.sent.split_off(before);
         let name = text(card, "widget");
         let package = name.split('/').next().unwrap_or_default();
+        self.values_of(card, package, Self::all_of_card);
+        let sent = self.used.sent.split_off(before);
         let is_kept = |sent: &Sent| match (
             may_send(self.whose, &sent.command),
             may_send(package, &sent.command),

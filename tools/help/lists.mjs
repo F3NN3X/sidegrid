@@ -66,8 +66,12 @@ function connectionList() {
   });
   return kinds
     .sort(byTitle)
-    .flatMap(({ title, about, setup = [] }) =>
-      under(title, [about, ...(setup.length > 0 ? ["", ...setup.map((step, i) => `${i + 1}. ${step}`)] : [])]),
+    .flatMap(({ title, about, setup = [], copy }) =>
+      under(title, [
+        about,
+        ...(setup.length > 0 ? ["", ...setup.map((step, i) => `${i + 1}. ${step}`)] : []),
+        ...(copy ? ["", `The address: \`${copy}\``] : []),
+      ]),
     );
 }
 

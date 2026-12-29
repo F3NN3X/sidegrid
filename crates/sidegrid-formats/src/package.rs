@@ -602,6 +602,7 @@ impl Run<'_> {
                 });
             });
         }
+        let of_widgets = for_widgets(kind, Scope::new(catalog));
         self.items(&top, &WIDGETS, &mut |dir, doc, sink| {
             let filled = match kind {
                 Root::Mine => piece::to_check(doc, &itself.pieces, sink),
@@ -614,7 +615,14 @@ impl Run<'_> {
             scripts |= doc.get("script").is_some();
             // One that was made from a widget of another package reads the plugin of that. In a package that one is among those it needs.
             let Some(from) = plugin_of(doc).filter(|_| kind != Root::Builtin) else {
-                return widget::check(doc, dir, &scope, plugin_source.is_some(), &mut used, sink);
+                return widget::check(
+                    doc,
+                    dir,
+                    &of_widgets,
+                    plugin_source.is_some(),
+                    &mut used,
+                    sink,
+                );
             };
             // The user's own widgets have no sidegrid.json that could list it.
             let needed = needs.as_ref().is_some_and(|needs| needs.contains(from));
@@ -635,6 +643,7 @@ impl Run<'_> {
                 Some(known) => Scope::new(known.whole()),
                 None => Scope::new(embedded_catalog()).without(from),
             };
+            let scope = for_widgets(kind, scope);
             widget::check(doc, dir, &scope, false, &mut used, sink);
             // Here nothing is installed or broken: the folder alone was looked at.
             if kind == Root::Mine && given.is_none_or(|known| known.plugin.is_none()) {
@@ -1349,6 +1358,14 @@ pub(crate) fn embedded_catalog() -> &'static Catalog {
                 .map(|(id, doc)| (id.as_str(), doc)),
         )
     })
+}
+
+/// The names that the widgets of such a folder may use.
+fn for_widgets(kind: Root, scope: Scope<'_>) -> Scope<'_> {
+    match kind {
+        Root::Package => scope.of_package(),
+        _ => scope,
+    }
 }
 
 pub(crate) fn embedded_known() -> &'static Known {

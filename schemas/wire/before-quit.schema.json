@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireBeforeQuit",
+  "description": "GET /api/before-quit: what the user should know before Sidegrid closes.",
+  "type": "object",
+  "properties": {
+    "say": {
+      "type": "string",
+      "description": "What changes outside Sidegrid when it closes, and what to do first. Left out: nothing."
+    }
+  },
+  "additionalProperties": false
+}

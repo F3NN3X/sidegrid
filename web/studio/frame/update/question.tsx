@@ -1,6 +1,7 @@
 import { Button } from "../../../ui/button.tsx";
 import { Dialog } from "../../../ui/dialog.tsx";
 import { Note } from "../../../ui/note.tsx";
+import { useBeforeQuit } from "./before-quit.ts";
 import { installUpdate, later, type Update } from "./state.ts";
 import styles from "./update.module.css";
 import { Written } from "./written.tsx";
@@ -16,6 +17,7 @@ function busyWith({ doing, percent }: Update): string {
 /** Asks before anything is installed: what is new, and what happens meanwhile. The app does the rest, and says how far it is. */
 export function UpdateQuestion({ update, onClose }: { update: Update; onClose: () => void }) {
   const { found, doing, wrong, wanted } = update;
+  const before = useBeforeQuit();
   if (!found) return null;
   const { version, ready } = found;
   const isGoing = doing === "saving" || doing === "leaving";
@@ -59,6 +61,7 @@ export function UpdateQuestion({ update, onClose }: { update: Update; onClose: (
             )}
           </Note>
         )}
+        {before && <Note kind="alert">{before}</Note>}
         <section className={styles.scroll} aria-label="What's new">
           <Written text={found.news.trim() || "No release notes available."} />
         </section>

@@ -193,7 +193,7 @@ impl Saved {
         let mut names = listed(own);
         names.retain(|name| kind.keeps(name) && !good.secrets.contains_key(name));
         // Tokens are of the client they were given to. Another one can't use them.
-        let is_other = kind.sign_in == Some(SignIn::Browser)
+        let is_other = matches!(kind.sign_in, Some(SignIn::Browser | SignIn::Program))
             && (own["fields"].get(CLIENT) != good.fields.get(CLIENT) || !good.secrets.is_empty());
         if is_other {
             names.retain(|name| !TOKENS.contains(&name.as_str()));
@@ -217,7 +217,7 @@ impl Saved {
         self.write(&mut read, id, &keys, &change)?;
         lock(&self.flow).forget(id);
         if let Some(gone) = gone {
-            self.revoke(&kind.belongs, gone);
+            self.revoke(&kind.belongs, client_of(own), gone);
         }
         Ok(())
     }
@@ -234,7 +234,7 @@ impl Saved {
         self.write(&mut read, id, &keys, &change)?;
         lock(&self.flow).forget(id);
         let belongs = own["for"].as_str().unwrap_or_default();
-        let leaving = gone.and_then(|gone| self.revoke(belongs, gone));
+        let leaving = gone.and_then(|gone| self.revoke(belongs, client_of(&own), gone));
         self.store.drop_aside(SECRETS)?;
         Ok(leaving)
     }
@@ -360,6 +360,11 @@ impl Saved {
         ready.origin = kind.origin(to);
         Ok((kind.belongs, ready))
     }
+}
+
+/// The user's own app that a saved connection is signed in with.
+fn client_of(own: &Value) -> &str {
+    own["fields"][CLIENT].as_str().unwrap_or_default()
 }
 
 /// Puts what was typed in a connection. A link that wasn't stays.
