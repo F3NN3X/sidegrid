@@ -85,7 +85,7 @@ fn parts(
 fn commands(packages: &[Known]) -> Vec<Value> {
     let told = |name: String, of: &str, def: &Value| {
         // How a plugin does it is not for a page.
-        let keys = ["title", "about", "with", "confirm", "ask"];
+        let keys = ["title", "about", "with", "confirm", "ask", "tells"];
         let said = keys
             .iter()
             .filter_map(|key| Some((key.to_string(), def.get(*key)?.clone())));

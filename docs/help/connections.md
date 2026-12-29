@@ -114,7 +114,7 @@ Creates virtual decks on this PC. Assign keys in the Stream Deck app.
 
 ## Twitch
 
-Read-only access to live status, viewer count and chat.
+Live status, viewer count and chat. Sidegrid only reads, unless you turn on Twitch buttons in Settings › Safety.
 
 ## Weather location
 

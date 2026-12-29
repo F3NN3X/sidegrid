@@ -57,6 +57,11 @@ impl Asks {
         self.source.at_once(command)
     }
 
+    /// Whether its last reading says nothing about what it can do: see [`Source::does_unread`].
+    pub fn does_unread(&self) -> bool {
+        self.source.does_unread()
+    }
+
     /// False when the source does not take it: it ended, or has too much to do.
     pub fn command(&self, command: Command) -> bool {
         self.commands.try_send(command.into()).is_ok()
@@ -69,8 +74,8 @@ impl Asks {
         }
         let (went, hears) = oneshot::channel();
         let asked = Asked {
-            command,
             went: Some(went),
+            ..command.into()
         };
         self.commands.try_send(asked).ok()?;
         Some(Some(hears))

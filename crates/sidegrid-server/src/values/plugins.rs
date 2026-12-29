@@ -262,7 +262,7 @@ impl Values {
                 }
             };
             let mut told = json!({ "title": def["title"] });
-            for key in ["confirm", "ask"] {
+            for key in ["confirm", "ask", "tells"] {
                 if let Some(said) = def.get(key) {
                     told[key] = said.clone();
                 }
