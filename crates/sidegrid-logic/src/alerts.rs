@@ -865,7 +865,8 @@ impl Machine {
             }
             return;
         };
-        let causes = self.causes(alert, values);
+        let mut causes = self.causes(alert, values);
+        cause::go_on(&mut causes, &run.causes);
         if on {
             run.causes = causes.clone();
             if !run.spent {

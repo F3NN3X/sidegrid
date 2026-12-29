@@ -86,6 +86,7 @@ impl Desk {
             ("screen.page", json!(page)),
             ("screen.saved", json!(saved)),
             ("screen.locked", state.locked.into()),
+            ("screen.muted", self.is_muted.into()),
             ("screen.paused", state.wait_until.is_some().into()),
             ("screen.brightness", brightness.unwrap_or(100.0).into()),
         ]);

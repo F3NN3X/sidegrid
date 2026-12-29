@@ -2,6 +2,10 @@
 
 ## Next
 
+- Web pages on a card respond to touchscreens that Sidegrid reads over USB: tap, scroll and use two fingers. This works on displays that are windows of the Sidegrid app, not in a browser or Rust Panel. As with a mouse, a touch on the web page no longer runs the card's own tap, hold or swipe action.
+
+## 2026.1229.1-beta.1, 29 December 2026
+
 - The new **Games** widget shows the games installed on this PC from Steam, Epic and Xbox as a wall of covers. Tap one for details and **Play**, or let a tap start it. **One game** shows a single game with large artwork.
 - A display can start a game after you turn on **Start games from a display** in Settings › Safety. It is off until then, and **Start programs from a display** must be on too. You can add your own games there.
 - **Friends** can show your friends' Steam pictures. Turn on **Pictures**. Initials are shown while a picture is missing.
@@ -35,9 +39,24 @@
 - A flick on a touchpad over a fader moves it a few steps at most. A notch of a mouse wheel is one step, as before.
 - In a list under a widget's settings, an entry stays open when you choose another value for it, and a value that is already in the list isn't offered again.
 - A card can fill the display. The Web page widget has a **Full screen button**, which is on for new cards. For any other card, choose **Full screen** under **Tap, hold and swipe**. Close it with the button or Escape, or have it close by itself after a while. A web page or video keeps going.
-- Web pages on a card respond to touchscreens that Sidegrid reads over USB: tap, scroll and use two fingers. This works on displays that are windows of the Sidegrid app, not in a browser or Rust Panel. As with a mouse, a touch on the web page no longer runs the card's own tap, hold or swipe action.
 - Choosing **Change what the widget remembers** for a tap no longer breaks the panel.
 - Widget authors can use the action `full`, and `full` and `fullMinutes` on a `web` element.
+- Two quick taps on a key now count as two, also while the first command is still running. The second one used to get lost.
+- While you drag a fader, the number beside it shows the volume you are setting.
+- Meters keep their bars on small cards: the numbers make room. **Now playing** keeps its progress bar on low cards.
+- Theme effects are now also drawn on glass cards, behind their text.
+- The alert that something is off again names its cause.
+- If monitors change while Sidegrid asks to use another one for a display, the explanation stays until you close it or Sidegrid can ask again.
+- **Mute alerts** on a rail shows when alerts are muted.
+- A sum over several connections has a graph.
+- While an alert dims the page, the keyboard stays on the alert.
+- A menu in Studio no longer closes when the window changes size.
+- A page rule that waits for a countdown says in Studio how it stands, instead of that the value is missing.
+- Before you restore a backup, Sidegrid says if the backup lets other devices connect.
+- An update still installs if its copy for going back is missing: Sidegrid makes a new one. If you install a version by hand while an update waits, the update no longer replaces it.
+- The uninstaller says that a touchscreen keeps its WinUSB driver, and Help says how to give it back to Windows.
+- Help explains how your own scripts can send values through Rust Panel.
+- Widget authors can set `dragged` on a live `number`, so it follows the finger on a fader, and read `screen.muted`.
 
 ## 2026.1228.4-beta.1, 28 December 2026
 

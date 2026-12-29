@@ -11,6 +11,7 @@ import { type Reads, useOwnScope } from "../scope";
 import { useGone } from "../seen";
 import { wordsOf } from "../words";
 import { useRoom } from "./room";
+import { useShut } from "./shut";
 import { Age, Runs } from "./time";
 import { useTouch } from "./touch";
 
@@ -97,6 +98,7 @@ export function Alert({ alert: told, isCalm, isUnder, ...reads }: Given) {
     over?.setAttribute("data-full", "");
     return () => over?.removeAttribute("data-full");
   }, [isFull]);
+  useShut(node, covers && now !== undefined && !isUnder, isFull);
   useRoom(node, laid);
   if (!alert) return null;
 

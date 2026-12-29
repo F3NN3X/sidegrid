@@ -44,8 +44,10 @@ export function Pop({ by, side = "below", onClose, className, children, ...rest 
     // What is in it can come later, and take more room.
     const observer = new ResizeObserver(() => put(own, by, side));
     observer.observe(own);
-    const hide = () => own.hidePopover();
-    window.addEventListener("resize", hide);
+    // It goes along with what it stands beside: a window gets another size also without anybody asking, as while it opens. A point where
+    // somebody pressed is another place then.
+    const moved = () => (by instanceof Element && by.isConnected ? put(own, by, side) : own.hidePopover());
+    window.addEventListener("resize", moved);
     /** Tab went on from it to what lies under it. */
     const left = (event: KeyboardEvent) => {
       if (event.key !== "Tab") return;
@@ -58,7 +60,7 @@ export function Pop({ by, side = "below", onClose, className, children, ...rest 
     return () => {
       document.removeEventListener("keydown", left);
       observer.disconnect();
-      window.removeEventListener("resize", hide);
+      window.removeEventListener("resize", moved);
     };
   }, [by, side]);
   return (

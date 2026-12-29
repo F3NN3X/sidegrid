@@ -73,6 +73,8 @@ pub struct Cause {
     asks: Asks,
     /// It only has to be so beside a limit, as in "while a game runs": nothing is wrong with it.
     aside: bool,
+    /// It asks for off, and it was: that stays so while its value isn't known.
+    was_off: bool,
 }
 
 fn walk(condition: &Condition, counts: &dyn Fn(&Condition) -> bool) -> Vec<Cause> {
@@ -81,6 +83,7 @@ fn walk(condition: &Condition, counts: &dyn Fn(&Condition) -> bool) -> Vec<Cause
             name: name.to_string(),
             asks,
             aside: false,
+            was_off: false,
         }]
     };
     let (parts, is_all) = match condition {
@@ -136,10 +139,23 @@ fn walk(condition: &Condition, counts: &dyn Fn(&Condition) -> bool) -> Vec<Cause
 /// The values that make it true now, in the order of the condition. None while it isn't.
 pub fn causes(when: &Condition, now: &dyn Values, before: Option<&dyn Values>) -> Vec<Cause> {
     let counts = |part: &Condition| holds(part, now, before);
-    if counts(when) {
-        walk(when, &counts)
-    } else {
-        Vec::new()
+    if !counts(when) {
+        return Vec::new();
+    }
+    let mut found = walk(when, &counts);
+    for cause in &mut found {
+        cause.was_off =
+            cause.asks == Asks::Off && now.get(&cause.name).is_some_and(Value::is_boolean);
+    }
+    found
+}
+
+/// What was known of the same ones at the last look goes on.
+pub fn go_on(causes: &mut [Cause], before: &[Cause]) {
+    for cause in causes {
+        cause.was_off |= before
+            .iter()
+            .any(|old| old.was_off && old.name == cause.name);
     }
 }
 
@@ -201,7 +217,7 @@ fn off(label: &str) -> String {
 fn called(about: &[&Cause], all: &[Cause], values: &dyn Values) -> Vec<Option<String>> {
     let is_said = |cause: &Cause| match cause.asks {
         Asks::Unsaid => false,
-        Asks::Off => values.get(&cause.name).is_some_and(Value::is_boolean),
+        Asks::Off => known(values.get(&cause.name)).map_or(cause.was_off, Value::is_boolean),
         _ => true,
     };
     let long = |cause: &Cause| {

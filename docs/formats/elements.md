@@ -202,6 +202,7 @@ It starts with the word `number`.
 | `change` | [Minutes](README.md#minutes) | Instead of the value: by how many per cent it rose or fell in so many minutes, with an arrow. Nothing is there while that is less than 1 per cent or not known. The value has to keep its history. | no |
 | `above` | number or [ValueName](README.md#valuename) | Instead of the value: for how long it was above this in the last 24 hours, in the unit of the value. Times without a reading don't count. The value has to keep its history, and without any reading this is empty. | no |
 | `live` | `true` or `false` | For how loud something is now, in dB, such as the peak of a channel: it is written three times a second, as the loudest since the last time and in whole dB, and says Quiet when nothing was heard for a second. With the state off it says Muted. | no |
+| `dragged` | [ValueName](README.md#valuename) | With `live`, the value of a fader or a bar on the same card. While that is dragged, the number is what it is set to. | no |
 | `align` | `start`, `center` or `end` | Where it stands. | no |
 
 It also takes everything in [ElementCommon](#elementcommon), [ElementSize](#elementsize), [ElementState](#elementstate), [ElementReading](#elementreading) and [ElementFormat](#elementformat).

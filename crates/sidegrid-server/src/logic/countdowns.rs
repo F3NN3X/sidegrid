@@ -1,7 +1,9 @@
 //! What the widgets on a screen count to, so that its island can say it too: the next one, and for a moment the one that is over.
 use crate::clock;
+use crate::store::Store;
 use serde_json::{Value, json};
-use sidegrid_formats::screen::Shown;
+use sidegrid_formats::screen::{self, Shown};
+use std::collections::BTreeMap;
 
 /// Milliseconds for which one that is over is said. An alert that is in front for a moment doesn't hide it for good.
 const SAID: u64 = 30_000;
@@ -45,6 +47,16 @@ pub fn of(shown: &Shown) -> Vec<Countdown> {
         })
     })
     .collect()
+}
+
+/// Its values now, of a screen as its file has it, whether a display shows it or not. Empty when none of its rules asks for them.
+pub fn of_file(store: &Store, doc: &Value) -> BTreeMap<&'static str, Value> {
+    let asks = [&doc["rules"], &doc["island"]].map(Value::to_string);
+    if !asks.iter().any(|rules| rules.contains(FRONT)) {
+        return BTreeMap::new();
+    }
+    let shown = store.within(|root| screen::shown(root, doc.clone()));
+    now(&of(&shown), clock::millis()).0.into()
 }
 
 /// Its values at this moment of the PC's clock, and when they are others.

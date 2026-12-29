@@ -112,6 +112,16 @@ If you answer **No**, nothing changes and Sidegrid keeps reading the touchscreen
 
 With two touchscreens of the same kind, unplug the other one first: Windows has one driver for both.
 
+### Before you uninstall Sidegrid
+
+Restore the Windows driver first. Uninstalling Sidegrid leaves the driver as it is, and Windows won't receive touches from that touchscreen. The uninstaller reminds you as long as a touchscreen that Sidegrid knows has it.
+
+If Sidegrid is already gone:
+
+1. Open Windows **Device Manager** › **Universal Serial Bus devices** and find the touchscreen.
+2. Choose **Uninstall device** and select the option to remove its driver.
+3. Unplug the USB cable and plug it in again.
+
 ## When it stops working
 
 In [Screens](studio:screens), select the touch status on a display card for details. If the touchscreen disconnects or stops responding, a warning also appears at the bottom right of the display after a short delay.
