@@ -293,6 +293,63 @@ mod tests {
         assert!(runs("night") && runs("day") && !runs("other"));
     }
 
+    /// What one card allows.
+    fn of_card(widget: &str, settings: &Value) -> May {
+        let doc = json!({ "theme": "sidegrid/classic", "pages": [{ "id": "one", "cards": [
+            { "id": "a", "widget": widget, "at": [0, 0, 1, 1], "settings": settings }
+        ] }] });
+        let shown = sidegrid_formats::screen::shown(Path::new("no such folder"), doc);
+        May::of(&shown, &Map::new())
+    }
+
+    fn sends(may: &May, command: &str, with: &Value) -> bool {
+        let with = with.as_object().expect("an object");
+        may.command(command, with, Some("a"), |_| true)
+    }
+
+    #[test]
+    fn a_card_with_nothing_chosen_allows_nothing() {
+        let too_many: Vec<_> = (100..200).map(|id| id.to_string()).collect();
+        for settings in [
+            json!({ "channels": [] }),
+            json!({}),
+            json!({ "channels": [""] }),
+            json!({ "channels": null }),
+            json!({ "channels": too_many }),
+        ] {
+            let may = of_card("sidegrid/voice-channels", &settings);
+            for command in ["discord.join", "discord.move"] {
+                let is_sent = sends(&may, command, &json!({ "channel": "30" }));
+                assert!(!is_sent, "{command} {settings}");
+            }
+            for value in ["discord.room.30.people", "discord.room.30.name"] {
+                assert!(!may.value(value), "{value} {settings}");
+            }
+            assert!(!may.value("discord.channels") && !may.value("discord.unlisted"));
+            assert!(may.value("discord.in-call"));
+        }
+        for settings in [json!({ "scenes": [] }), json!({})] {
+            let may = of_card("sidegrid/scenes", &settings);
+            assert!(!sends(&may, "scenes.run", &json!({ "scene": "night" })));
+        }
+        let one = of_card("sidegrid/scenes", &json!({ "scenes": ["night"] }));
+        assert!(sends(&one, "scenes.run", &json!({ "scene": "night" })));
+    }
+
+    #[test]
+    fn a_display_reads_and_joins_only_the_channels_that_were_chosen() {
+        let may = of_card(
+            "sidegrid/voice-channels",
+            &json!({ "channels": ["10", "20"] }),
+        );
+        let joins =
+            |command: &str, channel: &str| sends(&may, command, &json!({ "channel": channel }));
+        assert!(joins("discord.join", "10") && joins("discord.move", "20"));
+        assert!(!joins("discord.join", "30") && !joins("discord.move", "30"));
+        assert!(may.value("discord.room.10.people") && may.value("discord.room.20.name"));
+        assert!(!may.value("discord.room.30.people") && !may.value("discord.channels"));
+    }
+
     #[test]
     fn a_screen_with_nothing_private_shows_only_what_it_names() {
         let may = may("cpu.load");

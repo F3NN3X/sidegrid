@@ -74,6 +74,10 @@ export function readyFor({ screen, page, inputs, screens }: About): Ready[] {
   }));
   return [
     ...mics,
+    {
+      title: "Mute in Discord",
+      item: key("discord-mute", "Discord", "headset", { do: "discord.mute" }, "discord.muted"),
+    },
     { title: "Mute alerts", item: muteAlerts },
     { title: "Lock the page", item: lock },
     {
