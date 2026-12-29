@@ -1263,8 +1263,10 @@ It also takes everything in ElementCommon, ElementState, ElementReading, Element
 
 How a fader is drawn on this widget. What is left out is as the theme has it, and so is a word that isn't known, such as theme.
 
-- `style` (`round`, `cap` or `segments` or ValueName): round has a round knob and cap a flat one, as on a mixer. segments has no knob: it is a column of cells that are lit up to the value, the theme's own where its bars have some.
+- `style` (`round`, `cap`, `segments`, `fill` or `dial` or ValueName): round has a round knob and cap a flat one, as on a mixer. segments has no knob: it is a column of cells that are lit up to the value, the theme's own where its bars have some. fill is a field as wide as there is room, filled up to the value. dial is round: a finger turns it along its ring from where it is, and a tap on it does nothing.
 - `hollow` (SwitchOrName): Of round and cap: the track isn't filled up to the knob.
+- `number` (SwitchOrName): Of fill and dial: the value is written on it.
+- `track` (`warmth` or ValueName): warmth shows the colours of white light along the whole of it, from the lowest to the highest the value can be: for a value in kelvin, with min and max as the lamp has them. Where no style is said, it has a round knob.
 
 ## Toggle
 
