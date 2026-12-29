@@ -197,6 +197,15 @@ impl Open {
         }
     }
 
+    /// Whether it is opened again when the PC wakes up. One that has just ended isn't: why, and how long it waits, is still to be read.
+    fn goes_again(&self) -> bool {
+        match &self.stage {
+            Stage::On(line, _) => line.look().end.is_none(),
+            Stage::Closed(_) => self.is_lost,
+            Stage::Rests => false,
+        }
+    }
+
     /// Whether pages show something that it wasn't told of.
     fn has_new_names(&self, one: &One) -> bool {
         !self.watches.is_empty() && !is_told(one, &self.watches, &self.watched)
@@ -604,8 +613,7 @@ impl Worker {
     pub(super) fn open_again(&mut self, now: Instant) {
         for at in 0..self.opens.len() {
             let open = &mut self.opens[at];
-            let is_on = matches!(open.stage, Stage::On(..));
-            if !is_on && !(open.is_lost && matches!(open.stage, Stage::Closed(_))) {
+            if !open.goes_again() {
                 continue;
             }
             (open.tries, open.not_before) = (0, now);
@@ -677,6 +685,23 @@ fn a_lost_one_is_opened_again_later_each_time_and_a_refused_key_much_later() {
     let waits: Vec<_> = (0..7).map(|_| open.wait(&unsure(), now)).collect();
     assert_eq!(waits[..3], [QUIET, QUIET * 2, QUIET * 4]);
     assert_eq!(waits[6], REFUSED);
+}
+
+#[tokio::test]
+async fn a_wake_opens_what_is_open_or_lost_and_forgets_no_refusal() {
+    let plugin = serde_json::json!({ "live": { "changes": { "kind": "websocket" } } });
+    let now = Instant::now();
+    let mut open = all(&plugin, "box", now).remove(0);
+    let on = |line| Stage::On(Arc::new(line), tokio::spawn(async {}).abort_handle());
+    open.stage = on(Line::default());
+    assert!(open.goes_again());
+    // It has come, and nobody has read it yet.
+    open.stage = on(Line::ended(End::Refused));
+    assert!(!open.goes_again());
+    open.stage = Stage::Closed(now + REFUSED);
+    assert!(!open.goes_again());
+    open.is_lost = true;
+    assert!(open.goes_again());
 }
 
 #[test]

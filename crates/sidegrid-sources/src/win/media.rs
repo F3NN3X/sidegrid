@@ -249,6 +249,8 @@ struct Renewal {
     empty: Option<Instant>,
     wait: Duration,
     wakes: u64,
+    /// They were to be asked for again, and didn't come. What the old ones say is no proof then.
+    is_owed: bool,
 }
 
 impl Renewal {
@@ -260,27 +262,33 @@ impl Renewal {
             empty: None,
             wait: Self::FIRST,
             wakes,
+            is_owed: false,
         }
+    }
+
+    /// The new ones are there.
+    fn came(&mut self) {
+        self.is_owed = false;
     }
 
     /// How the last read went.
     fn read(&mut self, is_there: bool, now: Instant) {
-        if is_there {
+        if is_there && !self.is_owed {
             (self.empty, self.wait) = (None, Self::FIRST);
         } else {
             self.empty.get_or_insert(now);
         }
     }
 
-    /// Whether they are to be asked for again now.
+    /// Whether they are to be asked for again now. When that fails, they are again after the next wait.
     fn is_due(&mut self, now: Instant, wakes: u64) -> bool {
         if std::mem::replace(&mut self.wakes, wakes) != wakes {
-            (self.empty, self.wait) = (None, Self::FIRST);
+            (self.empty, self.wait, self.is_owed) = (Some(now), Self::FIRST, true);
             return true;
         }
         let is_due = self.empty.is_some_and(|since| now - since >= self.wait);
         if is_due {
-            self.empty = Some(now);
+            (self.empty, self.is_owed) = (Some(now), true);
             self.wait = (self.wait * 2).min(Self::LONGEST);
         }
         is_due
@@ -457,12 +465,15 @@ fn run(
                 if renewal.is_due(Instant::now(), wake::count()) {
                     let new =
                         busy.call(|| wait(Manager::RequestAsync(), CALL_LIMIT * 2, Some(busy)));
-                    let Some(new) = new else { continue };
-                    if let Some(token) = manager_token.take() {
-                        let _ = manager.RemoveCurrentSessionChanged(token);
+                    // Without new ones the old ones are read once more: a player that is gone doesn't stay on the screen.
+                    if let Some(new) = new {
+                        if let Some(token) = manager_token.take() {
+                            let _ = manager.RemoveCurrentSessionChanged(token);
+                        }
+                        manager_token = new.CurrentSessionChanged(&waker(wake)).ok();
+                        manager = new;
+                        renewal.came();
                     }
-                    manager_token = new.CurrentSessionChanged(&waker(wake)).ok();
-                    manager = new;
                 } else if !(failed || covers.track.pending()) {
                     continue;
                 }
@@ -555,10 +566,22 @@ mod tests {
         assert!(!renewal.is_due(at(1000), 0), "a player is there");
         renewal.read(false, at(1000));
         assert_eq!(asked(&mut renewal, 1000, 1400), [1030, 1090, 1210, 1330]);
+        renewal.came();
         renewal.read(true, at(1400));
         assert_eq!(asked(&mut renewal, 1401, 1440), [1431]);
         assert!(renewal.is_due(at(1441), 1), "the PC woke up");
-        assert!(!renewal.is_due(at(1442), 1));
+        // They don't come so soon after that, and the old ones still say what played before.
+        let mut asked = Vec::new();
+        for second in 1442..1600 {
+            renewal.read(true, at(second));
+            if renewal.is_due(at(second), 1) {
+                asked.push(second);
+            }
+        }
+        assert_eq!(asked, [1471, 1531]);
+        renewal.came();
+        renewal.read(true, at(1600));
+        assert!(!renewal.is_due(at(9000), 1));
     }
 
     #[test]
