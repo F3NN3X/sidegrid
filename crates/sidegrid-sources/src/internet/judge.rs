@@ -141,7 +141,7 @@ pub fn blame(all: [How; 3]) -> String {
         return if is_known { "ok" } else { "waiting" }.into();
     };
     // Nobody before it said that he is there.
-    if all[at] == How::Gone && at > 0 && all[0] != How::Ok {
+    if all[at] == How::Gone && at > 0 && all[..at].iter().all(|how| *how != How::Ok) {
         return "unsure".into();
     }
     format!("{}-{}", PARTS[at], all[at].word())
@@ -196,6 +196,12 @@ mod tests {
         assert_eq!(of([&good, &silent, &gone]).1, "internet-gone");
         // A router that never answered can't be told from one that is gone.
         assert_eq!(of([&silent, &silent, &gone]).1, "unsure");
+        // A line that this PC dials itself has no router.
+        let dialed = |provider| blame(judge([None, Some(provider), Some(&gone)]));
+        assert_eq!(
+            (dialed(&good), dialed(&gone)),
+            ("internet-gone".into(), "unsure".into())
+        );
         assert_eq!(of([&losing, &losing, &losing]).1, "router-losing");
         assert_eq!(of([&good, &losing, &losing]).1, "provider-losing");
         assert_eq!(of([&good, &good, &slow]).1, "internet-slow");

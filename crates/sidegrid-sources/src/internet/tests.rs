@@ -28,6 +28,7 @@ impl Ways for MadeUp {
         let says = *self.says.lock().expect("held");
         let (from, is_there, says) = match (to == ROUTER, hops) {
             (true, _) => (ROUTER, true, says[0]),
+            (_, 1) => (Ipv4Addr::new(100, 64, 0, 1), false, says[2]),
             (_, 2) => (Ipv4Addr::new(10, 0, 0, 1), false, says[1]),
             (_, 3) => (Ipv4Addr::new(100, 64, 0, 1), false, says[2]),
             _ => (to, true, says[3]),
@@ -40,6 +41,18 @@ impl Ways for MadeUp {
         let says = self.says.lock().expect("held")[4];
         Box::pin(async move { says.then_some(9.0) })
     }
+}
+
+#[test]
+fn before_it_looked_it_doesnt_say_that_there_is_no_network() {
+    let all = Known::default().readings();
+    let of = |id: &str| {
+        all.iter()
+            .find(|one| one.name == id)
+            .map(|one| one.value.clone())
+    };
+    assert_eq!(of("internet.state"), Some(json!("waiting")));
+    assert_eq!(of("internet.parts").expect("a list")[0]["state"], "waiting");
 }
 
 #[tokio::test(start_paused = true)]
@@ -103,6 +116,18 @@ async fn it_says_where_the_trouble_is_and_asks_nobody_unless_somebody_looks() {
     assert_eq!(
         (state(), host.values()["internet.lost"].clone()),
         (json!("ok"), json!(0))
+    );
+
+    // Dialed by this PC: no router, and the provider comes first.
+    *made_up.way.lock().expect("held") = Some(Way {
+        adapter: 4,
+        router: None,
+        ..way
+    });
+    wait(20).await;
+    assert_eq!(
+        (state(), of(1), of(2), of(3)),
+        (json!("ok"), json!("silent"), json!("ok"), json!("ok"))
     );
 
     // On a VPN neither its next stop nor its first answer is called a router or a provider.

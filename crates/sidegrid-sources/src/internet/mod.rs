@@ -29,8 +29,8 @@ const PAUSED: Duration = Duration::from_secs(10);
 const NEXT: usize = 3;
 /// While connecting is what says whether the internet is there, an echo is tried again each time after so many rounds.
 const ECHO: usize = 15;
-/// The provider's first hop is looked for within so many hops, and again after this long when nobody answered there.
-const HOPS: std::ops::RangeInclusive<u8> = 2..=6;
+/// The provider's first hop is looked for up to so many hops away, and again after this long when nobody answered there.
+const HOPS: u8 = 6;
 const AGAIN: Duration = Duration::from_secs(60);
 /// As far as an echo goes that isn't to be sent back on the way.
 const FAR: u8 = 128;
@@ -54,9 +54,9 @@ fn is_home(ip: Ipv4Addr) -> bool {
     ip.is_private() || ip.is_link_local() || ip.is_loopback()
 }
 
-/// After how many hops the provider's network begins. None: nobody there says who he is.
-async fn provider<W: Ways>(ways: Arc<W>, to: Ipv4Addr) -> Option<u8> {
-    for hops in HOPS {
+/// After how many hops the provider's network begins, looked for from this one on. None: nobody there says who he is.
+async fn provider<W: Ways>(ways: Arc<W>, to: Ipv4Addr, first: u8) -> Option<u8> {
+    for hops in first..=HOPS {
         let Some(answer) = ways.echo(to, hops).await else {
             continue;
         };
@@ -86,6 +86,8 @@ struct Known {
     hops: Option<u8>,
     looks: Option<JoinHandle<Option<u8>>>,
     looked: Option<Instant>,
+    /// It was looked which network that is. Before, nothing is known of it, also not that there is none.
+    is_found: bool,
     /// Which way out is asked: two by echo, and then the same two by connecting.
     out: usize,
     /// How many rounds it was asked by connecting.
@@ -101,6 +103,7 @@ impl Known {
         }
         // An echo is tried first again: it says more.
         (self.out, self.connected) = (0, 0);
+        self.is_found = false;
     }
 
     fn is_by_echo(&self) -> bool {
@@ -120,6 +123,7 @@ impl Known {
                 ..Self::default()
             };
         }
+        self.is_found = true;
         let Some(way) = way else {
             self.is_ipv6 = ways.has_ipv6();
             return;
@@ -133,7 +137,9 @@ impl Known {
         let is_time = self.looked.is_none_or(|at| at.elapsed() >= AGAIN);
         if !way.is_vpn && self.hops.is_none() && self.looks.is_none() && is_time {
             self.looked = Some(Instant::now());
-            self.looks = Some(tokio::spawn(provider(Arc::clone(ways), to)));
+            // A line that this PC dials itself has no router before the provider.
+            let first = if way.router.is_some() { 2 } else { 1 };
+            self.looks = Some(tokio::spawn(provider(Arc::clone(ways), to, first)));
         }
         let near = async {
             match way.router.filter(|_| !way.is_vpn) {
@@ -188,6 +194,11 @@ impl Known {
             self.way.map(|_| &self.internet),
         ];
         let how = judge(parts);
+        let pc = match self.way {
+            _ if !self.is_found => "waiting",
+            None if !self.is_ipv6 => "off",
+            _ => "ok",
+        };
         // Whoever connects sends again what was lost, so nothing is known of that.
         let lost = |at: usize| {
             let own = parts[at].filter(|_| at < 2 || self.is_by_echo())?;
@@ -197,7 +208,7 @@ impl Known {
         let of = |n: Option<f64>| n.map_or(Value::Null, round);
         let mut rows = vec![json!({
             "id": NAMES[0].0, "name": NAMES[0].1,
-            "state": if self.way.is_some() || self.is_ipv6 { "ok" } else { "off" }, "ms": null, "lost": null,
+            "state": pc, "ms": null, "lost": null,
         })];
         for at in 0..PARTS.len() {
             let (id, name) = NAMES[at + 1];
@@ -209,6 +220,7 @@ impl Known {
             rows.push(json!({ "id": id, "name": name, "state": state, "ms": of(ms(at)), "lost": of(lost(at)) }));
         }
         let state = match self.way {
+            _ if !self.is_found => "waiting".into(),
             Some(_) if is_vpn => through_vpn(how[2]).into(),
             Some(_) => blame(how),
             None if self.is_ipv6 => "ipv6".into(),
