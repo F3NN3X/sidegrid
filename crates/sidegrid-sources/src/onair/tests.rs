@@ -229,6 +229,13 @@ async fn one_that_answers_nothing_can_be_on_and_one_that_is_not_there_is_not() {
     running.stop().await;
 }
 
+#[test]
+fn only_a_line_that_lasted_is_tried_again_soon() {
+    let again = |seconds| link::again(std::time::Duration::from_secs(seconds));
+    assert_eq!((again(0), again(29)), (link::RETRY, link::RETRY));
+    assert!(again(30) < link::RETRY);
+}
+
 /// Lets us in when it is told "welcome", and then does nothing until the line is cut.
 struct Idle;
 impl link::Program for Idle {
@@ -290,8 +297,10 @@ async fn one_that_did_nothing_can_be_on_again_once_it_does_not_answer() {
         first.send("welcome".into()).await.unwrap();
         let is_off = tokio::time::timeout(limit, is_on.wait_for(|is_on| !is_on));
         assert!(is_off.await.is_ok(), "it says that it does nothing");
+        let ended = std::time::Instant::now();
         drop(first);
         let mut second = line().await;
+        assert!(ended.elapsed() >= link::RETRY, "it did not last");
         if let Some(says) = next {
             second.send(says.into()).await.unwrap();
         }
