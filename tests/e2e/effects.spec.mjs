@@ -236,37 +236,49 @@ test("effects are drawn shut in, one that does harm is stopped by name, and noth
   expect(isMore(after), `${before} and then ${after}`).toBe(false);
 });
 
-test("an effect on the cards lies over what a theme draws on them, and under their text", async ({ page }) => {
-  const folder = join(pc.server.folder, "mine/themes/between");
-  const drawnOn = JSON.parse(readFileSync(join(FIXTURES, "f3nn3x.cyberspec/themes/cyberspec/theme.json"), "utf8"));
-  cpSync(join(FIXTURES, "f3nn3x.cyberspec/themes/cyberspec"), folder, { recursive: true });
-  writeFileSync(join(folder, "effects/green.js"), each("g.rect(0, 0, fx.size.w, fx.size.h, { fill: '#00ff00' });"));
-  const own = [{ name: "Green", file: "green.js", layer: "cards" }];
-  writeFileSync(join(folder, "theme.json"), JSON.stringify({ ...drawnOn, effects: { own } }));
-  await page.setViewportSize(screen.size);
-  await pc.ask("PUT", "api/files/screens/between", { ...screen, theme: "mine/between" }, { "if-none-match": "*" });
-  await page.goto(pc.server.display());
-  await pc.letIn(await page.getByRole("heading", { name: /^[A-Z]{6}$/ }).textContent(), "Between", "mine/between");
-  await expect.poll(() => drawn(page, "cards")).toBeGreaterThan(1000);
-  // The share of the middle of a card that is only the effect's green: all of it hides the text, none of it the effect.
-  const green = async () => {
-    const { x, y, width, height } = await page.locator('[data-card="cpu"]').boundingBox();
-    const clip = { x: x + 20, y: y + 20, width: width - 40, height: height - 40 };
-    const picture = (await page.screenshot({ clip })).toString("base64");
-    return page.evaluate(async (base64) => {
-      const bytes = Uint8Array.from(atob(base64), (letter) => letter.charCodeAt(0));
-      const image = await createImageBitmap(new Blob([bytes]));
-      const canvas = new OffscreenCanvas(image.width, image.height).getContext("2d");
-      canvas.drawImage(image, 0, 0);
-      const { data } = canvas.getImageData(0, 0, image.width, image.height);
-      let count = 0;
-      for (let i = 0; i < data.length; i += 4) count += data[i] < 5 && data[i + 1] > 250 && data[i + 2] < 5 ? 1 : 0;
-      return count / (data.length / 4);
-    }, picture);
-  };
-  await expect.poll(green).toBeGreaterThan(0.5);
-  expect(await green()).toBeLessThan(0.97);
-});
+// One that draws its cards itself, and one whose cards only blur what is behind them.
+for (const name of ["between", "blurred"])
+  test(`${name}: an effect on the cards lies over what a theme draws on them, and under their text`, async ({
+    page,
+  }) => {
+    const folder = join(pc.server.folder, "mine/themes", name);
+    const drawnOn = JSON.parse(readFileSync(join(FIXTURES, "f3nn3x.cyberspec/themes/cyberspec/theme.json"), "utf8"));
+    cpSync(join(FIXTURES, "f3nn3x.cyberspec/themes/cyberspec"), folder, { recursive: true });
+    writeFileSync(join(folder, "effects/green.js"), each("g.rect(0, 0, fx.size.w, fx.size.h, { fill: '#00ff00' });"));
+    const own = [{ name: "Green", file: "green.js", layer: "cards" }];
+    const colors = { screen: "#203040", card: "#111111", text: "#eeeeee", accent: "#5aa9ff" };
+    const glass = {
+      format: 1,
+      title: name,
+      colors,
+      styles: { card: { box: { fill: "card/60", glass: 12, corners: "round 20" } } },
+    };
+    const worn = name === "blurred" ? glass : drawnOn;
+    writeFileSync(join(folder, "theme.json"), JSON.stringify({ ...worn, effects: { own } }));
+    await page.setViewportSize(screen.size);
+    await pc.ask("PUT", `api/files/screens/${name}`, { ...screen, theme: `mine/${name}` }, { "if-none-match": "*" });
+    await page.goto(pc.server.display());
+    await pc.letIn(await page.getByRole("heading", { name: /^[A-Z]{6}$/ }).textContent(), name, `mine/${name}`);
+    await expect.poll(() => drawn(page, "cards")).toBeGreaterThan(1000);
+    // The share of the middle of a card that is only the effect's green: all of it hides the text, none of it the effect.
+    const green = async () => {
+      const { x, y, width, height } = await page.locator('[data-card="cpu"]').boundingBox();
+      const clip = { x: x + 20, y: y + 20, width: width - 40, height: height - 40 };
+      const picture = (await page.screenshot({ clip })).toString("base64");
+      return page.evaluate(async (base64) => {
+        const bytes = Uint8Array.from(atob(base64), (letter) => letter.charCodeAt(0));
+        const image = await createImageBitmap(new Blob([bytes]));
+        const canvas = new OffscreenCanvas(image.width, image.height).getContext("2d");
+        canvas.drawImage(image, 0, 0);
+        const { data } = canvas.getImageData(0, 0, image.width, image.height);
+        let count = 0;
+        for (let i = 0; i < data.length; i += 4) count += data[i] < 5 && data[i + 1] > 250 && data[i + 2] < 5 ? 1 : 0;
+        return count / (data.length / 4);
+      }, picture);
+    };
+    await expect.poll(green).toBeGreaterThan(0.5);
+    expect(await green()).toBeLessThan(0.97);
+  });
 
 for (const [name, [, ...whys]] of Object.entries(HIDDEN))
   test(`${name}: harm that is hidden is found too, and the other effect goes on`, async ({ page }) => {

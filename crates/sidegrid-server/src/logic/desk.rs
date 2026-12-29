@@ -61,6 +61,8 @@ pub struct Desk {
     /// The page that is locked on each of the screens it had.
     pub(super) locks: Locked,
     pub(super) hidden: bool,
+    /// The alerts are muted, here as on every display.
+    pub(super) is_muted: bool,
     pub(super) brightness: Option<f64>,
     pub(super) touched: u64,
     /// The alerts it shows now.
@@ -110,6 +112,7 @@ impl Desk {
             said: BTreeMap::new(),
             locks,
             hidden: false,
+            is_muted: false,
             brightness: None,
             touched: now,
             shown: Vec::new(),

@@ -7,6 +7,7 @@ import type { Look } from "./readers";
 import type { Info } from "./reading";
 import { type Shown as Connected, FIELDS, joinedRows, together } from "./several";
 import { isWhich, type Stats, type Which } from "./stats";
+import { namedOf } from "./sums";
 
 /** A name, or a text with names in braces, some of them inside another: this.games.{set.league}. */
 export type Piece = string | { name: string };
@@ -472,7 +473,10 @@ export class Names {
     const { several } = this.#all;
     if (several && first === SEVERAL) return this.#connections(several, rest, look);
     const found = this.#of(name);
-    if (found.many) return this.#together(name, found, look);
+    if (found.many) {
+      const now = () => this.#together(name, found, look);
+      return found.which ? this.#summary(keptOf(found), now, found.which, look) : now();
+    }
     return this.#one(found, look);
   }
 
@@ -506,6 +510,15 @@ export class Names {
       info.key ?? "id",
     );
     return keep(joined, name, { of: all, rows }).rows;
+  }
+
+  /** Tells a value of one row from that of another, which has the same name there. */
+  placeOf(name: string): string {
+    const [first, ...path] = name.split(".");
+    if (first === "up") return this.#up?.placeOf(["item", ...path].join(".")) ?? name;
+    if (first !== "item" || !this.#row) return name;
+    const { frame, own, key } = this.#row;
+    return [frame.live, own, key, ...path].join(" ");
   }
 
   /** The name its readings are kept by: its own, or that of a field of a row of a list. Undefined: there can be none. */
@@ -571,7 +584,14 @@ export class Names {
 /** The name of a field of a row, as the server keeps its readings. */
 const rowName = (list: string, path: string[]) =>
   path.length === 2 && path.every((part) => part !== "") ? `${list}.${path.join(".")}` : undefined;
-const keptOf = ({ live, within: place }: Found) => (live !== undefined && place ? rowName(live, place.path) : live);
+const keptOf = ({ live, within: place, many, info }: Found): string | undefined => {
+  if (many)
+    return namedOf(
+      many.map(({ found }) => found.live && keptOf(found)),
+      info?.type === "list" ? undefined : info?.together,
+    );
+  return live !== undefined && place ? rowName(live, place.path) : live;
+};
 
 /** A setting that is a date and a time, which is written as one. */
 const MOMENT: Found = { info: { type: "time" } };

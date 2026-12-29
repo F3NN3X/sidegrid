@@ -360,6 +360,7 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
         asked={asked}
         instead={instead.all.find((one) => one.own.id === display.id)}
         onNotInstead={() => instead.all.filter((one) => one.own.id === display.id).forEach(instead.dismiss)}
+        onInsteadOver={() => instead.all.filter((one) => one.own.id === display.id).forEach(instead.end)}
         onMoved={onMoved}
         onShow={onShow}
         onEdit={onEdit}
@@ -451,6 +452,7 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
                       instead={newOne}
                       file={file}
                       onNo={() => instead.dismiss(newOne)}
+                      onOver={() => instead.end(newOne)}
                       onMoved={onMoved}
                     />
                   </div>

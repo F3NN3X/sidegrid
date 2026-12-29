@@ -45,6 +45,8 @@ Scheduled backups are on the same drive as Sidegrid. Now and then, use **Downloa
 
 Sidegrid first makes a backup of how it is now, so you can go back. **Safety** and the backup schedule stay as they are now.
 
+An older backup from this PC can turn on **Let other devices connect** again. The review says so before you restore it.
+
 ## Not in a backup
 
 - Passwords and keys. A connection asks for its key again on another PC.

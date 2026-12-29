@@ -1,7 +1,7 @@
 //! `/api/rules`: how the rules of a screen stand now, and trying a page out on one display.
 use super::answer::{Answer, Wrong, json};
 use super::{Shared, asked, said};
-use crate::logic::{Act, judged, when_of};
+use crate::logic::{Act, countdowns_of, judged, when_of};
 use crate::store::{Doc, Kind};
 use axum::body::Bytes;
 use axum::extract::State;
@@ -19,16 +19,24 @@ pub async fn all(State(shared): App, uri: Uri) -> Answer {
     let screen = asked(&uri, "screen").ok_or_else(Wrong::missing)?;
     let id = screen.strip_prefix("mine/").ok_or_else(Wrong::missing)?;
     let doc = Doc::new(Kind::Screens, Some(id))?;
-    let read = Arc::clone(&shared).files(move |store| store.read(&doc));
-    let doc: Value = serde_json::from_slice(&read.await?.json).map_err(|_| Wrong::failed())?;
+    let read = Arc::clone(&shared).files(move |store| {
+        let read = store.read(&doc)?;
+        let doc: Value = serde_json::from_slice(&read.json).unwrap_or_default();
+        let own = countdowns_of(store, &doc);
+        Ok((doc, own))
+    });
+    let (doc, own) = read.await?;
+    if doc.is_null() {
+        return Err(Wrong::failed());
+    }
     let mut displays = shared.logic.rules(&screen).await?;
     for display in &mut displays {
         let id = display["id"].as_str().unwrap_or_default();
         display["connections"] = shared.values.connections.of(id).into();
     }
     let told = value!({
-        "rules": with_rule(&doc["rules"], |all| judged(all, &shared.values, when_of::<Rule>)),
-        "island": with_rule(&doc["island"]["rules"], |all| judged(all, &shared.values, when_of::<IslandRule>)),
+        "rules": with_rule(&doc["rules"], |all| judged(all, &shared.values, own.clone(), when_of::<Rule>)),
+        "island": with_rule(&doc["island"]["rules"], |all| judged(all, &shared.values, own.clone(), when_of::<IslandRule>)),
         "displays": displays,
     });
     Ok(json(StatusCode::OK, &told))

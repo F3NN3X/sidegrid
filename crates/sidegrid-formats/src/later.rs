@@ -6,7 +6,7 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// The first version that knows connections that stay open (`live` and `whenDown` in plugin.json). An older one refuses such a package,
 /// and says why only when the package says what it needs.
-const LIVE_SINCE: &str = "2026.1230.1";
+const LIVE_SINCE: &str = "2026.1229.1";
 
 /// The version a package with such a connection has to say it needs, when it says a lower one or none. What is built before that version
 /// is out can try one that needs just what it is.
