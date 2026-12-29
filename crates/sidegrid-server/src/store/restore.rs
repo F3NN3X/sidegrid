@@ -321,6 +321,7 @@ pub fn finish(root: &Path, patience: Duration) -> Found {
 mod tests {
     use super::super::{Doc, Store, settings};
     use super::*;
+    use crate::store::pace::Pace;
     use std::fs::File;
     use std::os::windows::fs::OpenOptionsExt;
 
@@ -359,6 +360,7 @@ mod tests {
             None,
             &|doc| read(&root, doc),
             || {},
+            &Pace::default(),
         )
         .expect("a backup");
         assert_eq!(made.left, ["state/secrets.json"]);
