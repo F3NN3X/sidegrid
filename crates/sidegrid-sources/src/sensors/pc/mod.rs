@@ -87,6 +87,8 @@ struct Heat {
     limit: Option<f64>,
     power: Option<f64>,
     power_limit: Option<f64>,
+    /// It sits in the processor, whose package takes its power too.
+    is_inside: bool,
 }
 
 struct Out(Vec<Reading>);
@@ -224,6 +226,20 @@ impl<'a> Pc<'a> {
     /// Every temperature, fan and power there is, by its own name. What a part may reach at most is no reading.
     fn found(&self, out: &mut Out) {
         let is_limit = |s: &Sensor| LIMITS.iter().any(|word| s.key.contains(word));
+        // Those of a part that is known say so: none of them can be the whole PC.
+        let bases = |tail: &str| -> Vec<&str> {
+            let all = self.ending(tail, "%").into_iter();
+            all.map(|own| own.key.trim_end_matches(tail)).collect()
+        };
+        let known = [("cpu", bases("_cpu_total")), ("gpu", bases(gpu::LOAD))];
+        let part = |sensor: &Sensor| {
+            let is_its = |base: &&str| {
+                let rest = sensor.key.strip_prefix(*base);
+                rest.is_some_and(|rest| rest.starts_with('_'))
+            };
+            let own = known.iter().find(|(_, bases)| bases.iter().any(is_its));
+            own.map(|(part, _)| json!(part))
+        };
         let mut rows = Vec::new();
         for (kind, dimension) in [("temp", "°C"), ("fan", "rpm"), ("power", "W")] {
             let of_kind = |s: &&&Sensor| s.dimension() == Some(dimension) && !is_limit(s);
@@ -238,6 +254,7 @@ impl<'a> Pc<'a> {
                     ("id", Some(json!(id_of_key(&sensor.key)))),
                     ("name", Some(json!(sensor.name))),
                     ("kind", Some(json!(kind))),
+                    ("part", part(sensor)),
                     (kind, Some(finite(number))),
                 ]));
             }
@@ -246,7 +263,19 @@ impl<'a> Pc<'a> {
         out.list("pc.sensors", rows);
     }
 
-    fn heat_and_power(&self, out: &mut Out, cpus: Vec<Heat>, gpus: Vec<Heat>, drives: Vec<Heat>) {
+    fn heat_and_power(
+        &self,
+        out: &mut Out,
+        cpus: Vec<Heat>,
+        mut gpus: Vec<Heat>,
+        drives: Vec<Heat>,
+    ) {
+        // What the processor's own graphics take is in the power of the processor.
+        if cpus.iter().any(|cpu| cpu.power.is_some()) {
+            for own in gpus.iter_mut().filter(|own| own.is_inside) {
+                own.power = None;
+            }
+        }
         let cpus = called(cpus, "Processor");
         let gpus = called(gpus, "Graphics card");
         let kinds = [("cpu", &cpus), ("gpu", &gpus), ("disk", &drives)];
@@ -271,9 +300,10 @@ impl<'a> Pc<'a> {
             "power.total",
             (!watts.is_empty()).then(|| watts.iter().sum()),
         );
-        let parts = named().filter_map(|((_, one), name)| {
+        let parts = named().filter_map(|((kind, one), name)| {
             Some(row([
                 ("name", Some(json!(name))),
+                ("kind", Some(json!(kind))),
                 ("power", Some(finite(one.power?))),
                 ("limit", one.power_limit.map(finite)),
             ]))

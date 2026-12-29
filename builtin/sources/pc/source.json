@@ -807,6 +807,13 @@
           "unit": "W",
           "min": 0,
           "max": "auto"
+        },
+        "part": {
+          "type": "word",
+          "map": {
+            "cpu": "Processor",
+            "gpu": "Graphics card"
+          }
         }
       }
     },
@@ -864,6 +871,13 @@
         },
         "limit": {
           "unit": "W"
+        },
+        "kind": {
+          "type": "word",
+          "map": {
+            "cpu": "Processor",
+            "gpu": "Graphics card"
+          }
         }
       }
     },

@@ -19,6 +19,7 @@ mod connection;
 pub mod deck;
 mod declared;
 mod discord;
+mod energy;
 pub mod games;
 mod host;
 mod internet;
@@ -75,6 +76,7 @@ pub mod asking {
         Answer, Fail, Got, Pace, Reach, Validators, is_no_host, is_past, is_stand_in,
     };
 }
+pub use energy::Energy;
 pub use internet::Internet;
 #[cfg(feature = "stand-in")]
 pub use net::stand_in;
@@ -140,6 +142,7 @@ pub fn all() -> Vec<Arc<dyn Source>> {
         Arc::new(SensorApi::default().sharing(&sensors)),
         Arc::new(SensorExtra::rust_panel(Arc::clone(&sensors))),
         Arc::new(SensorExtra::infopanel(Arc::clone(&sensors))),
+        Arc::new(Energy::new(Arc::clone(&sensors))),
         Arc::new(OtherPcs::new(sensors)),
         Arc::new(Audio::default()),
         Arc::new(Machine::default()),
