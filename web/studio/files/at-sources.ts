@@ -13,6 +13,9 @@ export const AT_SOURCES = [
   "pc.gpu",
   "pc.adapter",
   "calendar.near",
+  "energy.price",
+  "energy.currency",
+  "energy.sensor",
 ] as const;
 
 /** Minutes, as the calendar takes them when nobody says (sidegrid-sources/src/calendar.rs). */
@@ -36,3 +39,9 @@ export const withPart = (doc: Settings, part: Part, name: string | undefined): S
 
 export const withNear = (doc: Settings, minutes: number | undefined): Settings =>
   put(doc, "calendar", orNone(put(doc.calendar ?? {}, "near", minutes === NEAR ? undefined : minutes)));
+
+type Energy = NonNullable<Settings["energy"]>;
+
+/** Undefined: it isn't in the file, and the energy is counted or shown without it. */
+export const withEnergy = <K extends keyof Energy>(doc: Settings, key: K, value: Energy[K] | undefined): Settings =>
+  put(doc, "energy", orNone(put(doc.energy ?? {}, key, value)));

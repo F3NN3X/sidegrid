@@ -118,6 +118,15 @@ impl Check<'_> {
         if kind == "web" {
             let bool = [Kind::Bool];
             self.of_kind(object, "full", &bool, "switches true or false", kind, at);
+            self.of_kind(object, "keep", &bool, "switches true or false", kind, at);
+            if object.contains_key("keep") && !self.keeps {
+                self.sink.error(
+                    Rule::Inside,
+                    &join(at, "keep"),
+                    "only Sidegrid's own Web page widget can keep somebody signed in",
+                    "remove \"keep\", or put a Web page widget on the screen instead",
+                );
+            }
         }
         let lines = object.get("lines").and_then(Value::as_array);
         for (i, line) in lines.into_iter().flatten().enumerate() {

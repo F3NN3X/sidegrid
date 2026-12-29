@@ -7,6 +7,7 @@ import type { Read, Scope } from "../../scope";
 import { useSeen } from "../../seen";
 import { common } from "../common";
 import { Line } from "../text/text";
+import { ELSEWHERE, SITE_SAYS, Site, useKept } from "./site";
 import { videoAt } from "./youtube";
 
 /** Milliseconds after which a page is said to be silent. It is still waited for. */
@@ -88,6 +89,13 @@ function Grow({ minutes, scope }: { minutes: number; scope: Scope }) {
   );
 }
 
+/** True, or the setting that says it. */
+const isOn = (is: boolean | string = false, scope: Scope): Read<boolean> => {
+  if (typeof is !== "string") return () => is;
+  const read = scope.raw(is);
+  return (look) => read(look).value === true;
+};
+
 /** A number of minutes, or the setting that says it. */
 const minutesOf = (minutes: Web["minutes"] = 0, scope: Scope): Read<number> => {
   if (typeof minutes === "number") return () => minutes;
@@ -95,7 +103,7 @@ const minutesOf = (minutes: Web["minutes"] = 0, scope: Scope): Read<number> => {
   return (look) => Math.max(Number(read(look).value) || 0, 0);
 };
 
-/** A web page in a closed frame. It is there only while somebody can see it. */
+/** A web page in a closed frame, or a site that keeps the user signed in. It is there only while somebody can see it. */
 export function WebElement({ spec, scope }: { spec: Web; scope: Scope }) {
   const node = useRef<HTMLDivElement>(null);
   const isSeen = useSeen(node);
@@ -103,14 +111,13 @@ export function WebElement({ spec, scope }: { spec: Web; scope: Scope }) {
     const read = scope.text(spec.web);
     return (look: Parameters<typeof read>[0]) => read(look).text.trim();
   }, [scope, spec.web]);
-  const [readMinutes, readStays, readFull] = useMemo(() => {
-    const { minutes, fullMinutes, full = false } = spec;
-    const read = typeof full === "string" ? scope.raw(full) : undefined;
-    const isFull: Read<boolean> = (look) => (read ? read(look).value === true : full === true);
-    return [minutesOf(minutes, scope), minutesOf(fullMinutes, scope), isFull];
+  const [readMinutes, readStays, readFull, readKeep] = useMemo(() => {
+    const { minutes, fullMinutes, full, keep } = spec;
+    return [minutesOf(minutes, scope), minutesOf(fullMinutes, scope), isOn(full, scope), isOn(keep, scope)];
   }, [scope, spec]);
   const [address, minutes] = [useRead(scope, readAddress), useRead(scope, readMinutes)];
   const [stays, isFull] = [useRead(scope, readStays), useRead(scope, readFull)];
+  const keeps = useRead(scope, readKeep);
   const [times, askAgain] = useReducer((last: number) => last + 1, 0);
   useEffect(() => {
     const stop = scope.source.onFrames?.(askAgain);
@@ -136,10 +143,30 @@ export function WebElement({ spec, scope }: { spec: Web; scope: Scope }) {
     },
     [of],
   );
+  const { sites } = scope.source;
+  const asks = keeps && frame !== undefined;
+  const [kept, setKept] = useKept(asks && isSeen);
+  // One that may not, or can't, is shown as every other web page.
+  const isSite = asks && (!sites || (kept.is !== "no" && kept.is !== "failed"));
+  const low = asks && sites ? (kept.refused ?? SITE_SAYS[kept.is]) : undefined;
   const src = frame && "src" in frame ? frame.src : undefined;
   const why = frame && "why" in frame ? frame.why : undefined;
-  const is = !frame ? "empty" : why !== undefined ? "refused" : now?.of === of ? now.is : "waiting";
-  const say = why ?? (is === "silent" || is === "refused" || is === "left" ? SAID[is] : undefined);
+  const is = !frame
+    ? "empty"
+    : isSite
+      ? kept.is === "there"
+        ? "there"
+        : "waiting"
+      : why !== undefined
+        ? "refused"
+        : now?.of === of
+          ? now.is
+          : "waiting";
+  const say = isSite
+    ? sites
+      ? undefined
+      : ELSEWHERE
+    : (why ?? (is === "silent" || is === "refused" || is === "left" ? SAID[is] : undefined));
   return (
     <div className="web" {...common(spec)} data-is={is} ref={node}>
       {!frame && (
@@ -152,8 +179,16 @@ export function WebElement({ spec, scope }: { spec: Web; scope: Scope }) {
           <Line key={say} part="label" template={say} align="center" lines={4} scope={scope} />
         </div>
       )}
-      {src && isSeen && is !== "left" && <Frame key={of} src={src} video={videoAt(address)} told={told} />}
-      {isFull && why === undefined && <Grow minutes={Math.min(stays, LONGEST)} scope={scope} />}
+      {asks && sites && isSeen && <Site key={address} sites={sites} told={setKept} />}
+      {low && (
+        <div className="said low">
+          <Line key={low} part="label" template={low} align="center" lines={2} scope={scope} />
+        </div>
+      )}
+      {src && !isSite && isSeen && is !== "left" && <Frame key={of} src={src} video={videoAt(address)} told={told} />}
+      {isFull && (isSite ? sites !== undefined : why === undefined) && (
+        <Grow minutes={Math.min(stays, LONGEST)} scope={scope} />
+      )}
     </div>
   );
 }

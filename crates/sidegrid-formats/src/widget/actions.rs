@@ -346,6 +346,9 @@ impl<'a> Check<'a> {
             }
             return;
         }
+        if self.is_kept_back(name, &here) {
+            return;
+        }
         let Some(def) = self.scope.command(name) else {
             let mut names: Vec<String> = self.scope.command_names().map(str::to_string).collect();
             if name.starts_with("this.") {

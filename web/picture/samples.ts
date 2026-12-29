@@ -49,6 +49,16 @@ const OWN: Record<string, [usual: number, largest: number]> = {
   "net.use": [0.6, 100],
   "net.adapters.use": [0.6, 100],
   "net.cards.speed": [1e9, 1e10],
+  "energy.today": [1240, 48_000],
+  "energy.yesterday": [3180, 48_000],
+  "energy.month": [68_400, 1.4e6],
+  "energy.today.cost": [0.37, 9999],
+  "energy.yesterday.cost": [0.95, 9999],
+  "energy.month.cost": [20.52, 99_999],
+  "energy.today.time": [21_600, 86_400],
+  "energy.yesterday.time": [43_200, 86_400],
+  "energy.month.time": [1.05e6, 2.67e6],
+  "internet.lost": [0.4, 100],
   "ping.lost": [1.2, 100],
   "drives.read-total": [2.6e13, 9.9e14],
   "drives.cycles": [812, 9999],
@@ -76,6 +86,7 @@ const OWN: Record<string, [usual: number, largest: number]> = {
   "steam.online": [6, 999],
   "steam.playing": [3, 99],
   "steam.total": [48, 2000],
+  "discord.count": [4, 25],
   "steam.games": [212, 29_999],
   "steam.recent.sessions": [14, 180],
   // Hours, days and years of play.
@@ -203,6 +214,7 @@ const WHOLE_SPREAD = [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20, 25, 35,
 const LONG = "Example with a name that is longer than most of them ever are";
 /** The long ones that people really have. */
 const LONGEST: Record<string, string[]> = {
+  "energy.currency": ["złoty"],
   "cpu.name": ["AMD Ryzen 9 9950X3D 16-Core Processor"],
   "gpu.name": ["NVIDIA GeForce RTX 4070 Ti SUPER"],
   "cpus.name": ["Intel(R) Core(TM) Ultra 9 285K Processor"],
@@ -272,6 +284,7 @@ const TEXTS: Record<string, string[]> = {
     "The first boats went out this morning, two weeks earlier than last year. The café on the pier is open too.",
   ],
   "news.feeds.name": ["Harbour Post", "The Lantern", "Island Weekly"],
+  "energy.currency": ["€"],
   "weather.place": ["Lakeside"],
   "weather.text": ["Clear"],
   "weather.zone": [HERE],
@@ -298,6 +311,8 @@ const TEXTS: Record<string, string[]> = {
   ],
   "steam.news.game": ["Tin Rockets", "Harbour Lights", "Low Orbit"],
   "steam.news.date": ["Dec 18", "Dec 12", "Nov 30"],
+  "discord.channel": ["Harbour bar"],
+  "discord.server": ["Lantern club"],
   "calendar.next": ["Team lunch"],
   "calendar.month": ["September 2026"],
   "scenes.list.name": ["Start streaming", "Good night", "Film"],
@@ -332,6 +347,7 @@ const TEXTS: Record<string, string[]> = {
 const FRIENDS = ["In game", "Online", "Away", "Offline", "Busy"];
 /** What a word is where the pictures have to show each of them. */
 const STANDS: Record<string, Partial<Record<Sample, string>>> = {
+  "internet.state": { usual: "ok", trouble: "provider-gone", largest: "router-gone" },
   "onair.auto.program": { usual: "obs", trouble: "obs", long: "obs", largest: "obs" },
   "onair.obs.program": { usual: "obs", trouble: "obs", long: "obs", largest: "obs" },
   "onair.meld.program": { usual: "meld", trouble: "meld", long: "meld", largest: "meld" },
@@ -472,14 +488,47 @@ const sendsOf = (sample: Sample) => {
     };
   });
 };
+const PEOPLE = ["Pebble", "Marlow", "tinyfox", "Juniper"];
+/** Who is in a call: one talks, one is the user, one is muted and one hears nothing. */
+const peopleOf = (sample: Sample) =>
+  Array.from({ length: sample === "largest" ? 25 : PEOPLE.length }, (_, i) => ({
+    id: `sidegrid-${i + 1}`,
+    name:
+      sample === "long" ? `${LONG} ${i + 1}` : `${PEOPLE[i % PEOPLE.length]}${i < PEOPLE.length ? "" : ` ${i + 1}`}`,
+    talks: i === 0,
+    me: i === 1,
+    muted: i % 4 > 1,
+    deafened: i % 4 === 3,
+  }));
+/** What is off on these pictures. Every other switch is on, on all of them. */
+const OFF: Record<string, readonly Sample[]> = {
+  "discord.hidden": ["usual", "long", "largest"],
+  "discord.muted": ["usual", "largest"],
+  "discord.deafened": ["usual", "long", "largest"],
+};
 const CHANNELS = ["Game", "Music", "Browser", "Voice chat", "System"];
 /** Lists that only make sense as a whole. */
 const WHOLE: Record<string, (sample: Sample) => unknown[]> = {
+  "internet.parts": (sample) =>
+    ["This PC", "Router", "Provider", "Internet"].map((name, i) => {
+      const isGone = sample === "trouble" && i > 1;
+      const ms = sample === "largest" ? 999 : [0, 1.4, 6.8, 12.6][i];
+      const lost = sample === "largest" ? 100 : sample === "long" ? 6.7 : 0;
+      const isAsked = i > 0 && !isGone && sample !== "missing";
+      return {
+        id: `sidegrid-${i + 1}`,
+        name,
+        state: isGone ? "gone" : sample === "missing" && i > 0 ? "silent" : "ok",
+        ms: isAsked ? ms : null,
+        lost: isAsked ? lost : null,
+      };
+    }),
   games: gamesOf,
   "calendar.events": eventsOf,
   "calendar.days": daysOf,
   "calendar.month.now.days": monthOf,
   "pc.sensors": sensorsOf,
+  "discord.people": peopleOf,
   "wavelink.sends": sendsOf,
 };
 
@@ -610,7 +659,7 @@ function sampled(name: string, value: Value, sample: Sample, known: Known, i = 0
       if (name === "day") return NOW - (34 - i) * 24 * 60 * MINUTE;
       return name === "resets" ? NOW + (i + 1) * 97 * MINUTE : NOW - (i + 1) * 47 * MINUTE;
     case "bool":
-      return true;
+      return !OFF[name]?.includes(sample);
     case "word":
       return STANDS[name]?.[sample] ?? wordOf(value, sample, i);
     case "id":

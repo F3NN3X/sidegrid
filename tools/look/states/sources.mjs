@@ -56,6 +56,10 @@ const parts = doing(
       { id: "wire", name: "Ethernet" },
       { id: "air", name: "Wi-Fi 7" },
     ],
+    "pc.sensors": [
+      { id: "psu", name: "Power supply", kind: "power", power: 312 },
+      { id: "package", name: "CPU Package", kind: "power", part: "cpu", power: 88 },
+    ],
   },
 );
 /** What was kept of the last minute. */
@@ -334,6 +338,19 @@ export const states = [
     },
   },
   {
+    name: "energy",
+    answers: {
+      "/api/live": { events: parts },
+      "/api/sensor-programs": { programs: [main] },
+      "/api/files/settings": { format: 1, energy: { price: 0.32, currency: "€", sensor: "psu" } },
+    },
+    until: text("Energy price"),
+    act: async (p) => {
+      await text("Energy price")(p).click();
+      await p.getByLabel("Price per kWh").waitFor();
+    },
+  },
+  {
     name: "near",
     answers: {
       "/api/connections": { connections: [...connections.slice(0, 1), ...calendars] },
@@ -470,6 +487,39 @@ export const states = [
       await button(card(p, "YouTube"), "YouTube").click();
       await button(p.getByRole("form"), "Sign in").click();
       await p.getByRole("form").getByRole("alert").waitFor();
+    },
+  },
+  {
+    name: "discord",
+    until: text("Not connected yet"),
+    act: async (p) => {
+      await button(card(p, "Discord"), "Discord").click();
+      await p.getByRole("form").getByRole("button", { name: "Copy the address" }).waitFor();
+    },
+  },
+  {
+    // What ends the line to Discord says so while Sidegrid holds a mute.
+    name: "discord-muted",
+    answers: {
+      "/api/connections": {
+        connections: [
+          {
+            ...OFF,
+            id: "dc",
+            title: "Discord",
+            for: "discord",
+            state: "ok",
+            fields: { client: "4242" },
+            secrets: ["access"],
+          },
+        ],
+      },
+      "/api/before-quit": { say: "x" },
+    },
+    until: text("Discord"),
+    act: async (p) => {
+      await button(card(p, "Discord"), "Discord").click();
+      await p.getByText("Sidegrid muted you").scrollIntoViewIfNeeded();
     },
   },
   {

@@ -2,6 +2,8 @@
 //! on every PC, and a scene can do anything its user can. So only the widgets of Sidegrid and what the user made start a game, or run or stop
 //! a scene. A package can have those widgets on its screens, but not choose scenes for them: the user does that in a copy.
 //!
+//! What is of a person's calls ([`PERSONAL`]) is for no package either, and neither are the values of it: [`may_read`] says that one.
+//!
 //! [`may_send`] is the one place that says so. It is asked with the name a command is declared under, never with what is written in a file:
 //! when a package is read ([`of_widget`], [`of_screen`]), and once more when it is worked out what each card of a screen sends
 //! (`screen/uses.rs`). A display says at each press which card it comes from, and is held to that.
@@ -17,16 +19,39 @@ pub const RUN_SCENE: &str = "scenes.run";
 /// The command that ends one that runs.
 pub const STOP_SCENE: &str = "scenes.stop";
 
+/// The widget that can keep its user signed in, and its setting for that.
+const WEB_PAGE: &str = "sidegrid/web-page";
+const KEEP: &str = "keep";
+
 /// The value that has the user's scenes.
 const SCENES: &str = "scenes.list";
 
-fn is_ours(package: &str) -> bool {
+/// What the names begin with that say who the user speaks with, and what can be done there. No package gets them, also not when somebody
+/// types one of them in a setting of its widget.
+const PERSONAL: [&str; 1] = ["discord."];
+
+/// Whether a value or a command is of the user's calls, by the name it is declared under.
+pub fn is_personal(name: &str) -> bool {
+    PERSONAL.iter().any(|front| name.starts_with(front))
+}
+
+/// Whether only the widgets of Sidegrid and what the user made send this command.
+pub fn is_ours_only(command: &str) -> bool {
+    [START_GAME, RUN_SCENE, STOP_SCENE].contains(&command) || is_personal(command)
+}
+
+/// Whether something of this package may show this value.
+pub(crate) fn may_read(package: &str, value: &str) -> bool {
+    is_ours(package) || !is_personal(value)
+}
+
+pub(crate) fn is_ours(package: &str) -> bool {
     matches!(package, "mine" | "sidegrid")
 }
 
 /// Whether something of this package may send this command. `mine` is what the user made, and `sidegrid` what comes with it.
 pub(crate) fn may_send(package: &str, command: &str) -> bool {
-    is_ours(package) || ![START_GAME, RUN_SCENE, STOP_SCENE].contains(&command)
+    is_ours(package) || !is_ours_only(command)
 }
 
 /// What `this.` stands for where an action is.
@@ -47,6 +72,9 @@ struct Whose<'a> {
 /// Takes what this package may not send out of one of its widgets, with its settings and presets. A script sends only what its widget's
 /// file has.
 pub(crate) fn of_widget(package: &str, widget: &mut Value) {
+    if package != "sidegrid" {
+        keeps_nobody(widget);
+    }
     if is_ours(package) {
         return;
     }
@@ -56,6 +84,20 @@ pub(crate) fn of_widget(package: &str, widget: &mut Value) {
         known: &[],
     };
     whose.take(widget, This::Of(source.as_deref()), false);
+}
+
+/// Takes out that a web page keeps the user signed in: only the Web page widget that comes with Sidegrid does, and no copy of it.
+pub(crate) fn keeps_nobody(widget: &mut Value) {
+    match widget {
+        Value::Array(all) => all.iter_mut().for_each(keeps_nobody),
+        Value::Object(all) => {
+            if all.contains_key("web") {
+                all.remove("keep");
+            }
+            all.values_mut().for_each(keeps_nobody);
+        }
+        _ => {}
+    }
 }
 
 /// The same for one of its screens. `known`: whose widgets can be on it.
@@ -111,8 +153,12 @@ impl<'a> Whose<'a> {
         found.map_or(This::Any, |widget| This::Of(widget["source"].as_str()))
     }
 
-    /// Takes the scenes that were picked out of a card's settings: they are somebody else's, and the user can have some with the same ids.
+    /// Takes out of a card's settings what only its user chooses: the scenes, which are somebody else's, and the user can have some with the
+    /// same ids; and that a web page keeps its user signed in.
     fn unpick(&self, widget: &str, settings: &mut Value) {
+        if widget == WEB_PAGE {
+            settings.as_object_mut().map(|own| own.remove(KEEP));
+        }
         let known = self.widget(widget).and_then(|w| w["settings"].as_array());
         let of_scenes = known.into_iter().flatten().filter(|s| s["from"] == SCENES);
         for id in of_scenes.filter_map(|setting| setting["id"].as_str()) {
@@ -169,6 +215,18 @@ mod tests {
     use super::*;
 
     #[test]
+    fn only_the_web_page_of_sidegrid_keeps_somebody_signed_in() {
+        let page = json!({ "row": [{ "web": "https://example.com", "keep": true, "full": true }, { "text": "a" }] });
+        let left =
+            json!({ "row": [{ "web": "https://example.com", "full": true }, { "text": "a" }] });
+        for (package, view) in [("sidegrid", &page), ("mine", &left), ("acme.lights", &left)] {
+            let mut doc = json!({ "view": page });
+            of_widget(package, &mut doc);
+            assert_eq!(doc["view"], *view, "{package}");
+        }
+    }
+
+    #[test]
     fn nothing_of_a_package_starts_a_game_and_the_rest_stays() {
         for (source, name) in [
             (None, START_GAME),
@@ -176,6 +234,8 @@ mod tests {
             (Some("games"), START_GAME),
             (None, RUN_SCENE),
             (Some("scenes"), "this.run"),
+            (None, "discord.mute"),
+            (Some("discord"), "this.leave"),
         ] {
             let start = json!({ "do": name, "with": { "game": "steam-10" } });
             let mut doc = json!({
@@ -237,6 +297,25 @@ mod tests {
             { "widget": "sidegrid/scenes", "settings": { "columns": 2 } }, { "widget": "sidegrid/value" }
         ] }] });
         assert_eq!(screen, left);
+    }
+
+    #[test]
+    fn a_screen_of_a_package_keeps_nobody_signed_in() {
+        let page = |settings: Value| {
+            let card = json!({ "widget": WEB_PAGE, "settings": settings });
+            let other = json!({ "widget": "acme.lights/one", "settings": { "keep": true } });
+            json!({ "pages": [{ "cards": [card, other] }], "pinned": [card, { "rail": [card, other] }] })
+        };
+        let url = "https://example.com";
+        let was = page(json!({ "url": url, "keep": true }));
+        for (package, left) in [
+            ("mine", was.clone()),
+            ("acme.desk", page(json!({ "url": url }))),
+        ] {
+            let mut screen = was.clone();
+            of_screen(package, &mut screen, &[]);
+            assert_eq!(screen, left, "{package}");
+        }
     }
 
     #[test]

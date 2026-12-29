@@ -1,7 +1,8 @@
-// Fingers on a web page in a frame. Nothing that this page says to a frame is a touch there, so in a window of the app the engine does it
+// Fingers on a web page in a frame, or on a site behind our page (sites/). Nothing that this page says to a frame is a touch there, so in a window of the app the engine does it
 // (desktop/src/fingers.rs). Everywhere else a finger that is read over USB does nothing on a frame. No React.
 import type { Point } from "../../engine/actions/fingers.ts";
 import { EDGES, type Edge, isNear } from "../../engine/over/edges.ts";
+import { isOpenSite } from "../sites/spot.ts";
 import { above } from "../under.ts";
 import { type Finger, Passes, type Send } from "./passes.ts";
 import { Sight } from "./sight.ts";
@@ -44,7 +45,7 @@ export class Frames {
 
   /** Whether this finger is the web page's from now on. One frame has fingers at a time. */
   down(pointer: number, on: Element, at: Point): boolean {
-    if (!(on instanceof HTMLIFrameElement) || isAtEdge(on, at)) return false;
+    if (!(on instanceof HTMLIFrameElement || isOpenSite(on)) || isAtEdge(on, at)) return false;
     if (this.#isRefused) {
       this.refused?.();
       return false;
@@ -101,7 +102,8 @@ export class Frames {
   #say(is: "down" | "move" | "here" | "up", fingers: Finger[]) {
     if (!this.#now) return;
     this.#now.said = performance.now();
-    this.#passes.push({ is, frame: this.#now.sight.place, fingers }, this.#now.sight);
+    const { sight } = this.#now;
+    this.#passes.push({ is, frame: sight.place, fingers, site: sight.site }, sight);
   }
 
   #look() {

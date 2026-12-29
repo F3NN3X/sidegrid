@@ -52,10 +52,14 @@ pub(crate) fn check(
         .filter_map(|p| Some(p.get("id")?.as_str()?.to_string()))
         .collect();
     let scene = Scene::new(around, pages);
+    let own = match around.in_package {
+        true => scope.of_package(),
+        false => *scope,
+    };
     let mut run = Run {
         doc,
         dir,
-        scope,
+        scope: &own,
         scene: &scene,
         used,
         sink,
@@ -70,12 +74,7 @@ pub(crate) fn check(
     run.rules();
     run.pinned();
     run.island();
-    state::with_screen(
-        items(doc.get("alerts")),
-        (scope, &scene),
-        run.used,
-        run.sink,
-    );
+    state::with_screen(items(doc.get("alerts")), (&own, &scene), run.used, run.sink);
     let ids = std::mem::take(&mut run.ids);
     run.unique("card or pinned item", &ids);
     run.pictures(doc, "");
