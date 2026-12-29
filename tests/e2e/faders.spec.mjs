@@ -38,20 +38,20 @@ test("one notch of the wheel is one step, however a browser says it, and small o
       }
     }, all);
   let now = 50;
-  for (const notch of [
+  for (const [i, notch] of [
     { deltaY: -80 },
     { deltaY: -100 },
     { deltaY: -120 },
     { deltaY: -3, deltaMode: 1 },
     { deltaY: -33, wheelDeltaY: 120 },
-  ]) {
-    await turn([notch]);
+  ].entries()) {
+    await turn([{ ...notch, at: i * 500 }]);
     now += 5;
     await expect(slider, JSON.stringify(notch)).toHaveValue(String(now));
     await expect.poll(last).toBe(now);
     pc.set({ "made.volume": now });
   }
-  await turn(Array.from({ length: 10 }, (_, i) => ({ deltaY: 10, at: 1000 + i * 16 })));
+  await turn(Array.from({ length: 10 }, (_, i) => ({ deltaY: 10, at: 3000 + i * 16 })));
   await expect(slider).toHaveValue(String(now - 5));
   // What is left of a move is forgotten after a pause.
   await turn([
