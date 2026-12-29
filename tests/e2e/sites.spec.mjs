@@ -207,7 +207,7 @@ test("where a site can't be kept the card says so", async ({ page, browser }) =>
   try {
     // As every other web page then, with why.
     await expect(page.locator(".web iframe")).toBeVisible();
-    await expect(page.getByText("Not allowed to keep you signed in on this PC.")).toBeVisible();
+    await expect(page.getByText("Allow this site in Settings › Safety to stay signed in.")).toBeVisible();
     expect(await own.solid(MIDDLE)).toEqual([255]);
     own.app.answers = { is: "there", refused: "download" };
     await expect(page.getByText("This page can't save files here.")).toBeVisible();

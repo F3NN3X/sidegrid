@@ -10,8 +10,9 @@ use webview2_com::Microsoft::Web::WebView2::Win32::{
     COREWEBVIEW2_PERMISSION_STATE_DENY, COREWEBVIEW2_SERVER_CERTIFICATE_ERROR_ACTION_CANCEL,
     ICoreWebView2, ICoreWebView2_4, ICoreWebView2_5, ICoreWebView2_10, ICoreWebView2_11,
     ICoreWebView2_14, ICoreWebView2_18, ICoreWebView2_25, ICoreWebView2_27,
-    ICoreWebView2NavigationStartingEventArgs, ICoreWebView2PermissionRequestedEventArgs3,
-    ICoreWebView2Settings3, ICoreWebView2Settings4, ICoreWebView2Settings5, ICoreWebView2Settings6,
+    ICoreWebView2NavigationStartingEventArgs, ICoreWebView2NewWindowRequestedEventHandler,
+    ICoreWebView2PermissionRequestedEventArgs3, ICoreWebView2Settings3, ICoreWebView2Settings4,
+    ICoreWebView2Settings5, ICoreWebView2Settings6,
 };
 use webview2_com::{
     AddScriptToExecuteOnDocumentCreatedCompletedHandler, BasicAuthenticationRequestedEventHandler,
@@ -35,7 +36,7 @@ pub struct Rules {
 
 impl Rules {
     /// Whether the site may go to this address: by https, or where the settings say. Never to the server, by whatever name.
-    fn may_go(&self, address: &str) -> bool {
+    pub fn may_go(&self, address: &str) -> bool {
         let Ok(url) = Url::parse(address) else {
             return false;
         };
@@ -166,13 +167,16 @@ fn tell_frames(core: &ICoreWebView2) -> Result<()> {
 
 /// Turns down all of that, before the site is loaded: `done` hears when it is, and only then it may be. Any of it that can't be set is an
 /// error, here or there, and then the site isn't shown.
+/// `opens`: what happens when the site wants another window, where it may have one, which can begin empty. None: it gets none.
 pub fn set(
     core: &ICoreWebView2,
     rules: &Rc<RefCell<Option<Rules>>>,
     refused: &Rc<Cell<Option<Refused>>>,
+    opens: Option<ICoreWebView2NewWindowRequestedEventHandler>,
     done: impl FnOnce(Result<()>) + 'static,
 ) -> Result<()> {
     let mut token = 0;
+    let may_be_empty = opens.is_some();
     let says = |why: Refused| {
         let refused = Rc::clone(refused);
         move || refused.set(Some(why))
@@ -189,7 +193,8 @@ pub fn set(
                 args.Uri(&mut address)?;
             }
             let address = take_pwstr(address);
-            let may = may(rules.borrow().as_ref(), &address, is_frame);
+            let may = may(rules.borrow().as_ref(), &address, is_frame)
+                || (may_be_empty && address == "about:blank");
             if may {
                 // SAFETY: as above.
                 return unsafe { args.SetCancel(false) };
@@ -239,11 +244,13 @@ pub fn set(
                 .SetSavesInProfile(false)
         }));
         core.add_PermissionRequested(&own, &mut token)?;
-        let own = NewWindowRequestedEventHandler::create(Box::new(move |_, args| {
-            let turned_down = args.map_or(Ok(()), |args| args.SetHandled(true));
-            window();
-            turned_down
-        }));
+        let own = opens.unwrap_or_else(|| {
+            NewWindowRequestedEventHandler::create(Box::new(move |_, args| {
+                let turned_down = args.map_or(Ok(()), |args| args.SetHandled(true));
+                window();
+                turned_down
+            }))
+        });
         core.add_NewWindowRequested(&own, &mut token)?;
         let own = DownloadStartingEventHandler::create(Box::new(move |_, args| {
             let turned_down = args.map_or(Ok(()), |args| {

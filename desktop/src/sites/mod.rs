@@ -5,6 +5,7 @@
 //! address: that and whether the site is allowed are asked of the server. A page that says nothing more shows none any more.
 //! `guard` is what a site may not do, `view` the engine itself, on the thread of the windows.
 mod guard;
+mod sign_in;
 mod view;
 
 use crate::displays::{self, Displays};
@@ -12,12 +13,12 @@ use crate::running;
 use crate::server::Keeper;
 use guard::Rules;
 use serde::Deserialize;
-use sidegrid_server::log;
+use sidegrid_server::{log, store};
 use std::collections::{HashMap, HashSet};
 use std::sync::mpsc::channel;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
-use tauri::{AppHandle, Manager, WebviewWindow};
+use tauri::{AppHandle, Manager, Url, WebviewWindow};
 use view::{Mouse, Said, Want};
 pub use view::{end, touch};
 
@@ -29,6 +30,9 @@ const SILENT: Duration = Duration::from_secs(8);
 const LOOK: Duration = Duration::from_secs(2);
 /// How long the thread of the windows has for an answer.
 const ANSWERS: Duration = Duration::from_secs(2);
+/// How long the engine has to start, or to let go of its files, and how often it is looked.
+const STARTS: Duration = Duration::from_secs(15);
+const PAUSE: Duration = Duration::from_millis(100);
 
 /// One card of a display. Without a page it is pinned, and on each of them.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Deserialize)]
@@ -73,6 +77,8 @@ struct Now {
     rules: Option<Rules>,
     /// Somebody looks whether they still may, and are still wanted.
     is_watched: bool,
+    /// What the engine has kept is being deleted: nothing of it starts until that is done.
+    is_shut: bool,
 }
 
 #[derive(Default)]
@@ -144,6 +150,108 @@ pub fn site_place(
     show(&window, true).ok_or("no")
 }
 
+/// Opens a window to sign in to the site of this address. Only the settings on the disk say whether it may, not the page that asks. An error
+/// is a sentence for the user.
+#[tauri::command(async)]
+pub fn site_sign_in(window: WebviewWindow, address: String) -> Result<(), String> {
+    const NO: &str = "This site isn't allowed on this PC.";
+    const FAILED: &str = "The sign-in window couldn't be opened. Restart Sidegrid and try again.";
+    let app = window.app_handle();
+    let keeper = app.state::<Keeper>();
+    let port = keeper.run().map(|run| run.port).ok_or(FAILED)?;
+    let (settings, _) = store::settings(keeper.root(), ANSWERS);
+    let sites = settings.safety.map_or_else(Vec::new, |own| own.sites);
+    let pages = settings.network.map_or_else(Vec::new, |own| own.pages);
+    let rules = rules_for(&address, &texts(&sites), &texts(&pages), port).ok_or(NO)?;
+    let root = keeper.root().to_owned();
+    let parent = window.hwnd().map_err(|_| FAILED)?.0 as isize;
+    let began = Instant::now();
+    loop {
+        if app.state::<Sites>().now().is_shut {
+            return Err("Sidegrid is still signing you out. Try again shortly.".into());
+        }
+        let (says, said) = channel();
+        let (root, address, rules) = (root.clone(), address.clone(), rules.clone());
+        let asked = window.run_on_main_thread(move || {
+            let opened = view::engine(&root).and_then(|engine| match engine {
+                Some(engine) => sign_in::open(&engine, parent, &address, rules).map(|()| true),
+                None => Ok(false),
+            });
+            let _ = says.send(opened);
+        });
+        asked.map_err(|_| FAILED)?;
+        match said.recv_timeout(STARTS) {
+            Ok(Ok(true)) => return Ok(()),
+            Ok(Ok(false)) if began.elapsed() < STARTS => std::thread::sleep(PAUSE),
+            why => {
+                log::say(&format!("the window to sign in can't be opened: {why:?}"));
+                return Err(FAILED.into());
+            }
+        }
+    }
+}
+
+fn texts(all: &[impl ToString]) -> Vec<String> {
+    all.iter().map(ToString::to_string).collect()
+}
+
+/// What holds for signing in to this address. None when the user hasn't allowed it.
+fn rules_for(address: &str, sites: &[String], pages: &[String], port: u16) -> Option<Rules> {
+    let origin = |address: &str| {
+        let url = Url::parse(address).ok()?;
+        let is_ours = url.port_or_known_default() == Some(port);
+        (!is_ours).then(|| url.origin().ascii_serialization())
+    };
+    let pages = pages.iter().filter_map(|page| origin(page)).collect();
+    let rules = Rules { pages, port };
+    let own = origin(address)?;
+    let is_allowed = sites.iter().any(|site| origin(site).as_ref() == Some(&own));
+    (is_allowed && rules.may_go(address)).then_some(rules)
+}
+
+/// Signs the user out of all sites: whatever the engine has kept is deleted.
+#[tauri::command(async)]
+pub fn sites_clear(app: AppHandle) -> Result<(), String> {
+    clear_all(&app)
+}
+
+/// The same, for a new beginning.
+pub fn clear_all(app: &AppHandle) -> Result<(), String> {
+    let state = app.state::<Sites>();
+    if std::mem::replace(&mut state.now().is_shut, true) {
+        return Err("Sidegrid is still signing you out.".into());
+    }
+    let done = forget(app);
+    state.now().is_shut = false;
+    done.map_err(|e| {
+        log::say(&format!("what the sites kept can't be deleted: {e}"));
+        "Not everything could be deleted. Restart Sidegrid and try again.".into()
+    })
+}
+
+fn forget(app: &AppHandle) -> std::io::Result<()> {
+    let (says, said) = channel();
+    let asked = app.run_on_main_thread(move || {
+        view::end();
+        let _ = says.send(());
+    });
+    // Without that the files are held, and the last of the tries below says so.
+    if asked.is_ok() {
+        let _ = said.recv_timeout(ANSWERS);
+    }
+    let keeper = app.state::<Keeper>();
+    let root = keeper.root();
+    store::sites::mark(root)?;
+    let began = Instant::now();
+    loop {
+        // The engine lets go of its files a moment after it was closed.
+        match store::sites::finish(root) {
+            Err(_) if began.elapsed() < STARTS => std::thread::sleep(PAUSE),
+            done => return done,
+        }
+    }
+}
+
 /// What the mouse does on a site, at a place in px of the page.
 #[tauri::command(async)]
 pub fn site_mouse(
@@ -193,6 +301,9 @@ fn show(window: &WebviewWindow, is_page: bool) -> Option<Vec<Said>> {
     let (wants, rules, mark) = {
         let state = window.state::<Sites>();
         let now = state.now();
+        if now.is_shut {
+            return None;
+        }
         let own = now.windows.get(&label)?;
         let is_heard = own.is_heard();
         let one = |one: &Placed| Want {
@@ -302,6 +413,33 @@ mod tests {
         assert!(!now.is_there("a", &first));
         let next = mark(&mut now);
         assert!(!now.is_there("a", &first) && now.is_there("a", &next));
+    }
+
+    #[test]
+    fn somebody_signs_in_only_where_the_settings_allow_it() {
+        let sites = [
+            "https://Chat.example.com",
+            "http://nas.lan:8080",
+            "http://open.lan",
+        ]
+        .map(String::from);
+        let sites = [&sites[..], &["http://localhost:3922".into()]].concat();
+        let pages = ["http://nas.lan:8080/", "http://localhost:3922"].map(String::from);
+        let may = |address: &str| rules_for(address, &sites, &pages, 3922);
+        assert!(may("https://chat.example.com/login?a=1").is_some());
+        let near = may("http://nas.lan:8080/x").expect("it is listed");
+        assert_eq!(near.pages, ["http://nas.lan:8080"], "never our own");
+        for address in [
+            "https://example.com/",
+            "https://chat.example.com.evil.example/",
+            "http://chat.example.com/",
+            "http://open.lan/",
+            "http://localhost:3922/",
+            "https://me@chat.example.com/",
+            "",
+        ] {
+            assert!(may(address).is_none(), "{address}");
+        }
     }
 
     #[test]

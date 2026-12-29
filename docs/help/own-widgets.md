@@ -61,7 +61,24 @@ Any card can do this: select it in Edit and choose **Full screen** under **Tap, 
 
 ### Signing in
 
-A web page on a card can't keep you signed in. It opens in a closed frame without cookies or saved data, so that a site can't follow you or reach your displays. Many sites with a sign-in also refuse to be shown inside another page.
+A web page on a card usually opens in a closed frame without cookies or saved data, so that a site can't follow you or reach your displays. Many sites with a sign-in also refuse to be shown that way.
+
+The **Web page** widget can keep you signed in, on a display that is a window of the Sidegrid app (**Another monitor**):
+
+1. In Edit, select the card and turn on **Keep me signed in**.
+2. Sidegrid names the site. Select **Allow**.
+3. Select **Sign in…** and sign in with your keyboard. The top line of that window shows which site you are at. Close it when you are done.
+
+Anyone at the display can then use the site as you, so choose what you allow. All cards and displays of this PC share one sign-in for each site.
+
+- A tablet, a browser and other PCs don't show such a card's page.
+- You can tap, scroll and click on the display, but not type there.
+- **Reload interval** isn't used for these cards.
+- The page is closed when nobody has seen it for 5 minutes, and loads again when it's shown.
+- The site gets no microphone, camera, location, notifications, downloads or passkeys. It can only open another window while you sign in.
+- Some sites ask you to sign in again after Sidegrid was closed.
+
+[Settings › Safety](settings:safety) › **Signed-in web pages** lists the sites. **Remove** takes the permission back. **Sign out and clear** signs you out of all of them and deletes what they stored. Sign-ins are kept by the web engine in Sidegrid's data folder on this PC. Other programs running under your Windows account may be able to read them.
 
 Settings in an address such as `https://example.com/?city={set.city}` are sent to the site. You cannot include PC readings. In a package, specify the host explicitly. A setting in or before the host triggers a warning that any site can open. A setting for the whole address shows the default site or explains who chooses the page.
 

@@ -93,7 +93,7 @@
       "type": "switch",
       "id": "keep",
       "title": "Keep me signed in",
-      "hint": "Only for sites allowed on this PC. Anyone at this display can use the site as you.",
+      "hint": "Only for sites allowed on this PC, in a display window of the Sidegrid app. Anyone at this display can use the site as you.",
       "default": false
     }
   ],

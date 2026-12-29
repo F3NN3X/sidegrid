@@ -5,11 +5,11 @@
 #![allow(unsafe_code)]
 // The calls of WebView2 and of Windows' composition.
 use super::guard::{self, Refused, Rules};
-use super::{MOST, Place, Spot};
+use super::{MOST, Place, Spot, sign_in};
 use crate::windows::own_web_folder;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use sidegrid_server::log;
+use sidegrid_server::{log, store};
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -130,6 +130,8 @@ struct Engine {
 struct State {
     is: Rc<Cell<Is>>,
     since: Rc<Cell<Instant>>,
+    /// All of the guard is there, so it may be loaded.
+    is_guarded: Rc<Cell<bool>>,
     refused: Rc<Cell<Option<Refused>>>,
 }
 
@@ -138,6 +140,7 @@ impl State {
         Self {
             is: Rc::new(Cell::new(Is::Waits)),
             since: Rc::new(Cell::new(Instant::now())),
+            is_guarded: Rc::default(),
             refused: Rc::default(),
         }
     }
@@ -432,7 +435,10 @@ impl House {
         }
         // One that is only starting is still wanted, and one that failed stays for a while, so that it isn't tried at each look.
         let is_ready = |engine: &Engine| matches!(*engine.made.borrow(), Some(Ok(_)));
-        if self.views.is_empty() && self.engine.as_ref().is_some_and(is_ready) {
+        if self.views.is_empty()
+            && !sign_in::is_open()
+            && self.engine.as_ref().is_some_and(is_ready)
+        {
             self.engine = None;
         }
         is_there
@@ -461,6 +467,8 @@ fn start(root: &Path) -> Engine {
 }
 
 fn begin(root: &Path, made: &Made<ICoreWebView2Environment3>) -> Result<()> {
+    // What was to be deleted isn't used once more.
+    store::sites::finish(root)?;
     // Only there: whoever is signed in to something stays that nowhere else.
     let folder = own_web_folder(root, FOLDER)?;
     let own = Rc::clone(made);
@@ -515,6 +523,7 @@ impl View {
                     unsafe { parts.controller.SetBounds(rect)? };
                     let (core, own) = (parts.core.clone(), state.clone());
                     let goes = move |how: Result<()>| {
+                        own.is_guarded.set(how.is_ok());
                         // SAFETY: as above, and it copies the text.
                         let went =
                             how.and_then(|()| unsafe { core.Navigate(&HSTRING::from(&address)) });
@@ -524,7 +533,7 @@ impl View {
                             own.set(Is::Failed);
                         }
                     };
-                    guard::set(&parts.core, &rules, &state.refused, goes)?;
+                    guard::set(&parts.core, &rules, &state.refused, None, goes)?;
                     Ok(parts)
                 });
                 // Whoever wanted it can be gone. Then it closes with this.
@@ -796,8 +805,50 @@ pub fn leave(label: &str) {
     with(|house| house.forget(label));
 }
 
-/// The app ends.
+/// The engine, for a window to sign in. None while it starts.
+pub fn engine(root: &Path) -> Result<Option<ICoreWebView2Environment3>> {
+    let found = with(|house| {
+        let is_over =
+            |engine: &Engine| engine.is_over.get() || matches!(*engine.made.borrow(), Some(Err(_)));
+        // Whoever asks for this waits for it: one that failed is tried again at once.
+        if house.engine.as_ref().is_none_or(is_over) {
+            house.engine = Some(start(root));
+        }
+        house.engine.as_ref().map(|engine| Rc::clone(&engine.made))
+    });
+    let Some(made) = found.flatten() else {
+        return Ok(None);
+    };
+    match &*made.borrow() {
+        None => Ok(None),
+        Some(Err(e)) => Err(e.clone()),
+        Some(Ok(engine)) => Ok(Some(engine.clone())),
+    }
+}
+
+/// The last window to sign in is closed: each site is loaded anew. Without any the engine isn't needed any more.
+pub fn again() {
+    let all = with(|house| {
+        house.settle("");
+        let views = house.views.values();
+        let views = views.filter(|view| view.state.is_guarded.get());
+        let one = |view: &View| {
+            let made = view.made.borrow();
+            let parts = made.as_ref()?.as_ref().ok()?;
+            Some((parts.core.clone(), view.address.clone(), view.state.clone()))
+        };
+        views.filter_map(one).collect::<Vec<_>>()
+    });
+    for (core, address, state) in all.unwrap_or_default() {
+        state.set(Is::Waits);
+        // SAFETY: the engine is alive, and copies the text.
+        let _ = unsafe { core.Navigate(&HSTRING::from(address)) };
+    }
+}
+
+/// The app ends, or all that the engine has kept goes.
 pub fn end() {
+    sign_in::end();
     with(|house| *house = House::default());
 }
 

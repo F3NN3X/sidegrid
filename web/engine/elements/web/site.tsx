@@ -3,7 +3,7 @@ import type { SiteIs, SiteRefused, Sites } from "../../source";
 
 /** What the card says for how the site is. Nothing: it is there, or will be in a moment. */
 export const SITE_SAYS: Partial<Record<SiteIs, string>> = {
-  no: "Not allowed to keep you signed in on this PC.",
+  no: "Allow this site in Settings › Safety to stay signed in.",
   failed: "This PC can't keep you signed in here.",
   silent: "Can't reach this page. Trying again…",
   ended: "This page stopped.",

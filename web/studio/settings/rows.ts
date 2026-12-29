@@ -367,6 +367,14 @@ const ALL = [
     path: "games.own",
   },
   {
+    id: "sites",
+    group: "safety",
+    title: "Signed-in web pages",
+    hint: "Sites that may keep you signed in on a Web page widget. Anyone at a display with one can use it as you.",
+    words: "sign in out login cookies clear website account",
+    path: "safety.sites",
+  },
+  {
     id: "trial",
     group: "safety",
     title: "Test without starting programs",
