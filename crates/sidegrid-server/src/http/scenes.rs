@@ -180,7 +180,7 @@ pub(super) async fn run(
         found.cloned().ok_or_else(missing)?
     };
     if let Some(how) = asks(shared, &scene).filter(|_| !confirmed) {
-        return Err(NotDone::Confirm(how).into());
+        return Err(how);
     }
     let title = scene.title.to_string();
     let by = By {
@@ -240,16 +240,59 @@ fn declared_as(shared: &Shared, command: &str) -> Option<Value> {
     declared(command).map(|(_, def)| def.clone())
 }
 
-/// How the whole scene has to be confirmed, because a step of it has to be.
-fn asks(shared: &Shared, scene: &Scene) -> Option<String> {
+/// How the whole scene has to be confirmed, because a step of it has to be. It names all of those: who touches it doesn't see what is in it.
+fn asks(shared: &Shared, scene: &Scene) -> Option<Wrong> {
     let one = |step: &SceneStep| {
         let action = json!(step.do_);
         let def = declared_as(shared, action["do"].as_str()?)?;
-        def["confirm"].as_str().map(str::to_string)
+        let is_held = def["confirm"].as_str()? != "twice";
+        Some((is_held, asked_of(&def, &action["with"])))
     };
     let all: Vec<_> = scene.steps.iter().filter_map(one).collect();
-    let held = all.iter().find(|how| *how != "twice");
-    held.or(all.first()).cloned()
+    let is_held = all.iter().any(|(is_held, _)| *is_held);
+    let mut said: Vec<_> = all.into_iter().map(|(_, ask)| ask).collect();
+    if said.is_empty() {
+        return None;
+    }
+    let code = if is_held { "hold" } else { "twice" };
+    if is_held {
+        said.insert(0, "Press and hold to confirm.".into());
+    }
+    let status = StatusCode::PRECONDITION_REQUIRED;
+    Some(Wrong::new(status, code, said.join("\n")))
+}
+
+/// What is asked before a command is sent with this, as `askedOf` in run.ts.
+fn asked_of(def: &Value, with: &Value) -> String {
+    let word = |key: &str| match as_kind(&with[key], Some("text")) {
+        Value::String(text) => text.replace(char::is_control, " "),
+        _ => String::new(),
+    };
+    let part = |part: &str| {
+        let mut all = String::new();
+        for (i, piece) in part.split('{').enumerate() {
+            match piece.split_once('}').filter(|_| i > 0) {
+                Some((key, rest)) => all.extend([word(key).as_str(), rest]),
+                None => all.push_str(piece),
+            }
+        }
+        all
+    };
+    let title = || format!("{}?", def["title"].as_str().unwrap_or_default());
+    // What a value is by then nobody knows yet.
+    let is_open = |with: &Value| {
+        with.as_str()
+            .is_some_and(|text| text.starts_with('{') && text.ends_with('}'))
+    };
+    let is_open = with
+        .as_object()
+        .is_some_and(|all| all.values().any(is_open));
+    let Some(ask) = def["ask"].as_str().filter(|_| !is_open) else {
+        return title();
+    };
+    let parts = ask.split(" · ").map(part);
+    let parts: Vec<_> = parts.filter(|part| !part.trim().is_empty()).collect();
+    parts.join(" · ")
 }
 
 /// Begins it, unless it runs. For the same display that is the same press, and whoever pressed hears of the one that runs. For another one it
