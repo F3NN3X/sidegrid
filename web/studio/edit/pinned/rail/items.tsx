@@ -53,8 +53,9 @@ function Add({ edit, rail, onAdd }: { edit: Editing; rail: readonly RailItem[]; 
     { id: "widget", title: "A widget…", onChoose: () => choose(true) },
     { id: "space", title: "Spacer", onChoose: () => onAdd({ space: true }) },
     "line",
-    ...readyFor({ screen, page: page.id, inputs, screens }).map(({ title, item }, i) => ({
-      id: `ready ${i}`,
+    ...readyFor({ screen, page: page.id, inputs, screens }).map(({ title, item }) => ({
+      // Not its place: with one more microphone each would stand for the one before it.
+      id: `ready ${JSON.stringify(item)}`,
       title,
       onChoose: () => onAdd(item),
     })),
