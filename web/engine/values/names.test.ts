@@ -1,9 +1,10 @@
 import { expect, it } from "vitest";
 import pc from "../../../builtin/sources/pc/source.json";
 import cases from "../../../tests/cases/names.json";
+import parts from "../../../tests/cases/parts.json";
 import type { Widget, WireHistory, WireShownConnection } from "../../formats/types";
 import { Known } from "./known";
-import { Names } from "./names";
+import { Names, safe } from "./names";
 import type { Info } from "./reading";
 import { named } from "./rows";
 import { shownOn } from "./several";
@@ -57,6 +58,21 @@ it("has a name stand for a microphone only when the file itself says so", () => 
   for (const raw of [mic, "audio.microphone.{set.s1}"]) expect(names.whole(raw)(look), raw).toBe(mic);
   for (const raw of ["audio.{set.s0}.{set.s1}", "{set.s2}", "{my.of}", "this.microphone.input-a"])
     expect(names.whole(raw)(look), raw).toBe("");
+});
+
+it("gives a row what the Studio left out of it", () => {
+  const fields = [
+    { type: "text", id: "title", default: "" },
+    { type: "switch", id: "loud", default: true },
+    { type: "number", id: "least", of: "value" },
+  ];
+  const widget = { settings: [{ type: "list", id: "rows", fields, default: [] }] } as unknown as Widget;
+  const card = { id: "a", widget: "mine/a", settings: { rows: [{ title: "Boats" }, { loud: false }] } };
+  const names = Names.of(card, widget, new Known(new Map(), []), new Map());
+  expect(names.settings().rows).toEqual([
+    { title: "Boats", loud: true },
+    { title: "", loud: false },
+  ]);
 });
 
 it("has the user's calls stand for nothing in the widget of a package", () => {
@@ -117,6 +133,10 @@ it("calls a value of one in a list by its row's name and the field", () => {
   expect(called(`${disk}.temp`, [])).toEqual(guessed("sda 1"));
   expect(called(`${disk}.temp`)).toEqual(guessed("sda 1"));
   expect(new Set(asked)).toEqual(new Set(["pkg.acme.nas.home.disks"]));
+});
+
+it("writes a word as a part of a name as the server does", () => {
+  for (const { word, part } of parts.cases) expect(safe(word), word).toBe(part);
 });
 
 it("finds rows by a setting, against the cases both languages share", () => {

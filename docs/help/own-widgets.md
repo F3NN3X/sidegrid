@@ -59,9 +59,36 @@ Changing page or screen, or a display that dims, also ends full screen. Alerts a
 
 Any card can do this: select it in Edit and choose **Full screen** under **Tap, hold and swipe**. Items on a rail can't.
 
-### Signing in
+### Zoom
 
-A web page on a card can't keep you signed in. It opens in a closed frame without cookies or saved data, so that a site can't follow you or reach your displays. Many sites with a sign-in also refuse to be shown inside another page.
+**Zoom** in the **Web page** widget's settings makes the page smaller or larger. Smaller shows more of it. A YouTube video always fits its card.
+
+### Sidegrid's own browser
+
+A web page on a card usually opens in a closed frame without cookies or saved data, so that a site can't follow you or reach your displays. Many sites refuse to be shown that way, and the card then says something like "refused to connect". When a site on the internet says so itself, Edit tells you.
+
+The **Web page** widget can show such a site in Sidegrid's own browser and keep you signed in, on a display that is a window of the Sidegrid app (**Another monitor**):
+
+1. In Edit, select the card and turn on **Show in Sidegrid's own browser**.
+2. Sidegrid names the site. Select **Allow**.
+3. If the site needs a sign-in, select **Sign in…** and sign in with your keyboard. The top line of that window shows which site you are at. Close it when you are done.
+
+**Whoever can touch the display uses the site as you.** They can read, send, change and buy what you can there. Don't allow a site where that would be a problem, such as your bank. All cards and displays of this PC share one sign-in for each site.
+
+- A tablet, a browser and other PCs don't show such a card's page.
+- You can tap, scroll and click on the display, but not type there.
+- The page stays on its own site and the others you allowed. `music.example.com` and `accounts.example.com` count as one site, so allowing one allows all of `example.com`. Names at home work the same: `https://photos.home.lan` also allows `https://router.home.lan`. An IP address, a name without a dot or an `http://` address allows only itself. Other links aren't opened, and the card says so.
+- If the site sends the page to another one to sign in again, the card says that. Sign in again with **Sign in…** in Edit.
+- **Reload interval** isn't used for these cards.
+- **Site sees** is the device that the site is told it is on, such as an iPhone. Many sites have a phone layout, which suits a narrow card. **Your own text** is sent as the browser's name (user agent). Some sites still turn you away: this doesn't get past a site's own rules or sign-in checks. A page in a closed frame always sees the device it is shown on.
+- **When not shown** is what happens while another page of the screen is open. **Stop after 5 minutes** closes the web page, and it loads again when it's shown. **Keep running** leaves it open, so music goes on. When the display shows another screen, it closes at once.
+- Each open page uses as much memory as a browser tab, often several hundred MB. A display keeps at most eight open.
+- If a page stops, select **Load again** on the card.
+- The site gets no microphone, camera, location, notifications or downloads. It can only open another window while you sign in.
+- You can use a passkey in the sign-in window. A site that asks for it again on the display won't work there.
+- Some sites ask you to sign in again after Sidegrid was closed.
+
+[Settings › Safety](settings:safety) › **Signed-in web pages** lists the sites. **Remove** takes the permission back and closes its sign-in window. **Sign out and clear** signs you out of all of them and deletes what they stored. Sign-ins are kept by the web engine in Sidegrid's data folder on this PC. Other programs running under your Windows account may be able to read them.
 
 Settings in an address such as `https://example.com/?city={set.city}` are sent to the site. You cannot include PC readings. In a package, specify the host explicitly. A setting in or before the host triggers a warning that any site can open. A setting for the whole address shows the default site or explains who chooses the page.
 

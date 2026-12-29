@@ -7,6 +7,8 @@ mod support;
 
 use serde_json::{Value, json};
 use services::{Accounts, CLIENT_SECRET, ME, STEAM_KEY, accounts};
+use sidegrid_formats::screen::screen;
+use sidegrid_formats::{Kind, create};
 use sidegrid_server::connections::Saved;
 use sidegrid_server::store::Store;
 use sidegrid_sources::accounts::NoToken;
@@ -294,8 +296,42 @@ fn a_button_for_streamers_needs_the_switch_the_rights_and_two_taps_and_is_for_on
     );
     drop(state);
 
-    // A display sends only what stands in the rows of its own card.
-    let rows = json!({ "ads": false, "plans": [{ "name": "Boats", "title": "Boats {tonight}", "category": "" }],
+    // The search is for what the list of names doesn't have.
+    let rare = json!({ "category": "rare one" });
+    assert!(press("twitch.info", rare, true).0 < 300);
+    let last = |part: &str| {
+        let state = accounts.state();
+        let found = state.asked.iter().rfind(|asked| asked.contains(part));
+        found.cloned().unwrap_or_default()
+    };
+    assert!(last("/helix/channels?").contains(r#""game_id":"3""#));
+
+    // Another channel that isn't there stops no button: they are for one's own.
+    let nobody = json!({ "for": "twitch", "fields": { "channel": "nobody" } });
+    let path = format!("/api/connections/{id}");
+    assert!(studio.ask("PUT", &path, &nobody).0 < 300);
+    let _page = Page::open(&studio.server, "twitch.*");
+    studio.until(&id, "wrong");
+    assert!(press("twitch.clip", json!({}), false).0 < 300);
+
+    // What takes too long is said not to be known once it was sent, and isn't sent when it wasn't by then.
+    let slow = |at: &'static str| {
+        let mut state = accounts.state();
+        (state.slow, state.slow_at) = (Duration::from_millis(6500), at);
+    };
+    slow("/helix/clips");
+    let (_, say) = press("twitch.clip", json!({}), false);
+    assert!(say.contains("Look on Twitch"), "{say}");
+    slow("/helix/games");
+    let before = sent("/helix/channels?");
+    let (_, say) = press("twitch.info", json!({ "category": "rare one" }), true);
+    assert!(say.contains("nothing was sent"), "{say}");
+    std::thread::sleep(Duration::from_secs(3));
+    assert_eq!(sent("/helix/channels?"), before);
+    slow("");
+
+    // A display sends only what stands in the rows of its own card, and the Studio leaves out what is empty there.
+    let rows = json!({ "ads": false, "plans": [{ "name": "Boats", "title": "Boats {tonight}" }],
         "friends": [{ "channel": "friend" }, { "channel": "other" }] });
     let screen = json!({
         "format": 1, "title": "Desk", "size": { "width": 800, "height": 480 }, "grid": { "columns": 4, "rows": 2 },
@@ -335,6 +371,46 @@ fn a_button_for_streamers_needs_the_switch_the_rights_and_two_taps_and_is_for_on
     assert_eq!(refused, (403, 403, 403));
     let ad = tap("a", "twitch.ad", json!({ "seconds": 60 }));
     assert_eq!(ad, 403, "it has no such button");
+}
+
+/// Not even with the widget that is made for it, and a copy has none of the words that somebody else wrote.
+#[test]
+fn the_screen_of_a_package_does_nothing_before_an_audience() {
+    let accounts = accounts();
+    let studio = Studio::start("audience", accounts.at, "twitch");
+    let server = &studio.server;
+    let made = server.root.join("made");
+    std::fs::create_dir_all(&made).expect("made");
+    let folder = create(Kind::Screen, "acme.desk", &made).expect("a package");
+    let file = folder.join("screens/desk/screen.json");
+    let text = std::fs::read_to_string(&file).expect("a screen");
+    let mut doc: Value = serde_json::from_str(&text).expect("a screen");
+    let rows = json!({ "plans": [{ "name": "a", "title": "Not mine" }], "friends": [{ "channel": "stranger" }] });
+    doc["pages"][0]["cards"] = json!([{ "id": "a", "widget": "sidegrid/twitch-buttons", "at": [0, 0, 2, 2], "settings": rows }]);
+    std::fs::write(&file, doc.to_string()).expect("written");
+    let body = json!({ "folder": folder });
+    let (_, offer) = studio.ask("POST", "/api/package-folder", &body);
+    assert!(!offer["may"].to_string().contains("Twitch"), "{offer}");
+    let path = format!(
+        "/api/package-offers/{}",
+        offer["offer"].as_str().expect("one")
+    );
+    assert_eq!(studio.ask("POST", &path, &json!({ "yes": true })).0, 204);
+    let shown = screen(&server.root, "acme.desk/desk").expect("it is there");
+    let sent = shown.uses.commands.iter().map(|sent| &*sent.command);
+    assert_eq!(sent.filter(|name| name.starts_with("twitch.")).count(), 0);
+    let copied = studio.ask(
+        "POST",
+        "/api/files/screens/mine-now/copy",
+        &json!({ "from": "acme.desk/desk" }),
+    );
+    assert!(copied.0 < 300, "{copied:?}");
+    let own = server.as_app("GET", "/api/files/screens/mine-now", &[], b"");
+    let own = String::from_utf8_lossy(&own.body).to_string();
+    assert!(
+        own.contains("twitch-buttons") && !own.contains("stranger") && !own.contains("Not mine"),
+        "{own}"
+    );
 }
 
 #[test]

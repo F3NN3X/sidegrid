@@ -344,8 +344,9 @@ fn a_file_that_was_changed_by_hand_runs_nothing_it_may_not() {
     assert_eq!(by_app.status, 422, "a value names no program");
     let file = server.root.join("state/scenes.json");
     let press = || {
-        let body = run("own").to_string();
-        let done = server.as_app("POST", "/api/do", &[], body.as_bytes());
+        let mut body = run("own");
+        body["confirmed"] = true.into();
+        let done = server.as_app("POST", "/api/do", &[], body.to_string().as_bytes());
         (
             done.status,
             told(&done)["error"]["say"]
@@ -360,6 +361,11 @@ fn a_file_that_was_changed_by_hand_runs_nothing_it_may_not() {
         say.contains("A value can't choose what is started"),
         "{say}"
     );
+    let title = json!({ "do": "twitch.info", "with": { "title": "{media.title}" } });
+    let scenes = json!({ "format": 1, "scenes": [{ "id": "own", "title": "Own", "steps": [{ "do": title }] }] });
+    std::fs::write(&file, scenes.to_string()).expect("written");
+    let (_, say) = press();
+    assert!(say.contains("what your viewers get"), "{say}");
     std::fs::write(&file, "{ \"format\": 1, \"scen").expect("written");
     assert_eq!(
         press(),

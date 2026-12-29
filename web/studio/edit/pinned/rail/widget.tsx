@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import type { Card, RailWidget, Setting } from "../../../../formats/types.ts";
 import { Dialog } from "../../../../ui/dialog.tsx";
 import { wornOn } from "../../../draw/one.ts";
+import { WEB_PAGE } from "../../../editor.ts";
 import { put } from "../../../files/fields.ts";
 import { FormProvider } from "../../../form/around.tsx";
 import { Form } from "../../../form/form.tsx";
@@ -48,6 +49,8 @@ export function WidgetFields(props: { edit: Editing; item: RailWidget; setOne: S
         id="rail.settings"
         settings={widget?.settings ?? NONE}
         chosen={item.settings as Chosen | undefined}
+        // Only a card is shown in Sidegrid's own browser.
+        hidden={item.widget === WEB_PAGE ? ["keep", "runs", "sees", "agent"] : undefined}
         onChange={setSettings}
       />
       <Does item={item} on="tap" label="On tap" none="Default widget action." setOne={setOne} />

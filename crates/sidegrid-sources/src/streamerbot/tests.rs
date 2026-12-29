@@ -97,10 +97,15 @@ async fn it_runs_only_an_action_that_is_there_and_only_for_who_knows_the_passwor
         .expect("said");
     assert_eq!(went.await.expect("heard"), Ok(()));
 
+    // Sent, and then nothing more is heard: it can have run.
+    let sent = run(ONE);
+    receive(&mut socket).await.expect("asked");
+
     host.set_setting(ON, json!(false));
     assert_eq!(run(ONE).await.expect("heard"), Err(OFF.to_string()));
     // Lost: what was asked then isn't run later.
     drop(socket);
+    assert_eq!(sent.await.expect("heard"), Err(UNSURE.to_string()));
     until("lost", || host.values()["streamerbot.connected"] == false).await;
     assert_eq!(host.values()["streamerbot.actions"], Value::Null);
     running.stop().await;

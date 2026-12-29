@@ -21,6 +21,8 @@ const ON: &str = "safety.streamerbot";
 /// So many actions are listed. Who has more than a few hundred is rare.
 const MOST: usize = 1000;
 const NAME: usize = 100;
+/// Nobody hears any more how it went so long after it was asked for: the server waits for six seconds, and would say that it wasn't done.
+const ANSWERS: Duration = Duration::from_secs(4);
 /// The list is asked for again after so long, while something shows it. Streamer.bot doesn't say that it changed.
 const LOOKS: Duration = Duration::from_secs(20);
 
@@ -34,6 +36,7 @@ const WRONG_PASSWORD: &str = "Check the password of Streamer.bot's WebSocket Ser
 const WANTS_PASSWORD: &str = "Streamer.bot asks for a password. Enter it here.";
 const NO_PASSWORD: &str = "Streamer.bot doesn't ask for a password. Turn on Authentication there, or leave the password blank here.";
 const GONE: &str = "Streamer.bot doesn't have this action now, or it is turned off there.";
+const UNSURE: &str = "Streamer.bot didn't answer. Look there whether it ran before you try again.";
 const REFUSED: &str = "Streamer.bot refused this.";
 
 pub struct StreamerBot;
@@ -234,10 +237,20 @@ fn wanted<'a>(
     is_there.then_some(id).ok_or(GONE)
 }
 
+/// Who waits to hear how it went, by the name of the request.
+type Waiting = HashMap<String, Asked>;
+
 async fn session(context: &Context, socket: &mut Socket) -> Result<(), ()> {
+    let mut waiting = Waiting::new();
+    let ended = serve(context, socket, &mut waiting).await;
+    // They were sent, and nobody can say what came of them.
+    let left = waiting.into_values();
+    left.for_each(|asked| asked.answer(Err(UNSURE.into())));
+    ended
+}
+
+async fn serve(context: &Context, socket: &mut Socket, waiting: &mut Waiting) -> Result<(), ()> {
     let mut actions: Actions = None;
-    // Who waits to hear how it went, by the name of the request.
-    let mut waiting: HashMap<String, (Asked, Instant)> = HashMap::new();
     let mut asks = 0_u64;
     let mut tick = every(Duration::from_secs(1));
     ask(socket, "list", "GetActions", Value::Null).await?;
@@ -247,16 +260,20 @@ async fn session(context: &Context, socket: &mut Socket) -> Result<(), ()> {
         tokio::select! {
             // Before the first list nobody can say whether an action is there.
             Some(asked) = context.asked(), if actions.is_some() => match wanted(context, &asked.command, &actions) {
+                // It waited for the list, and later it would be a surprise.
+                _ if asked.at.elapsed() >= ANSWERS => asked.answer(Err(NOT_CONNECTED.into())),
                 Ok(id) => {
                     asks += 1;
                     let own = format!("do-{asks}");
-                    ask(socket, &own, "DoAction", json!({ "action": { "id": id } })).await?;
-                    waiting.insert(own, (asked, Instant::now()));
+                    let action = json!({ "action": { "id": id } });
+                    waiting.insert(own.clone(), asked);
+                    ask(socket, &own, "DoAction", action).await?;
                 }
                 Err(why) => asked.answer(Err(why.into())),
             },
             _ = tick.tick() => {
-                waiting.retain(|_, (_, at)| at.elapsed() < SILENT);
+                let late = waiting.extract_if(|_, asked| asked.at.elapsed() >= ANSWERS);
+                late.for_each(|(_, asked)| asked.answer(Err(UNSURE.into())));
                 let is_time = looked.elapsed() >= LOOKS;
                 // Asked now and then also when nobody looks: only so it shows that it is still there.
                 if is_time && (context.wanted("streamerbot.actions") || looked.elapsed() >= 3 * LOOKS) {
@@ -281,7 +298,7 @@ async fn session(context: &Context, socket: &mut Socket) -> Result<(), ()> {
                         }
                     }
                     Some(id) => {
-                        if let Some((asked, _)) = waiting.remove(id) {
+                        if let Some(asked) = waiting.remove(id) {
                             let is_done = said["status"] == "ok";
                             asked.answer(if is_done { Ok(()) } else { Err(REFUSED.into()) });
                         }

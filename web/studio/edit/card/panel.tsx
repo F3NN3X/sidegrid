@@ -8,7 +8,6 @@ import { Details, Group } from "../../../ui/details.tsx";
 import { Note } from "../../../ui/note.tsx";
 import { isHeld, NO_ADDRESS, NO_CHANGE, WEB_PAGE } from "../../editor.ts";
 import type { How, Made } from "../../files/document.ts";
-import { useFile } from "../../files/use.ts";
 import { FormProvider, useFormAround, useRead } from "../../form/around.tsx";
 import { Draft } from "../../form/draft.tsx";
 import { Fold } from "../../form/fold.tsx";
@@ -28,6 +27,7 @@ import { State } from "../several/state.tsx";
 import { onCard, orNone, put } from "./changes.ts";
 import { Connection, connectionsFor } from "./connection.tsx";
 import { Dress } from "./dress.tsx";
+import { Keep } from "./keep.tsx";
 import { useLooks } from "./looks.ts";
 import { Opens } from "./opens.tsx";
 import styles from "./panel.module.css";
@@ -83,16 +83,14 @@ export function CardPanel({ edit, card }: { edit: Editing; card: Card }) {
     [connectionsFor(edit, card, widget), card.connection ?? [], card.connections ?? []].flat().length > 0;
   const common = { edit, card, widget, setCard };
   const held = isHeld(widget);
-  const { doc: rules } = useFile("settings");
-  // Keeping somebody signed in is only offered where a site was allowed: there is no way yet to do that here.
-  const canKeep = card.widget !== WEB_PAGE || rules?.safety?.sites !== undefined;
+  const isPage = card.widget === WEB_PAGE;
   const close = () => {
     // The panel goes, and the keys go on at the card.
     document.querySelector<HTMLElement>(`button[data-card="${CSS.escape(id)}"]`)?.focus();
     choose(undefined);
   };
   const about = widget && card.title ? `${widget.title}, ${cells}` : cells;
-  if (held && card.widget !== WEB_PAGE)
+  if (held && !isPage)
     return (
       <Details title={titleOf(card, edit)} help={`widget:${card.widget}`} about={about} onClose={close}>
         <Group>
@@ -145,7 +143,7 @@ export function CardPanel({ edit, card }: { edit: Editing; card: Card }) {
           id="card.settings"
           settings={settings}
           chosen={chosen}
-          hidden={[...drawnBy, ...(held ? ["url"] : []), ...(canKeep ? [] : ["keep"])]}
+          hidden={[...drawnBy, ...(held ? ["url"] : []), ...(isPage ? ["keep", "runs", "sees", "agent"] : [])]}
           onChange={setSettings}
         >
           {held && (
@@ -155,6 +153,7 @@ export function CardPanel({ edit, card }: { edit: Editing; card: Card }) {
           )}
           {hasConnections && <Connection {...common} />}
         </Form>
+        {isPage && <Keep card={card} setCard={setCard} />}
         <Group>
           <Heading {...common} box={box} />
           {widget && !held && (

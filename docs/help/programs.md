@@ -49,13 +49,17 @@ Sidegrid isn't made or approved by Discord. The app you made there is yours, und
 
 ## Your Twitch channel
 
-The widget **Twitch buttons** makes a clip, sets a marker, changes your title and category, runs an ad or gives a shout-out to another channel. What your viewers notice needs two taps: the title, the ad and the shout-out.
+The widget **Twitch buttons** makes a clip, sets a marker, changes your title and category, runs an ad or gives a shout-out to another channel. What your viewers notice needs two taps: the title, the ad and the shout-out. After the first tap the display says what goes out.
 
 1. Turn on **Twitch buttons** in [Settings › Safety](settings:safety).
 2. Press **Sign in** at Twitch under [Data sources](studio:sources), also if you are signed in already. Twitch then lists what Sidegrid may do. Until you do this, Sidegrid only reads.
 3. Add the widget, and enter your titles and the channels for shout-outs in its settings.
 
-The buttons always work on the channel you signed in with, even if you entered another one to show. Clips, markers and shout-outs need a live stream, markers also past broadcasts, and ads a Twitch affiliate or partner. To take the rights back, turn the setting off and sign in again, or remove Sidegrid under Connections on Twitch.
+The buttons always work on the channel you signed in with, even if you entered another one to show. Clips, markers and shout-outs need a live stream, markers also past broadcasts, and ads a Twitch affiliate or partner. On a screen from a package the buttons do nothing. Make a copy of the screen, then enter your own titles and channels there.
+
+When Twitch doesn't answer in time, the button says whether nothing was sent, or that you have to look on Twitch before you try again.
+
+To take the rights back, turn the setting off and sign in again, or remove Sidegrid under Connections on Twitch.
 
 ## Streamer.bot
 
@@ -66,7 +70,7 @@ The widget **Streamer.bot** has a button for each of its actions that you choose
 3. Turn on **Streamer.bot actions** in [Settings › Safety](settings:safety).
 4. Add the widget and choose the actions.
 
-An action can do anything you made it do there, such as write in your chat or start a program. Sidegrid only says which one to run. Displays can run only the actions on their own buttons, and widgets from somebody else can't run any. An action that is gone or turned off in Streamer.bot isn't run.
+An action can do anything you made it do there, such as write in your chat or start a program. Sidegrid only says which one to run. Displays can run only the actions on their own buttons, and screens and widgets from somebody else can't run any. Make a copy of such a screen, and choose your own actions there. An action that is gone or turned off in Streamer.bot isn't run.
 
 ## Make a button
 

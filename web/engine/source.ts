@@ -69,10 +69,11 @@ export interface Playable {
 }
 
 /**
- * How a site is that keeps the user signed in. no: that isn't allowed for it. silent: it can't be reached, and is tried again. ended: what
+ * How a site is that keeps the user signed in. no: that isn't allowed for it. silent: it can't be reached, and is tried again. elsewhere: it began by going to a
+ * site that isn't allowed, such as one to sign in once more. ended: what
  * drew it is gone. failed: this PC can't show one.
  */
-export type SiteIs = "no" | "waits" | "there" | "silent" | "ended" | "failed";
+export type SiteIs = "no" | "waits" | "there" | "silent" | "elsewhere" | "ended" | "failed";
 /** What a site wanted and doesn't get on a display. */
 export type SiteRefused = "window" | "download" | "program" | "address";
 
@@ -80,6 +81,8 @@ export type SiteRefused = "window" | "download" | "program" | "address";
 export interface Sites {
   /** Shows the one of the card that this node is in, in the place of the node. Returns how to end that. */
   keep(node: HTMLElement, told: (is: SiteIs, refused?: SiteRefused) => void): () => void;
+  /** Loads it again, after it ended. */
+  again(node: HTMLElement): void;
 }
 
 /** What stays the same as long as the stage is there. */

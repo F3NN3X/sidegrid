@@ -1179,6 +1179,23 @@ fn only_an_allowed_site_on_a_screen_of_the_users_own_keeps_them_signed_in() {
         pinned(page("beside", good, true.into()), "left"),
         pinned(page("secure", &secure, true.into()), "right"),
     ]);
+    // What the user chose besides. What nobody could have chosen is as if nothing was.
+    let more = |card: &mut Value, more: Value| {
+        let all = card["settings"].as_object_mut().expect("settings");
+        all.extend(more.as_object().expect("some").clone());
+    };
+    more(
+        &mut doc["pages"][1]["cards"][0],
+        json!({ "zoom": 75, "runs": true, "sees": "iphone", "agent": "Other/1" }),
+    );
+    more(
+        &mut doc["pages"][1]["cards"][5],
+        json!({ "sees": "own", "agent": " Other/1 " }),
+    );
+    more(
+        &mut doc["pinned"][0],
+        json!({ "sees": "own", "agent": "\u{fc}nique" }),
+    );
     put(&server, "/api/files/screens/desk", &doc);
 
     let key = server.pair("displays");
@@ -1205,8 +1222,8 @@ fn only_an_allowed_site_on_a_screen_of_the_users_own_keeps_them_signed_in() {
     });
     put(&server, "/api/files/settings", &settings);
     let all = json!([
-        { "page": "two", "card": "yes", "address": good },
-        { "page": "two", "card": "listed", "address": "http://nas.lan:8080/" },
+        { "page": "two", "card": "yes", "address": good, "zoom": 75.0, "runs": true, "sees": "iphone" },
+        { "page": "two", "card": "listed", "address": "http://nas.lan:8080/", "agent": "Other/1" },
         { "card": "beside", "address": good },
     ]);
     let began = std::time::Instant::now();
@@ -1215,7 +1232,12 @@ fn only_an_allowed_site_on_a_screen_of_the_users_own_keeps_them_signed_in() {
     }
     assert_eq!(
         sites(),
-        json!({ "sites": all, "pages": ["http://nas.lan:8080"] })
+        json!({
+            "sites": all,
+            "pages": ["http://nas.lan:8080"],
+            // The display's page stays on these, so none is there that can't be shown.
+            "allowed": ["https://Chat.example.com", "http://nas.lan:8080"],
+        })
     );
     let none = server.as_app("GET", "/api/displays/none/sites", &[], b"");
     assert_eq!(none.status, 404);

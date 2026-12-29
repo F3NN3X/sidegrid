@@ -26,6 +26,10 @@
       "label": "Live on Twitch",
       "type": "bool"
     },
+    "twitch.own": {
+      "label": "Your own stream is live on Twitch",
+      "type": "bool"
+    },
     "twitch.viewers": {
       "label": "Twitch viewers",
       "min": 0,
@@ -37,7 +41,8 @@
   "commands": {
     "twitch.clip": {
       "title": "Make a Twitch clip",
-      "about": "Of the last seconds of your stream. You find it on Twitch, in the Creator Dashboard."
+      "about": "Of the last seconds of your stream. You find it on Twitch, in the Creator Dashboard.",
+      "tells": "Clip started"
     },
     "twitch.marker": {
       "title": "Set a stream marker"
@@ -55,7 +60,8 @@
           "type": "text",
           "about": "As Twitch writes it, such as Just Chatting."
         }
-      }
+      },
+      "ask": "Set on Twitch? · {title} · {category}"
     },
     "twitch.ad": {
       "title": "Run an ad on Twitch",
@@ -66,7 +72,8 @@
           "required": true,
           "about": "30, 60, 90, 120, 150 or 180."
         }
-      }
+      },
+      "ask": "Run a {seconds} s ad?"
     },
     "twitch.shoutout": {
       "title": "Give a shout-out",
@@ -77,7 +84,8 @@
           "required": true,
           "about": "The name of the channel."
         }
-      }
+      },
+      "ask": "Shout out {channel}?"
     }
   }
 }

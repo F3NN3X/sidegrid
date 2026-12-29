@@ -46,6 +46,51 @@
       "default": 0
     },
     {
+      "type": "choice",
+      "id": "zoom",
+      "title": "Zoom",
+      "hint": "Smaller shows more of the page. Videos keep their size.",
+      "options": [
+        {
+          "value": 50,
+          "title": "50 %"
+        },
+        {
+          "value": 67,
+          "title": "67 %"
+        },
+        {
+          "value": 75,
+          "title": "75 %"
+        },
+        {
+          "value": 80,
+          "title": "80 %"
+        },
+        {
+          "value": 90,
+          "title": "90 %"
+        },
+        {
+          "value": 100,
+          "title": "100 %"
+        },
+        {
+          "value": 110,
+          "title": "110 %"
+        },
+        {
+          "value": 125,
+          "title": "125 %"
+        },
+        {
+          "value": 150,
+          "title": "150 %"
+        }
+      ],
+      "default": 100
+    },
+    {
       "type": "switch",
       "id": "full",
       "title": "Full screen button",
@@ -92,9 +137,60 @@
     {
       "type": "switch",
       "id": "keep",
-      "title": "Keep me signed in",
-      "hint": "Only for sites allowed on this PC. Anyone at this display can use the site as you.",
+      "title": "Show in Sidegrid's own browser",
+      "hint": "For sites that refuse to be shown in a card, and to stay signed in. Only on this PC. Anyone at this display can use the site as you.",
       "default": false
+    },
+    {
+      "type": "switch",
+      "id": "runs",
+      "title": "Keep running when not shown",
+      "hint": "In Sidegrid's own browser, such as a page with music. Otherwise it's closed after 5 minutes.",
+      "default": false
+    },
+    {
+      "type": "choice",
+      "id": "sees",
+      "title": "Site sees",
+      "hint": "In Sidegrid's own browser. Phones often get a layout for narrow cards.",
+      "options": [
+        {
+          "value": "pc",
+          "title": "This PC"
+        },
+        {
+          "value": "iphone",
+          "title": "iPhone"
+        },
+        {
+          "value": "android",
+          "title": "Android phone"
+        },
+        {
+          "value": "ipad",
+          "title": "iPad"
+        },
+        {
+          "value": "android-tablet",
+          "title": "Android tablet"
+        },
+        {
+          "value": "tv",
+          "title": "TV"
+        },
+        {
+          "value": "own",
+          "title": "Your own text"
+        }
+      ],
+      "default": "pc"
+    },
+    {
+      "type": "text",
+      "id": "agent",
+      "title": "Browser name",
+      "hint": "The user agent that the site gets, for Your own text.",
+      "default": ""
     }
   ],
   "needs": "set.url",
@@ -106,6 +202,10 @@
     "grow": 1,
     "full": "set.full",
     "fullMinutes": "set.stays",
-    "keep": "set.keep"
+    "keep": "set.keep",
+    "runs": "set.runs",
+    "sees": "set.sees",
+    "agent": "set.agent",
+    "zoom": "set.zoom"
   }
 }

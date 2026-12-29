@@ -41,7 +41,8 @@ pub(crate) async fn chosen(context: &Context, saved: &Connection) -> Result<Opti
     let Some(name) = typed(saved)? else {
         return Ok(None);
     };
-    let ask = |token| get(token, "/helix/users", Some(("login", name.as_str())));
+    let login = [("login", name.as_str())];
+    let ask = |token| get(token, "/helix/users", &login, Pace::Waits);
     let answer = with_token(context, "twitch", &saved.id, ask).await?;
     if answer["data"][0].is_object() {
         return Ok(Some(name));
@@ -54,17 +55,18 @@ pub(crate) async fn chosen(context: &Context, saved: &Connection) -> Result<Opti
 pub(super) async fn get(
     token: Secret,
     path: &str,
-    query: Option<(&str, &str)>,
+    query: &[(&str, &str)],
+    pace: Pace,
 ) -> Result<Value, Not> {
     let bad = |_| Not::Said("Twitch data unavailable. Check the connection.".into());
     let mut url = Url::parse(&format!("{API}{path}")).map_err(bad)?;
-    if let Some((name, value)) = query {
-        url.query_pairs_mut().append_pair(name, value);
+    if !query.is_empty() {
+        url.query_pairs_mut().extend_pairs(query);
     }
     let bearer = format!("Bearer {}", token.expose());
     let ask = Ask {
         headers: &[("Authorization", bearer.as_str()), ("Client-Id", CLIENT)],
-        pace: Pace::Waits,
+        pace,
         largest: LARGEST,
         ..Ask::of(url)
     };
@@ -79,7 +81,7 @@ pub(super) async fn get(
 
 /// The name of who is signed in.
 pub(crate) async fn own(context: &Context, id: &str) -> Result<String, Not> {
-    let ask = |token| get(token, "/helix/users", None);
+    let ask = |token| get(token, "/helix/users", &[], Pace::Waits);
     let answer = with_token(context, "twitch", id, ask).await?;
     let name = answer["data"][0]["login"].as_str();
     let name = name.and_then(|name| clean(name, NAME));
@@ -89,7 +91,8 @@ pub(crate) async fn own(context: &Context, id: &str) -> Result<String, Not> {
 }
 
 pub(crate) async fn channel(context: &Context, id: &str, name: &str) -> Result<Channel, Not> {
-    let ask = |token| get(token, "/helix/streams", Some(("user_login", name)));
+    let of = [("user_login", name)];
+    let ask = |token| get(token, "/helix/streams", &of, Pace::Waits);
     let answer = with_token(context, "twitch", id, ask).await?;
     let Some(all) = answer["data"].as_array() else {
         let say = "Unexpected Twitch response. Try again later.";

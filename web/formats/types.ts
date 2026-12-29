@@ -4145,6 +4145,16 @@ export interface Web {
    * Keeps the user signed in to the site: true, or a setting that says so. Only Sidegrid's own Web page widget may have it, and only for sites in settings.json under safety.sites. It is shown in a display window of the app on this PC and nowhere else. Left out: false.
    */
   keep?: boolean | ValueName;
+  sees?: ValueName;
+  agent?: ValueName;
+  /**
+   * With keep: the site goes on while nobody sees it, such as one with music: true, or a setting that says so. Only Sidegrid's own Web page widget may have it. Left out: false, and it is closed after 5 minutes.
+   */
+  runs?: boolean | ValueName;
+  /**
+   * How large the page is drawn, in percent: a number or a setting. A video has its own size. Left out: 100.
+   */
+  zoom?: number | ValueName;
 }
 /**
  * A slider that sends a command.
@@ -4381,9 +4391,13 @@ export interface Command1 {
    */
   confirm?: "hold" | "twice";
   /**
-   * With confirm twice: what is said after the first touch, instead of Tap again to confirm.
+   * With confirm twice: what is said after the first touch, instead of Tap again to confirm. A name from with in braces is what this touch gives, as in Stop {scene}? · {reason}. Of parts with · between them, one that comes out empty is left out.
    */
   ask?: string;
+  /**
+   * What is said once it is done, when that is less than it seems, such as Clip started.
+   */
+  tells?: string;
 }
 export interface Parameter {
   /**
@@ -12680,9 +12694,13 @@ export interface WireCommand {
    */
   confirm?: "hold" | "twice";
   /**
-   * What is said after the first of two touches, instead of Tap again to confirm.
+   * What is said after the first of two touches, instead of Tap again to confirm. A name from with in braces is what the touch gives.
    */
   ask?: string;
+  /**
+   * What is said once it is done.
+   */
+  tells?: string;
   /**
    * What it needs to know, and of which type.
    */
@@ -13898,6 +13916,10 @@ export interface WireSites {
    * The origins on the user's own network that web pages may be from, as in network.pages. Never Sidegrid's own.
    */
   pages: string[];
+  /**
+   * The sites that may keep the user signed in, as in safety.sites. The page of a card stays on these.
+   */
+  allowed: string[];
 }
 export interface WireSite {
   /**
@@ -13912,6 +13934,22 @@ export interface WireSite {
    * What it shows.
    */
   address: string;
+  /**
+   * How large it is drawn, in percent. Left out: 100.
+   */
+  zoom?: number;
+  /**
+   * It goes on while nobody sees it. Left out: it is closed after a while.
+   */
+  runs?: boolean;
+  /**
+   * Which device the site is told that it is on. Left out: this PC.
+   */
+  sees?: "iphone" | "android" | "ipad" | "android-tablet" | "tv";
+  /**
+   * Instead of a device: the user's own text for the name of the browser.
+   */
+  agent?: string;
 }
 /**
  * GET /api/starts: what keys started on this PC, and which programs of the list can't be started now.
@@ -14487,6 +14525,18 @@ export interface WireValue {
   fields?: {
     [k: string]: Value;
   };
+}
+/**
+ * GET /api/web-page?address=: whether this web page can be shown in a frame, as it says itself.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireWebPage".
+ */
+export interface WireWebPage {
+  /**
+   * It doesn't let itself be shown in a frame. Left out: nobody knows.
+   */
+  refuses?: boolean;
 }
 /**
  * PUT /api/windows: the windows for displays that the app has now, which it says again and again.

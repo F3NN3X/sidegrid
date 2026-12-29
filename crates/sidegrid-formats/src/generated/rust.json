@@ -2395,7 +2395,14 @@
         },
         "ask": {
           "type": "string",
-          "description": "With confirm twice: what is said after the first touch, instead of Tap again to confirm.",
+          "description": "With confirm twice: what is said after the first touch, instead of Tap again to confirm. A name from with in braces is what this touch gives, as in Stop {scene}? · {reason}. Of parts with · between them, one that comes out empty is left out.",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "\\S"
+        },
+        "tells": {
+          "type": "string",
+          "description": "What is said once it is done, when that is less than it seems, such as Clip started.",
           "minLength": 1,
           "maxLength": 40,
           "pattern": "\\S"
@@ -13261,6 +13268,38 @@
             }
           ],
           "description": "Keeps the user signed in to the site: true, or a setting that says so. Only Sidegrid's own Web page widget may have it, and only for sites in settings.json under safety.sites. It is shown in a display window of the app on this PC and nowhere else. Left out: false."
+        },
+        "sees": {
+          "$ref": "#/$defs/ValueName",
+          "description": "With keep: the setting that says which device the site is told that it is on: pc, iphone, android, ipad, android-tablet, tv, or own for agent. Only Sidegrid's own Web page widget may have it. Left out: this PC."
+        },
+        "agent": {
+          "$ref": "#/$defs/ValueName",
+          "description": "With sees at own: the setting with the text that the site gets as the name of the browser. Only Sidegrid's own Web page widget may have it."
+        },
+        "runs": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "With keep: the site goes on while nobody sees it, such as one with music: true, or a setting that says so. Only Sidegrid's own Web page widget may have it. Left out: false, and it is closed after 5 minutes."
+        },
+        "zoom": {
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 50,
+              "maximum": 150
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "How large the page is drawn, in percent: a number or a setting. A video has its own size. Left out: 100."
         }
       },
       "required": [
@@ -18022,7 +18061,11 @@
               },
               "ask": {
                 "type": "string",
-                "description": "What is said after the first of two touches, instead of Tap again to confirm."
+                "description": "What is said after the first of two touches, instead of Tap again to confirm. A name from with in braces is what the touch gives."
+              },
+              "tells": {
+                "type": "string",
+                "description": "What is said once it is done."
               },
               "with": {
                 "type": "object",
@@ -19988,6 +20031,31 @@
               "address": {
                 "type": "string",
                 "description": "What it shows."
+              },
+              "zoom": {
+                "type": "number",
+                "minimum": 50,
+                "maximum": 150,
+                "description": "How large it is drawn, in percent. Left out: 100."
+              },
+              "runs": {
+                "type": "boolean",
+                "description": "It goes on while nobody sees it. Left out: it is closed after a while."
+              },
+              "sees": {
+                "enum": [
+                  "iphone",
+                  "android",
+                  "ipad",
+                  "android-tablet",
+                  "tv"
+                ],
+                "description": "Which device the site is told that it is on. Left out: this PC."
+              },
+              "agent": {
+                "type": "string",
+                "maxLength": 300,
+                "description": "Instead of a device: the user's own text for the name of the browser."
               }
             },
             "required": [
@@ -20003,11 +20071,19 @@
             "type": "string"
           },
           "description": "The origins on the user's own network that web pages may be from, as in network.pages. Never Sidegrid's own."
+        },
+        "allowed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The sites that may keep the user signed in, as in safety.sites. The page of a card stays on these."
         }
       },
       "required": [
         "sites",
-        "pages"
+        "pages",
+        "allowed"
       ],
       "additionalProperties": false
     },
@@ -21031,6 +21107,18 @@
         "sources",
         "values"
       ],
+      "additionalProperties": false
+    },
+    "WireWebPage": {
+      "title": "WireWebPage",
+      "description": "GET /api/web-page?address=: whether this web page can be shown in a frame, as it says itself.",
+      "type": "object",
+      "properties": {
+        "refuses": {
+          "type": "boolean",
+          "description": "It doesn't let itself be shown in a frame. Left out: nobody knows."
+        }
+      },
       "additionalProperties": false
     },
     "WireWindows": {

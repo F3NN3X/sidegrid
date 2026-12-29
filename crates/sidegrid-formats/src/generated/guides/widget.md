@@ -70,7 +70,7 @@ Until `needs` holds, the widget shows `idle` instead. `repeat` draws its `as` on
 - The icon of a `symbol` can come from a value too: `"symbol": "{item.icon}"`. The value then has to be the name of one of the icons in the reference. For two or three states, use a symbol with `if` for each.
 - When the name itself comes from a setting or an item, it stands in braces: `"number": "{set.value}"`.
 - `this.` is a value of the plugin in the same package, `set.` a setting, `my.` the widget's own memory, `item.` one item of a list. Sidegrid's own values are listed in the reference.
-- Sidegrid removes `games.start`, `scenes.run` and what begins with `twitch.` from a package: a scene can do anything its user can, and the Twitch buttons act before the audience of the user's channel. To let people start games, put `sidegrid/games` or `sidegrid/one-game` on the screen. `programs.start` starts only what the user allowed and chose.
+- Sidegrid removes `games.start`, `scenes.run` and what begins with `twitch.` from a package: a scene can do anything its user can, and the Twitch buttons act before the audience of the user's channel. Not even `sidegrid/twitch-buttons` does anything on the screen of a package: the user makes a copy of the screen, and enters titles and channels there. To let people start games, put `sidegrid/games` or `sidegrid/one-game` on the screen. `programs.start` starts only what the user allowed and chose.
 - Values and commands that begin with `discord.` are of the user's calls, and those with `streamerbot.` say what a streamer has planned. `check` refuses them in a package. Put `sidegrid/call` or `sidegrid/streamer-bot` on the screen instead.
 
 ## What makes a good widget
@@ -1224,6 +1224,10 @@ It starts with the word `web`.
 - `full` (`true` or `false` or ValueName): A button on it that has the card fill the display, or a setting that says so. The page isn't loaded again for it, and gets no more rights. Left out: false.
 - `fullMinutes` (number (0 to 1440) or ValueName): After so many minutes the card goes back by itself: a number or a setting. A touch on the page itself can't be seen, so it doesn't count. 0 or left out: never.
 - `keep` (`true` or `false` or ValueName): Keeps the user signed in to the site: true, or a setting that says so. Only Sidegrid's own Web page widget may have it, and only for sites in settings.json under safety.sites. It is shown in a display window of the app on this PC and nowhere else. Left out: false.
+- `sees` (ValueName): With keep: the setting that says which device the site is told that it is on: pc, iphone, android, ipad, android-tablet, tv, or own for agent. Only Sidegrid's own Web page widget may have it. Left out: this PC.
+- `agent` (ValueName): With sees at own: the setting with the text that the site gets as the name of the browser. Only Sidegrid's own Web page widget may have it.
+- `runs` (`true` or `false` or ValueName): With keep: the site goes on while nobody sees it, such as one with music: true, or a setting that says so. Only Sidegrid's own Web page widget may have it. Left out: false, and it is closed after 5 minutes.
+- `zoom` (number (50 to 150) or ValueName): How large the page is drawn, in percent: a number or a setting. A video has its own size. Left out: 100.
 
 It also takes everything in ElementCommon.
 
@@ -1447,7 +1451,7 @@ A widget reads these by name.
 - **Steam**: `steam.name`, `steam.picture`, `steam.level`, `steam.state`, `steam.friends`, `steam.faces`, `steam.online`, `steam.total`, `steam.playing`, `steam.friend`, `steam.friend.game`, `steam.game`, `steam.status`, `steam.session`, `steam.played`, `steam.started`, `steam.average`, `steam.banner`, `steam.logo`, `steam.poster`, `steam.icon`, `steam.unlocked`, `steam.all`, `steam.achievements`, `steam.latest`, `steam.latest.picture`, `steam.today`, `steam.most`, `steam.news`, `steam.recent`, `steam.recent.time`, `steam.recent.sessions`, `steam.games`, `steam.lifetime`.
 - **Streamer.bot**: `streamerbot.connected`, `streamerbot.actions`. Commands: `streamerbot.run`.
 - **Timer**: `timer.length`, `timer.left`, `timer.state`, `timer.ends`, `timer.round`, `timer.round.kind`. Commands: `timer.start`, `timer.focus`, `timer.pause`, `timer.stop`.
-- **Twitch**: `twitch.channel`, `twitch.live`, `twitch.viewers`. Commands: `twitch.clip`, `twitch.marker`, `twitch.info`, `twitch.ad`, `twitch.shoutout`.
+- **Twitch**: `twitch.channel`, `twitch.live`, `twitch.own`, `twitch.viewers`. Commands: `twitch.clip`, `twitch.marker`, `twitch.info`, `twitch.ad`, `twitch.shoutout`.
 - **Wave Link**: `wavelink.connected`, `wavelink.channels`, `wavelink.mixes`, `wavelink.inputs`, `wavelink.sends`, `wavelink.mix`, `wavelink.soloed`, `wavelink.silenced`, `wavelink.muted`. Commands: `wavelink.level`, `wavelink.mute`, `wavelink.input.mute`, `wavelink.input.gain`, `wavelink.send.level`, `wavelink.send.mute`, `wavelink.solo`.
 - **Weather**: `weather.place`, `weather.text`, `weather.kind`, `weather.temp`, `weather.feels`, `weather.wind`, `weather.gust`, `weather.wind.from`, `weather.wind.point`, `weather.clouds`, `weather.tint`, `weather.humidity`, `weather.pressure`, `weather.rain`, `weather.low`, `weather.high`, `weather.uv`, `weather.uv-high`, `weather.sun`, `weather.sunrise`, `weather.sunset`, `weather.zone`, `weather.temps`, `weather.days`, `weather.hours`.
 - **YouTube**: `youtube.channel`, `youtube.live`, `youtube.viewers`.

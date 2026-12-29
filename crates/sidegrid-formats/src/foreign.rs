@@ -1,6 +1,8 @@
 //! What a package can't do, however its files say it. A game's id is no secret, as that of a program on the user's list is: it is the same
 //! on every PC, and a scene can do anything its user can. So only the widgets of Sidegrid and what the user made start a game, or run or stop
-//! a scene, or do something on the user's Twitch channel. A package can have those widgets on its screens, but not choose scenes for them: the user does that in a copy.
+//! a scene, or do something on the user's Twitch channel.
+//! A package can have those widgets on its screens, but not choose scenes for them: the user does that in a copy. Buttons for an audience do
+//! nothing at all there, and a copy of the screen has none of their settings: what they say would be somebody else's words.
 //!
 //! What is of a person's calls ([`PERSONAL`]) is for no package either, and neither are the values of it: [`may_read`] says that one.
 //!
@@ -23,14 +25,9 @@ pub const STOP_SCENE: &str = "scenes.stop";
 /// anything that its user made it do.
 const AUDIENCE: [&str; 2] = ["twitch.", "streamerbot."];
 
-/// Whether a command does something that others can notice. Only what stands in the screen itself is sent with one.
-pub fn is_for_audience(command: &str) -> bool {
-    AUDIENCE.iter().any(|front| command.starts_with(front))
-}
-
-/// The widget that can keep its user signed in, and its setting for that.
+/// The widget that can keep its user signed in, and its settings for that.
 const WEB_PAGE: &str = "sidegrid/web-page";
-const KEEP: &str = "keep";
+pub(crate) const KEEP: [&str; 4] = ["keep", "runs", "sees", "agent"];
 
 /// The value that has the user's scenes.
 const SCENES: &str = "scenes.list";
@@ -42,6 +39,11 @@ const PERSONAL: [&str; 2] = ["discord.", "streamerbot."];
 /// Whether a value or a command is of that, by the name it is declared under.
 pub fn is_personal(name: &str) -> bool {
     PERSONAL.iter().any(|front| name.starts_with(front))
+}
+
+/// Whether a command acts before the audience of the user's channel. Not even the widgets of Sidegrid send one on the screen of a package.
+pub fn is_for_audience(command: &str) -> bool {
+    AUDIENCE.iter().any(|front| command.starts_with(front))
 }
 
 /// Whether only the widgets of Sidegrid and what the user made send this command.
@@ -103,7 +105,7 @@ pub(crate) fn keeps_nobody(widget: &mut Value) {
         Value::Array(all) => all.iter_mut().for_each(keeps_nobody),
         Value::Object(all) => {
             if all.contains_key("web") {
-                all.remove("keep");
+                all.retain(|key, _| !KEEP.contains(&key.as_str()));
             }
             all.values_mut().for_each(keeps_nobody);
         }
@@ -165,12 +167,21 @@ impl<'a> Whose<'a> {
     }
 
     /// Takes out of a card's settings what only its user chooses: the scenes and the channels of calls, which are somebody else's, and the user
-    /// can have some with the same ids; and that a web page keeps its user signed in.
+    /// can have some with the same ids; all that a widget is told that acts before an audience, such as a title or a channel, which two taps
+    /// would publish; and that a web page keeps its user signed in.
     fn unpick(&self, widget: &str, settings: &mut Value) {
         if widget == WEB_PAGE {
-            settings.as_object_mut().map(|own| own.remove(KEEP));
+            let own = settings.as_object_mut();
+            own.into_iter()
+                .for_each(|own| own.retain(|id, _| !KEEP.contains(&id.as_str())));
         }
-        let known = self.widget(widget).and_then(|w| w["settings"].as_array());
+        let found = self.widget(widget);
+        if found.is_some_and(acts_before_an_audience)
+            && let Some(own) = settings.as_object_mut()
+        {
+            own.clear();
+        }
+        let known = found.and_then(|w| w["settings"].as_array());
         let is_theirs = |from: &str| from == SCENES || is_personal(from);
         let picked = known.into_iter().flatten();
         let picked = picked.filter(|s| s["from"].as_str().is_some_and(is_theirs));
@@ -223,13 +234,27 @@ impl<'a> Whose<'a> {
     }
 }
 
+/// Whether a widget's file sends one of [`AUDIENCE`] anywhere.
+fn acts_before_an_audience(widget: &Value) -> bool {
+    match widget {
+        Value::Array(all) => all.iter().any(acts_before_an_audience),
+        Value::Object(all) => {
+            all.get("do")
+                .and_then(Value::as_str)
+                .is_some_and(is_for_audience)
+                || all.values().any(acts_before_an_audience)
+        }
+        _ => false,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn only_the_web_page_of_sidegrid_keeps_somebody_signed_in() {
-        let page = json!({ "row": [{ "web": "https://example.com", "keep": true, "full": true }, { "text": "a" }] });
+        let page = json!({ "row": [{ "web": "https://example.com", "keep": true, "sees": "set.sees", "full": true }, { "text": "a" }] });
         let left =
             json!({ "row": [{ "web": "https://example.com", "full": true }, { "text": "a" }] });
         for (package, view) in [("sidegrid", &page), ("mine", &left), ("acme.lights", &left)] {
@@ -303,7 +328,8 @@ mod tests {
         let mut screen = json!({ "pages": [{ "cards": [
             { "widget": "sidegrid/scenes", "settings": { "scenes": ["night"], "columns": 2 } },
             { "widget": "sidegrid/value", "tap": { "do": "scenes.stop", "with": { "scene": "night" } } },
-            { "widget": "sidegrid/voice-channels", "settings": { "channels": ["10"], "people": false } }
+            { "widget": "sidegrid/voice-channels", "settings": { "channels": ["10"], "people": false } },
+            { "widget": "sidegrid/twitch-buttons", "settings": { "ads": true, "length": 180, "plans": [{ "title": "Mine" }], "friends": [{ "channel": "x" }] } }
         ] }] });
         let was = screen.clone();
         of_screen("mine", &mut screen, &[]);
@@ -311,7 +337,8 @@ mod tests {
         of_screen("shared.desk", &mut screen, &[]);
         let left = json!({ "pages": [{ "cards": [
             { "widget": "sidegrid/scenes", "settings": { "columns": 2 } }, { "widget": "sidegrid/value" },
-            { "widget": "sidegrid/voice-channels", "settings": { "people": false } }
+            { "widget": "sidegrid/voice-channels", "settings": { "people": false } },
+            { "widget": "sidegrid/twitch-buttons", "settings": {} }
         ] }] });
         assert_eq!(screen, left);
     }
@@ -324,7 +351,9 @@ mod tests {
             json!({ "pages": [{ "cards": [card, other] }], "pinned": [card, { "rail": [card, other] }] })
         };
         let url = "https://example.com";
-        let was = page(json!({ "url": url, "keep": true }));
+        let was = page(
+            json!({ "url": url, "keep": true, "runs": true, "sees": "own", "agent": "Other/1" }),
+        );
         for (package, left) in [
             ("mine", was.clone()),
             ("acme.desk", page(json!({ "url": url }))),

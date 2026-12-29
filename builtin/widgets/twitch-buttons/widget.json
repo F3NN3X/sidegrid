@@ -4,9 +4,6 @@
   "icon": "video",
   "about": "Clip, marker, title and category, ad and shout-out for your own Twitch channel.",
   "size": { "min": { "width": 190, "height": 100 }, "usual": { "width": 440, "height": 220 } },
-  "needs": "twitch.channel",
-  "idle": "Twitch isn't connected",
-  "hint": "Turn on Twitch buttons in Settings › Safety, then sign in to Twitch in Data sources",
   "settings": [
     { "type": "switch", "id": "clip", "title": "Clip", "default": true },
     { "type": "switch", "id": "marker", "title": "Marker", "default": true },
@@ -69,12 +66,13 @@
     "col": [
       {
         "row": [
-          { "lamp": "twitch.live" },
-          { "text": "Live", "if": "twitch.live" },
-          { "text": "Not live", "style": "label", "if": "!twitch.live" }
+          { "lamp": "twitch.own" },
+          { "text": "Live", "if": "twitch.own" },
+          { "text": "Not live", "style": "label", "if": "!twitch.own" }
         ],
         "gap": 8,
         "align": "center",
+        "if": { "value": "twitch.own", "is": [true, false] },
         "id": "live",
         "optional": "Live",
         "drop": 1

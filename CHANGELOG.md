@@ -6,10 +6,14 @@
 - The new widget **Energy used** shows the energy your PC used today, yesterday and this month. Enter a price under Data sources › **Energy price** to see what it cost. Only time that was measured counts, and the widget says when just the processor and graphics card are measured.
 - The new widget **Connection health** says where your connection has trouble: at this PC, your router, your provider or the internet, with response time and lost data for each. There is nothing to set up.
 - **Test** in Data sources shows a green check mark when the connection works. It was a warning sign.
+- When another sensor app takes over, the list to choose a value from shows its values at once. Before, it kept those of the app before until the page was loaded again.
 - Graphics that are part of the processor are no longer counted twice in the total power and the power breakdown. On such a PC the total goes down, and the row for graphics is gone when the processor reports its own power.
 - The new widget **Voice channels** shows who is in the Discord channels you choose, with buttons to join them. Joining takes two taps, and it asks before it takes you out of another call. **Buttons** has a preset with mute, deafen and leave for Discord, and any button can now be lit while a value is on.
+- The **Web page** widget can show sites that refuse to be shown in a card, and keep you signed in to them. Turn on **Show in Sidegrid's own browser** on the card and allow the site. It works on a display that is a window of the Sidegrid app. **Settings › Safety › Signed-in web pages** lists the sites and signs you out of all of them.
+- For such a page you choose what the site sees, such as an iPhone for a layout that fits a narrow card, and whether it goes on while another page of the screen is shown, so its music doesn't stop. If it stops, a button on the card loads it again.
+- The **Web page** widget has a **Zoom** setting, from 50 to 150 %.
 - The new widget **News headlines** shows the latest headlines of the sites you choose. Add the address of their RSS or Atom feed under Data sources › **News feed**. Tap a headline for its summary.
-- The new widget **Twitch buttons** makes clips and markers, sets your title and category, runs ads and gives shout-outs. Turn on **Twitch buttons** in Settings › Safety first, then sign in to Twitch again: it asks for the rights these need. Without them Sidegrid only reads, as before. The Buttons widget and scenes can do the same.
+- The new widget **Twitch buttons** makes clips and markers, sets your title and category, runs ads and gives shout-outs. Turn on **Twitch buttons** in Settings › Safety first, then sign in to Twitch again: it asks for the rights these need. What your viewers notice takes two taps, and after the first the display says what goes out. Without them Sidegrid only reads, as before. The Buttons widget and scenes can do the same.
 - The new widget **Streamer.bot** has a button for each of its actions that you choose. Add Streamer.bot in Data sources, and turn on **Streamer.bot actions** in Settings › Safety first.
 
 ## 2026.1229.2-beta.1, 29 December 2026

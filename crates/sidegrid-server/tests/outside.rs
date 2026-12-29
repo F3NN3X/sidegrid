@@ -52,6 +52,16 @@ fn only_a_picture_that_a_screen_names_is_fetched_and_the_last_good_one_stays() {
     let gone = Arc::clone(&is_gone);
     let internet = StandIn::start(move |asked| match asked.path.as_str() {
         _ if gone.load(Ordering::SeqCst) => no("500 Oops"),
+        "/shut" => Some((
+            "200 OK\r\nX-Frame-Options: SAMEORIGIN".into(),
+            b"shut".to_vec(),
+        )),
+        "/goes" => Some((
+            "302 Found\r\nLocation: https://www.example.com/shut".into(),
+            Vec::new(),
+        )),
+        "/open" => Some(("200 OK".into(), vec![b'a'; 4_000_000])),
+        "/wall" => Some(("403 Forbidden\r\nX-Frame-Options: DENY".into(), Vec::new())),
         "/drawn.svg" => Some(("200 OK".into(), b"<svg onload='alert(1)'/>".to_vec())),
         _ => Some((
             "200 OK\r\nSet-Cookie: who=me\r\nETag: \"1\"".into(),
@@ -147,6 +157,35 @@ fn only_a_picture_that_a_screen_names_is_fetched_and_the_last_good_one_stays() {
     );
     assert_eq!(internet.count("/drawn.svg"), 1);
     assert_eq!(as_app(other), 200, "the app may have what any screen names");
+
+    // Edit asks whether a page can be in a frame, and only it does.
+    let of = |address: &str| path(address).replace("outside-picture", "web-page");
+    let refuses = |address: &str| {
+        let said = studio.server.as_app("GET", &of(address), &[], b"");
+        assert_eq!(said.status, 200);
+        support::told(&said)["refuses"].clone()
+    };
+    let own_key = [("Authorization", key.as_str())];
+    let shut = "https://site.example.com/shut";
+    let by_display = studio.server.ask("GET", &of(shut), &own_key, b"");
+    assert_eq!(by_display.status, 401);
+    let before = internet.asked().len();
+    for unknown in [
+        "https://192.168.1.1/shut",
+        "https://nas.local/shut",
+        "http://site.example.com/shut",
+        "https://me:key@site.example.com/shut",
+        &own,
+    ] {
+        assert_eq!(refuses(unknown), Value::Null, "{unknown}");
+    }
+    assert_eq!(internet.asked().len(), before, "nobody was asked");
+    assert_eq!(refuses(shut), true);
+    assert_eq!(refuses("https://example.com/goes"), true);
+    assert_eq!(refuses("https://example.com/open"), false);
+    assert_eq!(refuses("https://example.com/wall"), Value::Null);
+    let asked = internet.asked();
+    assert_eq!(asked.last().expect("asked").header("cookie"), None);
 
     // Long ago, and now there is no internet.
     let folder = studio.server.root.join("cache/pictures");

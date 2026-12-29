@@ -3,5 +3,5 @@
   "description": "What only the window for Settings does.",
   "windows": ["settings"],
   "remote": { "urls": ["http://studio.localhost:*"] },
-  "permissions": ["settings", "open-help", "open-place", "give-back", "terminal", "login", "updates"]
+  "permissions": ["settings", "open-help", "open-place", "give-back", "site-sign-in", "sites-clear", "terminal", "login", "updates"]
 }

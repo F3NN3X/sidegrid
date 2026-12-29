@@ -149,6 +149,10 @@ fn main() -> ExitCode {
             fingers::touch_frame,
             sites::site_place,
             sites::site_mouse,
+            sites::site_again,
+            sites::site_sign_in,
+            sites::site_whole,
+            sites::sites_clear,
             windows::restart_server,
             numbers::number_monitors,
             browser::open_folder,
@@ -263,7 +267,9 @@ fn a_page_only_calls_what_its_window_may() {
     const BUTTONS: [&str; 4] = ["minimize", "toggle_maximize", "is_maximized", "close"];
     let buttons = BUTTONS.map(|button| format!("plugin:window|{button}"));
     // Settings has a window of its own already, and Help leads into the studio.
-    let opens: [(&str, &[&str]); 6] = [
+    let opens: [(&str, &[&str]); 8] = [
+        ("site_sign_in", &["studio", "settings"]),
+        ("site_whole", &["studio", "settings"]),
         ("open_settings", &["studio", "help"]),
         ("open_help", &["studio", "settings"]),
         ("open_widget", &["studio"]),
@@ -281,6 +287,7 @@ fn a_page_only_calls_what_its_window_may() {
         "open_tasks",
         "restart_server",
         "open_folder",
+        "sites_clear",
     ];
     // Only in the windows that ask first.
     let updates = [
@@ -347,7 +354,7 @@ fn a_page_only_calls_what_its_window_may() {
         }
     }
     // What the page of a display may.
-    let hers = ["touch_frame", "site_place", "site_mouse"];
+    let hers = ["touch_frame", "site_place", "site_mouse", "site_again"];
     for window in ["studio", "settings", "help", "rescue"] {
         for page in [PAGE, "http://localhost:3932/", "http://rescue.localhost/"] {
             for cmd in hers {

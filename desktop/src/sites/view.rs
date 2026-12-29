@@ -4,19 +4,22 @@
 //! called while it is being changed. A page asks often enough, and the watcher in `super` does too.
 #![allow(unsafe_code)]
 // The calls of WebView2 and of Windows' composition.
-use super::guard::{self, Refused, Rules};
-use super::{MOST, Place, Spot};
+use super::client::Client;
+use super::guard::{self, Refused, Rules, Turned};
+use super::{MOST, Place, Site, Spot, sign_in};
+use crate::running::May;
 use crate::windows::own_web_folder;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use sidegrid_server::log;
+use sidegrid_server::{log, store};
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
-    COREWEBVIEW2_COLOR, COREWEBVIEW2_MOUSE_EVENT_KIND,
+    COREWEBVIEW2_COLOR, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW,
+    COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL, COREWEBVIEW2_MOUSE_EVENT_KIND,
     COREWEBVIEW2_MOUSE_EVENT_KIND_HORIZONTAL_WHEEL, COREWEBVIEW2_MOUSE_EVENT_KIND_LEAVE,
     COREWEBVIEW2_MOUSE_EVENT_KIND_LEFT_BUTTON_DOWN, COREWEBVIEW2_MOUSE_EVENT_KIND_LEFT_BUTTON_UP,
     COREWEBVIEW2_MOUSE_EVENT_KIND_MOVE, COREWEBVIEW2_MOUSE_EVENT_KIND_WHEEL,
@@ -25,7 +28,7 @@ use webview2_com::Microsoft::Web::WebView2::Win32::{
     COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED,
     COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED, COREWEBVIEW2_WEB_ERROR_STATUS,
     COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED, COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN,
-    CreateCoreWebView2EnvironmentWithOptions, ICoreWebView2, ICoreWebView2_2,
+    CreateCoreWebView2EnvironmentWithOptions, ICoreWebView2, ICoreWebView2_2, ICoreWebView2_19,
     ICoreWebView2CallDevToolsProtocolMethodCompletedHandler, ICoreWebView2CompositionController,
     ICoreWebView2Controller, ICoreWebView2Controller2, ICoreWebView2Environment3,
     ICoreWebView2EnvironmentOptions,
@@ -33,14 +36,15 @@ use webview2_com::Microsoft::Web::WebView2::Win32::{
 use webview2_com::{
     CreateCoreWebView2CompositionControllerCompletedHandler,
     CreateCoreWebView2EnvironmentCompletedHandler, DOMContentLoadedEventHandler,
-    NavigationCompletedEventHandler, ProcessFailedEventHandler,
+    NavigationCompletedEventHandler, ProcessFailedEventHandler, take_pwstr,
 };
 use windows::Win32::Foundation::{E_FAIL, HWND, POINT, RECT};
 use windows::Win32::Graphics::DirectComposition::{
     DCompositionCreateDevice, IDCompositionDevice, IDCompositionTarget, IDCompositionVisual,
 };
 use windows::Win32::Graphics::Dxgi::IDXGIDevice;
-use windows_core::{HSTRING, Interface, Result, w};
+use windows::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer};
+use windows_core::{HSTRING, Interface, PWSTR, Result, w};
 
 /// Where the engine keeps the sign-ins, beside the one of our own windows.
 const FOLDER: &str = "sites";
@@ -54,8 +58,17 @@ pub struct Want {
     pub spot: Spot,
     pub at: Place,
     /// None: it may not, or nobody could be asked yet.
-    pub address: Option<String>,
+    pub site: Option<Site>,
     pub is_asked: bool,
+}
+
+/// All that a window shows.
+pub struct Wanted {
+    pub cards: Vec<Want>,
+    /// What of its screen may be there, seen or not.
+    pub may: May,
+    /// None: nobody has said any yet, and those before hold.
+    pub rules: Option<Rules>,
 }
 
 /// How a card is, for our page.
@@ -68,6 +81,8 @@ pub enum Is {
     There,
     /// The site can't be reached. It is tried again.
     Silent,
+    /// It began by going to another site, such as one to sign in once more, and that isn't opened here.
+    Elsewhere,
     /// What drew it is gone.
     Ended,
     /// The engine can't be set up on this PC.
@@ -85,7 +100,11 @@ impl Said {
     /// For the page, which says it to whoever is there.
     fn told(mut self, key: &(String, Spot), house: &House) -> Self {
         let view = house.views.get(key);
-        self.refused = view.and_then(|view| view.state.refused.take());
+        // While it loads nobody has pressed anything, and how that ended says more.
+        if self.is != Is::Waits {
+            let refused = view.and_then(|view| view.state.turned.told.take());
+            self.refused = refused.filter(|_| self.is != Is::Elsewhere);
+        }
         self
     }
 }
@@ -130,7 +149,9 @@ struct Engine {
 struct State {
     is: Rc<Cell<Is>>,
     since: Rc<Cell<Instant>>,
-    refused: Rc<Cell<Option<Refused>>>,
+    /// All of the guard is there, so it may be loaded.
+    is_guarded: Rc<Cell<bool>>,
+    turned: Rc<Turned>,
 }
 
 impl State {
@@ -138,7 +159,8 @@ impl State {
         Self {
             is: Rc::new(Cell::new(Is::Waits)),
             since: Rc::new(Cell::new(Instant::now())),
-            refused: Rc::default(),
+            is_guarded: Rc::default(),
+            turned: Rc::default(),
         }
     }
 
@@ -164,6 +186,11 @@ impl Drop for Parts {
 
 struct View {
     address: String,
+    client: Client,
+    /// In percent. None: as the engine begins.
+    zoom: Option<f64>,
+    /// It goes on while nobody sees it.
+    runs: bool,
     made: Made<Parts>,
     state: State,
     visual: IDCompositionVisual,
@@ -201,6 +228,23 @@ struct House {
 
 thread_local! {
     static HOUSE: RefCell<House> = RefCell::default();
+    static LATER: RefCell<Vec<Box<dyn FnOnce()>>> = RefCell::default();
+}
+
+/// Does it in a moment, with nothing of the engine under way: a view that is closed while the engine is telling us something can hang the
+/// thread of all windows.
+pub fn later(does: impl FnOnce() + 'static) {
+    LATER.with(|all| all.borrow_mut().push(Box::new(does)));
+    // SAFETY: the function is there for as long as the program. Without a timer it is done with the next one.
+    unsafe { SetTimer(None, 0, 0, Some(now)) };
+}
+
+unsafe extern "system" fn now(_: HWND, _: u32, timer: usize, _: u32) {
+    // SAFETY: it is the one that just rang.
+    let _ = unsafe { KillTimer(None, timer) };
+    for does in LATER.with(RefCell::take) {
+        does();
+    }
 }
 
 /// Does it with what there is. Nothing while somebody else is at it: Windows can call us in the middle of a call.
@@ -215,10 +259,11 @@ pub fn show(
     label: &str,
     (parent, scale): (isize, f64),
     root: &Path,
-    wants: &[Want],
-    rules: Option<Rules>,
+    wanted: Wanted,
     is_page: bool,
 ) -> (Vec<Said>, bool) {
+    let Wanted { cards, may, rules } = wanted;
+    let wants = cards.as_slice();
     let waits = Said {
         is: Is::Waits,
         refused: None,
@@ -237,7 +282,7 @@ pub fn show(
             // They were of a window that has gone.
             house.forget(label);
         }
-        house.tidy(label, wants);
+        house.tidy(label, wants, &may);
         let one = |want: &Want| {
             let said = house.one(label, (parent, scale), root, want);
             let key = (label.to_owned(), want.spot.clone());
@@ -255,7 +300,7 @@ pub fn show(
 
 impl House {
     /// Takes away what isn't wanted any more: at once when it may not, and what nobody sees after a while.
-    fn tidy(&mut self, label: &str, wants: &[Want]) {
+    fn tidy(&mut self, label: &str, wants: &[Want], may: &May) {
         let is_over = |engine: &Engine| {
             let has_failed = matches!(*engine.made.borrow(), Some(Err(_)));
             engine.is_over.get() || has_failed && engine.since.elapsed() >= AGAIN
@@ -277,11 +322,14 @@ impl House {
             let Some(view) = self.views.get_mut(&key) else {
                 continue;
             };
+            view.come_back(&self.rules);
             let is_over = match want {
-                Some(want) => want.address.as_ref() != Some(&view.address),
+                Some(want) => !view.is_of(want.site.as_ref()),
                 None => {
+                    let site = may.get(&key.1);
+                    view.runs = site.is_some_and(|site| site.runs);
                     view.hide();
-                    view.unseen.elapsed() >= UNSEEN
+                    !view.is_of(site) || !view.runs && view.unseen.elapsed() >= UNSEEN
                 }
             };
             let has_ended = view.state.is.get() == Is::Ended;
@@ -303,13 +351,16 @@ impl House {
         self.make_room(label, wants);
     }
 
-    /// Of those that nobody sees, the ones that were seen last stay, as many as there is room for beside those that are wanted now.
+    /// Of those that nobody sees, first those that are to go on stay, and then the ones that were seen last, as many as there is room for
+    /// beside those that are wanted now.
     fn make_room(&mut self, label: &str, wants: &[Want]) {
         let is_wanted = |spot: &Spot| wants.iter().any(|want| want.spot == *spot);
         let own = self.views.iter();
         let own = own.filter(|((of, spot), _)| of == label && !is_wanted(spot));
-        let unseen = own.map(|(key, view)| (view.unseen, key.clone())).collect();
-        let shown = wants.iter().filter(|want| want.address.is_some()).count();
+        let unseen = own
+            .map(|(key, view)| ((view.runs, view.unseen), key.clone()))
+            .collect();
+        let shown = wants.iter().filter(|want| want.site.is_some()).count();
         for key in too_many(shown, unseen) {
             if let Some(view) = self.views.remove(&key) {
                 self.leave(label, view);
@@ -328,15 +379,15 @@ impl House {
     fn one(&mut self, label: &str, on: (HWND, f64), root: &Path, want: &Want) -> Said {
         let said = |is| Said { is, refused: None };
         let key = (label.to_owned(), want.spot.clone());
-        let Some(address) = &want.address else {
+        let Some(site) = &want.site else {
             return said(if want.is_asked { Is::No } else { Is::Waits });
         };
         if self.ended.contains(&key) {
             return said(Is::Ended);
         }
-        let done = self.make(&key, on, root, (address, want.at));
+        let done = self.make(&key, on, root, (site, want.at));
         let done = done.and_then(|is_made| match self.views.get_mut(&key) {
-            Some(view) if is_made => view.put(want.at, on.1, self.roots.get(label)),
+            Some(view) if is_made => view.put(site.zoom, want.at, on.1, self.roots.get(label)),
             _ => Ok(()),
         });
         if let Err(e) = done {
@@ -357,7 +408,7 @@ impl House {
         key: &(String, Spot),
         (parent, scale): (HWND, f64),
         folder: &Path,
-        (address, at): (&str, Place),
+        (site, at): (&Site, Place),
     ) -> Result<bool> {
         if self.engine.is_none() {
             self.engine = Some(start(folder));
@@ -390,7 +441,10 @@ impl House {
             visual
         };
         let view = View {
-            address: address.to_owned(),
+            address: site.address.clone(),
+            client: site.client.clone(),
+            zoom: None,
+            runs: site.runs,
             made: Rc::default(),
             state: State::new(),
             visual,
@@ -432,16 +486,20 @@ impl House {
         }
         // One that is only starting is still wanted, and one that failed stays for a while, so that it isn't tried at each look.
         let is_ready = |engine: &Engine| matches!(*engine.made.borrow(), Some(Ok(_)));
-        if self.views.is_empty() && self.engine.as_ref().is_some_and(is_ready) {
+        if self.views.is_empty()
+            && !sign_in::is_open()
+            && self.engine.as_ref().is_some_and(is_ready)
+        {
             self.engine = None;
         }
         is_there
     }
 }
 
-/// Which of these go, so that with those that are shown there are no more than a window may have: those that nobody has seen for longest.
-fn too_many<T>(shown: usize, mut unseen: Vec<(Instant, T)>) -> impl Iterator<Item = T> {
-    unseen.sort_by_key(|(since, _)| std::cmp::Reverse(*since));
+/// Which of these go, so that with those that are shown there are no more than a window may have: those that nobody has seen for longest, and
+/// last of all those that are to go on.
+fn too_many<T>(shown: usize, mut unseen: Vec<((bool, Instant), T)>) -> impl Iterator<Item = T> {
+    unseen.sort_by_key(|(how, _)| std::cmp::Reverse(*how));
     let gone = unseen.into_iter().skip(MOST.saturating_sub(shown));
     gone.map(|(_, one)| one)
 }
@@ -461,6 +519,8 @@ fn start(root: &Path) -> Engine {
 }
 
 fn begin(root: &Path, made: &Made<ICoreWebView2Environment3>) -> Result<()> {
+    // What was to be deleted isn't used once more.
+    store::sites::finish(root)?;
     // Only there: whoever is signed in to something stays that nowhere else.
     let folder = own_web_folder(root, FOLDER)?;
     let own = Rc::clone(made);
@@ -495,6 +555,37 @@ fn root(parent: HWND) -> Result<Root> {
 }
 
 impl View {
+    /// Back to its own address, from where it may not be any more since a site was taken off the list.
+    fn come_back(&self, rules: &RefCell<Option<Rules>>) {
+        let made = self.made.borrow();
+        let Some(Ok(parts)) = made.as_ref() else {
+            return;
+        };
+        if self.state.is.get() != Is::There {
+            return;
+        }
+        let mut now = PWSTR::null();
+        // SAFETY: the engine is alive, and the text is ours to give back.
+        if unsafe { parts.core.Source(&mut now) }.is_err() {
+            return;
+        }
+        let now = take_pwstr(now);
+        let may = rules
+            .borrow()
+            .as_ref()
+            .is_none_or(|rules| rules.may_go(&now));
+        if !may && now != "about:blank" {
+            self.state.set(Is::Waits);
+            // SAFETY: as above, and it copies the text.
+            let _ = unsafe { parts.core.Navigate(&HSTRING::from(&self.address)) };
+        }
+    }
+
+    /// Whether it is what this card shows.
+    fn is_of(&self, site: Option<&Site>) -> bool {
+        site.is_some_and(|site| site.address == self.address && site.client == self.client)
+    }
+
     fn ask(
         &self,
         engine: &ICoreWebView2Environment3,
@@ -502,19 +593,31 @@ impl View {
         rules: Rc<RefCell<Option<Rules>>>,
         is_over: Rc<Cell<bool>>,
     ) -> Result<()> {
-        let (made, state) = (Rc::clone(&self.made), self.state.clone());
+        // Whoever wants it can be gone by then.
+        let (made, state) = (Rc::downgrade(&self.made), self.state.clone());
         let (visual, address) = (self.visual.clone(), self.address.clone());
+        let client = self.client.clone();
         let done = CreateCoreWebView2CompositionControllerCompletedHandler::create(Box::new(
             move |how, input| {
                 let input = how.and_then(|()| input.ok_or_else(|| E_FAIL.into()));
-                let parts = input.and_then(|input| Parts::begin(input, &visual));
-                let parts = parts.and_then(|parts| {
+                let parts = match input.and_then(Parts::new) {
+                    Ok(parts) => parts,
+                    Err(e) => {
+                        if let Some(made) = made.upgrade() {
+                            *made.borrow_mut() = Some(Err(e));
+                        }
+                        return Ok(());
+                    }
+                };
+                let begin = || {
+                    parts.draw(&visual)?;
                     parts.hear(&state, &is_over)?;
                     // It has its size first: some sites only look at that once.
                     // SAFETY: the engine is alive.
                     unsafe { parts.controller.SetBounds(rect)? };
                     let (core, own) = (parts.core.clone(), state.clone());
                     let goes = move |how: Result<()>| {
+                        own.is_guarded.set(how.is_ok());
                         // SAFETY: as above, and it copies the text.
                         let went =
                             how.and_then(|()| unsafe { core.Navigate(&HSTRING::from(&address)) });
@@ -524,11 +627,18 @@ impl View {
                             own.set(Is::Failed);
                         }
                     };
-                    guard::set(&parts.core, &rules, &state.refused, goes)?;
-                    Ok(parts)
-                });
-                // Whoever wanted it can be gone. Then it closes with this.
-                *made.borrow_mut() = Some(parts);
+                    guard::set(&parts.core, &rules, &state.turned, &client, None, goes)
+                };
+                let begun = begin();
+                match (begun, made.upgrade()) {
+                    (Ok(()), Some(made)) => *made.borrow_mut() = Some(Ok(parts)),
+                    (begun, made) => {
+                        if let (Err(e), Some(made)) = (begun, made) {
+                            *made.borrow_mut() = Some(Err(e));
+                        }
+                        later(move || drop(parts));
+                    }
+                }
                 Ok(())
             },
         ));
@@ -537,7 +647,7 @@ impl View {
     }
 
     /// Puts it there and has it seen. A site that couldn't be reached is tried again now and then.
-    fn put(&mut self, at: Place, scale: f64, root: Option<&Root>) -> Result<()> {
+    fn put(&mut self, zoom: f64, at: Place, scale: f64, root: Option<&Root>) -> Result<()> {
         let made = self.made.borrow();
         let (Some(Ok(parts)), Some(root)) = (&*made, root) else {
             return Ok(());
@@ -553,7 +663,12 @@ impl View {
                 root.device.Commit()?;
                 self.rect = Some(rect);
             }
+            if self.zoom != Some(zoom) {
+                parts.controller.SetZoomFactor(zoom / 100.0)?;
+                self.zoom = Some(zoom);
+            }
             if !self.is_seen {
+                parts.rest(false);
                 parts.controller.SetIsVisible(true)?;
                 self.is_seen = true;
             }
@@ -573,30 +688,45 @@ impl View {
         if let Some(Ok(parts)) = &*self.made.borrow() {
             // SAFETY: it is ours and alive. One whose engine is gone only gives an error.
             let _ = unsafe { parts.controller.SetIsVisible(false) };
+            parts.rest(!self.runs);
         }
     }
 }
 
 impl Parts {
-    /// What the engine made, drawn into this visual. It isn't seen before it is known where.
-    fn begin(
-        input: ICoreWebView2CompositionController,
-        visual: &IDCompositionVisual,
-    ) -> Result<Self> {
+    /// What the engine made.
+    fn new(input: ICoreWebView2CompositionController) -> Result<Self> {
         let controller: ICoreWebView2Controller = input.cast()?;
-        // SAFETY: the engine is alive, and so is the visual.
+        // SAFETY: the engine is alive.
         let core = unsafe { controller.CoreWebView2()? };
-        let parts = Self {
+        Ok(Self {
             input,
             controller,
             core,
-        };
-        // SAFETY: as above.
+        })
+    }
+
+    /// Has it drawn into this visual. It isn't seen before it is known where.
+    fn draw(&self, visual: &IDCompositionVisual) -> Result<()> {
+        // SAFETY: the engine is alive, and so is the visual.
         unsafe {
-            parts.controller.SetIsVisible(false)?;
-            parts.input.SetRootVisualTarget(visual)?;
+            self.controller.SetIsVisible(false)?;
+            self.input.SetRootVisualTarget(visual)
         }
-        Ok(parts)
+    }
+
+    /// While nobody sees it, it gives back the memory it can do without. It goes on, only a little slower at first.
+    fn rest(&self, is: bool) {
+        let level = if is {
+            COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW
+        } else {
+            COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL
+        };
+        // SAFETY: the engine is alive. An older one has no such thing.
+        let _ = self
+            .core
+            .cast::<ICoreWebView2_19>()
+            .and_then(|core| unsafe { core.SetMemoryUsageTargetLevel(level) });
     }
 
     /// Hears how it goes on.
@@ -620,8 +750,11 @@ impl Parts {
             // Unknown is also what it says of a page that came with an error of the site's own.
             let is_fault = why != COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN
                 && why != COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED;
+            let is_away = own.turned.away.take();
             if is_fault {
                 own.set(Is::Silent);
+            } else if is_away && own.is.get() == Is::Waits {
+                own.set(Is::Elsewhere);
             } else if own.is.get() == Is::Waits {
                 own.set(Is::There);
             }
@@ -676,14 +809,18 @@ pub fn touch(
         let parts = made.as_ref()?.as_ref().ok()?;
         // One that has just been hidden still hears that the fingers are gone.
         let is_open = view.is_seen || call["type"] == "touchCancel";
-        is_open.then(|| (parts.core.clone(), view.at))
+        let zoom = view.zoom.unwrap_or(100.0) / 100.0;
+        is_open.then(|| (parts.core.clone(), view.at, zoom))
     });
-    let (core, (left, top, right, bottom)) =
+    let (core, (left, top, right, bottom), zoom) =
         found.flatten().ok_or_else(windows_core::Error::empty)?;
     for point in call["touchPoints"].as_array_mut().into_iter().flatten() {
         let on = |key: &str, from: f64, to: f64| {
             let at = point[key].as_f64()?;
-            (from - 1.0..=to + 1.0).contains(&at).then_some(at - from)
+            // The engine counts these in px of the site, and a mouse in those of the window.
+            (from - 1.0..=to + 1.0)
+                .contains(&at)
+                .then_some((at - from) / zoom)
         };
         let (Some(x), Some(y)) = (on("x", left, right), on("y", top, bottom)) else {
             return Err(E_FAIL.into());
@@ -695,8 +832,13 @@ pub fn touch(
     unsafe { core.CallDevToolsProtocolMethod(w!("Input.dispatchTouchEvent"), &call, done) }
 }
 
-/// What the mouse does on a site. Nothing when it isn't seen, or that isn't on it.
-pub fn mouse(label: &str, spot: &Spot, mouse: &Mouse) {
+/// The site of this card may be made again, after it ended.
+pub fn once_more(label: &str, spot: Spot) {
+    with(|house| house.ended.remove(&(label.to_owned(), spot)));
+}
+
+/// What the mouse does on a site, and the shape it has there. Nothing when it isn't seen, or that isn't on it.
+pub fn mouse(label: &str, spot: &Spot, mouse: &Mouse) -> &'static str {
     let found = with(|house| {
         let view = house.views.get(&(label.to_owned(), spot.clone()))?;
         let made = view.made.borrow();
@@ -705,12 +847,12 @@ pub fn mouse(label: &str, spot: &Spot, mouse: &Mouse) {
         Some((parts.input.clone(), view.at, rect))
     });
     let Some((input, (left, top, right, bottom), rect)) = found.flatten() else {
-        return;
+        return USUAL;
     };
     let is_on = (left..=right).contains(&mouse.x) && (top..=bottom).contains(&mouse.y);
     // What was pressed on it can be let go beside it.
     if !is_on && !matches!(mouse.is, Does::Up | Does::Leave) {
-        return;
+        return USUAL;
     }
     let scale = f64::from(rect.right - rect.left) / (right - left);
     let point = POINT {
@@ -748,6 +890,33 @@ pub fn mouse(label: &str, spot: &Spot, mouse: &Mouse) {
     };
     // SAFETY: the engine is alive, and everything is handed over by value.
     let _ = unsafe { input.SendMouseInput(kind, keys, i32::from(by) as u32, point) };
+    let mut shape = 0;
+    // The engine tells its page of the mouse first, so this can still be the one of a moment ago: ours asks once more.
+    // SAFETY: as above, and the number outlives the call. One that the site has drawn itself has none.
+    let _ = unsafe { input.SystemCursorId(&mut shape) };
+    shape_of(shape)
+}
+
+const USUAL: &str = "default";
+
+/// What CSS calls the mouse with this number of Windows'.
+fn shape_of(number: u32) -> &'static str {
+    match number {
+        32513 => "text",
+        32514 => "wait",
+        32515 => "crosshair",
+        32516 => "n-resize",
+        32642 => "nwse-resize",
+        32643 => "nesw-resize",
+        32644 => "ew-resize",
+        32645 => "ns-resize",
+        32646 => "move",
+        32648 => "not-allowed",
+        32649 => "pointer",
+        32650 => "progress",
+        32651 => "help",
+        _ => USUAL,
+    }
 }
 
 fn held(is: bool) -> COREWEBVIEW2_MOUSE_EVENT_VIRTUAL_KEYS {
@@ -796,8 +965,50 @@ pub fn leave(label: &str) {
     with(|house| house.forget(label));
 }
 
-/// The app ends.
+/// The engine, for a window to sign in. None while it starts.
+pub fn engine(root: &Path) -> Result<Option<ICoreWebView2Environment3>> {
+    let found = with(|house| {
+        let is_over =
+            |engine: &Engine| engine.is_over.get() || matches!(*engine.made.borrow(), Some(Err(_)));
+        // Whoever asks for this waits for it: one that failed is tried again at once.
+        if house.engine.as_ref().is_none_or(is_over) {
+            house.engine = Some(start(root));
+        }
+        house.engine.as_ref().map(|engine| Rc::clone(&engine.made))
+    });
+    let Some(made) = found.flatten() else {
+        return Ok(None);
+    };
+    match &*made.borrow() {
+        None => Ok(None),
+        Some(Err(e)) => Err(e.clone()),
+        Some(Ok(engine)) => Ok(Some(engine.clone())),
+    }
+}
+
+/// The last window to sign in is closed: each site is loaded anew. Without any the engine isn't needed any more.
+pub fn again() {
+    let all = with(|house| {
+        house.settle("");
+        let views = house.views.values();
+        let views = views.filter(|view| view.state.is_guarded.get());
+        let one = |view: &View| {
+            let made = view.made.borrow();
+            let parts = made.as_ref()?.as_ref().ok()?;
+            Some((parts.core.clone(), view.address.clone(), view.state.clone()))
+        };
+        views.filter_map(one).collect::<Vec<_>>()
+    });
+    for (core, address, state) in all.unwrap_or_default() {
+        state.set(Is::Waits);
+        // SAFETY: the engine is alive, and copies the text.
+        let _ = unsafe { core.Navigate(&HSTRING::from(address)) };
+    }
+}
+
+/// The app ends, or all that the engine has kept goes.
 pub fn end() {
+    sign_in::end();
     with(|house| *house = House::default());
 }
 
@@ -805,7 +1016,7 @@ pub fn end() {
 fn a_window_keeps_what_was_seen_last_and_no_more_than_it_may_have() {
     let now = Instant::now();
     let all = |many: u64| {
-        let one = |i| (now + Duration::from_secs(i), i);
+        let one = |i| ((false, now + Duration::from_secs(i)), i);
         // The one that was seen last isn't the last in the list.
         (0..many).rev().map(one).collect::<Vec<_>>()
     };
@@ -814,16 +1025,37 @@ fn a_window_keeps_what_was_seen_last_and_no_more_than_it_may_have() {
     assert_eq!(gone(1, 8), [0]);
     assert_eq!(gone(3, 7), [1, 0]);
     assert_eq!(gone(8, 2), [1, 0]);
+    let mut music = all(3);
+    music.push(((true, now), 9));
+    assert_eq!(
+        too_many(6, music).collect::<Vec<_>>(),
+        [1, 0],
+        "that goes on"
+    );
 }
 
 #[test]
 fn a_window_that_hears_nothing_of_the_server_takes_no_rules_from_the_others() {
-    let shows = |label: &str, rules| show(label, (0, 1.0), Path::new(""), &[], rules, true);
+    let shows = |label: &str, rules| {
+        let wanted = Wanted {
+            cards: Vec::new(),
+            may: May::new(),
+            rules,
+        };
+        show(label, (0, 1.0), Path::new(""), wanted, true)
+    };
     let port = || with(|house| house.rules.borrow().as_ref().map(|rules| rules.port)).flatten();
     shows("a", None);
     assert_eq!(port(), None);
     let pages = Vec::new();
-    shows("a", Some(Rules { pages, port: 3922 }));
+    shows(
+        "a",
+        Some(Rules {
+            pages,
+            port: 3922,
+            sites: None,
+        }),
+    );
     shows("b", None);
     assert_eq!(port(), Some(3922));
 }

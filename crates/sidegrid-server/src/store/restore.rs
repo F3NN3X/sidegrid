@@ -2,7 +2,7 @@
 //! be done in one step, so a mark says that it has begun: a start that finds it goes on until it is done, and one that doesn't find
 //! it has everything as it was. What was replaced goes to `state/set-aside/`.
 use super::backup::{self, ABOUT, LIMITS, STATE, TOP};
-use super::{LAST_GOOD, Refused, aside, disk, inside};
+use super::{LAST_GOOD, Refused, aside, disk, inside, sites};
 use crate::{clock, log};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -218,6 +218,10 @@ fn forward(root: &Path, begun: &Begun) -> io::Result<()> {
             disk::take(root, &root.join(&name), &before.join(&name))?;
         }
     }
+    if begun.reset {
+        // The app can still have them open: they go once this is through and it lets go of them.
+        sites::mark_with_reset(root)?;
+    }
     // Before it counts as done, so no start finds the one without the other.
     disk::write(
         root,
@@ -225,6 +229,9 @@ fn forward(root: &Path, begun: &Begun) -> io::Result<()> {
         clock::millis().to_string().as_bytes(),
     )?;
     disk::remove(root, &root.join(MARK))?;
+    if begun.reset {
+        let _ = sites::reset_is_through(root);
+    }
     forget(root);
     Ok(())
 }
@@ -254,6 +261,7 @@ fn back(root: &Path, begun: &Begun) -> io::Result<()> {
     }
     if begun.reset {
         settings_back(root, &before)?;
+        sites::undo_reset(root)?;
     }
     disk::remove(root, &root.join(MARK))?;
     disk::remove_empty(root, &before.join("state"));
