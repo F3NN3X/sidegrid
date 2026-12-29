@@ -381,9 +381,13 @@ impl House {
             let is_same = site.is_some_and(|site| view.is_of(site));
             let seen = (view.address.as_str(), is_seen);
             let rules = self.rules.borrow();
-            let over = view
-                .life
-                .over(seen, (site, is_same), screen, rules.as_ref());
+            let over = view.life.over(
+                seen,
+                (site, is_same),
+                screen,
+                rules.as_ref(),
+                Instant::now(),
+            );
             let has_ended = view.state.is.get() == Is::Ended;
             if view.state.is.get() == Is::Failed {
                 *view.made.borrow_mut() = Some(Err(E_FAIL.into()));
@@ -643,16 +647,19 @@ impl Life {
         (site, is_same): (Option<&Site>, bool),
         screen: Option<&str>,
         rules: Option<&Rules>,
+        now: Instant,
     ) -> Option<Why> {
-        let is_late = |since: Instant| since.elapsed() >= UNSEEN;
+        let is_late = |since: Instant| now.saturating_duration_since(since) >= UNSEEN;
         if site.is_none() {
             let before = self.screen.as_deref();
             let is_elsewhere = before.is_some() && screen.is_some() && before != screen;
             if !is_elsewhere || !rules.is_some_and(|rules| rules.may_stay(address)) {
                 return Some(Why::Card);
             }
-            let away = *self.away.get_or_insert_with(Instant::now);
-            return is_late(away).then_some(Why::Screen);
+            let away = *self.away.get_or_insert(now);
+            // One that doesn't go on has no more time because of another screen.
+            let is_unseen = !self.runs && is_late(self.unseen);
+            return (is_late(away) || is_unseen).then_some(Why::Screen);
         }
         self.away = None;
         self.screen = screen.map(str::to_owned);
@@ -1249,27 +1256,27 @@ fn a_site_goes_on_while_the_display_shows_another_screen_for_a_moment() {
         rules("https://www.Example.com"),
         rules("https://example.com"),
     );
-    let ago = |time| Instant::now().checked_sub(time).expect("a time");
     let mut life = Life::new(true);
+    // It played on another page for long before that.
+    let now = std::cell::Cell::new(life.unseen + UNSEEN * 3);
     let on = |life: &mut Life, screen| {
         life.over(
             (address, false),
             (Some(&site), true),
             Some(screen),
             Some(&allowed),
+            now.get(),
         )
     };
-    let off =
-        |life: &mut Life, screen, rules| life.over((address, false), (None, false), screen, rules);
-    assert_eq!(on(&mut life, "mine/a"), None);
-    // It played on another page for long before that.
-    life.unseen = ago(UNSEEN * 3);
+    let off = |life: &mut Life, screen, rules| {
+        life.over((address, false), (None, false), screen, rules, now.get())
+    };
     assert_eq!(on(&mut life, "mine/a"), None);
     let b = Some("mine/b");
     assert_eq!(off(&mut life, b, Some(&allowed)), None);
     let gone = Some(Why::Card);
     assert_eq!(off(&mut life, b, Some(&whole)), gone, "taken off the list");
-    life.away = ago(UNSEEN).into();
+    now.set(now.get() + UNSEEN);
     assert_eq!(off(&mut life, b, Some(&allowed)), Some(Why::Screen));
     assert_eq!(on(&mut life, "mine/a"), None, "it is back");
     assert_eq!(
@@ -1288,4 +1295,12 @@ fn a_site_goes_on_while_the_display_shows_another_screen_for_a_moment() {
         gone,
         "no screen at all"
     );
+    // Without that setting it has five minutes in all.
+    life = Life::new(false);
+    life.unseen = now.get();
+    assert_eq!(on(&mut life, "mine/a"), None);
+    now.set(now.get() + UNSEEN / 2);
+    assert_eq!(off(&mut life, b, Some(&allowed)), None);
+    now.set(now.get() + UNSEEN / 2);
+    assert_eq!(off(&mut life, b, Some(&allowed)), Some(Why::Screen));
 }
