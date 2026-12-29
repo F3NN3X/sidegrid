@@ -5,33 +5,42 @@
   "about": "Twitch live status and viewer count.",
   "connection": {
     "title": "Twitch",
-    "about": "Read-only access to live status, viewer count and chat.",
+    "about": "Live status, viewer count and chat. Sidegrid only reads, unless you turn on Twitch buttons in Settings › Safety.",
     "signIn": "code",
     "one": true,
     "fields": [
-      {
-        "type": "text",
-        "id": "channel",
-        "title": "Channel",
-        "hint": "Leave blank to show your own stream and chat."
-      }
+      { "type": "text", "id": "channel", "title": "Channel", "hint": "Leave blank to show your own stream and chat." }
     ]
   },
   "values": {
-    "twitch.channel": {
-      "label": "Twitch channel",
-      "type": "text"
+    "twitch.channel": { "label": "Twitch channel", "type": "text" },
+    "twitch.live": { "label": "Live on Twitch", "type": "bool" },
+    "twitch.viewers": { "label": "Twitch viewers", "min": 0, "max": "auto", "format": "int", "history": true }
+  },
+  "commands": {
+    "twitch.clip": {
+      "title": "Make a Twitch clip",
+      "about": "Of the last seconds of your stream. You find it on Twitch, in the Creator Dashboard."
     },
-    "twitch.live": {
-      "label": "Live on Twitch",
-      "type": "bool"
+    "twitch.marker": { "title": "Set a stream marker" },
+    "twitch.info": {
+      "title": "Set the title and category on Twitch",
+      "confirm": "twice",
+      "about": "What you leave blank stays as it is.",
+      "with": {
+        "title": { "type": "text", "about": "At most 140 characters." },
+        "category": { "type": "text", "about": "As Twitch writes it, such as Just Chatting." }
+      }
     },
-    "twitch.viewers": {
-      "label": "Twitch viewers",
-      "min": 0,
-      "max": "auto",
-      "format": "int",
-      "history": true
+    "twitch.ad": {
+      "title": "Run an ad on Twitch",
+      "confirm": "twice",
+      "with": { "seconds": { "type": "number", "required": true, "about": "30, 60, 90, 120, 150 or 180." } }
+    },
+    "twitch.shoutout": {
+      "title": "Give a shout-out",
+      "confirm": "twice",
+      "with": { "channel": { "type": "text", "required": true, "about": "The name of the channel." } }
     }
   }
 }

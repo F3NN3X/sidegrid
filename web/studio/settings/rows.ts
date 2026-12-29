@@ -382,6 +382,14 @@ const ALL = [
     words: "log history commands programs",
   },
   {
+    id: "twitch",
+    group: "safety",
+    title: "Twitch buttons",
+    hint: "Anyone at a display can make clips and markers, change your title and category, run ads and give shout-outs. Afterwards, sign in to Twitch again in Data sources: it asks for these rights.",
+    words: "clip marker title category ad commercial shoutout stream streamer",
+    path: "safety.twitch",
+  },
+  {
     id: "stream",
     group: "safety",
     title: "Start and stop the stream in OBS or Meld Studio",

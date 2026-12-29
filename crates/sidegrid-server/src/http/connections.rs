@@ -253,7 +253,9 @@ pub async fn off(State(shared): App, Path(id): Path<String>, body: Bytes) -> Ans
 /// Starts signing in to what this connects to, and says what the user has to do on the service's page.
 pub async fn sign_in(State(shared): App, Path(id): Path<String>) -> Answer {
     let saved = Arc::clone(&shared.values.saved);
-    let to_do = saved.sign_in(&id, shared.here.port()).await?;
+    let to_do = saved
+        .sign_in(&id, shared.here.port(), display::has_twitch(&shared))
+        .await?;
     Ok(json(StatusCode::OK, &to_do))
 }
 

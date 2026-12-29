@@ -30,6 +30,12 @@ fn is_in_a_flag(all: &[char], end: usize) -> bool {
         && all.get(end).is_some_and(|c| is_letter(&c))
 }
 
+/// Whether this can be the name of a channel of Twitch: nothing else may be in it.
+pub(crate) fn is_channel(name: &str) -> bool {
+    let fits = |b: u8| b.is_ascii_alphanumeric() || b == b'_';
+    (1..=25).contains(&name.len()) && name.bytes().all(fits)
+}
+
 /// None when nothing is left.
 pub(crate) fn clean(text: &str, longest: usize) -> Option<String> {
     let line = |c: char| match c {

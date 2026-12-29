@@ -1,6 +1,6 @@
 //! What a package can't do, however its files say it. A game's id is no secret, as that of a program on the user's list is: it is the same
 //! on every PC, and a scene can do anything its user can. So only the widgets of Sidegrid and what the user made start a game, or run or stop
-//! a scene. A package can have those widgets on its screens, but not choose scenes for them: the user does that in a copy.
+//! a scene, or do something on the user's Twitch channel. A package can have those widgets on its screens, but not choose scenes for them: the user does that in a copy.
 //!
 //! [`may_send`] is the one place that says so. It is asked with the name a command is declared under, never with what is written in a file:
 //! when a package is read ([`of_widget`], [`of_screen`]), and once more when it is worked out what each card of a screen sends
@@ -17,6 +17,9 @@ pub const RUN_SCENE: &str = "scenes.run";
 /// The command that ends one that runs.
 pub const STOP_SCENE: &str = "scenes.stop";
 
+/// What the commands for streamers begin with: they act before the audience of the user's channel.
+const TWITCH: &str = "twitch.";
+
 /// The value that has the user's scenes.
 const SCENES: &str = "scenes.list";
 
@@ -26,7 +29,8 @@ fn is_ours(package: &str) -> bool {
 
 /// Whether something of this package may send this command. `mine` is what the user made, and `sidegrid` what comes with it.
 pub(crate) fn may_send(package: &str, command: &str) -> bool {
-    is_ours(package) || ![START_GAME, RUN_SCENE, STOP_SCENE].contains(&command)
+    is_ours(package)
+        || !([START_GAME, RUN_SCENE, STOP_SCENE].contains(&command) || command.starts_with(TWITCH))
 }
 
 /// What `this.` stands for where an action is.

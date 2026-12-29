@@ -25,6 +25,9 @@ const REFUSED: &str = "Google sign-in cancelled. Sign in again to connect.";
 const NOT_IN: &str = "Google couldn't sign you in. Try again.";
 const NOT_SAVED: &str = "The sign-in couldn't be saved. Try again.";
 
+const READS: &str = "Open Twitch's page and type in the code.";
+const WITH_BUTTONS: &str = "Open Twitch's page and type in the code. Twitch buttons are on, so Twitch also asks whether Sidegrid may make clips, change your title and category, run ads and give shout-outs. Turn them off in Settings › Safety to sign in without that.";
+
 /// What a sign-in gave.
 enum Gave {
     Tokens(Tokens),
@@ -41,7 +44,13 @@ fn one<'a>(answer: &'a [(String, String)], name: &str) -> Option<&'a str> {
 
 impl Saved {
     /// Starts one, and says what the user has to do. `port` is where the browser finds this server.
-    pub async fn sign_in(self: Arc<Self>, id: &str, port: u16) -> Result<WireSignIn, Not> {
+    /// `with_buttons`: the user has the buttons for streamers on, which need more rights at Twitch.
+    pub async fn sign_in(
+        self: Arc<Self>,
+        id: &str,
+        port: u16,
+        with_buttons: bool,
+    ) -> Result<WireSignIn, Not> {
         let known = Arc::clone(&lock(&self.known));
         let one = known.iter().find(|c| c.id == id).ok_or(Not::Missing)?;
         let kind = kinds::own(&one.belongs).ok_or(Not::Missing)?;
@@ -51,7 +60,7 @@ impl Saved {
         let own = one.own.clone();
         let own = own.ok_or_else(|| Not::Typed("Enter the key first.".into()))?;
         if how == SignIn::Code {
-            return self.with_code(id, &one.belongs).await;
+            return self.with_code(id, &one.belongs, with_buttons).await;
         }
         let random = || {
             let failed = "Windows couldn't generate a secure code. Try again later.";
@@ -97,10 +106,15 @@ impl Saved {
             .map(|(_, done)| done)
     }
 
-    async fn with_code(self: Arc<Self>, id: &str, source: &str) -> Result<WireSignIn, Not> {
+    async fn with_code(
+        self: Arc<Self>,
+        id: &str,
+        source: &str,
+        with_buttons: bool,
+    ) -> Result<WireSignIn, Not> {
         // Before the code is asked for: what was begun after this one counts, whichever code comes first.
         let number = lock(&self.flow).begin(id, LASTS, None);
-        let code = twitch::code().await.inspect_err(|why| {
+        let code = twitch::code(with_buttons).await.inspect_err(|why| {
             lock(&self.flow).fail(number, why);
         });
         let code = code.map_err(Not::Service)?;
@@ -108,7 +122,7 @@ impl Saved {
         let said = WireSignIn {
             page: code.page.clone(),
             code: Some(code.code.clone()),
-            say: "Open Twitch's page and type in the code.".into(),
+            say: if with_buttons { WITH_BUTTONS } else { READS }.into(),
         };
         {
             let mut flow = lock(&self.flow);

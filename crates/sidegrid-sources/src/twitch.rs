@@ -1,5 +1,6 @@
 //! Whether a Twitch channel is live, and how many watch. Asked twice a minute, and only while a page shows it or the chat. The chat is a
 //! source of its own, with the same connection: it is told when the stream began.
+mod act;
 pub(crate) mod api;
 
 use crate::accounts::{Not, while_same};
@@ -37,6 +38,9 @@ impl Source for Twitch {
     fn declares(&self) -> &'static [&'static str] {
         &["twitch"]
     }
+    fn answers(&self) -> bool {
+        true
+    }
     fn run<'a>(&'a self, context: &'a Context) -> Run<'a> {
         Box::pin(serve(context, self))
     }
@@ -45,16 +49,29 @@ impl Source for Twitch {
 async fn serve(context: &Context, own: &Twitch) -> Result<(), Stop> {
     loop {
         let saved = [context.connections().into_iter().next()];
-        while_same(
-            context,
-            &["twitch"],
-            &saved,
-            run(context, own, saved[0].as_ref()),
-        )
-        .await;
+        let saved_now = saved[0].as_ref();
+        let work = async {
+            tokio::join!(run(context, own, saved_now), press(context, saved_now));
+        };
+        while_same(context, &["twitch"], &saved, work).await;
         if context.stopping() {
             return Ok(());
         }
+    }
+}
+
+/// Does what the buttons ask for, one after the other.
+async fn press(context: &Context, saved: Option<&Connection>) {
+    while let Some(mut asked) = context.asked().await {
+        let command = std::mem::replace(
+            &mut asked.command,
+            Command {
+                name: String::new(),
+                with: Value::Null,
+            },
+        );
+        let went = act::act(context, saved, &command).await;
+        asked.answer(went);
     }
 }
 

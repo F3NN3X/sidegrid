@@ -226,7 +226,7 @@ async fn a_refresh_runs_once_is_written_first_and_outlives_a_failure_and_a_resta
     };
     assert_eq!(token(&own, None).await, Err(NoToken::SignedOut));
 
-    let to_do = Arc::clone(&own).sign_in(&id, 1).await.expect("begun");
+    let to_do = Arc::clone(&own).sign_in(&id, 1, false).await.expect("begun");
     let (state, code) = accounts.say_yes(&to_do.page);
     let back = vec![("state".into(), state), ("code".into(), code)];
     let done = Arc::clone(&own).came_back(back).await;

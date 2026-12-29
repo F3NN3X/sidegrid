@@ -33,6 +33,8 @@ pub struct State {
     /// Where tokens are given out says this instead.
     pub answers: Option<u16>,
     pub is_quota_used: bool,
+    /// The rights that Twitch was asked for last.
+    rights: Vec<String>,
     /// How many seconds an access token is good for. 0: an hour.
     pub lasts: u32,
     /// The answer with a token takes this long.
@@ -166,6 +168,8 @@ impl State {
         let ok = match path {
             "/oauth2/device" => {
                 self.given.push("device-code-kept".into());
+                let rights = form.get("scopes").map(String::as_str).unwrap_or_default();
+                self.rights = rights.split(' ').map(String::from).collect();
                 json!({ "device_code": "device-code-kept", "user_code": "ABCD-1234", "expires_in": 1800,
                     "interval": 1, "verification_uri": "https://www.twitch.tv/activate?device-code=ABCD-1234" })
             }
@@ -183,7 +187,14 @@ impl State {
                 json!({})
             }
             "/helix/users" if query.contains("login=nobody") => json!({ "data": [] }),
-            "/helix/users" => json!({ "data": [{ "login": "me" }] }),
+            "/helix/users" => json!({ "data": [{ "login": "me", "id": "77" }] }),
+            "/oauth2/validate" => {
+                json!({ "client_id": "grn0umkmldaj8vv0km93vvo6cqxeo6", "login": "me", "user_id": "42", "scopes": self.rights })
+            }
+            "/helix/search/categories" => {
+                json!({ "data": [{ "id": "1", "name": "Harbour Lights 2" }, { "id": "2", "name": "Harbour Lights" }] })
+            }
+            "/helix/channels" | "/helix/chat/shoutouts" | "/helix/channels/commercial" => json!({}),
             "/helix/streams" => json!({ "data": [{ "viewer_count": 42 }] }),
             "/youtube/v3/channels" => {
                 json!({ "items": [{ "snippet": { "title": "My channel" } }] })

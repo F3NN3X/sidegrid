@@ -1,5 +1,9 @@
 # What's new in Sidegrid
 
+## Next
+
+- The new widget **Twitch buttons** makes clips and markers, sets your title and category, runs ads and gives shout-outs. Turn on **Twitch buttons** in Settings › Safety first, then sign in to Twitch again: it asks for the rights these need. Without them Sidegrid only reads, as before. The Buttons widget and scenes can do the same.
+
 ## 2026.1229.2-beta.1, 29 December 2026
 
 - The lights of your PC can be controlled through [OpenRGB](https://openrgb.org): add it in Data sources. The new widget **PC lights** sets colors and brightness for one light or all of them, turns them off, loads your OpenRGB profiles, and gives the lights back as they were. Buttons can do it too.
