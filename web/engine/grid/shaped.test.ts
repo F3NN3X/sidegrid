@@ -54,3 +54,23 @@ it("goes to the edges of the screen with no space round the page, and keeps the 
   const item = place(doc, doc.pages[0], all).find(({ card }) => card.id === "all");
   expect(item?.box).toEqual({ left: 110, top: 0, width: 690, height: 480 });
 });
+
+it("keeps a theme's effects off a cover, on the page and on a rail", () => {
+  const widgets = {
+    "a/cover": { view: { image: "this.cover", style: "artwork" } },
+    "a/plain": { view: { text: "One" } },
+  };
+  const card = (id: string, name: string) => ({ id, widget: `a/${name}`, at: [0, 0, 1, 1] });
+  const rail = [
+    { id: "small", widget: "a/cover" },
+    { id: "other", widget: "a/plain" },
+  ];
+  const doc = {
+    size: all,
+    grid: { columns: 8, rows: 4 },
+    pages: [{ id: "one", title: "One", cards: [card("big", "cover"), card("text", "plain")] }],
+    pinned: [{ id: "rail", edge: "left", size: 100, rail }],
+  } as unknown as Screen;
+  const items = place(doc, doc.pages[0], all, { widgets: widgets as unknown as Record<string, Widget> });
+  expect(items.filter(({ isClear }) => isClear).map(({ card }) => card.id)).toEqual(["big", "small"]);
+});

@@ -34,9 +34,9 @@ The widget **PC lights** sets one light or all of them to a color, dims them, an
 
 The widget **Now playing** shows any player of this PC and needs nothing from you. The widget **Music from Spotify** shows what plays in your Spotify wherever it plays, also on your phone or a speaker. It has shuffle, repeat, Liked Songs, what comes next, and moves the music to another device. The list button at the top opens the whole title and more buttons, also on a small card. Add Spotify [under Data sources](connections.md#spotify) first. You need Spotify Premium.
 
-- It's read every 10 seconds while a display shows it, so a change made on your phone can take that long.
+- It's read every 10 seconds while it plays and a display shows it, and every 30 seconds while it's paused or nothing plays. So a change made on your phone can take that long.
 - **Spotify signs you out every six months.** Data sources says so two weeks ahead. Press **Sign in** again there.
-- If Spotify wants a break, the card says until when. Meanwhile play, pause, next and previous still work for Spotify on this PC, and nothing new is read.
+- If Spotify wants a break, the card says until when. Meanwhile play, pause, next and previous still work while Spotify plays on this PC, and nothing new is read.
 - An episode has 15 seconds back and ahead instead of previous and next. A button that Spotify doesn't allow right now isn't there.
 - **Open Spotify** opens it on this PC, whichever display you touch.
 - Spotify's rules allow only touches on this widget. So your own buttons, gestures, scenes, rules and remotes can't control it, no package can use any of it, and a theme's effects don't lie over the cover.

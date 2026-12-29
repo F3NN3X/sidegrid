@@ -411,7 +411,7 @@ fn act(session: &Session, act: Act) {
             );
         }
         // Nobody asked whose session it is.
-        Act::InSpotify(_) => {}
+        Act::InSpotify(..) => {}
     }
 }
 
@@ -501,10 +501,8 @@ fn run(
             });
         }
         for a in acts.drain(..) {
-            if let Some(f) = &followed
-                && let Some(a) = for_program(a, &f.id)
-            {
-                busy.call(|| act(&f.session, a));
+            if let Some(f) = &followed {
+                for_program(a, &f.id, |a| busy.call(|| act(&f.session, a)));
             }
         }
         let read = followed

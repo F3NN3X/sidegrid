@@ -70,6 +70,7 @@ Until `needs` holds, the widget shows `idle` instead. `repeat` draws its `as` on
 - `this.` is a value of the plugin in the same package, `set.` a setting, `my.` the widget's own memory, `item.` one item of a list. Sidegrid's own values are listed in the reference.
 - Sidegrid removes `games.start` and `scenes.run` from a package: a scene can do anything its user can. To let people start games, put `sidegrid/games` or `sidegrid/one-game` on the screen. `programs.start` starts only what the user allowed and chose.
 - Values and commands that begin with `discord.` are of the user's calls, and `check` refuses them in a package. Put `sidegrid/call` on the screen instead.
+- Values and commands that begin with `spotify.` can't be read by name anywhere, also not in the user's own widgets, buttons, rules and scenes: Spotify allows them only in a widget that is made for it. `check` refuses them in a package. Put `sidegrid/music-spotify` on the screen instead.
 
 ## What makes a good widget
 

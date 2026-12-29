@@ -49,7 +49,7 @@ pub enum Act {
     Back,
     Seek(f64),
     /// This one, and only if Spotify is the current one when it is done.
-    InSpotify(Box<Act>),
+    InSpotify(Box<Act>, beside::Hears),
 }
 
 /// A way to the session: what Windows gives, and what is asked of it.

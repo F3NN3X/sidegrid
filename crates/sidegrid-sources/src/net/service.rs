@@ -55,6 +55,8 @@ pub struct Ask<'a> {
     pub largest: usize,
     /// Not sent any more when its turn comes later than this: whoever asks would be gone before the answer.
     pub by: Option<Instant>,
+    /// Asked right before it is sent, when its turn has come and the address is known. False: nothing is sent.
+    pub go: Option<&'a (dyn Fn() -> bool + Sync)>,
     /// All of it may take so long, when that is more than usual: for a large file.
     pub longest: Option<Duration>,
     /// Whatever the server says is an answer, also a redirect, which is not followed, and one of which the end is missing. For a request
@@ -78,6 +80,7 @@ impl Ask<'_> {
             aside: false,
             largest: 1 << 20,
             by: None,
+            go: None,
             longest: None,
             takes_any: false,
             part: None,
@@ -205,12 +208,15 @@ impl Net {
         longest: Option<Duration>,
     ) -> Result<reqwest::Response, (Fail, Held)> {
         let failed = |why: String| (Fail::Error(why), Held::default());
-        if ask.by.is_some_and(|by| Instant::now() > by) {
+        let too_late = || {
             let left = Left {
                 time: Duration::from_secs(1),
                 asked: false,
             };
-            return Err((Fail::Wait(left), Held::default()));
+            Err((Fail::Wait(left), Held::default()))
+        };
+        if ask.by.is_some_and(|by| Instant::now() > by) {
+            return too_late();
         }
         let target = self.target(&ask.url);
         let ips = self.allowed(&target, ask.reach).await;
@@ -241,6 +247,9 @@ impl Net {
         }
         let request = with_headers(request, ask.headers)
             .ok_or_else(|| failed("the request failed".into()))?;
+        if ask.go.is_some_and(|go| !go()) {
+            return too_late();
+        }
         let response = request.send().await.map_err(|error| {
             let shown = way.as_ref().and_then(|way| way.refused(&target));
             shown.map_or_else(

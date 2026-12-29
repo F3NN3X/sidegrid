@@ -1,6 +1,7 @@
 //! What a source hands over: readings, what a name is, and how the source is doing.
 use serde_json::Value;
 use tokio::sync::oneshot;
+use tokio::time::Instant;
 
 /// One value's name and what it is now. Null is "not known", never 0.
 #[derive(Debug, Clone, PartialEq)]
@@ -115,6 +116,8 @@ pub type Went = Result<(), String>;
 pub struct Asked {
     pub command: Command,
     pub(crate) went: Option<oneshot::Sender<Went>>,
+    /// When it was asked. Whoever waits has less patience left the longer it lay here.
+    pub(crate) at: Instant,
 }
 
 impl From<Command> for Asked {
@@ -122,6 +125,7 @@ impl From<Command> for Asked {
         Self {
             command,
             went: None,
+            at: Instant::now(),
         }
     }
 }

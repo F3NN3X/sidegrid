@@ -71,6 +71,7 @@ impl Asks {
         let asked = Asked {
             command,
             went: Some(went),
+            at: tokio::time::Instant::now(),
         };
         self.commands.try_send(asked).ok()?;
         Some(Some(hears))
