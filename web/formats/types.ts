@@ -10672,6 +10672,10 @@ export interface WireDisplay {
    */
   connections: number;
   /**
+   * All of them came by https. Left out: not so, or none is connected.
+   */
+  secure?: boolean;
+  /**
    * The screen it shows now. Left out: none.
    */
   screen?: string;
@@ -12123,6 +12127,10 @@ export interface WireNetwork {
    * The port when the settings name none.
    */
   usual: number;
+  /**
+   * Other devices can come by https too, at the same port, once they have the certificate. Left out: they can't.
+   */
+  secure?: boolean;
   next?: WireMove;
 }
 /**

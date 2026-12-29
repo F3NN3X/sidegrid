@@ -157,6 +157,9 @@ impl Shared {
         let next = Spot::of(self.network().as_ref(), usual);
         let (pc, usual) = (&self.here.pc, PORT);
         let mut told = value!({ "port": now.port, "others": now.others, "pc": pc, "usual": usual });
+        if self.is_secure_offered() {
+            told["secure"] = true.into();
+        }
         if next != now {
             told["next"] = value!({ "port": next.port, "others": next.others });
         }

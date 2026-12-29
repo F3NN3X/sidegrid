@@ -1,10 +1,10 @@
 //! The ports the server answers at: the one where it is, and for a while those where it was. There it only says where it is now (`gate`), so
 //! nobody is left behind who comes late. Then such a port can be another program's, and what is still sent there is good for nothing.
 use super::network::Next;
+use super::secure::may_come;
 use super::{Shared, gate, limits, table};
 use crate::listen::{Listeners, Way};
 use crate::log;
-use crate::secure::is_tried_here;
 use crate::stop::Stop;
 use axum::Router;
 use axum::extract::Extension;
@@ -76,8 +76,7 @@ pub async fn serve(
         let (stop, port, token) = (Stop::default(), way.spot.port, Arc::clone(&way.token));
         let has_token =
             Arc::new(move |from, headers: &HeaderMap| table::is_app(from, headers, &token));
-        // On this PC alone nobody needs it, and nothing here reads what isn't http.
-        let is_offered = way.spot.others || is_tried_here();
+        let is_offered = may_come(way.spot);
         let secure = Arc::clone(&shared.secure);
         let tls = Arc::new(move || secure.config().filter(|_| is_offered));
         let all = all.clone().layer(Extension(way));

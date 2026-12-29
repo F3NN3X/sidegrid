@@ -2,8 +2,8 @@
 //! it is no secret, and it proves nothing when it comes over http. Studio says how it is compared.
 use super::answer::{Answer, Wrong, json};
 use super::{Shared, said};
-use crate::listen;
-use crate::secure::{Not, Secure};
+use crate::listen::{self, Spot};
+use crate::secure::{Not, Secure, is_tried_here};
 use axum::body::Bytes;
 use axum::extract::{Extension, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
@@ -12,6 +12,11 @@ use sidegrid_formats::types::WireSecureOn;
 use std::sync::Arc;
 
 type App = State<Arc<Shared>>;
+
+/// On this PC alone nobody needs it, and nothing here reads what isn't http.
+pub fn may_come(spot: Spot) -> bool {
+    spot.others || is_tried_here()
+}
 
 /// Whether a request came by https.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -41,7 +46,7 @@ impl Shared {
 
     /// Whether other devices can come by https now.
     pub(super) fn is_secure_offered(&self) -> bool {
-        self.here.door().way.spot.others && self.secure.is_on()
+        may_come(self.here.door().way.spot) && self.secure.is_on()
     }
 }
 

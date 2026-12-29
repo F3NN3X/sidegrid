@@ -184,7 +184,8 @@ fn it_goes_along_with_the_addresses_and_stops_when_told() {
     assert!(secure.put(other, &given).is_ok());
     look(&secure, &[HOME], from);
     assert!(is_off(&secure) && secure.told()["why"] == NOT_OPEN);
-    assert!(secure.remove().is_ok());
+    // Also when there is none.
+    assert!(secure.remove().is_ok() && secure.remove().is_ok());
     assert_eq!(secure.told(), json!({ "on": false, "works": false }));
     assert!(!folder.0.join("state").join(FILE).exists());
 }

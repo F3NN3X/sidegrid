@@ -14835,6 +14835,10 @@
                 "minimum": 0,
                 "description": "How many pages are connected with it now."
               },
+              "secure": {
+                "type": "boolean",
+                "description": "All of them came by https. Left out: not so, or none is connected."
+              },
               "screen": {
                 "type": "string",
                 "description": "The screen it shows now. Left out: none."
@@ -17088,6 +17092,10 @@
           "minimum": 1,
           "maximum": 65535,
           "description": "The port when the settings name none."
+        },
+        "secure": {
+          "type": "boolean",
+          "description": "Other devices can come by https too, at the same port, once they have the certificate. Left out: they can't."
         },
         "next": {
           "$ref": "#/$defs/WireMove",

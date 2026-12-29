@@ -429,7 +429,10 @@ impl Secure {
     /// Takes the certificate away, with its key.
     pub fn remove(&self) -> Result<(), Refused> {
         *self.now() = Now::default();
-        self.store.remove_own_file(FILE)
+        match self.store.own_file(FILE)? {
+            Some(_) => self.store.remove_own_file(FILE),
+            None => Ok(()),
+        }
     }
 
     /// As `WireSecure`.
