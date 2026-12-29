@@ -171,9 +171,10 @@ fn a_scene_goes_back_to_the_page_and_the_screen_there_were_unless_somebody_went_
     put(&server, "/api/files/scenes", &scenes);
     let mut own = screen("Desk", &["film"]);
     let back = |scene: &str| json!({ "do": "scenes.back", "with": { "scene": scene } });
-    own["pages"][0]["cards"][0]["hold"] = back("film");
+    let dim = json!({ "do": "screen.brightness", "with": { "value": 41 } });
+    own["pages"][0]["cards"][0]["hold"] = json!([back("film"), dim]);
     put(&server, "/api/files/screens/other", &own);
-    own["pages"][0]["cards"][0]["hold"] = json!([back("film"), { "do": "screen.next" }]);
+    own["pages"][0]["cards"][0]["hold"] = back("film");
     put(&server, "/api/files/screens/desk", &own);
     let press = desk(&server);
     let from = |scene: &str| {
@@ -204,6 +205,9 @@ fn a_scene_goes_back_to_the_page_and_the_screen_there_were_unless_somebody_went_
     assert_eq!(press(&from("film")).0, 202);
     assert_eq!(shown(&server), ("mine/desk".into(), "one".into()));
     assert_eq!(stands(&server, "film").1, "Back.");
+    // What follows it on that key, though another screen is there.
+    assert_eq!(press(&dim).0, 202);
+    assert_eq!(press(&dim), (403, "not-on-it".into()));
     assert_eq!(can(), false);
 
     assert_eq!(press(&run).0, 502);

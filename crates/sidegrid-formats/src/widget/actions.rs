@@ -5,7 +5,7 @@ use super::info::Kind;
 use super::resolve::Frame;
 use crate::explain::join;
 use crate::finding::{Level, Rule};
-use crate::foreign::START_GAME;
+use crate::foreign::{BACK_SCENE, START_GAME};
 use crate::names::{Slot, list, nearest, slots};
 use crate::used::{Follow, Given, Next, Sent, Typed};
 use serde_json::{Map, Value};
@@ -48,10 +48,12 @@ impl<'a> Check<'a> {
                     });
                 }
                 for (i, next) in done.iter().enumerate() {
-                    // A scene can show one too.
+                    // A scene can show one too, and so can going back from it.
                     let can = match next {
                         Next::Screen(_) => true,
-                        Next::Sent(sent) => sent.iter().any(|sent| sent.command == RUN),
+                        Next::Sent(sent) => sent
+                            .iter()
+                            .any(|sent| [RUN, BACK_SCENE].contains(&sent.command.as_str())),
                     };
                     if can && i + 1 < done.len() {
                         self.reach.follows.push(Follow {
