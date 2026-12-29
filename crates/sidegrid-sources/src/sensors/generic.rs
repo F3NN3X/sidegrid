@@ -3,7 +3,7 @@ use super::heart;
 use super::units::Unknown;
 use super::wire::Sensor;
 use crate::reading::{Described, Kind, Reading};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 /// The longest label a value may have.
 const LABEL: usize = 60;
@@ -68,6 +68,14 @@ pub fn all(front: Front<'_>, sensors: &[Sensor], kinds: &mut HashMap<String, Kin
             });
     }
     every
+}
+
+/// What a name was when it was first met is kept, but not of every name that a program ever made up.
+pub fn forget(kinds: &mut HashMap<String, Kind>, now: &[Described], most: usize) {
+    if kinds.len() > most {
+        let names: HashSet<&str> = now.iter().map(|one| one.name.as_str()).collect();
+        kinds.retain(|name, _| names.contains(name.as_str()));
+    }
 }
 
 /// `libre.some_id` is `sensors.libre.some-id`, or the same with another front. The name comes from the key alone, never from where the key is in a list.
@@ -189,6 +197,26 @@ mod tests {
         let then = all(Front::Main, &[sensor(None, Some("oops"))], &mut kinds);
         assert_eq!(then.described[0].kind, Kind::Number);
         assert!(then.readings[0].value.is_null());
+    }
+
+    #[test]
+    fn names_that_are_gone_arent_kept_for_ever() {
+        let mut kinds = HashMap::new();
+        for round in 0..5 {
+            let sensor = |n| Sensor {
+                key: format!("libre.r{round}x{n}"),
+                name: "A".into(),
+                number: Some(1.0),
+                text: None,
+                unit: "%".into(),
+            };
+            let all_now: Vec<_> = (0..50).map(sensor).collect();
+            let every = all(Front::Main, &all_now, &mut kinds);
+            forget(&mut kinds, &every.described, 100);
+            assert!(kinds.len() <= 100);
+            let mut now = every.described.iter();
+            assert!(now.all(|one| kinds.contains_key(&one.name)));
+        }
     }
 
     #[test]

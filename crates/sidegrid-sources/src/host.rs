@@ -207,6 +207,13 @@ impl Context {
         }
     }
 
+    /// The same, once for each `what` as long as the source runs: what goes on would fill the log.
+    pub fn log_once(&self, what: &str, line: &str) {
+        if lock(&self.dropped).insert(what.to_string()) {
+            self.log(line);
+        }
+    }
+
     /// Says what the made-up names are, before readings of them are published.
     pub fn describe(&self, values: Vec<Described>) {
         let mut made = lock(&self.made);
