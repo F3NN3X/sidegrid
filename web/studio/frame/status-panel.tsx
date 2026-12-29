@@ -20,6 +20,7 @@ import type { Doc } from "../files/document.ts";
 import { troubleOf } from "../files/trouble.ts";
 import { useFile } from "../files/use.ts";
 import { theLive } from "../live.ts";
+import { isOwn } from "../pick/sensors/own.ts";
 import { useWritten } from "../pick/value/written.ts";
 import { mute, useAlertsNow } from "../rules/alerts/now.ts";
 import { ask } from "../server.ts";
@@ -199,7 +200,9 @@ function Sources() {
       reader,
       state: reader ? states[reader] : undefined,
     }));
-    return all.sort((a, b) => rankOf(a.state) - rankOf(b.state) || a.title.localeCompare(b.title));
+    // A sensor program that nobody asks for by its name has nothing to say.
+    const told = all.filter(({ id, state }) => !isOwn(id) || state?.state === "ok" || state?.state === "stopped");
+    return told.sort((a, b) => rankOf(a.state) - rankOf(b.state) || a.title.localeCompare(b.title));
   }, [list, states]);
   if (rows.length === 0) return null;
   return (

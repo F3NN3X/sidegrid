@@ -164,6 +164,15 @@ export const states = [
     until: says("Rust Panel 1.2 gives"),
   },
   {
+    // Values of the program that isn't the main one are used, by its own name.
+    name: "beside",
+    answers: {
+      "/api/connections": { connections: [{ ...OFF, id: "ip", title: "InfoPanel 2", for: "infopanel", state: "ok" }] },
+      "/api/sensor-programs": { programs: [main, other], used: { "rust-panel": 0, infopanel: 3 } },
+    },
+    until: says("Also read: 3 values from it are in use."),
+  },
+  {
     name: "sensors",
     answers: {
       "/api/sensor-programs": { programs: [main] },

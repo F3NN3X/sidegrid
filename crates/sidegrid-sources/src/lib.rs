@@ -86,8 +86,8 @@ pub mod rust_panel {
     pub use crate::sensors::rust_panel::{ID, KEY, key_of};
 }
 pub use sensors::{
-    Program as SensorProgram, Refusal as SensorRefusal, SensorApi, attempt as try_sensors,
-    programs as sensor_programs,
+    Extra as SensorExtra, Program as SensorProgram, Refusal as SensorRefusal, SensorApi,
+    Share as SensorShare, attempt as try_sensors, programs as sensor_programs,
 };
 pub use steam::Steam;
 pub use timer::TimerSource;
@@ -119,9 +119,13 @@ pub fn all() -> Vec<Arc<dyn Source>> {
     let began = twitch::Began::default();
     // What OBS and Meld Studio say, for a card that shows whichever is on air.
     let air = Arc::new(onair::Air::default());
+    // One sensor program is read as the main one, and each of the two by its own name.
+    let sensors = Arc::new(SensorShare::default());
     vec![
         Arc::new(Clock),
-        Arc::new(SensorApi::default()),
+        Arc::new(SensorApi::default().sharing(&sensors)),
+        Arc::new(SensorExtra::rust_panel(Arc::clone(&sensors))),
+        Arc::new(SensorExtra::infopanel(sensors)),
         Arc::new(Audio::default()),
         Arc::new(Machine::default()),
         Arc::new(Media::default()),

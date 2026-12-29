@@ -23,6 +23,7 @@ import type {
 import { seldom } from "../../screen/seldom.ts";
 import { isEditor } from "../editor.ts";
 import { onAgain, theLive } from "../live.ts";
+import { isOwn } from "../pick/sensors/own.ts";
 import { ask, onServer } from "../server.ts";
 
 /** A widget, a theme or a screen by its name, such as `sidegrid/cpu` or `mine/desk`. Without `doc` it can't be used now. */
@@ -243,6 +244,11 @@ function begin() {
   theLive().on("files", ({ files }) => files.forEach(told));
   onServer(() => void readAll());
   onAgain(() => void readAll());
+}
+
+/** What each value is, asked for anew: a sensor program that is only read while somebody asks for it can have gone from it. */
+export async function again() {
+  if (now.known?.some(({ source }) => isOwn(source))) await readKnown();
 }
 
 const wondering = seldom(readKnown);

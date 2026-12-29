@@ -18369,6 +18369,25 @@
             ],
             "additionalProperties": false
           }
+        },
+        "used": {
+          "type": "object",
+          "description": "How many values of each program the user's screens, widgets, alerts and gestures use by its own name, whichever is the main one. Left out: none is used, or that can't be read now.",
+          "properties": {
+            "rust-panel": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "infopanel": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "rust-panel",
+            "infopanel"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [

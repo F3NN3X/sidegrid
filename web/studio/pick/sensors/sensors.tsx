@@ -11,7 +11,8 @@ import { leave } from "../../frame/unsaved.tsx";
 import { theLive } from "../../live.ts";
 import { send, whyNot } from "../../server.ts";
 import type { OpenForm } from "./form.tsx";
-import { addressFor, choose, type How, howIs, PAIR, readOf, TITLES, usePick, type Which, whichOf } from "./programs.ts";
+import { type How, howIs, PAIR, readOf, TITLES, type Which, whichOf } from "./how.ts";
+import { addressFor, choose, usePick } from "./programs.ts";
 import styles from "./sensors.module.css";
 
 /** Whether there is a list of batteries. Undefined: nobody has said. */
