@@ -114,7 +114,7 @@ With an address that starts with `https://`, nobody in your network can read wha
 2. Select **Save certificate file**.
 3. Take the file to the device by cable, AirDrop, memory stick or your own email.
 4. Install it there, as described below for your device.
-5. Open the display on the device as before. After a moment it goes to the `https://` address by itself. Make a new bookmark there.
+5. Open the display on the device as before. If it was open already, reload the page. After a moment it goes to the `https://` address by itself. Make a new bookmark there.
 
 The secure address has the name of this PC with `.local` behind it, such as `https://desk.local:3922`, or its number. The name alone doesn't work there: a certificate for one word could also be good for addresses on the internet that end in it. If your device doesn't find the `.local` name, use the number. For the same reason, a name of one word under **Other hostnames for this PC** isn't in the certificate, nor is one that many people share, such as `co.uk`.
 
