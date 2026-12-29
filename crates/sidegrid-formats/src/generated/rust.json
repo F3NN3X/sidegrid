@@ -2017,6 +2017,16 @@
         "many": {
           "type": "boolean",
           "description": "Several may be chosen."
+        },
+        "most": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "With many: no more than so many can be chosen."
+        },
+        "says": {
+          "$ref": "#/$defs/ValueName",
+          "description": "A value with a text that is shown under what there is to choose from, such as what is missing there. Only who chooses reads it."
         }
       },
       "required": [
@@ -2382,6 +2392,13 @@
             "twice"
           ],
           "description": "Has to be held, or touched twice. A widget can't leave that out."
+        },
+        "ask": {
+          "type": "string",
+          "description": "With confirm twice: what is said after the first touch, instead of Tap again to confirm.",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "\\S"
         }
       },
       "required": [
@@ -17994,6 +18011,10 @@
                   "twice"
                 ],
                 "description": "It has to be held, or touched twice. The server refuses it otherwise."
+              },
+              "ask": {
+                "type": "string",
+                "description": "What is said after the first of two touches, instead of Tap again to confirm."
               },
               "with": {
                 "type": "object",

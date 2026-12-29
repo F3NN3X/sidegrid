@@ -65,6 +65,19 @@ function useOptions(setting: ChoiceSetting, chosen: Scalar[]): Option[] {
   return all;
 }
 
+/** What a value says of what there is to choose from. */
+function useSays(name: string | undefined): string | undefined {
+  const { names } = useFormAround();
+  const read = useCallback(
+    (look: Look) => {
+      const now = name === undefined ? undefined : names.get(names.whole(name)(look), look);
+      return typeof now === "string" && now !== "" ? now : undefined;
+    },
+    [names, name],
+  );
+  return useRead(read);
+}
+
 /** One of several: beside each other when they are few and short, and otherwise from a list. */
 export function OneOf(props: {
   setting: ChoiceSetting;
@@ -87,6 +100,8 @@ export function OneOf(props: {
 export function SomeOf(props: { setting: ChoiceSetting; value: Scalar[]; onChange: (change: ListChange) => void }) {
   const { setting, value, onChange } = props;
   const options = useOptions(setting, value);
+  const says = useSays(setting.says);
+  const isFull = setting.most !== undefined && value.length >= setting.most;
   const gone = value.filter((one) => !options.some((option) => option.value === one));
   const tick = (one: Scalar, isOn: boolean) =>
     onChange((now) => {
@@ -103,12 +118,15 @@ export function SomeOf(props: { setting: ChoiceSetting; value: Scalar[]; onChang
         <Tick
           key={String(one.value)}
           checked={value.includes(one.value)}
+          disabled={isFull && !value.includes(one.value)}
           onChange={({ target }) => tick(one.value, target.checked)}
         >
           {one.title}
         </Tick>
       ))}
-      {all.length === 0 && <small>No options available.</small>}
+      {all.length === 0 && !says && <small>No options available.</small>}
+      {isFull && <small>No more than {setting.most} can be chosen.</small>}
+      {says && <small role="status">{says}</small>}
     </div>
   );
 }

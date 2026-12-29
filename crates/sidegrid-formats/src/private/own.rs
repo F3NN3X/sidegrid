@@ -111,13 +111,15 @@ impl Parts {
     }
 
     /// Whether a name is of one of the things of this PC, by what that is called: a row of a list, such as a battery or a drive. A number
-    /// or a letter says nothing of anybody.
+    /// or a letter says nothing of anybody, but one as long as those of Discord is of one channel.
     pub fn is_of_a_thing(&self, name: &str, is_expected: bool) -> bool {
         let first = name.split('.').next().unwrap_or_default();
         // These are the widget's own.
         let is_inside = first != "this" && first != "pkg" && SCOPES.contains(&first);
         let made = self.made_up(name, is_expected).filter(|_| !is_inside);
-        let says = |part: &&str| part.len() > 1 && part.contains(|c: char| c.is_alphabetic());
+        let says = |part: &&str| {
+            part.len() > 14 || (part.len() > 1 && part.contains(|c: char| c.is_alphabetic()))
+        };
         made.is_some_and(|made| made.iter().any(says))
     }
 

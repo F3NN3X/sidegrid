@@ -120,6 +120,10 @@
             ],
             "description": "It has to be held, or touched twice. The server refuses it otherwise."
           },
+          "ask": {
+            "type": "string",
+            "description": "What is said after the first of two touches, instead of Tap again to confirm."
+          },
           "with": {
             "type": "object",
             "additionalProperties": {

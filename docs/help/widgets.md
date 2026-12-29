@@ -251,6 +251,12 @@ Full-card frequency visualiser for the active or selected audio source.
 
 You choose: View, Style, Shape, Colours, Outputs, Microphone, Bars, Heading with name and peak, Peak markers, Marker colour, Bar spacing, Smooth line, Line thickness, Grows from, Glow, Opacity, Height in silence, Soft edges, Frequency labels, Sensitivity, Amplify quiet sounds, Bar minimum, Bar maximum, Boost high frequencies, Rise time, Fall time, Output names, Track above visualiser.
 
+### Voice channels
+
+The Discord channels you choose, with who is in them, and buttons to join.
+
+You choose: Channels, People, Buttons to join.
+
 ### Volumes
 
 Adjust or mute PC outputs, microphones and apps by touch.
