@@ -28,9 +28,15 @@ const nights =
     return { workflow_runs: all.filter((run) => run.created_at >= since) };
   };
 const NOON = new Date("2026-12-30T12:00:00Z");
-const wrong = (...runs) => wrongWithNights("o/r", nights(...runs), NOON);
+const wrong = (...runs) => wrongWithNights("o/r", nights(...runs), NOON, 5);
 
-test("a finished version needs five green nights in a row, and hears how many there are", () => {
+test("a finished version needs the last night to be green", () => {
+  const one = (...runs) => wrongWithNights("o/r", nights(...runs), NOON);
+  expect(one({}, { conclusion: "failure" })).toEqual([]);
+  expect(one({ conclusion: "failure" }, {}, {})[0]).toMatch(/has 0 green nights /);
+});
+
+test("so many green nights in a row, when that is asked, and how many there are", () => {
   expect(wrong({}, {}, {}, {}, {})).toEqual([]);
   expect(wrong({}, {}, {}, {}, {}, { conclusion: "failure" })).toEqual([]);
   expect(wrong({}, {}, {}, {})).toEqual([
@@ -64,7 +70,7 @@ test("a night of Sidegrid's that skipped its jobs doesn't count and doesn't end 
   expect(wrong({}, { isSkipped }, {}, {}, {}, {})).toEqual([]);
   expect(wrong({}, { isSkipped }, { isSkipped }, { isSkipped }, { isSkipped })[0]).toMatch(/has 1 green night /);
   const all = nights({}, { isSkipped }, { isSkipped }, { isSkipped }, { isSkipped });
-  for (const repo of PACKAGES) expect(wrongWithNights(repo, all, NOON)).toEqual([]);
+  for (const repo of PACKAGES) expect(wrongWithNights(repo, all, NOON, 5)).toEqual([]);
 });
 
 /** What is written to GitHub for these jobs, with this issue open. */
