@@ -42,6 +42,10 @@
     "date": {
       "type": "string",
       "description": "The language dates are written in, such as en-GB."
+    },
+    "language": {
+      "type": "string",
+      "description": "The language of the PC, such as nb-NO, whatever is chosen for dates. Keys to type with follow it."
     }
   },
   "required": [

@@ -61,6 +61,14 @@
                 "drop": 1
               },
               {
+                "button": "",
+                "icon": "search",
+                "size": "S",
+                "tap": {
+                  "do": "this.search"
+                }
+              },
+              {
                 "button": "Liked Songs",
                 "size": "S",
                 "tap": {
@@ -198,6 +206,14 @@
                 "style": "title",
                 "grow": 1,
                 "lines": 3
+              },
+              {
+                "button": "",
+                "icon": "search",
+                "size": "S",
+                "tap": {
+                  "do": "this.search"
+                }
               },
               {
                 "button": "",

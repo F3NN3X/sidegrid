@@ -11139,6 +11139,24 @@ export interface WireFontFace {
   slant: boolean;
 }
 /**
+ * The answer of POST /api/search to words. It goes to who asked and is kept nowhere under those words.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireFound".
+ */
+export interface WireFound {
+  found: {
+    kind: "song" | "album" | "artist" | "playlist";
+    uri: string;
+    title: string;
+    /**
+     * The artists. Left out: it has none, or it is a playlist.
+     */
+    by?: string;
+    explicit?: boolean;
+  }[];
+}
+/**
  * POST /api/fonts: has a font from Google fetched into the library. The answer is WireAddedFile, with the name of its first file.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -12734,6 +12752,10 @@ export interface WireUnits {
    * The language dates are written in, such as en-GB.
    */
   date: string;
+  /**
+   * The language of the PC, such as nb-NO, whatever is chosen for dates. Keys to type with follow it.
+   */
+  language?: string;
 }
 /**
  * POST /api/package-folder: a package that is a folder on this PC.
@@ -13374,6 +13396,26 @@ export interface WireSaved {
    * Of a copy: what the user has to know of it, such as which of its alerts are switched off.
    */
   say?: string;
+}
+/**
+ * The body of POST /api/search: what somebody looks for in Spotify on a display, or what they play of what was found. Only a display can, and only from a card that opens the search.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireSearch".
+ */
+export interface WireSearch {
+  /**
+   * The card it comes from, by its id on the screen.
+   */
+  card: string;
+  /**
+   * The words. Only the first 100 characters count.
+   */
+  find?: string;
+  /**
+   * Instead of words: what is to be played, by the uri it was found with.
+   */
+  play?: string;
 }
 /**
  * GET /api/secure, and the answer of whatever changes it: https for other devices, and the certificate they need for that.

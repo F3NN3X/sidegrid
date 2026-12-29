@@ -1,5 +1,6 @@
 //! What a source hands over: readings, what a name is, and how the source is doing.
 use serde_json::Value;
+use std::sync::{Arc, OnceLock};
 use tokio::sync::oneshot;
 use tokio::time::Instant;
 
@@ -112,12 +113,16 @@ impl Command {
 /// How a command went: done, or why not, in a sentence for whoever asked.
 pub type Went = Result<(), String>;
 
+/// What a command brings back to whoever asked, and to nobody else.
+pub type Found = Arc<OnceLock<Value>>;
+
 /// A command with whoever waits to hear how it went.
 pub struct Asked {
     pub command: Command,
     /// When it was asked for. Whoever waits doesn't do so for ever.
     pub(crate) at: Instant,
     pub(crate) went: Option<oneshot::Sender<Went>>,
+    pub(crate) found: Found,
 }
 
 impl From<Command> for Asked {
@@ -126,6 +131,7 @@ impl From<Command> for Asked {
             command,
             at: Instant::now(),
             went: None,
+            found: Found::default(),
         }
     }
 }
@@ -139,6 +145,11 @@ impl Asked {
     /// Whoever waited to hear how it went has given up.
     pub(crate) fn is_gone(&self) -> bool {
         self.went.as_ref().is_some_and(oneshot::Sender::is_closed)
+    }
+
+    /// Leaves this for whoever asked. They read it once they hear that it is done.
+    pub(crate) fn find(&self, found: Value) {
+        let _ = self.found.set(found);
     }
 
     /// Whoever hears nothing before this is gone takes it as not done.
