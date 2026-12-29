@@ -6,7 +6,7 @@ use crate::sensors::wire::Sensor;
 use serde_json::{Value, json};
 use std::time::Instant;
 
-const LOAD: &str = "_gpu_core_load";
+pub(super) const LOAD: &str = "_gpu_core_load";
 /// The parts of a card that work by themselves, as they are called here and as Windows calls them in a sensor's key.
 const ENGINES: [(&str, &str); 5] = [
     ("3d", "_d3d_3d"),
@@ -83,6 +83,7 @@ impl<'a> Pc<'a> {
                 limit: None,
                 power: g.power,
                 power_limit: g.limit,
+                is_inside: g.inside,
             })
         };
         all.into_iter().enumerate().filter_map(heat).collect()

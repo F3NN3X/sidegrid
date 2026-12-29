@@ -333,6 +333,25 @@ Who is in your call and who talks, with mute, deafen and leave.
 | `discord.deafen` | Deafen or undeafen yourself in Discord | on (bool) |
 | `discord.leave` | Leave the Discord call | nothing |
 
+### Energy used
+
+Energy and cost today, yesterday and this month, counted from the power readings.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `energy.today` | Energy used today | number, Wh |
+| `energy.today.cost` | Energy cost today | number |
+| `energy.today.time` | Time measured today | number, s |
+| `energy.yesterday` | Energy used yesterday | number, Wh |
+| `energy.yesterday.cost` | Energy cost yesterday | number |
+| `energy.yesterday.time` | Time measured yesterday | number, s |
+| `energy.month` | Energy used this month | number, Wh |
+| `energy.month.cost` | Energy cost this month | number |
+| `energy.month.time` | Time measured this month | number, s |
+| `energy.of` | What the energy is measured by | word: cpu, gpu, parts, whole, mixed |
+| `energy.month.of` | What the energy this month is measured by | word: cpu, gpu, parts, whole, mixed |
+| `energy.currency` | Currency of the energy cost | text |
+
 ### Game
 
 Current frame rate, frame times and performance limits.
@@ -591,10 +610,10 @@ What the sensors of this PC say: processor, graphics card, memory, drives, netwo
 | `drives.read` | Combined drive read speed | number, B/s |
 | `drives.write` | Combined drive write speed | number, B/s |
 | `drives.hottest` | Hottest drive | number, °C |
-| `pc.sensors` | All temperatures, fans and power | list of items with id, name, kind, temp, fan, power |
+| `pc.sensors` | All temperatures, fans and power | list of items with id, name, kind, temp, fan, power, part |
 | `temps` | Temperatures | list of items with name, temp, limit, kind |
 | `power.total` | Processor and graphics power | number, W |
-| `power.parts` | Power by component | list of items with name, power, limit |
+| `power.parts` | Power by component | list of items with name, power, limit, kind |
 | `fans` | Fans | list of items with name, speed, duty |
 | `programs` | Programs | list of items with name, cpu, memory, count |
 | `programs.count` | Processes | number |

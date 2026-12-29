@@ -251,6 +251,7 @@ impl SensorApi {
                         ));
                         readings.push(batteries::readings(&answer.sensors, &unfit));
                         readings.extend(heart::readings(&answer.sensors));
+                        self.share.measured(&readings, started);
                         context.publish(readings);
                         is_empty = answer.sensors.is_empty();
                         let now = if is_empty {
