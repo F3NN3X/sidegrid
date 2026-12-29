@@ -290,10 +290,26 @@ const ALL = [
     words: "save copy safe export back up backup",
   },
   {
+    id: "schedule",
+    group: "backups",
+    title: "Scheduled backups",
+    hint: "Daily at 12:00, or Mondays at 12:00. If the PC is off or asleep then, Sidegrid makes one backup when it's back.",
+    words: "automatic schedule daily weekly every day week time",
+    path: "backups.every",
+  },
+  {
+    id: "keep",
+    group: "backups",
+    title: "Scheduled backups to keep",
+    hint: "Each new scheduled backup deletes the oldest scheduled ones above this number. Other backups aren't affected.",
+    words: "number limit keep delete old automatic schedule",
+    path: "backups.keep",
+  },
+  {
     id: "backups",
     group: "backups",
     title: "Saved backups",
-    hint: "Sidegrid backs up before updates and restores. It keeps the last ten automatic backups and all other backups until you delete them.",
+    hint: "Sidegrid backs up before updates and restores, and keeps the last ten of those. All others, except scheduled ones, stay until you delete them.",
     words: "restore put back undo older delete version",
   },
   {

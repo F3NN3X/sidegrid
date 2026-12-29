@@ -24,6 +24,7 @@
 - Give drives your own names in the **Drives** widget, under **Your drives**.
 - Settings › Network lists the addresses that a script or another app can use.
 - Widget authors can count the items of a list with `counts`, show how long a number was above a threshold with `above`, have a number typed in the unit of a value with `of`, and set `step` on a bar or fader for arrow keys and the wheel. They can also read `pc.sensors`, `gpu.engine.*`, `wavelink.sends` and `wavelink.mix`.
+- Sidegrid can back up on a schedule: daily or weekly, under Settings › Backups. A time missed while the PC was off or asleep is made up once. Choose how many scheduled backups to keep. Other backups are never deleted by the schedule. If one fails, Studio says why.
 
 ## 2026.1228.4-beta.1, 28 December 2026
 

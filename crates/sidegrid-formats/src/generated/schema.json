@@ -8650,6 +8650,29 @@
           "title": "UpdateSettings",
           "description": "New versions of the app and of packages."
         },
+        "backups": {
+          "type": "object",
+          "properties": {
+            "every": {
+              "type": "string",
+              "enum": [
+                "off",
+                "day",
+                "week"
+              ],
+              "description": "day: at 12:00. week: on Monday at 12:00. A time that passed while the PC was off or asleep is made up once. Left out: off."
+            },
+            "keep": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 30,
+              "description": "So many of those on a schedule stay. The oldest go when a new one is made. Left out: 7."
+            }
+          },
+          "additionalProperties": false,
+          "title": "BackupSettings",
+          "description": "Backups on a schedule. A backup that is put back leaves this as it is."
+        },
         "safety": {
           "type": "object",
           "properties": {
@@ -13559,10 +13582,11 @@
                   "update",
                   "restore",
                   "reset",
+                  "schedule",
                   "file",
                   "unknown"
                 ],
-                "description": "you: the user made it. update: before another version changed anything. restore: before another one was put back. reset: before everything began anew. file: it was brought here. unknown: it doesn't say. Only those before an update or a restore go by themselves: the last ten stay."
+                "description": "you: the user made it. update: before another version changed anything. restore: before another one was put back. reset: before everything began anew. schedule: its time came. file: it was brought here. unknown: it doesn't say. Only some go by themselves: of those before an update or a restore the last ten stay, and of those on a schedule as many as the settings say."
               },
               "program": {
                 "type": "string",
@@ -18506,6 +18530,27 @@
                 "type": "string"
               },
               "description": "What the user should know, each in a sentence: a restore that isn't finished, a file that is in use."
+            },
+            "backup": {
+              "type": "object",
+              "title": "WireBackupTrouble",
+              "properties": {
+                "since": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Since when, in seconds since 1970. Another moment is another trouble: there was a good one in between."
+                },
+                "say": {
+                  "type": "string",
+                  "description": "What it is and what happens now, in sentences."
+                }
+              },
+              "required": [
+                "since",
+                "say"
+              ],
+              "additionalProperties": false,
+              "description": "Why the last backup on a schedule wasn't made, or lacks something. Left out: nothing is wrong with them."
             },
             "aside": {
               "type": "array",
