@@ -1,5 +1,9 @@
 # What's new in Sidegrid
 
+## Next
+
+- Restoring a backup and installing a package also work when Sidegrid's folder is on a network drive.
+
 ## 2026.1228.4-beta.1, 28 December 2026
 
 - Clearer wording throughout Sidegrid: Studio, Settings, Help, widgets, messages and the installer. Updates now say **Check now** and **Download and install**.

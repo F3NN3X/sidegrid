@@ -198,12 +198,16 @@ pub fn remove_itself(root: &Path, path: &Path) -> io::Result<()> {
     retry(|| fs::remove_dir(path).or_else(|_| fs::remove_file(path)))
 }
 
+/// A network drive or a stick can be without what was asked for: not a function (1, 120), not supported (50), not right there (87).
+fn is_without(e: &io::Error) -> bool {
+    matches!(e.raw_os_error(), Some(1 | 50 | 87 | 120))
+}
+
 /// Puts `new` in the place of `file`, which goes to `old`. One attempt: whoever asks looks at what is there before the next.
 pub fn exchange(root: &Path, file: &Path, new: &Path, old: &Path) -> io::Result<()> {
     make_way(root, file, old)?;
     match replace(file, new, old) {
-        // A network drive or a stick can be without it: not a function (1, 120), not supported (50), not right there (87).
-        Err(e) if matches!(e.raw_os_error(), Some(1 | 50 | 87 | 120)) => {
+        Err(e) if is_without(&e) => {
             move_new(file, old)?;
             move_new(new, file)
         }
@@ -223,7 +227,11 @@ pub fn flush(folder: &Path) -> io::Result<()> {
     }
     let mut open = File::options();
     open.write(true).custom_flags(FILE_FLAG_BACKUP_SEMANTICS);
-    retry(|| open.open(folder))?.sync_all()
+    // The files are on the disk by now. That a folder is too can't be had everywhere, and is no reason to do nothing.
+    match retry(|| open.open(folder))?.sync_all() {
+        Err(e) if is_without(&e) => Ok(()),
+        done => done,
+    }
 }
 
 /// Whether there is no such file. One that can't be looked at is there.
