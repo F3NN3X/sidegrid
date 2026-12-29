@@ -32,6 +32,22 @@
       "label": "Output in use",
       "type": "text"
     },
+    "audio.input.id": {
+      "label": "Active microphone list entry",
+      "type": "id"
+    },
+    "audio.input.name": {
+      "label": "Microphone in use",
+      "type": "text"
+    },
+    "audio.input.calls.id": {
+      "label": "List entry of the microphone for calls",
+      "type": "id"
+    },
+    "audio.input.calls.name": {
+      "label": "Microphone for calls",
+      "type": "text"
+    },
     "audio.outputs": {
       "label": "Sound outputs",
       "type": "list",
@@ -252,9 +268,9 @@
       }
     },
     "audio.use": {
-      "title": "Use this output",
+      "title": "Use this output or microphone",
       "with": {
-        "channel": { "type": "text", "required": true }
+        "channel": { "type": "text", "required": true, "about": "An output or a microphone. Windows then uses it for calls too." }
       }
     },
     "audio.settings": { "title": "Open Windows sound settings" }

@@ -41,6 +41,8 @@ struct Gpu {
     total: Option<f64>,
     vram_load: Option<f64>,
     free: Option<f64>,
+    /// What goes over PCIe to the card and from it, in bytes a second.
+    bus: [Option<f64>; 2],
     /// How busy each part of it is, in the order of `ENGINES`.
     engines: [Option<f64>; ENGINES.len()],
 }
@@ -70,6 +72,8 @@ impl<'a> Pc<'a> {
         out.number("gpu.vram.total", of(|g| g.total));
         out.number("gpu.vram.load", of(|g| g.vram_load));
         out.number("gpu.vram.free", of(|g| g.free));
+        out.number("gpu.bus.to", of(|g| g.bus[0]));
+        out.number("gpu.bus.from", of(|g| g.bus[1]));
         for (i, (name, _)) in ENGINES.iter().enumerate() {
             let load = shown.and_then(|g| g.engines[i]);
             out.number(&format!("gpu.engine.{name}"), load);
@@ -135,6 +139,10 @@ impl<'a> Pc<'a> {
             total,
             vram_load,
             free: self.number(&format!("{base}_gpu_memory_free"), "iB"),
+            bus: ["_gpu_pcie_rx", "_gpu_pcie_tx"].map(|tail| {
+                // Nothing going over it is a reading.
+                self.of(base, tail, "B/s").and_then(Sensor::base)
+            }),
             engines: ENGINES.map(|(_, tail)| self.engine(base, tail)),
         }
     }
@@ -245,6 +253,8 @@ impl Gpu {
             ("vram-total", self.total.map(finite)),
             ("vram-load", self.vram_load.map(finite)),
             ("vram-free", self.free.map(finite)),
+            ("bus-to", self.bus[0].map(finite)),
+            ("bus-from", self.bus[1].map(finite)),
         ]);
         for ((name, _), load) in ENGINES.iter().zip(self.engines) {
             if let Some(load) = load {

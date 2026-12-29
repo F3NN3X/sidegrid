@@ -1,5 +1,10 @@
 # What's new in Sidegrid
 
+## Next
+
+- You can choose the microphone from a display, as you could the output: in Single volume control, set **View** to **Button** and **Button action** to **Select microphone**. It shows which one Windows uses, and which one it keeps for calls if that is another. Any other button can do it too, with **Use this output or microphone**.
+- New values: **Data to the graphics card (PCIe)** and **Data from the graphics card (PCIe)**, when your sensor app reads them.
+
 ## 2026.1230.1, 30 December 2026
 
 - A web page in Sidegrid's own browser, such as YouTube, no longer starts from the beginning when the display shows another screen for a moment, for example for an alert. It goes on for up to 5 minutes. The app's log now says why such a page was closed or stopped, without its address.
