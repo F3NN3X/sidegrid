@@ -4,7 +4,7 @@
 //! called while it is being changed. A page asks often enough, and the watcher in `super` does too.
 #![allow(unsafe_code)]
 // The calls of WebView2 and of Windows' composition.
-use super::guard::{self, Refused, Rules};
+use super::guard::{self, Refused, Rules, Turned};
 use super::{MOST, Place, Spot, sign_in};
 use crate::windows::own_web_folder;
 use serde::{Deserialize, Serialize};
@@ -33,7 +33,7 @@ use webview2_com::Microsoft::Web::WebView2::Win32::{
 use webview2_com::{
     CreateCoreWebView2CompositionControllerCompletedHandler,
     CreateCoreWebView2EnvironmentCompletedHandler, DOMContentLoadedEventHandler,
-    NavigationCompletedEventHandler, ProcessFailedEventHandler,
+    NavigationCompletedEventHandler, ProcessFailedEventHandler, take_pwstr,
 };
 use windows::Win32::Foundation::{E_FAIL, HWND, POINT, RECT};
 use windows::Win32::Graphics::DirectComposition::{
@@ -41,7 +41,7 @@ use windows::Win32::Graphics::DirectComposition::{
 };
 use windows::Win32::Graphics::Dxgi::IDXGIDevice;
 use windows::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer};
-use windows_core::{HSTRING, Interface, Result, w};
+use windows_core::{HSTRING, Interface, PWSTR, Result, w};
 
 /// Where the engine keeps the sign-ins, beside the one of our own windows.
 const FOLDER: &str = "sites";
@@ -69,6 +69,8 @@ pub enum Is {
     There,
     /// The site can't be reached. It is tried again.
     Silent,
+    /// It began by going to another site, such as one to sign in once more, and that isn't opened here.
+    Elsewhere,
     /// What drew it is gone.
     Ended,
     /// The engine can't be set up on this PC.
@@ -86,7 +88,11 @@ impl Said {
     /// For the page, which says it to whoever is there.
     fn told(mut self, key: &(String, Spot), house: &House) -> Self {
         let view = house.views.get(key);
-        self.refused = view.and_then(|view| view.state.refused.take());
+        // While it loads nobody has pressed anything, and how that ended says more.
+        if self.is != Is::Waits {
+            let refused = view.and_then(|view| view.state.turned.told.take());
+            self.refused = refused.filter(|_| self.is != Is::Elsewhere);
+        }
         self
     }
 }
@@ -133,7 +139,7 @@ struct State {
     since: Rc<Cell<Instant>>,
     /// All of the guard is there, so it may be loaded.
     is_guarded: Rc<Cell<bool>>,
-    refused: Rc<Cell<Option<Refused>>>,
+    turned: Rc<Turned>,
 }
 
 impl State {
@@ -142,7 +148,7 @@ impl State {
             is: Rc::new(Cell::new(Is::Waits)),
             since: Rc::new(Cell::new(Instant::now())),
             is_guarded: Rc::default(),
-            refused: Rc::default(),
+            turned: Rc::default(),
         }
     }
 
@@ -298,6 +304,9 @@ impl House {
             let Some(view) = self.views.get_mut(&key) else {
                 continue;
             };
+            if want.is_some() {
+                view.come_back(&self.rules);
+            }
             let is_over = match want {
                 Some(want) => want.address.as_ref() != Some(&view.address),
                 None => {
@@ -521,6 +530,30 @@ fn root(parent: HWND) -> Result<Root> {
 }
 
 impl View {
+    /// Back to its own address, from where it may not be any more since a site was taken off the list.
+    fn come_back(&self, rules: &RefCell<Option<Rules>>) {
+        let made = self.made.borrow();
+        let Some(Ok(parts)) = made.as_ref() else {
+            return;
+        };
+        let mut now = PWSTR::null();
+        // SAFETY: the engine is alive, and the text is ours to give back.
+        let asked = unsafe { parts.core.Source(&mut now) };
+        if self.state.is.get() != Is::There || asked.is_err() {
+            return;
+        }
+        let now = take_pwstr(now);
+        let may = rules
+            .borrow()
+            .as_ref()
+            .is_none_or(|rules| rules.may_go(&now));
+        if !may && now != "about:blank" {
+            self.state.set(Is::Waits);
+            // SAFETY: as above, and it copies the text.
+            let _ = unsafe { parts.core.Navigate(&HSTRING::from(&self.address)) };
+        }
+    }
+
     fn ask(
         &self,
         engine: &ICoreWebView2Environment3,
@@ -561,7 +594,7 @@ impl View {
                             own.set(Is::Failed);
                         }
                     };
-                    guard::set(&parts.core, &rules, &state.refused, None, goes)
+                    guard::set(&parts.core, &rules, &state.turned, None, goes)
                 };
                 let begun = begin();
                 match (begun, made.upgrade()) {
@@ -664,8 +697,11 @@ impl Parts {
             // Unknown is also what it says of a page that came with an error of the site's own.
             let is_fault = why != COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN
                 && why != COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED;
+            let is_away = own.turned.away.take();
             if is_fault {
                 own.set(Is::Silent);
+            } else if is_away && own.is.get() == Is::Waits {
+                own.set(Is::Elsewhere);
             } else if own.is.get() == Is::Waits {
                 own.set(Is::There);
             }
@@ -909,7 +945,14 @@ fn a_window_that_hears_nothing_of_the_server_takes_no_rules_from_the_others() {
     shows("a", None);
     assert_eq!(port(), None);
     let pages = Vec::new();
-    shows("a", Some(Rules { pages, port: 3922 }));
+    shows(
+        "a",
+        Some(Rules {
+            pages,
+            port: 3922,
+            sites: None,
+        }),
+    );
     shows("b", None);
     assert_eq!(port(), Some(3922));
 }

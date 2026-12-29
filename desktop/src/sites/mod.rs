@@ -9,7 +9,7 @@ mod sign_in;
 mod view;
 
 use crate::displays::{self, Displays};
-use crate::running;
+use crate::running::{self, Origins};
 use crate::server::Keeper;
 use guard::Rules;
 use serde::Deserialize;
@@ -86,14 +86,16 @@ pub struct Sites(Mutex<Now>);
 
 impl Now {
     /// The origins that the server said. None: it knows no screen for the display that asked, and that changes nothing for the others.
-    fn hear(&mut self, pages: Option<Vec<String>>, port: u16) {
-        if let Some(pages) = pages {
-            self.rules = Some(Rules { pages, port });
+    fn hear(&mut self, origins: Option<Origins>, port: u16) {
+        if let Some(Origins { pages, allowed }) = origins {
+            let sites = Some(allowed);
+            self.rules = Some(Rules { pages, port, sites });
         }
     }
 
+    /// Whether this window may still have its sites shown, however long ago that was asked for.
     fn is_there(&self, label: &str, mark: &Arc<()>) -> bool {
-        let own = self.windows.get(label);
+        let own = self.windows.get(label).filter(|_| !self.is_shut);
         own.is_some_and(|own| Arc::ptr_eq(&own.mark, mark))
     }
 }
@@ -174,28 +176,50 @@ pub fn site_sign_in(window: WebviewWindow, address: String) -> Result<(), String
     let parent = window.hwnd().map_err(|_| FAILED)?.0 as isize;
     let began = Instant::now();
     loop {
-        if app.state::<Sites>().now().is_shut {
-            return Err("Sidegrid is still signing you out. Try again shortly.".into());
-        }
         let (says, said) = channel();
         let (root, address, rules) = (root.clone(), address.clone(), rules.clone());
+        let own = app.clone();
         let asked = window.run_on_main_thread(move || {
-            let opened = view::engine(&root).and_then(|engine| match engine {
-                Some(engine) => sign_in::open(&engine, parent, &address, rules).map(|()| true),
-                None => Ok(false),
-            });
+            let opened = if own.state::<Sites>().now().is_shut {
+                Ok(Opened::Shut)
+            } else if sign_in::is_full() {
+                Ok(Opened::Full)
+            } else {
+                view::engine(&root).and_then(|engine| match engine {
+                    Some(engine) => {
+                        sign_in::open(&engine, parent, &address, rules).map(|()| Opened::There)
+                    }
+                    None => Ok(Opened::Later),
+                })
+            };
             let _ = says.send(opened);
         });
         asked.map_err(|_| FAILED)?;
         match said.recv_timeout(STARTS) {
-            Ok(Ok(true)) => return Ok(()),
-            Ok(Ok(false)) if began.elapsed() < STARTS => std::thread::sleep(PAUSE),
+            Ok(Ok(Opened::There)) => return Ok(()),
+            Ok(Ok(Opened::Shut)) => {
+                return Err("Sidegrid is still signing you out. Try again shortly.".into());
+            }
+            Ok(Ok(Opened::Full)) => return Err("Close a sign-in window first.".into()),
+            Ok(Ok(Opened::Later)) if began.elapsed() < STARTS => std::thread::sleep(PAUSE),
             why => {
                 log::say(&format!("the window to sign in can't be opened: {why:?}"));
                 return Err(FAILED.into());
             }
         }
     }
+}
+
+/// What came of asking for a window to sign in.
+#[derive(Debug)]
+enum Opened {
+    There,
+    /// The engine isn't ready yet.
+    Later,
+    /// What the engine has kept is being deleted.
+    Shut,
+    /// There are as many as there may be.
+    Full,
 }
 
 fn texts(all: &[impl ToString]) -> Vec<String> {
@@ -210,7 +234,12 @@ fn rules_for(address: &str, sites: &[String], pages: &[String], port: u16) -> Op
         (!is_ours).then(|| url.origin().ascii_serialization())
     };
     let pages = pages.iter().filter_map(|page| origin(page)).collect();
-    let rules = Rules { pages, port };
+    // Somebody who signs in can be sent anywhere for that.
+    let rules = Rules {
+        pages,
+        port,
+        sites: None,
+    };
     let own = origin(address)?;
     let is_allowed = sites.iter().any(|site| origin(site).as_ref() == Some(&own));
     (is_allowed && rules.may_go(address)).then_some(rules)
@@ -237,6 +266,10 @@ pub fn clear_all(app: &AppHandle) -> Result<(), String> {
 }
 
 fn forget(app: &AppHandle) -> std::io::Result<()> {
+    let keeper = app.state::<Keeper>();
+    let root = keeper.root();
+    // First: whatever goes wrong from here on, nothing uses it any more.
+    store::sites::mark(root)?;
     let (says, said) = channel();
     let asked = app.run_on_main_thread(move || {
         view::end();
@@ -246,9 +279,6 @@ fn forget(app: &AppHandle) -> std::io::Result<()> {
     if asked.is_ok() {
         let _ = said.recv_timeout(ANSWERS);
     }
-    let keeper = app.state::<Keeper>();
-    let root = keeper.root();
-    store::sites::mark(root)?;
     let began = Instant::now();
     loop {
         // The engine lets go of its files a moment after it was closed.
@@ -257,6 +287,29 @@ fn forget(app: &AppHandle) -> std::io::Result<()> {
             done => return done,
         }
     }
+}
+
+/// Looks every few seconds, whether or not there is a site: everything can have been reset in a browser, or a site taken off the list, while
+/// a window to sign in is open.
+pub fn look(app: &AppHandle) {
+    let keeper = app.state::<Keeper>();
+    let root = keeper.root();
+    if store::sites::is_marked(root) && !app.state::<Sites>().now().is_shut {
+        let app = app.clone();
+        // It waits for the engine, and says so in the log when that keeps the files.
+        std::thread::spawn(move || clear_all(&app));
+        return;
+    }
+    if !sign_in::is_any_open() {
+        return;
+    }
+    let (Some(run), (settings, _)) = (keeper.run(), store::settings(root, ANSWERS)) else {
+        return;
+    };
+    let sites = texts(&settings.safety.map_or_else(Vec::new, |own| own.sites));
+    let pages = texts(&settings.network.map_or_else(Vec::new, |own| own.pages));
+    let may = move |address: &str| rules_for(address, &sites, &pages, run.port).is_some();
+    let _ = app.run_on_main_thread(move || sign_in::keep_only(&may));
 }
 
 /// What the mouse does on a site, at a place in px of the page.
@@ -284,12 +337,12 @@ fn ask(window: &WebviewWindow) {
     ) else {
         return;
     };
-    let Some((may, pages)) = running::sites(&run, &id) else {
+    let Some((may, origins)) = running::sites(&run, &id) else {
         return;
     };
     let state = app.state::<Sites>();
     let mut now = state.now();
-    now.hear(pages, run.port);
+    now.hear(origins, run.port);
     if let Some(own) = now.windows.get_mut(window.label()) {
         own.asked = own.placed.iter().map(|one| one.spot.clone()).collect();
         own.may = may;
@@ -417,6 +470,11 @@ mod tests {
         assert!(!now.is_there("a", &first));
         let next = mark(&mut now);
         assert!(!now.is_there("a", &first) && now.is_there("a", &next));
+        now.is_shut = true;
+        assert!(
+            !now.is_there("a", &next),
+            "nothing starts while it is deleted"
+        );
     }
 
     #[test]
@@ -453,7 +511,11 @@ mod tests {
         now.hear(None, 3922);
         assert_eq!(pages(&now), None);
         let own = vec!["http://nas.lan:8080".to_string()];
-        now.hear(Some(own.clone()), 3922);
+        let origins = Origins {
+            pages: own.clone(),
+            allowed: Vec::new(),
+        };
+        now.hear(Some(origins), 3922);
         now.hear(None, 3922);
         assert_eq!(pages(&now), Some(own));
     }

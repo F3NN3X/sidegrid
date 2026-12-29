@@ -78,7 +78,11 @@ export function Keep({ card, setCard }: { card: Card; setCard: SetCard }) {
           <p>
             <strong>{site}</strong>
           </p>
-          <p>Anyone at a display with this page can use this site as you. Sign-ins stay on this PC.</p>
+          <p>
+            Anyone who can touch a display with this page uses this site as you. They can read, send, change and buy
+            what you can there. Don't allow a site where that would be a problem, such as your bank.
+          </p>
+          <p>Links to sites you haven't allowed aren't opened there. Sign-ins stay on this PC.</p>
         </Dialog>
       )}
     </Group>

@@ -207,12 +207,21 @@ test("where a site can't be kept the card says so", async ({ page, browser }) =>
   try {
     // As every other web page then, with why.
     await expect(page.locator(".web iframe")).toBeVisible();
-    await expect(page.getByText("Allow this site in Settings › Safety to stay signed in.")).toBeVisible();
+    await expect(page.getByText("Allow this site in Edit to stay signed in.")).toBeVisible();
     expect(await own.solid(MIDDLE)).toEqual([255]);
     own.app.answers = { is: "there", refused: "download" };
     await expect(page.getByText("This page can't save files here.")).toBeVisible();
     await isOpen(page);
     await expect(page.locator(".web iframe")).toHaveCount(0);
+    // It is said once, over the site, and goes by itself.
+    own.app.answers = { is: "there", refused: "address" };
+    await expect(page.getByText("Links to other sites aren't opened here.")).toBeVisible();
+    own.app.answers = isThere;
+    await expect(page.getByText("Links to other sites aren't opened here.")).toBeHidden({ timeout: 9000 });
+    await isOpen(page);
+    own.app.answers = { is: "elsewhere", refused: null };
+    await expect(page.getByText("This page goes on at another site.")).toBeVisible();
+    await isShut(page);
     own.app.answers = { is: "ended", refused: null };
     await expect(page.getByText("This page stopped.")).toBeVisible();
     await isShut(page);

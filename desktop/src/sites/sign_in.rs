@@ -4,15 +4,18 @@
 //! them is closed, the sites on the cards are loaded anew.
 #![allow(unsafe_code)]
 // The calls of WebView2 and of Windows, on the thread of the windows.
-use super::guard::{self, Rules};
+use super::guard::{self, More, Rules};
 use super::view;
 use sidegrid_server::log;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use tauri::Url;
 use webview2_com::Microsoft::Web::WebView2::Win32::{
-    COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC, ICoreWebView2, ICoreWebView2Controller,
+    COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC, COREWEBVIEW2_PROCESS_FAILED_KIND,
+    COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED,
+    COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED, ICoreWebView2, ICoreWebView2Controller,
     ICoreWebView2Deferral, ICoreWebView2Environment3, ICoreWebView2NewWindowRequestedEventArgs,
 };
 use webview2_com::{
@@ -24,8 +27,9 @@ use windows::Win32::Foundation::{COLORREF, E_FAIL, HWND, LPARAM, LRESULT, RECT, 
 use windows::Win32::Graphics::Dwm::{DWMWA_USE_IMMERSIVE_DARK_MODE, DwmSetWindowAttribute};
 use windows::Win32::Graphics::Gdi::{
     CLEARTYPE_QUALITY, CLIP_DEFAULT_PRECIS, CreateFontW, CreateSolidBrush, DEFAULT_CHARSET,
-    DeleteObject, FW_SEMIBOLD, GetMonitorInfoW, HBRUSH, HDC, HFONT, HGDIOBJ, MONITOR_DEFAULTTONULL,
-    MONITORINFO, MonitorFromWindow, OUT_DEFAULT_PRECIS, SetBkColor, SetTextColor,
+    DeleteObject, FW_SEMIBOLD, GetDC, GetMonitorInfoW, GetTextExtentPoint32W, HBRUSH, HDC, HFONT,
+    HGDIOBJ, MONITOR_DEFAULTTONULL, MONITORINFO, MonitorFromWindow, OUT_DEFAULT_PRECIS, ReleaseDC,
+    SelectObject, SetBkColor, SetTextColor,
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
@@ -51,10 +55,19 @@ const ICON: usize = 32512;
 /// As the studio: what the top line is drawn on, and its text. Windows has blue first.
 const GROUND: COLORREF = COLORREF(0x0b_09_09);
 const TEXT: COLORREF = COLORREF(0xf0_ed_ed);
-/// Of a text control: in the middle, with dots where it ends, and `&` is only a letter.
-const STYLE: u32 = 0x0200 | 0x4000 | 0x0080;
+/// Of a text control: in the middle, and `&` is only a letter.
+const STYLE: u32 = 0x0200 | 0x0080;
+/// Before the text of its top line, and after it, in px of a monitor at 100 %.
+const SIDE: i32 = 12;
+
+/// How many there are, for whoever isn't on the thread of the windows.
+static MANY: AtomicUsize = AtomicUsize::new(0);
 
 struct Window {
+    /// The address that the user wanted to sign in to. A window that a site opened has that of the one it came from.
+    of: String,
+    /// What its top line says. At first that of the site that opened it, which can also write into it while it is empty.
+    site: RefCell<String>,
     line: HWND,
     font: Cell<HFONT>,
     /// None until the engine has made it.
@@ -75,11 +88,27 @@ pub fn is_open() -> bool {
     OPEN.with(|open| open.try_borrow().is_ok_and(|open| !open.is_empty()))
 }
 
+pub fn is_any_open() -> bool {
+    MANY.load(Ordering::Relaxed) > 0
+}
+
+pub fn is_full() -> bool {
+    MANY.load(Ordering::Relaxed) >= MOST
+}
+
 /// Closes all of them.
 pub fn end() {
+    keep_only(&|_| false);
+}
+
+/// Closes those for an address that may not be any more.
+pub fn keep_only(may: &dyn Fn(&str) -> bool) {
     let all: Vec<isize> = OPEN.with(|open| {
-        let open = open.try_borrow();
-        open.map_or_else(|_| Vec::new(), |open| open.keys().copied().collect())
+        let Ok(open) = open.try_borrow() else {
+            return Vec::new();
+        };
+        let gone = open.iter().filter(|(_, one)| !may(&one.of));
+        gone.map(|(window, _)| *window).collect()
     });
     for window in all {
         // SAFETY: it is ours, on its own thread. One that has gone meanwhile only gives an error.
@@ -108,7 +137,8 @@ pub fn open(
     rules: Rules,
 ) -> Result<()> {
     let rules = Rc::new(RefCell::new(Some(rules)));
-    make(engine, HWND(parent as _), rules, Begins::At(address.into()))
+    let begins = Begins::At(address.into());
+    make(engine, HWND(parent as _), rules, (address, ""), begins)
 }
 
 enum Begins {
@@ -121,12 +151,13 @@ fn make(
     engine: &ICoreWebView2Environment3,
     parent: HWND,
     rules: Rc<RefCell<Option<Rules>>>,
+    (of, site): (&str, &str),
     begins: Begins,
 ) -> Result<()> {
-    if OPEN.with(|open| open.borrow().len()) >= MOST {
+    if is_full() {
         return Err(E_FAIL.into());
     }
-    let window = window(parent)?;
+    let window = window(parent, of, site)?;
     let own = engine.clone();
     let done =
         CreateCoreWebView2ControllerCompletedHandler::create(Box::new(move |how, controller| {
@@ -172,10 +203,12 @@ fn fill(
         let Some(args) = args else { return Ok(()) };
         let mut address = PWSTR::null();
         // SAFETY: the arguments are the engine's own, and stay for as long as we hold them.
-        let deferral = unsafe {
+        let (deferral, is_pressed) = unsafe {
             args.SetHandled(true)?;
             args.Uri(&mut address)?;
-            args.GetDeferral()?
+            let mut is_pressed = windows_core::BOOL::default();
+            args.IsUserInitiated(&mut is_pressed)?;
+            (args.GetDeferral()?, is_pressed.as_bool())
         };
         let address = take_pwstr(address);
         let asked = Asked { args, deferral };
@@ -186,8 +219,15 @@ fn fill(
                 .as_ref()
                 .is_some_and(|rules| rules.may_go(&address));
         // Turned down it is as in a browser that blocks such windows.
-        if may && let Err(e) = make(&engine, window, Rc::clone(&own), Begins::For(asked)) {
-            log::say(&format!("a site gets no window to sign in: {e}"));
+        if may
+            && is_pressed
+            && let Some(from) = found(window)
+        {
+            let site = from.site.borrow().clone();
+            let begins = Begins::For(asked);
+            if let Err(e) = make(&engine, window, Rc::clone(&own), (&from.of, &site), begins) {
+                log::say(&format!("a site gets no window to sign in: {e}"));
+            }
         }
         Ok(())
     }));
@@ -198,8 +238,18 @@ fn fill(
         close(window);
         Ok(())
     }));
-    let failed = ProcessFailedEventHandler::create(Box::new(move |_, _| {
-        close(window);
+    let failed = ProcessFailedEventHandler::create(Box::new(move |_, args| {
+        let mut kind = COREWEBVIEW2_PROCESS_FAILED_KIND::default();
+        if let Some(args) = args {
+            // SAFETY: the arguments are the engine's own, for the length of this call, and the number outlives it.
+            unsafe { args.ProcessFailedKind(&mut kind)? };
+        }
+        // The engine makes the others anew by itself.
+        if kind == COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED
+            || kind == COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED
+        {
+            close(window);
+        }
         Ok(())
     }));
     let (mut token, asked) = (0, core.clone());
@@ -225,7 +275,7 @@ fn fill(
             close(window);
         }
     };
-    guard::set(&asked, &rules, &Rc::default(), Some(opens), goes)
+    guard::set(&asked, &rules, &Rc::default(), Some(More { opens }), goes)
 }
 
 /// Closes it in a moment: the engine is in the middle of telling something, and would hang if it were done here.
@@ -243,10 +293,59 @@ fn says(window: HWND, core: &ICoreWebView2) -> Result<()> {
     // SAFETY: the engine is alive, and the text is ours to give back.
     unsafe { core.Source(&mut address)? };
     let address = Url::parse(&take_pwstr(address)).ok();
-    let site = address.filter(|url| url.has_host());
-    let site = site.map_or_else(String::new, |url| url.origin().ascii_serialization());
-    // SAFETY: both are ours, and Windows copies the text.
-    unsafe { SetWindowTextW(open.line, &HSTRING::from(format!("   {site}"))) }
+    // An empty one is still of the site that opened it.
+    if let Some(url) = address.filter(|url| url.has_host()) {
+        *open.site.borrow_mut() = url.origin().ascii_serialization();
+    }
+    write(window)
+}
+
+/// Writes it as wide as there is room.
+fn write(window: HWND) -> Result<()> {
+    let Some(open) = found(window) else {
+        return Ok(());
+    };
+    let mut room = RECT::default();
+    // SAFETY: the line and its font are ours. What is drawn on is given back, as it was before.
+    unsafe {
+        GetClientRect(open.line, &mut room)?;
+        let on = GetDC(Some(open.line));
+        let before = SelectObject(on, HGDIOBJ::from(open.font.get()));
+        let wide = |text: &str| {
+            let text: Vec<u16> = text.encode_utf16().collect();
+            let mut size = windows::Win32::Foundation::SIZE::default();
+            let _ = GetTextExtentPoint32W(on, &text, &mut size);
+            size.cx
+        };
+        let line = fitted(&open.site.borrow(), room.right, &wide);
+        SelectObject(on, before);
+        ReleaseDC(Some(open.line), on);
+        SetWindowTextW(open.line, &HSTRING::from(line))
+    }
+}
+
+/// Its end, where it says whose site it is: the start of a name can say anything.
+fn fitted(site: &str, room: i32, wide: &dyn Fn(&str) -> i32) -> String {
+    if wide(site) <= room {
+        return site.to_owned();
+    }
+    let ends = site.char_indices().skip(1);
+    let mut ends = ends.map(|(at, _)| format!("…{}", &site[at..]));
+    ends.find(|end| wide(end) <= room).unwrap_or_default()
+}
+
+#[test]
+fn a_long_address_shows_whose_it_is() {
+    let wide = |text: &str| text.chars().count() as i32;
+    let long = format!(
+        "https://accounts.example.com.{}.evil.example:8443",
+        "a".repeat(60)
+    );
+    assert_eq!(fitted(&long, 21, &wide), "…aa.evil.example:8443");
+    assert_eq!(
+        fitted("https://example.com", 19, &wide),
+        "https://example.com"
+    );
 }
 
 fn scaled(size: i32, dpi: i32) -> i32 {
@@ -282,7 +381,7 @@ fn place(parent: HWND, dpi: i32) -> RECT {
     }
 }
 
-fn window(parent: HWND) -> Result<HWND> {
+fn window(parent: HWND, of: &str, site: &str) -> Result<HWND> {
     // SAFETY: all that is made here is ours, on the thread of the windows, and the texts are there for as long as the program.
     unsafe {
         let own = GetModuleHandleW(None)?;
@@ -333,11 +432,14 @@ fn window(parent: HWND) -> Result<HWND> {
         );
         let line = line.inspect_err(|_| _ = DestroyWindow(window))?;
         let open = Rc::new(Window {
+            of: of.to_owned(),
+            site: RefCell::new(site.to_owned()),
             line,
             font: Cell::default(),
             view: RefCell::default(),
         });
         OPEN.with(|all| all.borrow_mut().insert(window.0 as isize, open));
+        MANY.fetch_add(1, Ordering::Relaxed);
         dressed(window);
         layout(window);
         let _ = ShowWindow(window, SW_SHOWNORMAL);
@@ -389,11 +491,20 @@ fn layout(window: HWND) {
     let mut all = RECT::default();
     // SAFETY: all of it is ours and alive.
     unsafe {
-        let line = scaled(LINE, GetDpiForWindow(window) as i32);
+        let dpi = GetDpiForWindow(window) as i32;
+        let (line, side) = (scaled(LINE, dpi), scaled(SIDE, dpi));
         if GetClientRect(window, &mut all).is_err() {
             return;
         }
-        let _ = MoveWindow(open.line, 0, 0, all.right, line, true);
+        let _ = MoveWindow(
+            open.line,
+            side,
+            0,
+            (all.right - 2 * side).max(0),
+            line,
+            true,
+        );
+        let _ = write(window);
         all.top = line.min(all.bottom);
         if let Some((controller, _)) = open.view.borrow().as_ref() {
             let _ = controller.SetBounds(all);
@@ -450,6 +561,7 @@ unsafe extern "system" fn hears(window: HWND, what: u32, w: WPARAM, l: LPARAM) -
 fn closed(window: HWND) {
     let gone = OPEN.with(|open| open.try_borrow_mut().ok()?.remove(&(window.0 as isize)));
     let Some(gone) = gone else { return };
+    MANY.fetch_sub(1, Ordering::Relaxed);
     if let Some((controller, _)) = gone.view.take() {
         // SAFETY: it is ours, and nobody has it after this.
         let _ = unsafe { controller.Close() };

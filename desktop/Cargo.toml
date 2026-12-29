@@ -24,6 +24,8 @@ tauri-build = { version = "2", features = [] }
 base64 = "0.23"
 # Only to say where the updater may be sent on to. It is the one that the updater itself uses.
 reqwest = { version = "0.13", default-features = false }
+# Which part of a name somebody owns, as in the server.
+psl = "2.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sidegrid-build = { path = "../crates/sidegrid-build" }

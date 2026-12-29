@@ -3,16 +3,17 @@ import type { SiteIs, SiteRefused, Sites } from "../../source";
 
 /** What the card says for how the site is. Nothing: it is there, or will be in a moment. */
 export const SITE_SAYS: Partial<Record<SiteIs, string>> = {
-  no: "Allow this site in Settings › Safety to stay signed in.",
+  no: "Allow this site in Edit to stay signed in.",
   failed: "This PC can't keep you signed in here.",
   silent: "Can't reach this page. Trying again…",
+  elsewhere: "This page goes on at another site. Sign in again in Edit.",
   ended: "This page stopped.",
 };
 const REFUSED: Record<SiteRefused, string> = {
   window: "This page can't open another window here.",
   download: "This page can't save files here.",
   program: "This page can't start programs here.",
-  address: "This page can't go to that address.",
+  address: "Links to other sites aren't opened here.",
 };
 /** For where no site is ever kept, such as a tablet or a preview. */
 export const ELSEWHERE = "This page keeps you signed in, so it's only shown in a display window of the Sidegrid app.";

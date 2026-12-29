@@ -13859,6 +13859,10 @@ export interface WireSites {
    * The origins on the user's own network that web pages may be from, as in network.pages. Never Sidegrid's own.
    */
   pages: string[];
+  /**
+   * The sites that may keep the user signed in, as in safety.sites. The page of a card stays on these.
+   */
+  allowed: string[];
 }
 export interface WireSite {
   /**

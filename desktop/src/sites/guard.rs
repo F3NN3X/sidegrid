@@ -32,24 +32,47 @@ pub struct Rules {
     pub pages: Vec<String>,
     /// Where the server is.
     pub port: u16,
+    /// The origins that the user allowed: the page stays on those sites, as all of them share the sign-ins, and whoever is at the display
+    /// could follow a link into any account. None: it goes where it likes, as while the user signs in.
+    pub sites: Option<Vec<String>>,
+}
+
+/// What makes two addresses the same site. By https it is the part of the name that somebody owns, such as example.co.uk. A name that is
+/// nobody's, a number, and all that goes by http are only the same as themselves.
+fn site_of(url: &Url) -> String {
+    let name = url.domain().map(|name| name.trim_end_matches('.'));
+    let owned = name.filter(|_| url.scheme() == "https");
+    let owned = owned.and_then(psl::domain_str).map(str::to_owned);
+    owned.unwrap_or_else(|| url.origin().ascii_serialization())
 }
 
 impl Rules {
-    /// Whether the site may go to this address: by https, or where the settings say. Never to the server, by whatever name.
-    pub fn may_go(&self, address: &str) -> bool {
-        let Ok(url) = Url::parse(address) else {
-            return false;
-        };
+    /// Whether anything of this address may be loaded: by https, or where the settings say. Never of the server, by whatever name.
+    fn may_load(&self, url: &Url) -> bool {
         let is_named = !url.username().is_empty() || url.password().is_some();
         let is_listed = self.pages.contains(&url.origin().ascii_serialization());
         let is_ours = url.port_or_known_default() == Some(self.port);
         !is_named && (is_listed || url.scheme() == "https" && !is_ours)
     }
 
-    /// The same for a frame in it, which can also have what the site itself made.
+    /// Whether the page itself may go to this address.
+    pub fn may_go(&self, address: &str) -> bool {
+        Url::parse(address).is_ok_and(|url| {
+            let is_same =
+                |site: &String| Url::parse(site).is_ok_and(|site| site_of(&site) == site_of(&url));
+            let is_allowed = self
+                .sites
+                .as_ref()
+                .is_none_or(|all| all.iter().any(is_same));
+            is_allowed && self.may_load(&url)
+        })
+    }
+
+    /// Whether a frame in it may: anywhere, and to what the site itself made.
     fn may_frame(&self, address: &str) -> bool {
         let made = ["about:blank", "about:srcdoc", "blob:https:", "data:"];
-        made.iter().any(|front| address.starts_with(front)) || self.may_go(address)
+        made.iter().any(|front| address.starts_with(front))
+            || Url::parse(address).is_ok_and(|url| self.may_load(&url))
     }
 }
 
@@ -74,16 +97,37 @@ pub enum Refused {
     Address,
 }
 
+/// What was turned down, for whoever asks.
+#[derive(Default)]
+pub struct Turned {
+    pub told: Cell<Option<Refused>>,
+    /// The page wanted to go to an address, and was told no.
+    pub away: Cell<bool>,
+}
+
+/// What a window to sign in may have, and a card may not.
+pub struct More {
+    /// What happens when the site wants another window, which can begin empty.
+    pub opens: ICoreWebView2NewWindowRequestedEventHandler,
+}
+
 /// In every page and frame before its own scripts: what would open a window of Windows'. A site hears what a browser says when its user
-/// doesn't want it, or that there is no such thing.
-const SCRIPT: windows_core::PCWSTR = w!(r#"(() => {
+/// doesn't want it, or that there is no such thing. HAS_KEYS: only a key of Windows' or on a stick may be asked for, and no other sign-in.
+const SCRIPT: &str = r#"(() => {
   const off = (on, name, does) => on && name in on && Object.defineProperty(on, name, { value: does });
   const wrong = () => new DOMException("Not allowed", "NotAllowedError");
   const no = () => Promise.reject(wrong());
   off(window, "print", () => {});
   for (const name of ["showOpenFilePicker", "showSaveFilePicker", "showDirectoryPicker"]) off(window, name, no);
   for (const name of ["share", "canShare"]) delete Navigator.prototype[name];
-  for (const name of ["create", "get"]) off(window.CredentialsContainer?.prototype, name, no);
+  const keys = window.CredentialsContainer?.prototype;
+  for (const name of ["create", "get"]) {
+    const own = keys?.[name];
+    off(keys, name, function (how) {
+      const { publicKey, signal, mediation } = how ?? {};
+      return HAS_KEYS && publicKey ? own.call(this, { publicKey, signal, mediation }) : no();
+    });
+  }
   const isFile = (one) => one instanceof HTMLInputElement && one.type === "file";
   const opens = (one) => isFile(one) || (one instanceof HTMLLabelElement && isFile(one.control));
   const { click } = HTMLElement.prototype;
@@ -91,26 +135,29 @@ const SCRIPT: windows_core::PCWSTR = w!(r#"(() => {
   const { showPicker } = HTMLInputElement.prototype;
   off(HTMLInputElement.prototype, "showPicker", function () { if (isFile(this)) throw wrong(); showPicker.call(this); });
   addEventListener("click", (event) => isFile(event.composedPath()[0]) && event.preventDefault(), true);
-})()"#);
+})()"#;
+
+/// A method of the engine's debugging protocol, and what it is told.
+type Told = (windows_core::PCWSTR, windows_core::PCWSTR);
 
 /// What the engine itself is told, for whatever finds a way around the script: a list of files opens nothing, and a key of Windows' or on a
-/// stick is asked of nobody. A frame of another site has to be told apart, and the last one is how we hear of those.
-const TOLD: [(windows_core::PCWSTR, windows_core::PCWSTR); 4] = [
+/// stick is asked of nobody. A frame of another site has to be told apart, and we hear of those by the third. The last isn't for a window to sign in.
+const TOLD: &[Told] = &[
     (w!("Page.enable"), w!("{}")),
     (
         w!("Page.setInterceptFileChooserDialog"),
         w!(r#"{"enabled":true}"#),
     ),
-    (w!("WebAuthn.enable"), w!("{}")),
     (
         w!("Target.setAutoAttach"),
         w!(r#"{"autoAttach":true,"waitForDebuggerOnStart":false,"flatten":true}"#),
     ),
+    (w!("WebAuthn.enable"), w!("{}")),
 ];
 
 /// Tells it one after the other. The first error ends that.
-fn tell(core: ICoreWebView2, step: usize, done: impl FnOnce(Result<()>) + 'static) {
-    let Some((method, with)) = TOLD.get(step) else {
+fn tell(core: ICoreWebView2, all: &'static [Told], done: impl FnOnce(Result<()>) + 'static) {
+    let Some(((method, with), rest)) = all.split_first() else {
         return done(Ok(()));
     };
     let next = core.clone();
@@ -119,7 +166,7 @@ fn tell(core: ICoreWebView2, step: usize, done: impl FnOnce(Result<()>) + 'stati
     let handler = CallDevToolsProtocolMethodCompletedHandler::create(Box::new(move |how, _| {
         if let Some(done) = own.take() {
             match how {
-                Ok(()) => tell(next, step + 1, done),
+                Ok(()) => tell(next, rest, done),
                 Err(e) => done(Err(e)),
             }
         }
@@ -135,7 +182,7 @@ fn tell(core: ICoreWebView2, step: usize, done: impl FnOnce(Result<()>) + 'stati
 }
 
 /// The same for each frame that has an engine of its own, as those of another site have.
-fn tell_frames(core: &ICoreWebView2) -> Result<()> {
+fn tell_frames(core: &ICoreWebView2, all: &'static [Told]) -> Result<()> {
     let own = core.cast::<ICoreWebView2_11>()?;
     let came = DevToolsProtocolEventReceivedEventHandler::create(Box::new(move |_, args| {
         let Some(args) = args else { return Ok(()) };
@@ -147,11 +194,11 @@ fn tell_frames(core: &ICoreWebView2) -> Result<()> {
             && let Some(session) = what["sessionId"].as_str()
         {
             let session = HSTRING::from(session);
-            for (method, with) in TOLD {
+            for (method, with) in all {
                 // One that has gone again only gives an error. The script is in each of them however this ends.
                 // SAFETY: the engine is alive, and copies the texts.
                 let _ = unsafe {
-                    own.CallDevToolsProtocolMethodForSession(&session, method, with, None)
+                    own.CallDevToolsProtocolMethodForSession(&session, *method, *with, None)
                 };
             }
         }
@@ -167,19 +214,22 @@ fn tell_frames(core: &ICoreWebView2) -> Result<()> {
 
 /// Turns down all of that, before the site is loaded: `done` hears when it is, and only then it may be. Any of it that can't be set is an
 /// error, here or there, and then the site isn't shown.
-/// `opens`: what happens when the site wants another window, where it may have one, which can begin empty. None: it gets none.
+/// `more`: it is a window to sign in. There the user can use a key of Windows' or on a stick.
 pub fn set(
     core: &ICoreWebView2,
     rules: &Rc<RefCell<Option<Rules>>>,
-    refused: &Rc<Cell<Option<Refused>>>,
-    opens: Option<ICoreWebView2NewWindowRequestedEventHandler>,
+    turned: &Rc<Turned>,
+    more: Option<More>,
     done: impl FnOnce(Result<()>) + 'static,
 ) -> Result<()> {
     let mut token = 0;
-    let may_be_empty = opens.is_some();
+    let is_sign_in = more.is_some();
     let says = |why: Refused| {
-        let refused = Rc::clone(refused);
-        move || refused.set(Some(why))
+        let turned = Rc::clone(turned);
+        move || {
+            turned.told.set(Some(why));
+            turned.away.set(why == Refused::Address);
+        }
     };
     let goes = |is_frame: bool| {
         let (rules, says) = (Rc::clone(rules), says(Refused::Address));
@@ -194,7 +244,7 @@ pub fn set(
             }
             let address = take_pwstr(address);
             let may = may(rules.borrow().as_ref(), &address, is_frame)
-                || (may_be_empty && address == "about:blank");
+                || (is_sign_in && address == "about:blank");
             if may {
                 // SAFETY: as above.
                 return unsafe { args.SetCancel(false) };
@@ -244,7 +294,7 @@ pub fn set(
                 .SetSavesInProfile(false)
         }));
         core.add_PermissionRequested(&own, &mut token)?;
-        let own = opens.unwrap_or_else(|| {
+        let own = more.map(|more| more.opens).unwrap_or_else(|| {
             NewWindowRequestedEventHandler::create(Box::new(move |_, args| {
                 let turned_down = args.map_or(Ok(()), |args| args.SetHandled(true));
                 window();
@@ -300,17 +350,19 @@ pub fn set(
         }));
         core.cast::<ICoreWebView2_27>()?
             .add_ScreenCaptureStarting(&own, &mut token)?;
-        tell_frames(core)?;
+        let all = if is_sign_in { &TOLD[..3] } else { TOLD };
+        tell_frames(core, all)?;
         let own = core.clone();
         let added =
             AddScriptToExecuteOnDocumentCreatedCompletedHandler::create(Box::new(move |how, _| {
                 match how {
-                    Ok(()) => tell(own, 0, done),
+                    Ok(()) => tell(own, all, done),
                     Err(e) => done(Err(e)),
                 }
                 Ok(())
             }));
-        core.AddScriptToExecuteOnDocumentCreated(SCRIPT, &added)
+        let script = SCRIPT.replace("HAS_KEYS", if is_sign_in { "true" } else { "false" });
+        core.AddScriptToExecuteOnDocumentCreated(&HSTRING::from(script), &added)
     }
 }
 
@@ -319,6 +371,7 @@ fn a_site_goes_nowhere_but_the_internet_and_what_is_listed() {
     let rules = Rules {
         pages: vec!["http://nas.lan:8080".into()],
         port: 3922,
+        sites: None,
     };
     for address in [
         "https://example.com/a?b#c",
@@ -368,4 +421,50 @@ fn a_site_goes_nowhere_but_the_internet_and_what_is_listed() {
             "{address}"
         );
     }
+}
+
+#[test]
+fn a_page_that_keeps_somebody_signed_in_stays_on_the_sites_that_are_allowed() {
+    let sites = [
+        "https://music.example.com",
+        "https://shop.example.co.uk",
+        "https://me.github.io",
+        "https://192.168.1.9",
+        "http://nas.lan:8080",
+    ];
+    let rules = Rules {
+        pages: vec!["http://nas.lan:8080".into(), "http://other.lan".into()],
+        port: 3922,
+        sites: Some(sites.map(String::from).into()),
+    };
+    for address in [
+        "https://music.example.com/a",
+        "https://accounts.example.com/sign-in",
+        "https://example.com:8443/",
+        "https://www.example.co.uk/",
+        "https://me.github.io/x",
+        "https://192.168.1.9/",
+        "http://nas.lan:8080/x",
+    ] {
+        assert!(rules.may_go(address), "{address}");
+    }
+    for address in [
+        "https://example.org/",
+        "https://example.com.evil.example/",
+        "https://evil-example.com/",
+        "https://other.co.uk/",
+        "https://you.github.io/",
+        "https://github.io/",
+        "https://192.168.1.8/",
+        "http://music.example.com/",
+        "http://other.lan/",
+        "https://music.example.com:3922/",
+        "about:blank",
+    ] {
+        assert!(!rules.may_go(address), "{address}");
+    }
+    assert!(
+        rules.may_frame("https://example.org/"),
+        "a frame in it is free"
+    );
 }

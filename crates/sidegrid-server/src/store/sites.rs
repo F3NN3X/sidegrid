@@ -22,6 +22,11 @@ pub fn mark(root: &Path) -> io::Result<bool> {
     std::fs::write(mark, b"").map(|()| true)
 }
 
+/// Whether it is to go, and hasn't yet.
+pub fn is_marked(root: &Path) -> bool {
+    root.join(GOES).exists()
+}
+
 /// It stays after all.
 pub fn unmark(root: &Path) -> io::Result<()> {
     or_gone(std::fs::remove_file(root.join(GOES)))
