@@ -300,6 +300,9 @@ fn every_temperature_fan_and_power_is_found_and_an_engine_nobody_reads_has_no_lo
         sensor("big_d3d_3d", "Big D3D 3D", "%", 40.0),
         sensor("big_d3d_copy", "Big D3D Copy", "%", 2.0),
         sensor("big_d3d_copy_1", "Big D3D Copy 1", "%", 9.0),
+        // It says KB/s and means bytes a second.
+        sensor("big_gpu_pcie_rx", "Big GPU PCIe Rx", "KB/s", 250e6),
+        sensor("big_gpu_pcie_tx", "Big GPU PCIe Tx", "KB/s", 0.0),
         sensor("big_gpu_core", "Big GPU Core", "°C", 61.0),
         sensor("cpu_core_1_distance_to_tjmax", "Distance", "°C", 40.0),
         sensor("board_1", "Socket", "°C", 0.0),
@@ -311,6 +314,8 @@ fn every_temperature_fan_and_power_is_found_and_an_engine_nobody_reads_has_no_lo
     assert_eq!(value(&out, "gpu.engine.3d"), json!(40));
     assert_eq!(value(&out, "gpu.engine.copy"), json!(9));
     assert_eq!(value(&out, "gpu.engine.decode"), Value::Null);
+    assert_eq!(value(&out, "gpu.bus.to"), json!(250_000_000));
+    assert_eq!(value(&out, "gpus")[0]["bus-from"], json!(0));
     assert_eq!(value(&out, "gpus")[0].get("engine-decode"), None);
     assert_eq!(
         value(&out, "pc.sensors"),

@@ -562,6 +562,18 @@
       "name": "Acme Graphics X1 GPU Memory",
       "source": "infopanel"
     },
+    "libre.acme_graphics_x1_gpu_pcie_rx": {
+      "value": 250000000,
+      "unit": "KB/s",
+      "name": "Acme Graphics X1 GPU PCIe Rx",
+      "source": "infopanel"
+    },
+    "libre.acme_graphics_x1_gpu_pcie_tx": {
+      "value": 40000000,
+      "unit": "KB/s",
+      "name": "Acme Graphics X1 GPU PCIe Tx",
+      "source": "infopanel"
+    },
     "libre.acme_graphics_x1_gpu_power": {
       "value": 70,
       "unit": "%",

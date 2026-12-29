@@ -21,6 +21,8 @@ use tokio::time::Instant;
 
 /// How often it looks at whether a page wants the meters, so that they start within about a quarter of a second.
 const WANTED_EVERY: Duration = Duration::from_millis(250);
+/// How long Windows has to use a device that was chosen.
+const TAKES: Duration = Duration::from_secs(3);
 /// How long nobody has to want a measure before it is turned off, so that a page that comes and goes does not start and stop
 /// the capture each time.
 const LINGER: Duration = Duration::from_secs(2);
@@ -54,8 +56,17 @@ pub struct Channel {
     /// 0 to 100.
     pub level: u8,
     pub muted: bool,
-    /// The output that is in use: the one Windows plays on.
+    /// The output that Windows plays on, or the microphone that it hears with.
     pub in_use: bool,
+    /// The one of its kind that Windows gives to calls. It keeps that apart from the one for everything else.
+    pub for_calls: bool,
+}
+
+impl Channel {
+    /// Whether it is the output that is heard.
+    pub fn is_playing(&self) -> bool {
+        self.in_use && self.kind == Kind::Output
+    }
 }
 
 /// What is asked of Windows.
@@ -247,7 +258,7 @@ impl<M: Machine> Audio<M> {
                 muted: command.on().unwrap_or(!channel.muted),
             }]),
             "audio.use" if channel.kind != Kind::App => Ok(vec![Act::Use { id }]),
-            "audio.use" => Err("an app cannot be the output in use".into()),
+            "audio.use" => Err("an app cannot be chosen as the output or microphone".into()),
             _ => Err("it is not a command of the sound source".into()),
         }
     }
@@ -288,6 +299,7 @@ impl<M: Machine> Source for Audio<M> {
             let mut chosen = pitch::Chosen::default();
             let mut wanted = crate::ticker::every(WANTED_EVERY);
             let (mut waiting, mut refused) = (false, false);
+            let mut used = None;
             context.publish(channel_readings(&channels));
             context.publish(self.solo_readings(&channels));
             context.state(state_of(waiting, refused));
@@ -321,6 +333,9 @@ impl<M: Machine> Source for Audio<M> {
                         Some(asked) => match self.acts(&asked.command, &self.effective(&channels)) {
                             Ok(acts) => {
                                 self.remember(&acts);
+                                if let [Act::Use { id }] = acts.as_slice() {
+                                    used = Some((id.clone(), Instant::now()));
+                                }
                                 acts.into_iter().for_each(&link.send);
                                 context.publish(self.solo_readings(&channels));
                                 asked.answer(Ok(()));
@@ -338,6 +353,9 @@ impl<M: Machine> Source for Audio<M> {
                         if hung != waiting {
                             waiting = hung;
                             context.state(state_of(waiting, refused));
+                        }
+                        if not_taken(&mut used, &channels) {
+                            context.log("audio.use: Windows didn't take the device that was chosen, for everything or for calls");
                         }
                         let (meters, spectrum) = (context.wanted("audio.devices"), context.wanted("audio.spectrum"));
                         let before = measuring.clone();
@@ -388,6 +406,21 @@ fn state_of(is_waiting: bool, is_refused: bool) -> State {
     State::Ok {
         note: is_refused.then(|| note.to_string()),
     }
+}
+
+/// Whether the device that was chosen still isn't the one Windows uses, as when it was unplugged in between. Said once. Nobody waits for this:
+/// the command was answered before.
+fn not_taken(used: &mut Option<(String, Instant)>, channels: &[Channel]) -> bool {
+    let Some((id, since)) = used else {
+        return false;
+    };
+    let is_taken = |c: &Channel| c.id == *id && c.in_use && c.for_calls;
+    let is_over = channels.iter().any(is_taken);
+    let is_late = !is_over && since.elapsed() >= TAKES;
+    if is_over || is_late {
+        *used = None;
+    }
+    is_late
 }
 
 /// Follows what is wanted: on at once, off after `LINGER`. Some(on) when it changed.
@@ -444,21 +477,36 @@ fn channel_readings(channels: &[Channel]) -> Vec<Reading> {
             .map(row)
             .collect()
     };
-    let in_use = channels.iter().find(|c| c.in_use);
-    vec![
+    let named = |id: &str, name: &str, own: Option<&Channel>| {
+        let of = |value: &str, own: Option<&str>| {
+            own.map_or_else(|| Reading::empty(value), |own| Reading::new(value, own))
+        };
+        [
+            of(id, own.map(|c| c.id.as_str())),
+            of(name, own.map(|c| c.name.as_str())),
+        ]
+    };
+    let input = |is_it: fn(&&Channel) -> bool| {
+        let mut inputs = channels.iter().filter(|c| c.kind == Kind::Input);
+        inputs.find(is_it)
+    };
+    let output = channels.iter().find(|c| c.is_playing());
+    let mut readings = vec![
         Reading::new("audio.channels", of(None)),
         Reading::new("audio.outputs", of(Some(Kind::Output))),
         Reading::new("audio.inputs", of(Some(Kind::Input))),
         Reading::new("audio.apps", of(Some(Kind::App))),
-        in_use.map_or_else(
-            || Reading::empty("audio.device"),
-            |c| Reading::new("audio.device", c.name.as_str()),
-        ),
-        in_use.map_or_else(
-            || Reading::empty("audio.id"),
-            |c| Reading::new("audio.id", c.id.as_str()),
-        ),
-    ]
+    ];
+    readings.extend(named("audio.id", "audio.device", output));
+    let own = input(|c| c.in_use);
+    readings.extend(named("audio.input.id", "audio.input.name", own));
+    let calls = input(|c| c.for_calls);
+    readings.extend(named(
+        "audio.input.calls.id",
+        "audio.input.calls.name",
+        calls,
+    ));
+    readings
 }
 
 fn level_readings(levels: &Levels, channels: &[Channel], measuring: &Measure) -> Vec<Reading> {
