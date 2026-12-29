@@ -14,6 +14,7 @@ use url::form_urlencoded::parse;
 pub const CLIENT_SECRET: &str = "google-hush-6120";
 pub const STEAM_KEY: &str = "steam-key-3308";
 pub const ME: &str = "76561197960287930";
+const FRIENDS: [&str; 2] = ["76561197960287931", "76561197960287932"];
 const CLAIMED: &str = "https://steamcommunity.com/openid/id/";
 
 #[derive(Default)]
@@ -40,6 +41,8 @@ pub struct State {
     pub revoke_says: Option<u16>,
     /// The Steam profile is open, and this is played.
     pub plays: Option<&'static str>,
+    /// The profile has two friends: one with a picture at Steam, and one whose picture is said to be elsewhere.
+    pub has_friends: bool,
     /// Steam doesn't take the key any more.
     pub is_key_gone: bool,
     /// What is said in YouTube's chat.
@@ -199,6 +202,21 @@ impl State {
                 let items: Vec<_> = self.talk.iter().enumerate().map(one).collect();
                 json!({ "items": items, "nextPageToken": "p" })
             }
+            "/ISteamUser/GetFriendList/v1/" if self.has_friends => {
+                json!({ "friendslist": { "friends": [{ "steamid": FRIENDS[0] }, { "steamid": FRIENDS[1] }] } })
+            }
+            "/ISteamUser/GetPlayerSummaries/v2/" if query.contains(FRIENDS[0]) => {
+                let one = |id: &str, name: &str, picture: &str| {
+                    json!({ "steamid": id, "personaname": name, "personastate": 1, "communityvisibilitystate": 3,
+                        "avatarfull": picture })
+                };
+                json!({ "response": { "players": [
+                    one(FRIENDS[0], "Pebble", "https://avatars.steamstatic.com/pebble_full.jpg"),
+                    one(FRIENDS[1], "Marlow", "https://pictures.example/marlow_full.jpg"),
+                ] } })
+            }
+            // As much of a picture as anybody here looks at.
+            "/pebble_full.jpg" => json!("GIF89a"),
             "/ISteamUser/GetPlayerSummaries/v2/" if self.plays.is_some() => {
                 json!({ "response": { "players": [{ "steamid": ME, "personaname": "Me", "personastate": 1,
                     "communityvisibilitystate": 3, "gameid": "570", "gameextrainfo": self.plays }] } })

@@ -19,13 +19,13 @@
         {
           "type": "integer",
           "minimum": 1,
-          "maximum": 100
+          "maximum": 500
         },
         {
           "$ref": "value-name.schema.json"
         }
       ],
-      "description": "At most this many."
+      "description": "At most this many. Left out, or from a setting: no more than 100 are drawn."
     },
     "overflow": {
       "type": "string",

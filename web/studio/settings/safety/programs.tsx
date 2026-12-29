@@ -44,12 +44,12 @@ export function Allowed({ row }: { row: Row }) {
 }
 
 function One({ own, lack }: { own: Program; lack?: string }) {
-  const { file } = useFile("settings");
+  const { file, doc } = useFile("settings");
   const around = useAround();
   const [doing, setDoing] = useState<"change" | "remove">();
   const [why, setWhy] = useState<string>();
   const byRemove = useRef<HTMLButtonElement>(null);
-  const uses = around && usesOf(own.id, around);
+  const uses = around && usesOf(own.id, around, doc?.games?.own);
   const start = async () => {
     setWhy(undefined);
     try {
@@ -111,10 +111,12 @@ function One({ own, lack }: { own: Program; lack?: string }) {
 
 const CAME: Record<WireStart["came"], string> = {
   started: "Started",
+  handed: "Sent to Windows",
   tried: "Test only",
   failed: "Not started",
   off: "Blocked · disabled",
   unknown: "Blocked · not allowed",
+  gone: "Not found on this PC",
 };
 
 export function Started({ row }: { row: Row }) {

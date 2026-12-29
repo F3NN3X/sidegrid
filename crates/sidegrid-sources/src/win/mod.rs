@@ -11,6 +11,7 @@ pub mod media;
 pub mod names;
 pub mod notices;
 mod notify;
+pub mod packages;
 mod policy;
 pub mod ports;
 pub mod registry;

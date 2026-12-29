@@ -1964,6 +1964,10 @@
           ],
           "description": "Adds Auto, which lets Sidegrid choose. With true its value is \"auto\". With from it can name a value that holds the key of a row, such as gpu.id: Auto is then that row, and so is a chosen row that is gone. The setting then reads as that row's key, never as \"auto\"."
         },
+        "stays": {
+          "type": "boolean",
+          "description": "A chosen row that is gone stays chosen, for a choice whose auto names a value: nothing is read for it then, and set.<id>.auto is false. Without this it is Auto."
+        },
         "many": {
           "type": "boolean",
           "description": "Several may be chosen."
@@ -3410,13 +3414,13 @@
             {
               "type": "integer",
               "minimum": 1,
-              "maximum": 100
+              "maximum": 500
             },
             {
               "$ref": "#/$defs/ValueName"
             }
           ],
-          "description": "At most this many."
+          "description": "At most this many. Left out, or from a setting: no more than 100 are drawn."
         },
         "overflow": {
           "type": "string",
@@ -4791,6 +4795,18 @@
           "$ref": "#/$defs/Template",
           "description": "A name. Its first letters are shown when there's no picture."
         },
+        "whole": {
+          "type": "boolean",
+          "description": "With letters: all of the name instead of its first letters."
+        },
+        "tint": {
+          "$ref": "#/$defs/ValueName",
+          "description": "With letters: a colour from the data that they stand on, such as one made from the name."
+        },
+        "across": {
+          "type": "boolean",
+          "description": "As wide as its place, and as high as its ratio makes it, instead of as high as there is room. For covers in a list that scrolls."
+        },
         "style": {
           "type": "string",
           "enum": [
@@ -5194,6 +5210,10 @@
         "letters": {
           "$ref": "#/$defs/Template",
           "description": "A name. Its first letters stand on a badge then, as for somebody without a picture, and the light at its edge."
+        },
+        "picture": {
+          "$ref": "#/$defs/ValueName",
+          "description": "With letters: a picture instead, once it is there."
         }
       },
       "required": [
@@ -7441,13 +7461,13 @@
             {
               "type": "integer",
               "minimum": 1,
-              "maximum": 100
+              "maximum": 500
             },
             {
               "$ref": "#/$defs/ValueName"
             }
           ],
-          "description": "At most this many."
+          "description": "At most this many. Left out, or from a setting: no more than 100 are drawn."
         },
         "overflow": {
           "type": "string",
@@ -7496,6 +7516,10 @@
             }
           ],
           "description": "How many side by side. auto fits as many as wide allows, all puts them on one line. Left out, they lie below each other."
+        },
+        "even": {
+          "type": "boolean",
+          "description": "With across auto: each stays as wide as in a full row, also when there are too few to fill one."
         },
         "fill": {
           "type": "boolean",
@@ -8703,6 +8727,10 @@
               "type": "boolean",
               "description": "Only writes down what would have been started. Left out: false."
             },
+            "games": {
+              "type": "boolean",
+              "description": "Keys may start the games on this PC, as long as they may start programs. Left out: false."
+            },
             "stream": {
               "type": "boolean",
               "description": "Keys may start and stop the stream in OBS or Meld Studio. Left out: false."
@@ -8719,6 +8747,58 @@
           "additionalProperties": false,
           "title": "SafetySettings",
           "description": "What a display and a package may do."
+        },
+        "games": {
+          "type": "object",
+          "properties": {
+            "own": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/Id",
+                    "description": "What stands after own- in the list of games."
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "pattern": "\\S",
+                    "description": "The name people see."
+                  },
+                  "program": {
+                    "$ref": "#/$defs/Id",
+                    "description": "Which of the programs in safety.approved starts it."
+                  },
+                  "picture": {
+                    "type": "string",
+                    "pattern": "^mine/[^/\\\\]+$",
+                    "maxLength": 200,
+                    "description": "Its cover, from the library."
+                  },
+                  "wide": {
+                    "type": "string",
+                    "pattern": "^mine/[^/\\\\]+$",
+                    "maxLength": 200,
+                    "description": "Its wide picture, from the library."
+                  }
+                },
+                "required": [
+                  "id",
+                  "title",
+                  "program"
+                ],
+                "additionalProperties": false,
+                "title": "OwnGame"
+              },
+              "maxItems": 200,
+              "description": "Games that no shop on this PC knows. Left out: none."
+            }
+          },
+          "additionalProperties": false,
+          "title": "GamesSettings",
+          "description": "The games on this PC."
         },
         "notices": {
           "type": "object",
@@ -10162,13 +10242,13 @@
             {
               "type": "integer",
               "minimum": 1,
-              "maximum": 100
+              "maximum": 500
             },
             {
               "$ref": "#/$defs/ValueName"
             }
           ],
-          "description": "At most this many."
+          "description": "At most this many. Left out, or from a setting: no more than 100 are drawn."
         },
         "overflow": {
           "type": "string",
@@ -14355,6 +14435,12 @@
           },
           "description": "What it needs to know."
         },
+        "card": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "The card it comes from, by its id on the screen. For games.start: that card has to be one that may start it."
+        },
         "confirmed": {
           "type": "boolean",
           "description": "It was held, or touched twice, as the command asks."
@@ -18373,12 +18459,14 @@
                 "type": "string",
                 "enum": [
                   "started",
+                  "handed",
                   "tried",
                   "failed",
                   "off",
-                  "unknown"
+                  "unknown",
+                  "gone"
                 ],
-                "description": "tried: it was only written down. failed: say says why. off: it is switched off. unknown: it isn't on the list."
+                "description": "handed: Windows was given the address of a shop, which starts the game. tried: it was only written down. failed: say says why. off: it is switched off. unknown: it isn't on the list. gone: the game isn't on this PC."
               },
               "say": {
                 "type": "string"
