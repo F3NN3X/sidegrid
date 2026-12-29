@@ -264,7 +264,9 @@ const SOON = 2000;
 function searchOf(say: ReturnType<typeof sender>): Search {
   const PATH = "/api/search";
   return {
-    hasKeyboard: appHere() === undefined,
+    get hasKeyboard() {
+      return appHere() === undefined;
+    },
     async find(card, words, stop) {
       let found: WireFound["found"] | undefined;
       const went = await say(PATH, { card, find: words }, ANSWERS, false, async (answer) => {
