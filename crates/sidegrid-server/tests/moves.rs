@@ -4,6 +4,7 @@ mod support;
 
 use serde_json::{Value, json};
 use sidegrid_server::client::{self, Reply};
+use sidegrid_server::http::usable_port;
 use sidegrid_server::run_file;
 use std::net::TcpListener;
 use std::time::{Duration, Instant};
@@ -13,9 +14,15 @@ fn there(port: u16) -> std::io::Result<TcpListener> {
     TcpListener::bind(("127.0.0.1", port))
 }
 
+/// One that the server takes. Windows can also give out one that browsers don't open, where its own begin that low.
 fn free() -> u16 {
-    let any = there(0).expect("a port");
-    any.local_addr().expect("its address").port()
+    let port = || {
+        let any = there(0).expect("a port");
+        any.local_addr().expect("its address").port()
+    };
+    std::iter::repeat_with(port)
+        .find(|port| usable_port(i64::from(*port)).is_ok())
+        .expect("one of them")
 }
 
 /// Asks at a port, whether the server is there or was.

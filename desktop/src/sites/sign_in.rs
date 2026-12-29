@@ -4,6 +4,7 @@
 //! them is closed, the sites on the cards are loaded anew.
 #![allow(unsafe_code)]
 // The calls of WebView2 and of Windows, on the thread of the windows.
+use super::client::Client;
 use super::guard::{self, More, Rules};
 use super::view;
 use sidegrid_server::log;
@@ -13,10 +14,12 @@ use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use tauri::Url;
 use webview2_com::Microsoft::Web::WebView2::Win32::{
+    COREWEBVIEW2_FRAME_KIND, COREWEBVIEW2_FRAME_KIND_MAIN_FRAME,
     COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC, COREWEBVIEW2_PROCESS_FAILED_KIND,
     COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED,
     COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED, ICoreWebView2, ICoreWebView2Controller,
-    ICoreWebView2Deferral, ICoreWebView2Environment3, ICoreWebView2NewWindowRequestedEventArgs,
+    ICoreWebView2Deferral, ICoreWebView2Environment3, ICoreWebView2FrameInfo2,
+    ICoreWebView2NewWindowRequestedEventArgs, ICoreWebView2NewWindowRequestedEventArgs3,
 };
 use webview2_com::{
     CreateCoreWebView2ControllerCompletedHandler, NewWindowRequestedEventHandler,
@@ -41,7 +44,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WM_DPICHANGED, WM_MOVE, WM_SETFOCUS, WM_SETFONT, WM_SIZE, WNDCLASSW, WS_CHILD, WS_CLIPCHILDREN,
     WS_OVERLAPPEDWINDOW, WS_VISIBLE,
 };
-use windows_core::{HSTRING, PCWSTR, PWSTR, Result, w};
+use windows_core::{HSTRING, Interface, PCWSTR, PWSTR, Result, w};
 
 /// So many are open at a time. A site can ask for one after the other.
 const MOST: usize = 4;
@@ -66,6 +69,8 @@ static MANY: AtomicUsize = AtomicUsize::new(0);
 struct Window {
     /// The address that the user wanted to sign in to. A window that a site opened has that of the one it came from.
     of: String,
+    /// What the site is told that it is on, as on the card that this is for.
+    client: Client,
     /// The site that opened it, which can write into it for as long as it is empty. None did: it is empty text.
     opener: String,
     /// What its top line says.
@@ -135,12 +140,18 @@ impl Drop for Asked {
 pub fn open(
     engine: &ICoreWebView2Environment3,
     parent: isize,
-    address: &str,
+    (address, client): (&str, Client),
     rules: Rules,
 ) -> Result<()> {
     let rules = Rc::new(RefCell::new(Some(rules)));
     let begins = Begins::At(address.into());
-    make(engine, HWND(parent as _), rules, (address, ""), begins)
+    make(
+        engine,
+        HWND(parent as _),
+        rules,
+        (address, "", client),
+        begins,
+    )
 }
 
 enum Begins {
@@ -153,13 +164,13 @@ fn make(
     engine: &ICoreWebView2Environment3,
     parent: HWND,
     rules: Rc<RefCell<Option<Rules>>>,
-    (of, site): (&str, &str),
+    (of, site, client): (&str, &str, Client),
     begins: Begins,
 ) -> Result<()> {
     if is_full() {
         return Err(E_FAIL.into());
     }
-    let window = window(parent, of, site)?;
+    let window = window(parent, (of, site, client))?;
     let own = engine.clone();
     let done =
         CreateCoreWebView2ControllerCompletedHandler::create(Box::new(move |how, controller| {
@@ -225,9 +236,17 @@ fn fill(
             && is_pressed
             && let Some(from) = found(window)
         {
-            let site = from.site.borrow().clone();
+            let Some(site) = opener(&asked.args, &from.site.borrow()) else {
+                return Ok(());
+            };
             let begins = Begins::For(asked);
-            if let Err(e) = make(&engine, window, Rc::clone(&own), (&from.of, &site), begins) {
+            if let Err(e) = make(
+                &engine,
+                window,
+                Rc::clone(&own),
+                (&from.of, &site, from.client.clone()),
+                begins,
+            ) {
                 log::say(&format!("a site gets no window to sign in: {e}"));
             }
         }
@@ -277,7 +296,14 @@ fn fill(
             close(window);
         }
     };
-    guard::set(&asked, &rules, &Rc::default(), Some(More { opens }), goes)
+    guard::set(
+        &asked,
+        &rules,
+        &Rc::default(),
+        &open.client,
+        Some(More { opens }),
+        goes,
+    )
 }
 
 /// Closes it in a moment: the engine is in the middle of telling something, and would hang if it were done here.
@@ -296,6 +322,31 @@ fn says(window: HWND, core: &ICoreWebView2) -> Result<()> {
     unsafe { core.Source(&mut address)? };
     *open.site.borrow_mut() = whose(&take_pwstr(address), &open.opener);
     write(window)
+}
+
+/// The site that opens a window: that of the frame which asks for it, as it can write into the window. None: nobody can tell, and there is
+/// no window.
+fn opener(args: &ICoreWebView2NewWindowRequestedEventArgs, page: &str) -> Option<String> {
+    let mut kind = COREWEBVIEW2_FRAME_KIND::default();
+    let mut address = PWSTR::null();
+    // SAFETY: the arguments are the engine's own, the numbers outlive the calls, and the text is ours to give back.
+    unsafe {
+        let args = args
+            .cast::<ICoreWebView2NewWindowRequestedEventArgs3>()
+            .ok()?;
+        let frame = args.OriginalSourceFrameInfo().ok()?;
+        let more = frame.cast::<ICoreWebView2FrameInfo2>().ok()?;
+        more.FrameKind(&mut kind).ok()?;
+        frame.Source(&mut address).ok()?;
+    }
+    let address = take_pwstr(address);
+    let is_page = kind == COREWEBVIEW2_FRAME_KIND_MAIN_FRAME;
+    Some(if is_page {
+        page.to_owned()
+    } else {
+        whose(&address, "")
+    })
+    .filter(|site| !site.is_empty())
 }
 
 /// Whose page this is. One without a site of its own, such as an empty one, is of the site that opened the window, whatever was there before.
@@ -400,7 +451,7 @@ fn place(parent: HWND, dpi: i32) -> RECT {
     }
 }
 
-fn window(parent: HWND, of: &str, site: &str) -> Result<HWND> {
+fn window(parent: HWND, (of, site, client): (&str, &str, Client)) -> Result<HWND> {
     // SAFETY: all that is made here is ours, on the thread of the windows, and the texts are there for as long as the program.
     unsafe {
         let own = GetModuleHandleW(None)?;
@@ -452,6 +503,7 @@ fn window(parent: HWND, of: &str, site: &str) -> Result<HWND> {
         let line = line.inspect_err(|_| _ = DestroyWindow(window))?;
         let open = Rc::new(Window {
             of: of.to_owned(),
+            client,
             opener: site.to_owned(),
             site: RefCell::new(site.to_owned()),
             line,

@@ -9,6 +9,8 @@ use serde_json::{Value, json as value};
 use sidegrid_sources::Host;
 use std::sync::Arc;
 
+/// What a site can be told that it is on, besides this PC.
+const DEVICES: [&str; 5] = ["iphone", "android", "ipad", "android-tablet", "tv"];
 const WIDGET: &str = "sidegrid/web-page";
 /// Where the user's own screens are. One of a package can't be believed with this.
 const OWN: &str = "mine/";
@@ -47,6 +49,11 @@ fn is_same(written: &str, origin: &str) -> bool {
     url::Url::parse(written).is_ok_and(|url| url.origin().ascii_serialization() == origin)
 }
 
+/// One line of letters that can go into a request.
+fn is_agent(text: &str) -> bool {
+    (1..=300).contains(&text.len()) && text.bytes().all(|one| (b' '..=b'~').contains(&one))
+}
+
 /// The cards that ask for it, with the address that is written on them.
 fn kept(screen: &Value) -> Vec<Value> {
     let list = |of: &Value, key: &str| of[key].as_array().cloned().unwrap_or_default();
@@ -55,6 +62,23 @@ fn kept(screen: &Value) -> Vec<Value> {
         let asks = card["widget"] == WIDGET && settings["keep"] == true;
         let (id, address) = (card["id"].as_str()?, settings["url"].as_str()?.trim());
         let mut site = value!({ "card": id, "address": address });
+        // What nobody could have chosen is as if nothing was.
+        let zoom = settings["zoom"].as_f64();
+        zoom.filter(|zoom| (50.0..=150.0).contains(zoom))
+            .inspect(|zoom| site["zoom"] = (*zoom).into());
+        if settings["runs"] == true {
+            site["runs"] = true.into();
+        }
+        match settings["sees"].as_str() {
+            Some("own") => {
+                let agent = settings["agent"].as_str().map(str::trim);
+                agent
+                    .filter(|agent| is_agent(agent))
+                    .inspect(|agent| site["agent"] = (*agent).into());
+            }
+            Some(sees) if DEVICES.contains(&sees) => site["sees"] = sees.into(),
+            _ => {}
+        }
         page.inspect(|page| site["page"] = (*page).clone());
         asks.then_some(site)
     };

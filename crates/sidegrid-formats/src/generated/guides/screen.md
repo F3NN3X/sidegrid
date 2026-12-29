@@ -746,4 +746,4 @@ The least size is in px. The settings are those a card can give.
 | `sidegrid/values` | Values: Multiple readings in rows, tiles or tiles with a graph. | 180 x 120 | `values`, `view`, `columns`, `bars`, `limit`, `minutes`, `change` |
 | `sidegrid/voice-channels` | Voice channels: The Discord channels you choose, with who is in them, and buttons to join. | 200 x 90 | `channels`, `people`, `join` |
 | `sidegrid/volumes` | Volumes: Adjust or mute PC outputs, microphones and apps by touch. | 220 x 160 | `view`, `show`, `channels`, `others`, `names`, `faders`, `value`, `says`, `mute`, `meter`, `surface`, `knob`, `icons`, `guess`, `sub`, `badge`, `loud`, `hollow`, `numbers`, `wide`, `blocks`, `style`, `coloring`, `amber`, `red`, `axis`, `clip`, `response`, `linger`, `floor`, `top`, `curve`, `step` |
-| `sidegrid/web-page` | Web page: Embed a website or an allowed local page. | 160 x 120 | `url`, `minutes`, `full`, `stays`, `keep` |
+| `sidegrid/web-page` | Web page: Embed a website or an allowed local page. | 160 x 120 | `url`, `minutes`, `zoom`, `full`, `stays`, `keep`, `runs`, `sees`, `agent` |

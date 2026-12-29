@@ -13,5 +13,6 @@ export const sites =
   app &&
   new Sites(
     (sites) => app("site_place", { key: ownKey(), sites }) as Promise<Said[]>,
+    (site) => app("site_again", { key: ownKey(), site }),
     () => new Input(framesOf(app), new Mice((site, mouse) => app("site_mouse", { key: ownKey(), site, mouse }))),
   );

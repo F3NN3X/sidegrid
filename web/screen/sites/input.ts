@@ -9,6 +9,8 @@ import { isOpenSite, spotOf } from "./spot.ts";
 const FIRST = 2_000_000;
 /** How often time goes on for fingers that lie still, and how long after the last one went, in ms. */
 const [STEP, AFTER] = [30, 200];
+/** The engine only says what shape the mouse has there after two more moves. So these come by themselves when it lies still, in ms. */
+const STILL = 60;
 /** What a wheel can say at once. */
 const MOST = 32_767;
 /** What a browser says besides, for a page that only knows a mouse. */
@@ -27,11 +29,14 @@ export class Input {
   /** The site that the mouse is on, and whether its button is down there. */
   #over: { node: HTMLElement; isHeld: boolean } | undefined;
   #timer: ReturnType<typeof setInterval> | undefined;
+  #still: ReturnType<typeof setTimeout> | undefined;
   #went = 0;
 
   constructor(frames: Frames, mice: Mice) {
     this.#glass = new Glass(frames, FIRST);
     this.#mice = mice;
+    // Not the cursor itself: a display without a pointer has none on a site either.
+    mice.shaped = (shape) => this.#over?.node.style.setProperty("--cursor", shape);
   }
 
   /** How fingers are read on this display. */
@@ -101,7 +106,18 @@ export class Input {
     const node = this.#over?.isHeld ? this.#over.node : onSite(event);
     if (!node) return this.#leave();
     event.stopImmediatePropagation();
-    this.#say(node, "move", event, { held: this.#on(node).isHeld });
+    const held = this.#on(node).isHeld;
+    this.#say(node, "move", event, { held });
+    if (!held) this.#settle(node, event, 2);
+  }
+
+  /** It moves on the spot so many times. */
+  #settle(node: HTMLElement, event: PointerEvent, times: number) {
+    if (times === 0) return;
+    this.#still = setTimeout(() => {
+      this.#say(node, "move", event, { held: false });
+      this.#settle(node, event, times - 1);
+    }, STILL);
   }
 
   #left(event: PointerEvent) {
@@ -140,13 +156,16 @@ export class Input {
   }
 
   #leave() {
+    clearTimeout(this.#still);
     const over = this.#over;
     this.#over = undefined;
+    over?.node.style.removeProperty("--cursor");
     const spot = over && spotOf(over.node);
     if (spot) void this.#mice.say(spot, { is: "leave", x: 0, y: 0 });
   }
 
   #say(node: HTMLElement, is: Mouse["is"], { clientX: x, clientY: y }: MouseEvent, more?: Partial<Mouse>) {
+    clearTimeout(this.#still);
     const spot = spotOf(node);
     if (spot) void this.#mice.say(spot, { is, x, y, ...more });
   }
