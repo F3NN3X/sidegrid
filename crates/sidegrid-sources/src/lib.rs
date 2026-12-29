@@ -89,7 +89,7 @@ pub mod rust_panel {
 }
 /// Rust Panel on other PCs beside this one: what their connections belong to, and how many there can be.
 pub mod other_pcs {
-    pub use crate::sensors::others::{ID, LEFT, MOST, STILL, attempt};
+    pub use crate::sensors::others::{ID, LEFT, MOST, STILL, attempt, key_of};
 }
 pub use sensors::{
     Extra as SensorExtra, OtherPcs, Program as SensorProgram, Refusal as SensorRefusal, SensorApi,

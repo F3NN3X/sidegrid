@@ -72,6 +72,20 @@ pub(super) enum Not {
     Nobody,
     Nonsense,
     Shut,
+    /// It has more to say than is read of it.
+    Large,
+}
+
+/// What a source stops with when an answer is too large.
+pub(super) const TOO_LARGE: &str = "too-large";
+
+/// `who` says more than `most` bytes.
+pub(super) fn large(who: &str, most: usize) -> Stop {
+    let most = most / (1024 * 1024);
+    let say = format!(
+        "{who} sends more than Sidegrid can read ({most} MB). Turn off some sensors or plugins there."
+    );
+    Stop::new(TOO_LARGE, say)
 }
 
 impl From<&Miss> for Not {
@@ -80,7 +94,8 @@ impl From<&Miss> for Not {
             Miss::Gone(_) => Self::Nobody,
             Miss::Pair => Self::Shut,
             Miss::Says(status) if matches!(status.as_u16(), 401 | 403) => Self::Shut,
-            Miss::Says(_) | Miss::Large | Miss::Nonsense => Self::Nonsense,
+            Miss::Large => Self::Large,
+            Miss::Says(_) | Miss::Nonsense => Self::Nonsense,
         }
     }
 }
@@ -99,6 +114,7 @@ impl Not {
                 "unreadable",
                 format!("No sensor data {place}. Verify the Rust Panel address."),
             ),
+            Self::Large => large("Rust Panel", wire::LARGEST),
             Self::Shut => Stop::new(
                 "not-allowed",
                 format!(
@@ -330,17 +346,17 @@ pub(super) async fn readings(
     base: &str,
     key: Option<&Secret>,
 ) -> Result<Vec<u8>, Miss> {
-    get(client, format!("{base}/api/sensors"), key).await
+    readings_within(wire::LARGEST, client, base, key).await
 }
 
-/// The same of another PC, which can say whatever it likes: never more than this.
+/// Never more than this of them: a program can say whatever it likes, and another PC can too.
 pub(super) async fn readings_within(
     most: usize,
     client: &Client,
-    api: &super::rust_panel::Api,
+    base: &str,
+    key: Option<&Secret>,
 ) -> Result<Vec<u8>, Miss> {
-    let address = format!("{}/api/sensors", api.base);
-    at_most(most, asked(client, address, api.key.as_ref())).await
+    at_most(most, asked(client, format!("{base}/api/sensors"), key)).await
 }
 
 /// Whether one of those that are asked first answers with readings now. One that has none doesn't take the place of another.
