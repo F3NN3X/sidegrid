@@ -347,6 +347,37 @@ fn another_pc_is_added_with_a_code_and_keeps_its_names_when_it_is_called_somethi
             .as_str()
             .is_some_and(|say| say.contains("Take back"))
     );
+    // What uses a value of it is said of no other PC, also when only one is left.
+    let screen = json!({ "format": 1, "title": "Desk", "size": { "width": 1920, "height": 550 },
+        "grid": { "columns": 24, "rows": 8 }, "theme": { "use": "sidegrid/classic" },
+        "pages": [{ "id": "main", "title": "Main", "cards": [{ "id": "load", "widget": "sidegrid/value",
+            "at": [0, 0, 4, 4], "settings": { "value": name } }] }] });
+    let new = [("If-None-Match", "*")];
+    let made = "/api/files/screens/desk";
+    let made = studio
+        .server
+        .as_app("PUT", made, &new, screen.to_string().as_bytes());
+    assert_eq!(made.status, 201, "{}", String::from_utf8_lossy(&made.body));
+    for n in [2, 3] {
+        let path = format!("/api/connections/pc-{n}");
+        assert_eq!(studio.ask("DELETE", &path, &Value::Null).0, 204);
+    }
+    let uses = studio.get("/api/connections/pc-4/uses");
+    assert!(!uses.to_string().contains("Desk"), "{uses}");
+
+    // The main source is let in there, and one that is added goes in with the same key. So that key isn't gone with it.
+    held(&gate).code = Some(CODE);
+    let main = json!({ "address": far, "code": CODE });
+    assert_eq!(studio.ask("PUT", "/api/rust-panel", &main).0, 204);
+    let shared = studio.add(&typed("Shared", &far, ""));
+    let (status, said) = studio.ask(
+        "DELETE",
+        &format!("/api/connections/{shared}"),
+        &Value::Null,
+    );
+    let say = said["say"].as_str().unwrap_or_default();
+    assert!(status == 200 && say.contains("still has a key"), "{said}");
+
     let secrets = [KEY, CODE, "ABC XYZ"];
     let mut found = Vec::new();
     let looked = with(&studio.server.root, &secrets, &mut found);

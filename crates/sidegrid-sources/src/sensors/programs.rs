@@ -333,6 +333,16 @@ pub(super) async fn readings(
     get(client, format!("{base}/api/sensors"), key).await
 }
 
+/// The same of another PC, which can say whatever it likes: never more than this.
+pub(super) async fn readings_within(
+    most: usize,
+    client: &Client,
+    api: &super::rust_panel::Api,
+) -> Result<Vec<u8>, Miss> {
+    let address = format!("{}/api/sensors", api.base);
+    at_most(most, asked(client, address, api.key.as_ref())).await
+}
+
 /// Whether one of those that are asked first answers with readings now. One that has none doesn't take the place of another.
 pub(super) async fn is_usual_there(client: Client) -> bool {
     for base in usual() {

@@ -61,7 +61,7 @@ Rust Panel gives Sidegrid a key for the code. It is kept encrypted, goes only to
 
 - **Access revoked**: somebody revoked it in Rust Panel. Select **Enter a code** beside Rust Panel and enter a new one.
 - **The right code isn't taken either**: after three wrong ones Rust Panel wants a new code. Get one there and try again.
-- **When you choose InfoPanel 2 and come back**, the address is still there, with its key. When you save another address for Rust Panel, or **This PC**, Sidegrid forgets the key. To end it on the other side too, press **Take back** in Rust Panel.
+- **When you choose InfoPanel 2 and come back**, the address is still there, with its key. When you save another address for Rust Panel, or **This PC**, Sidegrid forgets the key. To end it on the other side too, press **Take back** in Rust Panel. If you also added that PC under [Other PCs beside this one](#other-pcs-beside-this-one), it keeps a key there, which can be the same one. **Take back** then ends both.
 
 ### Other PCs beside this one
 
@@ -72,11 +72,13 @@ Show the readings of up to four other PCs beside those of this one, such as the 
 3. Enter a name for that PC, its address and the six letters, then select **Save**. An older Rust Panel needs no letters.
 4. Select a value in a widget's settings. The values of that PC appear near the end of the list after about two seconds, with its name behind them. Type the name to see only those, such as `gaming gpu`.
 
-You can change the name or the address later: your widgets keep their values. If a PC is off, its values become empty and its card says why. The other PCs go on. Another PC is read every two seconds, and only while something uses its values or a list of values is open.
+You can change the name or the address later: your widgets keep their values. Another address needs a new code, if Rust Panel there asks for one. If a PC is off, its values become empty and its card says why. The other PCs go on. Another PC is read every two seconds, and only while something uses its values or a list of values is open. While it doesn't answer, it is asked less often.
 
-- **What isn't shown**: heart rates, and texts with an account name, an e-mail address or the place of a file. Sidegrid uses the first 2,000 readings of each PC.
+- **What isn't shown**: heart rates. Sidegrid also leaves out texts that look like the name of a user or a PC, an e-mail address or the place of a file. It can't recognize all of them, so others can come through.
+- **Who can read these values**: your displays, as far as their screens show them, [remotes](remotes.md#let-it-read-values) that may read values, and other PCs that you let edit.
+- **How much**: the first 2,000 readings of each PC, and 50 pictures at once.
 - **Widgets such as CPU** always show this PC. For another PC, choose its values in **Value**, **Values** or your own widgets.
-- **When you remove a PC**, Sidegrid deletes its key. To end the access on the other side too, press **Take back** in Rust Panel there.
+- **When you remove a PC**, Sidegrid deletes its key. To end the access on the other side too, press **Take back** in Rust Panel there. If that PC is your sensor source too, the source still has a key for it, and **Take back** can end both.
 - The readings and the key travel unencrypted, as [above](#from-rust-panel-on-another-pc), so do this only in your own network.
 
 ### From InfoPanel 2

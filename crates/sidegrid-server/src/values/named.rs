@@ -3,7 +3,7 @@ use super::Values;
 use super::about::{fits, named, source_of};
 use crate::displays::may::May;
 use serde_json::{Map, Value};
-use sidegrid_sources::Host;
+use sidegrid_sources::{Host, other_pcs};
 
 /// What a value is read with that has no connection of its own: the chat, and what is on air. Any one of these is enough.
 pub fn read_with_others(name: &str) -> Option<&'static [&'static str]> {
@@ -95,7 +95,9 @@ impl Values {
         // Without a place in its name a value is of the first one. Of what is read together the others still give it.
         let is_place = crate::connections::kinds::own(&belongs).is_some_and(|kind| kind.place);
         let is_first = others.first().is_some_and(|first| first == id);
-        let has_plain = others.len() == 1 || (is_place && is_first);
+        // Every value of another PC has the PC in its name. One of a PC that was removed is of no other.
+        let is_named = belongs == other_pcs::ID;
+        let has_plain = !is_named && (others.len() == 1 || (is_place && is_first));
         let kinds: Vec<String> = all.iter().map(|(_, of)| of.clone()).collect();
         let id = id.to_string();
         Some(move |used: &str| {

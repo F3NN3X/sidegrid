@@ -279,6 +279,7 @@ impl Extra {
         if !kept.described.is_empty() {
             context.describe(Vec::new());
         }
+        pictures::leave_all(context, self.who);
         *kept = Kept {
             kinds: std::mem::take(&mut kept.kinds),
             ..Kept::default()

@@ -49,7 +49,7 @@ impl Pc {
                 let n = socket.read(&mut part).await.unwrap_or(0);
                 let line = String::from_utf8_lossy(&part[..n]).into_owned();
                 let is_in = line.contains(&format!("Bearer {own}\r\n"));
-                let (status, body) = match line.starts_with("GET /api/images/acme/cover ") {
+                let (status, body) = match line.starts_with("GET /api/images/acme/") {
                     _ if !is_in => (401, br#"{ "error": "pair" }"#.to_vec()),
                     true => (200, PNG.to_vec()),
                     false => (200, body.lock().expect("held").clone().into_bytes()),
@@ -209,6 +209,64 @@ async fn each_pc_keeps_its_values_its_key_and_its_trouble_to_itself() {
     for hidden in [&gaming.key, &office.key, &gaming.at, &office.at] {
         assert!(!said.contains(hidden.as_str()), "{said}");
     }
+}
+
+/// Whatever a program says it has: only so many pictures are held here, and none that nobody asks for.
+#[tokio::test]
+async fn pictures_are_let_go_also_those_of_the_main_source() {
+    let pc = Pc::start("many", 11).await;
+    let covers: serde_json::Map<_, _> = (0..120)
+        .map(|n| {
+            let text = format!("/api/images/acme/{n}");
+            let one = json!({ "name": "Cover", "text": text, "unit": "" });
+            (format!("plugins.cover{n}"), one)
+        })
+        .collect();
+    *pc.says.lock().expect("held") = json!({ "sensors": covers }).to_string();
+    for front in ["sensors", "sensors-pc.many"] {
+        let host = Arc::new(Recorder::new().with_setting("network.data.address", json!(pc.at)));
+        host.set_connections("rust-panel", vec![pc.connection("rp")]);
+        host.set_connections(other_pcs::ID, vec![pc.connection("many")]);
+        let (all, one) = (format!("{front}.*"), format!("{front}.plugins.cover7"));
+        host.want_only(&[&one]);
+        let running = match front {
+            "sensors" => start(Arc::new(SensorApi::every(FAST)), host.clone()),
+            _ => {
+                let source = OtherPcs::new(Arc::default()).with_limits(FAST, IDLE);
+                start(Arc::new(source), host.clone())
+            }
+        };
+        until("one", || host.pictures() == [one.clone()]).await;
+        // A list asks for all of them. The one that was shown stays.
+        host.want_only(&[&all]);
+        until("fifty", || host.pictures().len() == 50).await;
+        tokio::time::sleep(FAST * 10).await;
+        assert_eq!(host.pictures().len(), 50);
+        assert!(host.pictures().contains(&one));
+        host.want_only(&[&one]);
+        until("one again", || host.pictures() == [one.clone()]).await;
+        host.want_only(&["cpu.load"]);
+        until("none", || host.pictures().is_empty()).await;
+        running.stop().await;
+    }
+    // Nor is one of a PC that is taken away.
+    let host = Arc::new(Recorder::new());
+    host.set_connections(other_pcs::ID, vec![pc.connection("many")]);
+    host.want_only(&["sensors-pc.many.*"]);
+    let source = OtherPcs::new(Arc::default()).with_limits(FAST, IDLE);
+    let running = start(Arc::new(source), host.clone());
+    until("some", || !host.pictures().is_empty()).await;
+    host.set_connections(other_pcs::ID, Vec::new());
+    until("none of it", || host.pictures().is_empty()).await;
+    running.stop().await;
+    // And more than any PC has to say is no list of sensors.
+    *pc.says.lock().expect("held") = format!("{{\"sensors\":{{}}}}{}", " ".repeat(3 << 20));
+    host.set_connections(other_pcs::ID, vec![pc.connection("many")]);
+    let source = OtherPcs::new(Arc::default()).with_limits(FAST, IDLE);
+    let running = start(Arc::new(source), host.clone());
+    until("too much", || is_stopped(&host, "many", "unreadable")).await;
+    running.stop().await;
+    pc.task.abort();
 }
 
 #[tokio::test]

@@ -1,6 +1,6 @@
 //! The pictures that plugins of Rust Panel give. A reading has only the way to one: a path from another PC, and an address on this PC
 //! from this one. Neither is anything that a page could open, so they are fetched here and handed over.
-use super::generic::{Front, name_of};
+use super::generic::{Front, below, name_of};
 use super::programs::{Client, Miss, is_this_pc, picture};
 use super::rust_panel::Api;
 use super::wire::Sensor;
@@ -16,6 +16,10 @@ use tokio::task::JoinHandle;
 const FOLDER: &str = "/api/images/";
 /// So many are fetched each time at most.
 const MOST: usize = 20;
+/// So many are held at once at most, and so many bytes of them: a list of values asks for whatever a program says it has.
+const HELD: usize = 50;
+const LARGEST_TOGETHER: usize = 64 * 1024 * 1024;
+const TOO_MUCH: &str = "the pictures of this program are too large together";
 /// One can be another picture at the same path, and nobody says so.
 const AGAIN: Duration = Duration::from_secs(5);
 
@@ -27,6 +31,8 @@ pub(super) struct Pictures {
     asked: Option<JoinHandle<Fetched>>,
     /// What is published for each, by the name of the value.
     shown: HashMap<String, String>,
+    /// How large each is that was handed over and not let go.
+    held: HashMap<String, usize>,
     /// Which path each was fetched from the last time, and when.
     last: HashMap<String, (String, Instant)>,
     /// When the next one has to be fetched.
@@ -60,6 +66,11 @@ fn path_in(text: &str) -> Option<&str> {
     (is_name() && is_name() && parts.next().is_none()).then_some(path)
 }
 
+/// Lets go of all of a program that isn't read any more.
+pub(super) fn leave_all(context: &Context, front: Front<'_>) {
+    context.leave_pictures(&below(front), &HashSet::new());
+}
+
 impl Pictures {
     /// Hands over those that came. Whether any is another one now.
     pub async fn came(&mut self, context: &Context) -> bool {
@@ -71,8 +82,18 @@ impl Pictures {
         };
         let before = self.shown.clone();
         for (name, bytes) in asked.await.unwrap_or_default() {
+            let others = self.held.iter().filter(|(own, _)| **own != name);
+            let others: usize = others.map(|(_, size)| size).sum();
             let taken = match bytes {
-                Ok(bytes) => context.try_picture(&name, bytes),
+                Ok(bytes) if others + bytes.len() > LARGEST_TOGETHER => Err(TOO_MUCH),
+                Ok(bytes) => {
+                    let size = bytes.len();
+                    let taken = context.try_picture(&name, bytes);
+                    if matches!(taken, Ok(Some(_))) {
+                        self.held.insert(name.clone(), size);
+                    }
+                    taken
+                }
                 Err(Miss::Large) => Err(PICTURE_TOO_LARGE),
                 Err(_) => Ok(None),
             };
@@ -120,6 +141,16 @@ impl Pictures {
         due
     }
 
+    /// Lets go of those that aren't shown any more.
+    fn leave(&mut self, front: Front<'_>, context: &Context) {
+        let before = self.held.len();
+        self.held.retain(|name, _| self.shown.contains_key(name));
+        if self.held.len() < before {
+            let kept = self.held.keys().cloned().collect();
+            context.leave_pictures(&below(front), &kept);
+        }
+    }
+
     /// `front`: what the names of the readings begin with. Puts what a page can open in the place of each way to one, and has those fetched that somebody looks at.
     pub fn put(
         &mut self,
@@ -135,24 +166,24 @@ impl Pictures {
             Some((name_of(front, &sensor.key), path.to_string()))
         });
         let ways: HashMap<String, String> = ways.collect();
-        if ways.is_empty() {
-            self.shown.clear();
-            self.last.clear();
-            self.next = None;
-            return;
-        }
-        let mut wanted = Vec::new();
+        let own = |reading: &Reading| {
+            let path = ways.get(&reading.name)?;
+            Some((reading.name.clone(), path.clone()))
+        };
+        let wanted = readings.iter().filter(|one| context.wanted(&one.name));
+        let mut wanted: Vec<_> = wanted.filter_map(own).collect();
+        // Those that are shown stay when a list asks for all of them.
+        wanted.sort_by_key(|(name, _)| !self.shown.contains_key(name));
+        wanted.truncate(HELD);
+        let is_wanted = |name: &String| wanted.iter().any(|(own, _)| own == name);
+        self.shown.retain(|name, _| is_wanted(name));
+        self.logged.retain(is_wanted);
+        self.leave(front, context);
         for reading in readings.iter_mut() {
-            let Some(path) = ways.get(&reading.name) else {
-                continue;
-            };
-            if context.wanted(&reading.name) {
-                wanted.push((reading.name.clone(), path.clone()));
-            } else {
-                self.shown.remove(&reading.name);
+            if ways.contains_key(&reading.name) {
+                let shown = self.shown.get(&reading.name);
+                reading.value = shown.map_or(Value::Null, |address| address.as_str().into());
             }
-            let shown = self.shown.get(&reading.name);
-            reading.value = shown.map_or(Value::Null, |address| address.as_str().into());
         }
         if self.asked.is_some() {
             return;

@@ -13,6 +13,7 @@ pub mod infopanel;
 pub mod others;
 mod pc;
 mod pictures;
+mod private;
 mod programs;
 mod reader;
 pub mod rust_panel;
@@ -117,6 +118,8 @@ impl SensorApi {
             let ended = self.read_one(context, &client).await;
             reads(None);
             self.share.none();
+            // The program that is read next has pictures of its own.
+            pictures::leave_all(context, generic::Front::Main);
             ended?;
         }
         Ok(())

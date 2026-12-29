@@ -82,6 +82,12 @@ pub fn name_of(front: Front<'_>, key: &str) -> String {
     }
 }
 
+/// What all names with this front are below, such as `sensors-pc.gaming`.
+pub fn below(front: Front<'_>) -> String {
+    let name = name_of(front, "a.b");
+    name.trim_end_matches(".a.b").to_string()
+}
+
 /// A part of a name is small letters, digits and dashes, at most `longest`. When something had to be changed beyond a `_` for a `-`, or cut,
 /// six letters of a hash of the original come behind it, so that two keys do not meet.
 pub fn id_of(text: &str, longest: usize) -> String {

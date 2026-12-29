@@ -2,10 +2,13 @@
 //! the user saved, and goes by its id, so another title changes no name. The PCs know nothing of each other: one that is off holds up
 //! nobody, and its key goes to it alone.
 //!
-//! Each is asked once when it is saved or Sidegrid starts, and after that only while somebody asks for one of its values.
+//! Each is asked once when it is saved or Sidegrid starts, and after that only while somebody asks for one of its values. One that didn't
+//! answer is asked once a minute until it does, so that its connection says how it is now.
 use super::generic::{self, Front};
-use super::programs::{Client, Miss, Not, client};
-use super::reader::{Body, Found, parse};
+use super::heart;
+use super::private::is_private;
+use super::programs::{Client, Miss, Not, client, readings_within};
+use super::reader::{Body, parse};
 use super::rust_panel::{self, Api, KEY};
 use super::wire::{Answer, Sensor};
 use super::{ANSWER_WITHIN, FAILURES, Share, pictures};
@@ -13,7 +16,7 @@ use crate::connection::Connection;
 use crate::host::{Context, Run, Source};
 use crate::reading::{Described, Kind, NOT_RUNNING, State, Stop};
 use futures_util::future::join_all;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -32,6 +35,8 @@ const SELDOM: u32 = 5;
 const AGAIN: Duration = Duration::from_secs(60);
 /// While nobody asks, that is looked at so many times in the time between two answers.
 const LOOKS: u32 = 4;
+/// The largest answer that is read: the list of a full PC is about a quarter of a megabyte.
+const LARGEST: usize = 2 * 1024 * 1024;
 const LONGEST_TEXT: usize = 500;
 const LONGEST_NAME: usize = 200;
 const LONGEST_UNIT: usize = 12;
@@ -44,53 +49,34 @@ const EMPTY: &str = "Rust Panel connected without readings. Check that sensors a
 const SAVE: &str = "Rust Panel answers there. Save to use the code.";
 /// Of a key that was thrown away here.
 pub const LEFT: &str = "Sidegrid deleted its key. To end access on the other PC too, press Take back in Rust Panel there.";
+/// The same while the main source has a key of that PC too. It can be this very one.
+pub const STILL: &str = "Sidegrid deleted its key here. The sensor source under Data sources still has a key for that PC. To end that access too, press Take back in Rust Panel there.";
 
-/// Words in the key of a text that says who somebody is.
-const WHO: [&str; 10] = [
-    "user", "username", "account", "login", "email", "mail", "owner", "profile", "person",
-    "persona",
-];
-
-/// Whether a text says something of a person of the other PC, or where something is on its disk. Nobody here chose to show that.
-fn is_private(sensor: &Sensor) -> bool {
-    let Some(text) = &sensor.text else {
-        return false;
-    };
-    let key = sensor.key.to_ascii_lowercase();
-    let mut words = key.split(|c: char| !c.is_ascii_alphanumeric());
-    let is_path = |part: &str| {
-        let bytes = part.as_bytes();
-        let has_drive =
-            matches!(bytes, [drive, b':', b'\\' | b'/', ..] if drive.is_ascii_alphabetic());
-        has_drive
-            || part.starts_with(r"\\")
-            || part.starts_with("/home/")
-            || part.starts_with("file:")
-    };
-    let is_mail = |part: &str| {
-        let mail = part.split_once('@');
-        mail.is_some_and(|(who, at)| !who.is_empty() && at.contains('.'))
-    };
-    let mut parts =
-        text.split(|c: char| c.is_whitespace() || matches!(c, '"' | '\'' | '(' | '<' | '='));
-    words.any(|word| WHO.contains(&word)) || parts.any(|part| is_path(part) || is_mail(part))
-}
-
-/// What another PC says, held to what a card can show.
-fn tamed(answer: &Answer) -> Vec<Sensor> {
+/// What another PC says, held to what a card can show, and how many more there are.
+fn tamed(answer: &Answer) -> (Vec<Sensor>, usize) {
     let short = |text: &str, most: usize| -> String {
         let text = text.chars().filter(|c| !c.is_control());
         text.take(most).collect()
     };
-    let open = answer.sensors.iter().filter(|one| !is_private(one));
-    let all = open.take(READINGS).map(|one| Sensor {
+    let is_open = |one: &&Sensor| !is_private(one) && !heart::is_rate(&one.key);
+    let open: Vec<_> = answer.sensors.iter().filter(is_open).collect();
+    let more = open.len().saturating_sub(READINGS) + answer.cut;
+    let all = open.into_iter().take(READINGS).map(|one| Sensor {
         key: one.key.clone(),
         name: short(&one.name, LONGEST_NAME),
         number: one.number,
         text: one.text.as_deref().map(|text| short(text, LONGEST_TEXT)),
         unit: short(&one.unit, LONGEST_UNIT),
     });
-    all.collect()
+    (all.collect(), more)
+}
+
+/// What a name was when it was first met is kept, but not of all names that a PC ever made up.
+fn forget(kinds: &mut HashMap<String, Kind>, now: &[Described]) {
+    if kinds.len() > 2 * READINGS {
+        let names: HashSet<&str> = now.iter().map(|one| one.name.as_str()).collect();
+        kinds.retain(|name, _| names.contains(name.as_str()));
+    }
 }
 
 fn api(connection: &Connection) -> Option<Api> {
@@ -116,10 +102,9 @@ fn stop(miss: &Miss, has_key: bool) -> Stop {
 pub async fn attempt(connection: &Connection, has_code: bool) -> Result<String, String> {
     let client = super::programs::patient()?.straight();
     let api = api(connection).ok_or(NONSENSE)?;
-    let mut found = Found::Api(api);
     let has_key = connection.secrets.contains_key(KEY);
-    let body = match found.next(&client).await {
-        Ok(body) => body,
+    let body = match readings_within(LARGEST, &client, &api).await {
+        Ok(body) => Body::Api(Arc::new(body)),
         Err(Miss::Pair) if has_code => return Ok(SAVE.into()),
         Err(miss) => return Err(stop(&miss, has_key).say),
     };
@@ -145,6 +130,8 @@ struct Kept {
     /// The answer that `every` is made of.
     answer: Option<Arc<Answer>>,
     sensors: Vec<Sensor>,
+    /// How many more it has.
+    more: usize,
     every: Option<generic::Everything>,
     kinds: HashMap<String, Kind>,
     pictures: pictures::Pictures,
@@ -235,6 +222,7 @@ impl OtherPcs {
                 ids.cloned().collect()
             };
             for id in gone {
+                pictures::leave_all(context, Front::Pc(&id));
                 self.describe(context, &id, None);
             }
             // One that is off is no trouble of the others: each says it at its own connection.
@@ -265,6 +253,8 @@ impl OtherPcs {
     async fn follow(&self, context: &Context, client: &Client, one: &Connection) {
         let below = format!("{ID}.{}.*", one.id);
         let mut kept = Kept::default();
+        // Of the time before something else was saved: nobody else knows of them any more.
+        pictures::leave_all(context, Front::Pc(&one.id));
         let mut asked: Option<Instant> = None;
         // When it was asked last.
         let mut last: Option<Instant> = None;
@@ -292,6 +282,7 @@ impl OtherPcs {
                         kinds: std::mem::take(&mut kept.kinds),
                         ..Kept::default()
                     };
+                    pictures::leave_all(context, Front::Pc(&one.id));
                     self.describe(context, &one.id, None);
                 }
                 self.every / LOOKS
@@ -340,9 +331,8 @@ impl OtherPcs {
             return Ok(Some((answer, of_main)));
         }
         let has_key = api.key.is_some();
-        let mut found = Found::Api(api.clone());
-        let body = found.next(client).await;
-        let body = body.map_err(|miss| stop(&miss, has_key))?;
+        let body = readings_within(LARGEST, client, &api).await;
+        let body = Body::Api(Arc::new(body.map_err(|miss| stop(&miss, has_key))?));
         if kept.body.as_ref() == Some(&body)
             && let Some(answer) = &kept.answer
         {
@@ -366,8 +356,9 @@ impl OtherPcs {
         let front = Front::Pc(&one.id);
         let last = kept.answer.as_ref();
         if !last.is_some_and(|last| Arc::ptr_eq(last, answer)) || kept.every.is_none() {
-            kept.sensors = tamed(answer);
+            (kept.sensors, kept.more) = tamed(answer);
             let every = generic::all(front, &kept.sensors, &mut kept.kinds);
+            forget(&mut kept.kinds, &every.described);
             self.describe(context, &one.id, Some(every.described.clone()));
             kept.every = Some(every);
             kept.answer = Some(Arc::clone(answer));
@@ -388,7 +379,7 @@ impl OtherPcs {
         if answer.sensors.is_empty() {
             return Stop::new("empty", EMPTY).into_state();
         }
-        let more = (answer.sensors.len() + answer.cut).saturating_sub(READINGS);
+        let more = kept.more;
         let note = (more > 0)
             .then(|| format!("Using the first {READINGS} readings of this PC. {more} omitted."));
         State::Ok { note }
@@ -411,29 +402,22 @@ mod tests {
     }
 
     #[test]
-    fn who_somebody_is_and_what_is_on_a_disk_stays_there() {
-        for (key, says) in [
-            ("plugins.system-info-plugin.user_name", "somebody"),
-            ("plugins.acme.steam.account", "somebody"),
-            ("plugins.acme.mail.last", "From somebody@pc.example"),
-            ("plugins.acme.file.last", r"C:\Users\somebody\notes.txt"),
-            ("plugins.acme.file.last", r"open=\\nas\somebody"),
-            ("plugins.acme.file.last", "file:///C:/Users/somebody"),
-        ] {
-            assert!(is_private(&text(key, says)), "{key}: {says}");
+    fn names_that_are_gone_arent_kept_for_ever() {
+        let mut kinds = HashMap::new();
+        for round in 0..5 {
+            let all: Vec<_> = (0..READINGS)
+                .map(|n| text(&format!("libre.r{round}x{n}"), "a"))
+                .collect();
+            let every = generic::all(Front::Pc("a"), &all, &mut kinds);
+            forget(&mut kinds, &every.described);
+            assert!(kinds.len() <= 2 * READINGS);
+            assert!(
+                every
+                    .described
+                    .iter()
+                    .all(|one| kinds.contains_key(&one.name))
+            );
         }
-        for (key, says) in [
-            ("plugins.acme.fps.window-title", "Some Game: Part 2"),
-            ("plugins.acme.net.ssid", "Home 5G"),
-            ("plugins.acme.clock.date", "29/12/2026"),
-            ("plugins.acme.cover", "/api/images/acme/cover"),
-        ] {
-            assert!(!is_private(&text(key, says)), "{key}: {says}");
-        }
-        // A number of a user is a load.
-        let mut load = text("libre.cpu_user_time", "");
-        (load.text, load.number) = (None, Some(12.0));
-        assert!(!is_private(&load));
     }
 
     #[test]
@@ -448,8 +432,10 @@ mod tests {
         for n in 0..5000 {
             answer.sensors.push(text(&format!("libre.x{n}"), "a"));
         }
-        let all = tamed(&answer);
-        assert_eq!(all.len(), READINGS);
+        // What isn't shown at all isn't counted as left out.
+        answer.sensors.push(text("libre.user_name", "somebody"));
+        let (all, more) = tamed(&answer);
+        assert_eq!((all.len(), more), (READINGS, 3001));
         let odd = &all[0];
         let says = odd.text.as_deref().unwrap_or_default();
         assert!(says.len() == LONGEST_TEXT && !says.contains(char::is_control));

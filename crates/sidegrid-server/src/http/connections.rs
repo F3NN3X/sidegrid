@@ -210,6 +210,7 @@ pub async fn change(State(shared): App, Path(id): Path<String>, body: Bytes) -> 
 pub async fn remove(State(shared): App, Path(id): Path<String>) -> Answer {
     let source = shared.values.saved.source_of(&id).unwrap_or_default();
     let has_key = shared.values.saved.kept(&id, rust_panel::KEY).is_some();
+    let is_of_main = shared.values.saved.has_panel_key_of(&id);
     let values = Arc::clone(&shared.values);
     let (plugins, belongs) = (Arc::clone(&shared.plugins), source.clone());
     let done = tokio::task::spawn_blocking(move || {
@@ -227,7 +228,12 @@ pub async fn remove(State(shared): App, Path(id): Path<String>) -> Answer {
         None => true,
     };
     if source == other_pcs::ID && has_key {
-        let say = other_pcs::LEFT.to_string();
+        let say = if is_of_main {
+            other_pcs::STILL
+        } else {
+            other_pcs::LEFT
+        };
+        let say = say.to_string();
         return Ok(json(StatusCode::OK, &WireRemovedConnection { say }));
     }
     // Only the session of InfoPanel 2 revokes a key, and that is forgotten.
