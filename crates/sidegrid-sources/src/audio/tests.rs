@@ -32,6 +32,7 @@ fn channel(id: &str, kind: Kind, level: u8, muted: bool, in_use: bool) -> Channe
         level,
         muted,
         in_use,
+        for_calls: in_use,
     }
 }
 
@@ -158,7 +159,7 @@ async fn a_made_up_machine_is_read_commanded_and_measured_only_while_wanted() {
         ]
     );
     let log = host.log().join("\n");
-    assert!(log.contains("an app cannot be the output in use"));
+    assert!(log.contains("an app cannot be chosen as the output or microphone"));
     assert!(log.contains("that channel is gone"));
     assert!(log.contains("it needs a number as value"));
     // Nobody wants the meters any more: they go off after a while, not at once, and leave nothing old.
@@ -433,4 +434,68 @@ async fn windows_page_for_sound_is_opened_also_when_its_sound_cant_be_read() {
     assert!(!running.asks().at_once(&asked("audio.mute")));
     assert_eq!(opened.load(Ordering::SeqCst), 1);
     running.stop().await;
+}
+
+/// Windows can use one microphone for calls and another for everything else. Nothing here is a real one.
+#[tokio::test(start_paused = true)]
+async fn a_microphone_is_chosen_as_an_output_is_and_the_one_for_calls_is_told_apart() {
+    let input = |id: &str, in_use, for_calls| Channel {
+        for_calls,
+        ..channel(id, Kind::Input, 70, false, in_use)
+    };
+    let (channels, seen) = watch::channel(Some(vec![
+        channel("output:one", Kind::Output, 40, false, false),
+        input("input:desk", true, false),
+        input("input:head", false, true),
+    ]));
+    let (_levels, heard) = watch::channel(Levels::default());
+    let (acts, asked) = mpsc::channel();
+    let link = Link {
+        channels: seen,
+        levels: heard,
+        send: Box::new(move |act| acts.send(act).unwrap()),
+        measure: Box::new(|_| {}),
+        hung: Box::new(|| false),
+        guard: Box::new(()),
+    };
+    let host = Arc::new(Recorder::new());
+    let running = start(Arc::new(Audio::on(Made::of(link))), host.clone());
+    settle().await;
+    let values = host.values();
+    assert_eq!(values["audio.input.id"], json!("input:desk"));
+    assert_eq!(
+        values["audio.input.calls.name"],
+        json!("Name of input:head")
+    );
+    // A microphone in use is no output in use.
+    assert_eq!(values["audio.id"], Value::Null);
+
+    running.command(Command {
+        name: "audio.use".into(),
+        with: json!({ "channel": "input:head" }),
+    });
+    settle().await;
+    assert_eq!(
+        asked.try_iter().collect::<Vec<_>>(),
+        [Act::Use {
+            id: "input:head".into()
+        }]
+    );
+    let desk = input("input:desk", false, false);
+    channels.send_replace(Some(vec![input("input:head", true, true), desk]));
+    settle().await;
+    assert_eq!(host.values()["audio.input.id"], json!("input:head"));
+    tokio::time::sleep(TAKES * 2).await;
+    assert!(host.log().is_empty(), "Windows took it");
+    // One that Windows doesn't take, such as one unplugged just then, is said once, and not which.
+    running.command(Command {
+        name: "audio.use".into(),
+        with: json!({ "channel": "input:desk" }),
+    });
+    tokio::time::sleep(TAKES * 3).await;
+    let log = host.log();
+    assert!(log.len() == 1 && log[0].contains("didn't take") && !log[0].contains("desk"));
+    channels.send_replace(Some(Vec::new()));
+    settle().await;
+    assert_eq!(host.values()["audio.input.calls.id"], Value::Null);
 }

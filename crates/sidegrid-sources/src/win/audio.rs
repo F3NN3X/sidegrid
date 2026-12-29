@@ -178,7 +178,7 @@ impl<M, L> Measuring<M, L> {
     fn playing(&self, channels: &[Channel]) -> Option<String> {
         let is_it = |c: &&Channel| match self.follow.id() {
             Some(id) => c.id == id,
-            None => c.in_use,
+            None => c.is_playing(),
         };
         let playing = channels.iter().find(is_it).filter(|_| self.on.spectrum);
         playing.map(|c| c.id.clone())
@@ -254,7 +254,10 @@ impl Measuring {
             let own: Vec<_> = own
                 .map(|level| (level.id.as_str(), level.left.max(level.right)))
                 .collect();
-            let in_use = channels.iter().find(|c| c.in_use).map(|c| c.id.as_str());
+            let in_use = channels
+                .iter()
+                .find(|c| c.is_playing())
+                .map(|c| c.id.as_str());
             self.follow.look(&own, in_use, Instant::now());
         }
         if !self.on.meters {
@@ -459,6 +462,7 @@ mod tests {
             level: 0,
             muted: false,
             in_use,
+            for_calls: in_use,
         };
         let channels = [output("a", true), output("b", false), output("c", false)];
         let (meter, loopback) = (Rc::new(()), Rc::new(()));

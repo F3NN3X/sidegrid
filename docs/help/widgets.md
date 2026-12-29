@@ -18,6 +18,7 @@ A package can bring widgets that aren't in this list. Choose one under [Widgets]
 - Turn off **Faders** in Wave Link mixer or Volumes to expand the meters.
 - Set **Number display** to **Live level** in Wave Link mixer, Volumes or One sound. The maximum is 0 dB. Quiet and Muted replace the number when appropriate. Apps show set volume because Windows doesn't report their live levels.
 - Channels in a mix sets how loud each Wave Link channel is in one mix. Wave Link reports no sound level for a channel in one mix, so this widget has no meters.
+- To choose the microphone that Windows uses, add Single volume control and set **View** to **Button** and **Button action** to **Select microphone**. The one in use is lit. Windows can keep another one for calls, which then says **For calls**. The one you choose is used for both. A program such as Discord can have a microphone of its own in its settings, and that stays.
 - For a wide field that fills up, or for a dial, choose **Filled field** or **Dial** as **Fader** in Single volume control. In Wave Link mixer and Volumes, set **View** to **Upright faders** and choose it as **Fader style**. Turn a dial by sliding a finger along its ring. A tap on it does nothing, so the volume doesn't jump.
 - To move a volume with a keyboard or mouse, press Tab until the fader has a frame and use the arrow keys, or turn the wheel over it. **Volume step** sets how far. In a list that scrolls, the wheel scrolls the list.
 - For very quiet sound, set **Meter minimum** to as low as -120 dB in Meter bridge or Volumes. Wave Link's own meters end at -60 dB.
@@ -256,7 +257,7 @@ You choose: Number of songs.
 
 Large fader and mute or solo control for one output, microphone, app or Wave Link source.
 
-You choose: View, Audio source, Button action, Muted count, Channel, Wave Link channel, Wave Link mix, Outputs, Name, Icon, Volume in percent, Number display, Fader, Unfilled fader track, Fader labels, Horizontal segments, Volume step.
+You choose: View, Audio source, Button action, Muted count, Channel, Wave Link channel, Wave Link mix, Outputs, Microphones, Name, Icon, Volume in percent, Number display, Fader, Unfilled fader track, Fader labels, Horizontal segments, Volume step.
 
 ### Sound
 

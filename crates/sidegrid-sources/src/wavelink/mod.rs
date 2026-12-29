@@ -212,6 +212,7 @@ impl Known {
             level: 0,
             muted: self.is_muted(&row.id, row.muted) == Some(true),
             in_use: false,
+            for_calls: false,
         };
         self.channels.iter().flatten().map(one).collect()
     }

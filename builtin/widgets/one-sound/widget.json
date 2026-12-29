@@ -47,7 +47,8 @@
         { "value": "mute", "title": "Mute" },
         { "value": "solo", "title": "Solo" },
         { "value": "all", "title": "Mute all others" },
-        { "value": "use", "title": "Select output" }
+        { "value": "use", "title": "Select output" },
+        { "value": "mic", "title": "Select microphone" }
       ]
     },
     {
@@ -85,7 +86,7 @@
       "if": {
         "all": [
           { "value": "set.of", "is": "pc" },
-          { "any": [{ "value": "set.view", "not": "key" }, { "value": "set.does", "not": "use" }] }
+          { "any": [{ "value": "set.view", "not": "key" }, { "value": "set.does", "is": ["mute", "solo", "all"] }] }
         ]
       },
       "from": "audio.channels",
@@ -124,6 +125,22 @@
       "default": []
     },
     {
+      "type": "choice",
+      "id": "inputs",
+      "title": "Microphones",
+      "hint": "One button per item. Leave blank for all items or the first four on short cards.",
+      "if": {
+        "all": [
+          { "value": "set.of", "is": ["output", "pc"] },
+          { "value": "set.view", "is": "key" },
+          { "value": "set.does", "is": "mic" }
+        ]
+      },
+      "many": true,
+      "from": "audio.inputs",
+      "default": []
+    },
+    {
       "type": "text",
       "id": "name",
       "title": "Name",
@@ -132,7 +149,7 @@
         "any": [
           { "value": "set.of", "is": ["channels", "mixes"] },
           { "value": "set.view", "not": "key" },
-          { "value": "set.does", "not": "use" }
+          { "value": "set.does", "is": ["mute", "solo", "all"] }
         ]
       },
       "default": "",
@@ -215,6 +232,7 @@
     { "id": "mute", "title": "Mute button", "settings": { "view": "key" } },
     { "id": "solo", "title": "Solo", "settings": { "view": "key", "does": "solo" } },
     { "id": "outputs", "title": "Choose the output", "settings": { "view": "key", "does": "use" } },
+    { "id": "inputs", "title": "Choose the microphone", "settings": { "view": "key", "does": "mic" } },
     { "id": "alone", "title": "Mute everything else", "settings": { "view": "key", "does": "all", "count": true } },
     { "id": "console", "title": "Mixer fader", "settings": { "view": "both", "knob": "cap", "numbers": true } },
     { "id": "field", "title": "Filled field", "settings": { "view": "both", "knob": "fill" } },
@@ -226,7 +244,7 @@
       "if": {
         "all": [
           { "value": "set.view", "is": "key" },
-          { "value": "set.does", "is": "use" },
+          { "value": "set.does", "is": ["use", "mic"] },
           { "value": "set.of", "is": ["output", "pc"] }
         ]
       },
@@ -248,7 +266,7 @@
           "all": [
             { "value": "set.of", "is": "output" },
             "!audio.channels.{audio.id}.id",
-            { "any": [{ "value": "set.view", "not": "key" }, { "value": "set.does", "not": "use" }] }
+            { "any": [{ "value": "set.view", "not": "key" }, { "value": "set.does", "is": ["mute", "solo", "all"] }] }
           ]
         }
       },
@@ -261,7 +279,7 @@
           "all": [
             { "value": "set.of", "is": "pc" },
             "!set.pc",
-            { "any": [{ "value": "set.view", "not": "key" }, { "value": "set.does", "not": "use" }] }
+            { "any": [{ "value": "set.view", "not": "key" }, { "value": "set.does", "is": ["mute", "solo", "all"] }] }
           ]
         }
       },
@@ -275,7 +293,7 @@
             { "value": "set.of", "is": "pc" },
             "set.pc",
             "!audio.channels.{set.pc}.id",
-            { "any": [{ "value": "set.view", "not": "key" }, { "value": "set.does", "not": "use" }] }
+            { "any": [{ "value": "set.view", "not": "key" }, { "value": "set.does", "is": ["mute", "solo", "all"] }] }
           ]
         }
       },
@@ -657,7 +675,7 @@
             "all": [
               { "value": "set.of", "is": "output" },
               "!audio.channels.{audio.id}.id",
-              { "any": [{ "value": "set.view", "not": "key" }, { "value": "set.does", "not": "use" }] }
+              { "any": [{ "value": "set.view", "not": "key" }, { "value": "set.does", "is": ["mute", "solo", "all"] }] }
             ]
           }
         },
@@ -670,7 +688,7 @@
             "all": [
               { "value": "set.of", "is": "pc" },
               "!set.pc",
-              { "any": [{ "value": "set.view", "not": "key" }, { "value": "set.does", "not": "use" }] }
+              { "any": [{ "value": "set.view", "not": "key" }, { "value": "set.does", "is": ["mute", "solo", "all"] }] }
             ]
           }
         },
@@ -684,7 +702,7 @@
               { "value": "set.of", "is": "pc" },
               "set.pc",
               "!audio.channels.{set.pc}.id",
-              { "any": [{ "value": "set.view", "not": "key" }, { "value": "set.does", "not": "use" }] }
+              { "any": [{ "value": "set.view", "not": "key" }, { "value": "set.does", "is": ["mute", "solo", "all"] }] }
             ]
           }
         },
@@ -1055,7 +1073,7 @@
             "all": [
               { "value": "set.of", "is": "output" },
               "!audio.channels.{audio.id}.id",
-              { "any": [{ "value": "set.view", "not": "key" }, { "value": "set.does", "not": "use" }] }
+              { "any": [{ "value": "set.view", "not": "key" }, { "value": "set.does", "is": ["mute", "solo", "all"] }] }
             ]
           }
         },
@@ -1068,7 +1086,7 @@
             "all": [
               { "value": "set.of", "is": "pc" },
               "!set.pc",
-              { "any": [{ "value": "set.view", "not": "key" }, { "value": "set.does", "not": "use" }] }
+              { "any": [{ "value": "set.view", "not": "key" }, { "value": "set.does", "is": ["mute", "solo", "all"] }] }
             ]
           }
         },
@@ -1082,7 +1100,7 @@
               { "value": "set.of", "is": "pc" },
               "set.pc",
               "!audio.channels.{set.pc}.id",
-              { "any": [{ "value": "set.view", "not": "key" }, { "value": "set.does", "not": "use" }] },
+              { "any": [{ "value": "set.view", "not": "key" }, { "value": "set.does", "is": ["mute", "solo", "all"] }] },
               {
                 "any": [
                   { "value": "set.does", "is": "mute" },
@@ -1818,6 +1836,48 @@
           }
         },
         {
+          "repeat": "audio.inputs",
+          "where": { "any": ["!set.inputs", { "value": "item.id", "is": "{set.inputs}" }] },
+          "across": "auto",
+          "wide": 110,
+          "fill": true,
+          "grow": 1,
+          "empty": "Microphone unavailable",
+          "if": { "all": [{ "value": "set.of", "is": ["output", "pc"] }, { "value": "set.does", "is": "mic" }] },
+          "as": {
+            "col": [
+              { "symbol": "{set.icon}", "if": "set.icon", "drop": 1 },
+              { "symbol": "mic", "if": "!set.icon", "drop": 1 },
+              { "text": "{item.name}", "align": "center", "lines": 2 },
+              {
+                "text": "In use",
+                "style": "label",
+                "align": "center",
+                "if": { "value": "item.id", "is": "{audio.input.id}" },
+                "drop": 2
+              },
+              {
+                "text": "For calls",
+                "style": "label",
+                "align": "center",
+                "if": {
+                  "all": [
+                    { "value": "item.id", "is": "{audio.input.calls.id}" },
+                    { "value": "item.id", "not": "{audio.input.id}" }
+                  ]
+                },
+                "drop": 2
+              }
+            ],
+            "box": "tile",
+            "align": "center",
+            "justify": "center",
+            "gap": 4,
+            "state": { "on": { "value": "item.id", "is": "{audio.input.id}" } },
+            "tap": { "do": "audio.use", "with": { "channel": "{item.id}" } }
+          }
+        },
+        {
           "col": [
             { "symbol": "{set.icon}", "size": "L", "if": "set.icon", "drop": 1 },
             { "symbol": "headphones", "size": "L", "if": "!set.icon", "drop": 1 },
@@ -2173,6 +2233,7 @@
           "fill": true,
           "grow": 1,
           "empty": "Output unavailable",
+          "if": { "value": "set.does", "is": "use" },
           "gap": 6,
           "limit": 4,
           "as": {
@@ -2182,6 +2243,41 @@
             "justify": "center",
             "gap": 0,
             "state": { "on": { "value": "item.id", "is": "{audio.id}" } },
+            "tap": { "do": "audio.use", "with": { "channel": "{item.id}" } }
+          }
+        },
+        {
+          "repeat": "audio.inputs",
+          "where": { "any": ["!set.inputs", { "value": "item.id", "is": "{set.inputs}" }] },
+          "across": "auto",
+          "wide": 60,
+          "fill": true,
+          "grow": 1,
+          "empty": "Microphone unavailable",
+          "if": { "value": "set.does", "is": "mic" },
+          "gap": 6,
+          "limit": 4,
+          "as": {
+            "col": [
+              { "text": "{item.name}", "align": "center", "lines": 2 },
+              {
+                "text": "For calls",
+                "style": "label",
+                "align": "center",
+                "if": {
+                  "all": [
+                    { "value": "item.id", "is": "{audio.input.calls.id}" },
+                    { "value": "item.id", "not": "{audio.input.id}" }
+                  ]
+                },
+                "drop": 2
+              }
+            ],
+            "box": "tile",
+            "align": "center",
+            "justify": "center",
+            "gap": 0,
+            "state": { "on": { "value": "item.id", "is": "{audio.input.id}" } },
             "tap": { "do": "audio.use", "with": { "channel": "{item.id}" } }
           }
         }

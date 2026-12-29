@@ -230,6 +230,10 @@ Volume and sound levels for outputs, microphones and apps.
 | `audio.silenced` | Sources muted by solo | number |
 | `audio.id` | Active output list entry | id |
 | `audio.device` | Output in use | text |
+| `audio.input.id` | Active microphone list entry | id |
+| `audio.input.name` | Microphone in use | text |
+| `audio.input.calls.id` | List entry of the microphone for calls | id |
+| `audio.input.calls.name` | Microphone for calls | text |
 | `audio.outputs` | Sound outputs | list of items with id, name, kind, level, icon, muted, state |
 | `audio.inputs` | Microphones | list of items with id, name, kind, level, icon, muted, state |
 | `audio.apps` | Apps with sound | list of items with id, name, kind, level, icon, muted, state |
@@ -242,7 +246,7 @@ Volume and sound levels for outputs, microphones and apps.
 | `audio.mute` | Mute or unmute | channel (text), on (bool) |
 | `audio.solo` | Mute everything else | channel (text), on (bool) |
 | `audio.solo-all` | Mute all other apps and every microphone | channel (text), on (bool) |
-| `audio.use` | Use this output | channel (text) |
+| `audio.use` | Use this output or microphone | channel (text) |
 | `audio.settings` | Open Windows sound settings | nothing |
 
 ### Batteries
@@ -603,12 +607,14 @@ What the sensors of this PC say: processor, graphics card, memory, drives, netwo
 | `gpu.vram.total` | Graphics memory | number, iB |
 | `gpu.vram.load` | Graphics memory load | number, % |
 | `gpu.vram.free` | Graphics memory free | number, iB |
+| `gpu.bus.to` | Data to the graphics card (PCIe) | number, B/s |
+| `gpu.bus.from` | Data from the graphics card (PCIe) | number, B/s |
 | `gpu.engine.3d` | Graphics card load, 3D | number, % |
 | `gpu.engine.copy` | Graphics card load, copy | number, % |
 | `gpu.engine.compute` | Graphics card load, compute | number, % |
 | `gpu.engine.decode` | Graphics card load, video decoding | number, % |
 | `gpu.engine.encode` | Graphics card load, video encoding | number, % |
-| `gpus` | Graphics cards | list of items with id, name, load, temp, hotspot, memtemp, power, power-limit, power-share, clock, memclock, fan, fan-duty, vram, vram-total, vram-load, vram-free, engine-3d, engine-copy, engine-compute, engine-decode, engine-encode |
+| `gpus` | Graphics cards | list of items with id, name, load, temp, hotspot, memtemp, power, power-limit, power-share, clock, memclock, fan, fan-duty, vram, vram-total, vram-load, vram-free, bus-to, bus-from, engine-3d, engine-copy, engine-compute, engine-decode, engine-encode |
 | `mem.load` | Memory load | number, % |
 | `mem.used` | Memory used | number, iB |
 | `mem.free` | Memory free | number, iB |
