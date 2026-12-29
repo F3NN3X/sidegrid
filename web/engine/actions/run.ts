@@ -182,11 +182,13 @@ export function deedOf(
   const all = listed(given, scope);
   if (all.length === 0) return undefined;
   const commands = all.flatMap((one) => ("do" in one ? [one] : []));
-  const asks = commands.map((one) => scope.about(scope.command(one.do))?.confirm);
+  const abouts = commands.map((one) => scope.about(scope.command(one.do)));
+  const asks = abouts.map((about) => about?.confirm);
   const needs = asks.includes("hold") ? "hold" : asks.includes("twice") ? "twice" : undefined;
   const was = touched ?? meantBy(all, scope);
   const deed: Deed = {
     needs,
+    ask: needs === "twice" ? abouts.find((about) => about?.confirm)?.ask : undefined,
     of: JSON.stringify(all),
     isSent: commands.length > 0,
     isOnce: commands.some((one) => STARTS.includes(scope.command(one.do) ?? "")),

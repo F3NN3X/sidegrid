@@ -9,14 +9,16 @@ use crate::host::{Context, Run, Source};
 use crate::reading::{Asked, NOT_RUNNING, Reading, State, Stop, Went};
 use crate::ticker::every;
 use serde_json::{Value, json};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::convert::Infallible;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 use tokio::sync::watch;
 use tokio::time::{Instant, sleep};
 
 mod call;
+mod found;
 pub(crate) mod link;
 pub(crate) mod place;
 #[cfg(test)]
@@ -25,7 +27,8 @@ mod stand_in;
 mod tests;
 mod wire;
 
-use call::{Call, Room};
+use call::{Call, Room, no_names, no_room};
+use found::Found;
 use link::{ANSWER, Fail, Line, Link, find};
 
 /// How long until it is tried again, and at most.
@@ -47,8 +50,30 @@ const TOLD: Duration = Duration::from_millis(100);
 /// A press waits so long for Discord to say that it is so.
 const CONFIRMS: Duration = Duration::from_secs(2);
 const LEAVES: Duration = Duration::from_secs(5);
+/// How often the channels that somebody chose are read. Discord says by itself only what happens in the user's own call.
+#[cfg(not(test))]
+const ROOMS: Duration = Duration::from_secs(30);
+#[cfg(test)]
+const ROOMS: Duration = Duration::from_millis(200);
+/// So many are read, for all cards together. One card can have 24.
+const MOST_ROOMS: usize = 72;
+/// A change that Discord didn't confirm can still come so long after.
+const COMES_LATE: Duration = Duration::from_secs(60);
+/// How often the list of all channels is read again, as long as somebody chooses from it.
+const LISTED: Duration = Duration::from_secs(300);
+/// Between two of these questions, which can be many: what is pressed goes first.
+const STEP: Duration = Duration::from_millis(50);
+/// Channels where people speak, and stages.
+const VOICE: [i64; 2] = [2, 13];
+
+/// What stands in front of the id of a channel that somebody chose.
+const ROOM: &str = "discord.room";
+const CHANNELS: &str = "discord.channels";
+/// What is missing there.
+const UNLISTED: &str = "discord.unlisted";
 
 const NOT_CONFIRMED: &str = "Discord didn't confirm this.";
+const IN_A_CALL: &str = "You're already in a call. Leave it first.";
 const SIGN_IN: &str = "Sign in to Discord under Data sources first.";
 
 /// Of the user's own sound and call.
@@ -177,7 +202,9 @@ async fn used(ctx: &Context) -> Option<Asked> {
 
 impl Discord {
     fn nothing(&self, ctx: &Context) {
-        ctx.publish(Call::default().readings(false));
+        let mut readings = Call::default().readings(false);
+        readings.extend([CHANNELS, UNLISTED].map(Reading::empty));
+        ctx.publish(readings);
         self.holds.store(false, Ordering::SeqCst);
     }
 
@@ -220,6 +247,7 @@ impl Discord {
         let line = Line::of(place);
         let (id, client) = who(saved);
         let mut ours = Ours::default();
+        let rooms = Rooms::default();
         let mut wait = AGAIN[0];
         let mut refused: Option<Secret> = None;
         // Once at the start, also when nothing uses it: whoever has just signed in wants to see that it works.
@@ -269,11 +297,11 @@ impl Discord {
                 Ok((_turn, link)) => {
                     ctx.connection(id, State::Ok { note: None });
                     (wait, refused) = (AGAIN[0], None);
-                    let mut session = Session::new(ctx, link, &mut ours, self);
+                    let mut session = Session::new(ctx, link, &mut ours, &rooms, self);
                     let ended = tokio::select! {
                         biased;
                         () = line.is_signing() => End::Signing,
-                        never = hide_at_once(ctx, self.is_on.clone()) => match never {},
+                        never = hide_at_once(ctx, &rooms, self.is_on.clone()) => match never {},
                         end = session.run(first.take()) => end,
                     };
                     self.nothing(ctx);
@@ -330,8 +358,27 @@ fn stopped(ctx: &Context, id: &str, code: &str, say: &str) {
     ctx.connection(id, State::Stopped { code, say });
 }
 
+/// What is still to be asked for the channels.
+enum Next {
+    Room(String),
+    /// Which channels this server has.
+    Server(String),
+}
+
 /// What anybody could be known by.
-const NAMES: [&str; 3] = ["discord.people", "discord.channel", "discord.server"];
+const NAMES: [&str; 4] = [
+    "discord.people",
+    "discord.channel",
+    "discord.server",
+    CHANNELS,
+];
+
+/// The chosen channels that something was told of, by their ids.
+type Rooms = Mutex<BTreeSet<String>>;
+
+fn lock(rooms: &Rooms) -> MutexGuard<'_, BTreeSet<String>> {
+    rooms.lock().unwrap_or_else(PoisonError::into_inner)
+}
 
 /// Whether the user has names hidden while something is recorded.
 fn hides(ctx: &Context) -> bool {
@@ -340,12 +387,17 @@ fn hides(ctx: &Context) -> bool {
 }
 
 /// Takes the names away in the moment a recording begins, also while Discord is asked something: an answer can take seconds.
-async fn hide_at_once(ctx: &Context, mut is_on: watch::Receiver<bool>) -> Infallible {
+async fn hide_at_once(
+    ctx: &Context,
+    rooms: &Rooms,
+    mut is_on: watch::Receiver<bool>,
+) -> Infallible {
     loop {
         changed(&mut is_on).await;
         if *is_on.borrow() && hides(ctx) {
             let mut readings = vec![Reading::new("discord.hidden", true)];
             readings.extend(NAMES.map(|name| Reading::new(name, Value::Null)));
+            readings.extend(lock(rooms).iter().flat_map(|id| no_names(id)));
             ctx.publish(readings);
         }
     }
@@ -366,15 +418,40 @@ struct Session<'a> {
     is_new: bool,
     /// Something was sent that Discord undoes when the line goes.
     is_held: bool,
-    /// What was asked for and not confirmed. Discord can still do it, and says so then.
-    pending: Vec<&'static str>,
+    /// What was asked for and not confirmed, and when. Discord can still do it, and says so then.
+    pending: Vec<(&'static str, Instant)>,
     used: Instant,
     /// What the servers are called, by their ids.
-    servers: HashMap<String, Option<String>>,
+    servers: HashMap<String, String>,
+    /// The channels that somebody chose, by their ids. None: not read yet.
+    rooms: BTreeMap<String, Option<Room>>,
+    rooms_read: Option<Instant>,
+    rooms_told: &'a Rooms,
+    /// More are chosen than are read.
+    is_over: bool,
+    /// All channels, while somebody chooses from them: their ids, and what they are called with their server.
+    channels: Option<Found>,
+    found: Found,
+    channels_read: Option<Instant>,
+    next: VecDeque<Next>,
+}
+
+impl Drop for Session<'_> {
+    fn drop(&mut self) {
+        let rooms = std::mem::take(&mut *lock(self.rooms_told));
+        self.ctx
+            .publish(rooms.iter().flat_map(|id| no_room(id)).collect());
+    }
 }
 
 impl<'a> Session<'a> {
-    fn new(ctx: &'a Context, link: Link, ours: &'a mut Ours, of: &Discord) -> Self {
+    fn new(
+        ctx: &'a Context,
+        link: Link,
+        ours: &'a mut Ours,
+        rooms_told: &'a Rooms,
+        of: &Discord,
+    ) -> Self {
         let me = link.me.clone();
         Self {
             ctx,
@@ -393,6 +470,14 @@ impl<'a> Session<'a> {
             is_new: true,
             used: Instant::now(),
             servers: HashMap::new(),
+            rooms: BTreeMap::new(),
+            rooms_read: None,
+            rooms_told,
+            is_over: false,
+            channels: None,
+            found: Found::default(),
+            channels_read: None,
+            next: VecDeque::new(),
         }
     }
 
@@ -413,6 +498,7 @@ impl<'a> Session<'a> {
         }
         let mut told = every(TOLD);
         let mut beat = every(Duration::from_secs(1));
+        let mut step = every(STEP);
         loop {
             tokio::select! {
                 biased;
@@ -423,10 +509,12 @@ impl<'a> Session<'a> {
                     self.look();
                     self.ctx.fresh();
                     self.hear_talking().await?;
+                    self.look_at_channels().await?;
                     if !self.is_held && self.used.elapsed() > UNUSED {
                         return Ok(());
                     }
                 }
+                _ = step.tick(), if !self.next.is_empty() => self.read_next().await?,
                 event = self.link.hear() => {
                     let event = event?;
                     self.is_new = true;
@@ -455,7 +543,19 @@ impl<'a> Session<'a> {
         self.holds
             .store(is_held && self.call.room().is_some(), Ordering::SeqCst);
         let hides = self.hides && *self.is_on.borrow();
-        self.ctx.publish(self.call.readings(hides));
+        let mut readings = self.call.readings(hides);
+        let own = self.call.room();
+        for (id, room) in &self.rooms {
+            let own = own.filter(|own| own.id == *id);
+            if let Some(room) = own.or(room.as_ref()) {
+                lock(self.rooms_told).insert(id.clone());
+                readings.extend(room.readings(&self.call.me, own.is_some(), hides));
+            }
+        }
+        let channels = self.channels.as_ref().filter(|_| !hides);
+        readings.push(Reading::new(CHANNELS, channels.map(|all| all.rows.clone())));
+        readings.push(Reading::new(UNLISTED, channels.and_then(Found::lacks)));
+        self.ctx.publish(readings);
     }
 
     async fn begin(&mut self) -> Result<(), Fail> {
@@ -532,15 +632,158 @@ impl<'a> Session<'a> {
         Ok(())
     }
 
+    /// Which channels somebody chose, and whether somebody chooses from all of them.
+    async fn look_at_channels(&mut self) -> Result<(), Fail> {
+        let named = self.ctx.named(ROOM);
+        let ids = named.iter().filter_map(|name| {
+            let id = name
+                .strip_prefix(ROOM)?
+                .strip_prefix('.')?
+                .split('.')
+                .next()?;
+            is_id(id).then(|| id.to_string())
+        });
+        let mut wanted: Vec<String> = ids.collect();
+        wanted.sort_unstable();
+        wanted.dedup();
+        self.tell_over(wanted.len() > MOST_ROOMS);
+        wanted.truncate(MOST_ROOMS);
+        let gone = self.rooms.keys().filter(|id| !wanted.contains(id));
+        for id in gone.cloned().collect::<Vec<_>>() {
+            self.rooms.remove(&id);
+            lock(self.rooms_told).remove(&id);
+            self.ctx.publish(no_room(&id));
+        }
+        let is_time = self.rooms_read.is_none_or(|at| at.elapsed() >= ROOMS);
+        if is_time {
+            self.rooms_read = Some(Instant::now());
+            self.next.retain(|next| !matches!(next, Next::Room(_)));
+        }
+        for id in wanted {
+            if is_time || !self.rooms.contains_key(&id) {
+                self.next.push_front(Next::Room(id.clone()));
+            }
+            self.rooms.entry(id).or_default();
+        }
+        if !self.ctx.wanted(CHANNELS) {
+            self.is_new |= self.channels.take().is_some();
+            self.channels_read = None;
+            self.next.retain(|next| !matches!(next, Next::Server(_)));
+            return Ok(());
+        }
+        if self.channels_read.is_some_and(|at| at.elapsed() < LISTED) {
+            return Ok(());
+        }
+        self.channels_read = Some(Instant::now());
+        self.next.retain(|next| !matches!(next, Next::Server(_)));
+        self.found = Found::default();
+        let all = self.look_up("GET_GUILDS", json!({})).await?;
+        let Some(all) = all.as_ref().and_then(|all| all["guilds"].as_array()) else {
+            self.found.is_silent = true;
+            self.channels = Some(std::mem::take(&mut self.found));
+            self.is_new = true;
+            return Ok(());
+        };
+        if all.is_empty() {
+            self.channels = Some(Found::default());
+            self.is_new = true;
+        }
+        for server in all {
+            if let Some(id) = server["id"].as_str() {
+                if let Some(name) = server["name"].as_str() {
+                    self.servers.insert(id.to_string(), name.to_string());
+                }
+                self.next.push_back(Next::Server(id.to_string()));
+            }
+        }
+        Ok(())
+    }
+
+    /// Says at the connection that some of the chosen channels aren't read, and when that is over.
+    fn tell_over(&mut self, is_over: bool) {
+        if std::mem::replace(&mut self.is_over, is_over) == is_over {
+            return;
+        }
+        let note = format!(
+            "Your screens show more than {MOST_ROOMS} channels. The others are unavailable. Choose fewer in Edit."
+        );
+        if let Some(saved) = self.ctx.connections().first() {
+            let note = is_over.then_some(note);
+            self.ctx.connection(&saved.id, State::Ok { note });
+        }
+    }
+
+    /// Asks something of the channels. No answer in time is none: the line stays, because a new one would undo the mute.
+    async fn look_up(&mut self, what: &str, with: Value) -> Result<Option<Value>, Fail> {
+        match self.link.ask(what, with, None, LEAVES).await {
+            Ok(said) => Ok(Some(said)),
+            Err(Fail::No(_) | Fail::Slow) => Ok(None),
+            Err(why) => Err(why),
+        }
+    }
+
+    async fn read_next(&mut self) -> Result<(), Fail> {
+        match self.next.pop_front() {
+            Some(Next::Room(id)) => self.read_room(id).await?,
+            Some(Next::Server(id)) => {
+                self.read_server(&id).await?;
+                if !self.next.iter().any(|next| matches!(next, Next::Server(_))) {
+                    self.channels = Some(std::mem::take(&mut self.found));
+                }
+            }
+            None => {}
+        }
+        self.is_new = true;
+        Ok(())
+    }
+
+    async fn read_room(&mut self, id: String) -> Result<(), Fail> {
+        // Of the user's own call more is known, and at once.
+        if self.call.room().is_some_and(|own| own.id == id) {
+            return Ok(());
+        }
+        let with = json!({ "channel_id": id });
+        let found = self.look_up("GET_CHANNEL", with).await?;
+        let found = found.unwrap_or_default();
+        let server = match found["guild_id"].as_str() {
+            Some(server) => self.server(server).await?,
+            None => None,
+        };
+        if let Some(room) = self.rooms.get_mut(&id) {
+            *room = Some(Room::read(&id, &found, server));
+        }
+        Ok(())
+    }
+
+    async fn read_server(&mut self, id: &str) -> Result<(), Fail> {
+        let with = json!({ "guild_id": id });
+        let found = self.look_up("GET_CHANNELS", with).await?;
+        let Some(all) = found.as_ref().and_then(|all| all["channels"].as_array()) else {
+            self.found.silent += 1;
+            return Ok(());
+        };
+        let server = self.servers.get(id).cloned().unwrap_or_default();
+        for channel in all {
+            let is_voice = channel["type"].as_i64().is_some_and(|t| VOICE.contains(&t));
+            let id = channel["id"].as_str().filter(|id| is_voice && is_id(id));
+            if let Some(id) = id {
+                let name = channel["name"].as_str().unwrap_or_default();
+                self.found.put(id, &format!("{server}: {name}"));
+            }
+        }
+        Ok(())
+    }
+
     async fn server(&mut self, id: &str) -> Result<Option<String>, Fail> {
         if let Some(known) = self.servers.get(id) {
-            return Ok(known.clone());
+            return Ok(Some(known.clone()));
         }
-        let found = self
-            .try_to("GET_GUILD", json!({ "guild_id": id }), None)
-            .await?;
+        let found = self.look_up("GET_GUILD", json!({ "guild_id": id })).await?;
         let name = found.and_then(|found| found["name"].as_str().map(str::to_string));
-        self.servers.insert(id.to_string(), name.clone());
+        // No answer isn't remembered: the next time there can be one.
+        if let Some(name) = &name {
+            self.servers.insert(id.to_string(), name.clone());
+        }
         Ok(name)
     }
 
@@ -566,14 +809,19 @@ impl<'a> Session<'a> {
         match name {
             "VOICE_CHANNEL_SELECT" => {
                 self.enter(data["channel_id"].as_str()).await?;
+                // The one that was left has one fewer.
+                self.rooms_read = None;
                 self.tell();
             }
             "VOICE_SETTINGS_UPDATE" => {
-                for field in std::mem::take(&mut self.pending) {
-                    if data[field] == true {
-                        *self.ours.of(field) = true;
-                    }
-                }
+                // Discord says this of any change, so one that says nothing of ours, or that it isn't so yet, ends no wait.
+                let ours = &mut *self.ours;
+                self.pending.retain(|(field, since)| {
+                    let is_late = since.elapsed() > COMES_LATE;
+                    let is_done = !is_late && data[*field] == true;
+                    *ours.of(field) |= is_done;
+                    !is_late && !is_done
+                });
                 self.call.sound(data);
             }
             "VOICE_STATE_CREATE" | "VOICE_STATE_UPDATE" => self.call.put(data),
@@ -596,6 +844,11 @@ impl<'a> Session<'a> {
             "discord.mute" => self.sound("mute", self.call.muted, on).await,
             "discord.deafen" => self.sound("deaf", self.call.deafened, on).await,
             "discord.leave" => self.leave().await,
+            name @ ("discord.join" | "discord.move") => {
+                let channel = asked.command.with["channel"].as_str();
+                let channel = channel.unwrap_or_default().to_string();
+                self.join(&channel, name == "discord.move").await
+            }
             _ => Ok(Err("Discord can't do this.".into())),
         };
         self.tell();
@@ -647,16 +900,16 @@ impl<'a> Session<'a> {
         }
         // One who was muted already did that somewhere else.
         let is_ours = on && was != Some(true);
-        self.pending.retain(|one| *one != field);
+        self.pending.retain(|(one, _)| *one != field);
         let ours = self.ours.of(field);
         *ours = is_ours || (on && *ours);
         Ok(Ok(()))
     }
 
     fn wait_for(&mut self, field: &'static str, is_ours: bool) {
-        self.pending.retain(|one| *one != field);
+        self.pending.retain(|(one, _)| *one != field);
         if is_ours {
-            self.pending.push(field);
+            self.pending.push((field, Instant::now()));
         }
     }
 
@@ -664,20 +917,44 @@ impl<'a> Session<'a> {
         if self.call.room().is_none() {
             return Ok(Err("You aren't in a Discord call.".into()));
         }
-        let with = json!({ "channel_id": null });
-        match self
-            .link
-            .ask("SELECT_VOICE_CHANNEL", with, None, LEAVES)
-            .await
-        {
-            Ok(_) => Ok(Ok(())),
-            Err(Fail::Slow) => Ok(Err(NOT_CONFIRMED.into())),
-            Err(Fail::No(number)) => {
-                Ok(Err(format!("Discord didn't allow this (error {number}).")))
-            }
-            Err(why) => Err(why),
-        }
+        self.select(json!({ "channel_id": null })).await
     }
+
+    /// Has the user go into a channel. Out of another call only when that was said too: Discord asks for it.
+    async fn join(&mut self, channel: &str, leaves: bool) -> Result<Went, Fail> {
+        if !is_id(channel) {
+            return Ok(Err("Choose a channel first.".into()));
+        }
+        match self.call.room() {
+            Some(room) if room.id == channel => return Ok(Ok(())),
+            Some(_) if !leaves => return Ok(Err(IN_A_CALL.into())),
+            _ => {}
+        }
+        let mut with = json!({ "channel_id": channel });
+        if leaves {
+            with["force"] = true.into();
+        }
+        self.select(with).await
+    }
+
+    async fn select(&mut self, with: Value) -> Result<Went, Fail> {
+        let went = self.link.ask("SELECT_VOICE_CHANNEL", with, None, LEAVES);
+        let say = match went.await {
+            Ok(_) => return Ok(Ok(())),
+            Err(Fail::Slow | Fail::No(5001)) => NOT_CONFIRMED.into(),
+            Err(Fail::No(5003)) => IN_A_CALL.into(),
+            Err(Fail::No(4005)) => "This channel isn't there any more.".into(),
+            Err(Fail::No(4006)) => "You aren't allowed into this channel.".into(),
+            Err(Fail::No(number)) => format!("Discord didn't allow this (error {number})."),
+            Err(why) => return Err(why),
+        };
+        Ok(Err(say))
+    }
+}
+
+/// Discord's ids are long numbers. What else stands there is never asked for.
+fn is_id(text: &str) -> bool {
+    (1..=20).contains(&text.len()) && text.bytes().all(|b| b.is_ascii_digit())
 }
 
 /// Until it is another one. Never, when nobody can say so any more.

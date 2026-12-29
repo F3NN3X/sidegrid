@@ -634,6 +634,17 @@ impl Host for Values {
         })
     }
 
+    fn named(&self, _source: &str, under: &str) -> Vec<String> {
+        let mut asked = self.connections.shown();
+        asked.push(Arc::clone(&lock(&self.standing)));
+        let is_below = |name: &&String| {
+            let rest = name.strip_prefix(under);
+            rest.is_some_and(|rest| rest.starts_with('.'))
+        };
+        let names = asked.iter().flat_map(|asked| asked.names());
+        names.filter(is_below).cloned().collect()
+    }
+
     fn seen(&self, _source: &str, name: &str) -> bool {
         if is_microphone(name) {
             return self.connections.hears(name);

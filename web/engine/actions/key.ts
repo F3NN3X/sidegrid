@@ -33,6 +33,8 @@ export interface Deed {
   of?: string;
   /** What it takes first, as its commands say. */
   needs?: "hold" | "twice";
+  /** What is said after the first of two touches, when a command has words of its own for it. */
+  ask?: string;
   /** It starts a program or a game, or runs a scene: a second one while the first is on its way isn't meant. */
   isOnce?: boolean;
   /** It sends something, and how that went is worth a mark. */
@@ -172,7 +174,7 @@ export class Key implements Touched {
 
   #wait(deed: Deed, how: "hold" | "twice") {
     this.#waits = { deed, how };
-    this.#marks.show("again", { say: HOW[how], lasts: AGAIN });
+    this.#marks.show("again", { say: (how === "twice" && deed.ask) || HOW[how], lasts: AGAIN });
     this.#timer = setTimeout(() => this.#forget(), AGAIN);
   }
 
