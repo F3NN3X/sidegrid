@@ -1,5 +1,5 @@
 //! Scenes: several actions with one name, done one after another here and not on a page, so the rest is done also when the page is gone.
-//! A scene brings no permission of its own: each step is held to what it is held to anywhere.
+//! A scene brings no permission of its own: each step is held to what it is held to anywhere. What it changed can go back ([`back`]).
 use super::Shared;
 use super::answer::Wrong;
 use super::display;
@@ -19,8 +19,10 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 use tokio::sync::watch;
 
+mod back;
+
 /// The commands, and what they are given.
-pub use sidegrid_formats::foreign::{RUN_SCENE as RUN, STOP_SCENE as STOP};
+pub use sidegrid_formats::foreign::{BACK_SCENE as BACK, RUN_SCENE as RUN, STOP_SCENE as STOP};
 const SCENE: &str = "scene";
 const RUN_ACTION: &str = "streamerbot.run";
 /// Whoever runs one hears how it went when that takes no longer. A page waits for ten seconds.
@@ -31,7 +33,8 @@ const SHOWN: Duration = Duration::from_secs(5);
 /// How one came to its end, and what is said of that.
 #[derive(Clone, PartialEq)]
 enum End {
-    Done,
+    /// What is said of it.
+    Done(&'static str),
     /// To the end, but some steps failed. It is said until the next time.
     Partly(String),
     Failed(String),
@@ -39,8 +42,16 @@ enum End {
     Stopped(String),
 }
 
-/// One that runs now.
+/// What is done with a scene.
+#[derive(Clone, Copy, PartialEq)]
+enum Job {
+    Run,
+    Back,
+}
+
+/// One that runs now, or goes back.
 struct Run {
+    job: Job,
     /// The step it is at.
     text: String,
     /// The display it is for.
@@ -59,14 +70,22 @@ struct Inside {
     /// How each went the last time, and as the how manieth. One that isn't here is ready.
     ended: HashMap<String, (u64, End)>,
     number: u64,
+    /// What each changed that can go back, by their ids.
+    kept: HashMap<String, back::Kept>,
 }
 
+/// The second is held while what goes back is written, so that the newest is written last.
 #[derive(Default)]
-pub struct Scenes(Mutex<Inside>);
+pub struct Scenes(Mutex<Inside>, Mutex<()>);
 
 impl Scenes {
     fn lock(&self) -> MutexGuard<'_, Inside> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Reads what was kept to go back from before this start. To be done once, before they are looked at.
+    pub fn remember(&self, store: &Store) {
+        self.lock().kept = back::read(store);
     }
 
     /// Reads them again, has the values say which there are, and ends those that aren't there any more. Whether they can be read: if not,
@@ -84,6 +103,7 @@ impl Scenes {
         let mut own = self.lock();
         let is_there = |id: &String| all.iter().any(|scene| *scene.id == **id);
         own.ended.retain(|id, _| is_there(id));
+        own.kept.retain(|id, _| is_there(id));
         for (_, run) in own.running.iter().filter(|(id, _)| !is_there(id)) {
             run.ends.send_replace(Some("The scene was deleted."));
         }
@@ -99,6 +119,29 @@ impl Scenes {
             run.text = text;
         }
         values.scenes(own.rows());
+    }
+
+    /// Changes what of a scene can go back, and has it written.
+    async fn change(shared: &Arc<Shared>, id: &str, change: impl FnOnce(&mut back::Kept)) {
+        {
+            let mut own = shared.scenes.lock();
+            let mut kept = own.kept.remove(id).unwrap_or_default();
+            change(&mut kept);
+            if !kept.is_empty() && own.all.iter().any(|scene| *scene.id == *id) {
+                own.kept.insert(id.to_string(), kept);
+            }
+        }
+        let again = Arc::clone(shared);
+        let write = move || {
+            let _alone = again
+                .scenes
+                .1
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            let kept = again.scenes.lock().kept.clone();
+            back::write(&again.store, &kept);
+        };
+        let _ = tokio::task::spawn_blocking(write).await;
     }
 
     /// It has ended like this. Gives the number of that.
@@ -133,15 +176,18 @@ impl Inside {
     fn rows(&self) -> Vec<Value> {
         let one = |scene: &Scene| {
             let last = self.ended.get(scene.id.as_str()).map(|(_, end)| end);
-            let (state, text) = match (self.running(&scene.id), last) {
+            let running = self.running(&scene.id);
+            let kept = self.kept.get(scene.id.as_str());
+            let is_back = running.is_none() && kept.is_some_and(back::can);
+            let (state, text) = match (running, last) {
                 (Some(run), _) => ("running", Some(run.text.as_str())),
                 (None, None) => ("ready", None),
-                (None, Some(End::Done)) => ("done", Some("Done.")),
+                (None, Some(End::Done(text))) => ("done", Some(*text)),
                 (None, Some(End::Partly(text))) => ("partly", Some(text.as_str())),
                 (None, Some(End::Failed(text))) => ("failed", Some(text.as_str())),
                 (None, Some(End::Stopped(text))) => ("ready", Some(text.as_str())),
             };
-            json!({ "id": scene.id, "name": scene.title, "icon": scene.icon, "state": state, "text": text })
+            json!({ "id": scene.id, "name": scene.title, "icon": scene.icon, "state": state, "text": text, "back": is_back })
         };
         self.all.iter().map(one).collect()
     }
@@ -150,6 +196,11 @@ impl Inside {
 fn missing() -> Wrong {
     let say = "Scene missing. Choose another scene for this button.";
     Wrong::new(StatusCode::NOT_FOUND, "missing", say)
+}
+
+/// What a command is given when that is one thing.
+fn one_of(key: &str, value: Value) -> Map<String, Value> {
+    std::iter::once((key.to_string(), value)).collect()
 }
 
 /// Who runs a scene, on which display, and whether they confirmed it.
@@ -167,6 +218,36 @@ pub(super) async fn run(
     confirmed: bool,
 ) -> Result<(), Wrong> {
     check(RUN, with, confirmed)?;
+    let scene = found(shared, with).await?;
+    if let Some(how) = asks(shared, &scene).filter(|_| !confirmed) {
+        return Err(how);
+    }
+    let by = By {
+        caller: caller.clone(),
+        on: on.map(str::to_string),
+        confirmed,
+    };
+    hear(shared, by, scene, Job::Run).await
+}
+
+/// Has what a scene changed go back, and waits a while for how it went.
+pub(super) async fn back(
+    shared: &Arc<Shared>,
+    (caller, on): (&Caller, Option<&str>),
+    with: &Map<String, Value>,
+) -> Result<(), Wrong> {
+    check(BACK, with, false)?;
+    let scene = found(shared, with).await?;
+    let by = By {
+        caller: caller.clone(),
+        on: on.map(str::to_string),
+        confirmed: true,
+    };
+    hear(shared, by, scene, Job::Back).await
+}
+
+/// The scene that is meant, as it is in the file now.
+async fn found(shared: &Arc<Shared>, with: &Map<String, Value>) -> Result<Scene, Wrong> {
     let id = with.get(SCENE).and_then(Value::as_str).unwrap_or_default();
     let again = Arc::clone(shared);
     let look = move || again.scenes.look(&again.store, &again.values);
@@ -175,24 +256,25 @@ pub(super) async fn run(
         let say = "Can't read the scenes. Open Rules in Studio.";
         return Err(Wrong::new(StatusCode::CONFLICT, "unreadable", say));
     }
-    let scene = {
-        let own = shared.scenes.lock();
-        let found = own.all.iter().find(|scene| *scene.id == *id);
-        found.cloned().ok_or_else(missing)?
-    };
-    if let Some(how) = asks(shared, &scene).filter(|_| !confirmed) {
-        return Err(how);
-    }
-    let title = scene.title.to_string();
-    let by = By {
-        caller: caller.clone(),
-        on: on.map(str::to_string),
-        confirmed,
-    };
-    let mut hears = begin(shared, by, scene)?;
+    let own = shared.scenes.lock();
+    let found = own.all.iter().find(|scene| *scene.id == *id);
+    found.cloned().ok_or_else(missing)
+}
+
+async fn hear(shared: &Arc<Shared>, by: By, scene: Scene, job: Job) -> Result<(), Wrong> {
+    let (title, caller) = (scene.title.to_string(), by.caller.clone());
+    let mut hears = begin(shared, by, scene, job)?;
     let went = tokio::time::timeout(ANSWERS, end_of(&mut hears)).await;
     match went {
         Ok(Some(End::Failed(say) | End::Stopped(say))) => Err(NotDone::Failed(say).into()),
+        Ok(Some(End::Partly(say))) if job == Job::Back => {
+            // The button can be one that shows nothing of the scene.
+            if let Caller::Display { id, .. } = &caller {
+                let say = format!("{title}: {say}");
+                shared.values.connections.failed(id, &say);
+            }
+            Ok(())
+        }
         Ok(Some(_)) => Ok(()),
         Ok(None) => Err(Wrong::failed()),
         Err(_) => {
@@ -302,21 +384,33 @@ fn begin(
     shared: &Arc<Shared>,
     by: By,
     scene: Scene,
+    job: Job,
 ) -> Result<watch::Receiver<Option<End>>, Wrong> {
     let mut own = shared.scenes.lock();
     if let Some(run) = own.running(&scene.id) {
-        if run.on == by.on && run.ends.borrow().is_none() {
+        if run.job == job && run.on == by.on && run.ends.borrow().is_none() {
             return Ok(run.hears.clone());
         }
-        let say = "This scene is already running.";
+        let say = match (run.job, job) {
+            (Job::Run, Job::Back) => "This scene is still running. Stop it first.",
+            (Job::Back, Job::Run) => "This scene is still going back. Try again in a moment.",
+            _ => "This scene is already running.",
+        };
         return Err(Wrong::new(StatusCode::CONFLICT, "running", say));
     }
     if !own.all.iter().any(|one| one.id == scene.id) {
         return Err(missing());
     }
+    let kept = own.kept.get(scene.id.as_str());
+    let kept = kept.cloned().filter(|_| job == Job::Back);
+    if job == Job::Back && kept.is_none() {
+        let say = "There is nothing to go back to. Run the scene first.";
+        return Err(Wrong::new(StatusCode::CONFLICT, "nothing", say));
+    }
     let (says, hears) = watch::channel(None);
     let (ends, mut ending) = watch::channel(None);
     let run = Run {
+        job,
         text: String::new(),
         on: by.on.clone(),
         ends,
@@ -326,8 +420,11 @@ fn begin(
     drop(own);
     let shared = Arc::clone(shared);
     tokio::spawn(async move {
-        let end = steps(&shared, &by, &scene, &mut ending).await;
-        let passes = matches!(end, End::Done | End::Stopped(_));
+        let end = match &kept {
+            Some(kept) => goes_back(&shared, &by, &scene.id, kept).await,
+            None => steps(&shared, &by, &scene, &mut ending).await,
+        };
+        let passes = matches!(end, End::Done(_) | End::Stopped(_));
         let number = shared
             .scenes
             .has_ended(&shared.values, &scene.id, end.clone());
@@ -338,6 +435,19 @@ fn begin(
         }
     });
     Ok(hears)
+}
+
+/// Puts back what it changed. After that there is nothing more to go back to, whatever was left.
+async fn goes_back(shared: &Arc<Shared>, by: &By, id: &str, kept: &back::Kept) -> End {
+    let text = "Going back…".to_string();
+    shared.scenes.is_at(&shared.values, id, text);
+    let (went, left) = back::go(shared, by, id, kept).await;
+    Scenes::change(shared, id, back::Kept::clear).await;
+    match (went, left.join(", ")) {
+        (_, left) if left.is_empty() => End::Done("Back."),
+        (0, left) => End::Failed(format!("Not put back: {left}.")),
+        (_, left) => End::Partly(format!("Back, but not: {left}.")),
+    }
 }
 
 /// Does all of it.
@@ -369,7 +479,7 @@ async fn steps(
             let say = "The display that ran it is no longer paired.";
             return End::Failed(format!("{at}: {say}"));
         }
-        if let Err(wrong) = one(shared, by, &json!(step.do_)).await {
+        if let Err(wrong) = one(shared, by, &scene.id, &json!(step.do_)).await {
             let say = format!("{at}: {}", wrong.into_say());
             if step.else_ != Some(SceneStepElse::GoOn) {
                 return End::Failed(say);
@@ -378,7 +488,7 @@ async fn steps(
         }
     }
     if failed.is_empty() {
-        return End::Done;
+        return End::Done("Done.");
     }
     let many = failed.len();
     End::Partly(format!(
@@ -387,7 +497,59 @@ async fn steps(
     ))
 }
 
-async fn one(shared: &Arc<Shared>, by: &By, action: &Value) -> Result<(), Wrong> {
+/// Does one step, and keeps what it changes for when the scene goes back.
+async fn one(shared: &Arc<Shared>, by: &By, id: &str, action: &Value) -> Result<(), Wrong> {
+    let turns = action["do"].as_str().is_none_or(back::turns);
+    let on = by.on.as_deref().filter(|_| turns);
+    let before = on.and_then(|on| back::shown(shared, on));
+    let went = does(shared, by, id, action).await;
+    if let Some((on, before)) = on.zip(before)
+        && let Some(left) = back::shown(shared, on)
+    {
+        let turned = back::One::turned(on, before, left);
+        Scenes::change(shared, id, |all| back::keep(all, turned)).await;
+    }
+    went
+}
+
+/// Sends a command that goes back. What it changes is kept first: Sidegrid can end in the middle of it.
+async fn sends(
+    shared: &Arc<Shared>,
+    id: &str,
+    (command, with): (&str, Map<String, Value>),
+    confirmed: bool,
+    mut one: back::One,
+) -> Result<(), Wrong> {
+    let mut were = None;
+    let first = one.clone();
+    Scenes::change(shared, id, |all| {
+        were = Some(all.clone());
+        back::keep(all, first);
+    })
+    .await;
+    let were = were.unwrap_or_default();
+    let went = back::ask_of(&shared.values, id, command, with, confirmed).await;
+    match went {
+        Ok(was) => {
+            if one.told(&was) {
+                Scenes::change(shared, id, |all| {
+                    *all = were;
+                    back::keep(all, one);
+                })
+                .await;
+            }
+            Ok(())
+        }
+        Err(wrong) => {
+            if !one.has_changed(&shared.values) {
+                Scenes::change(shared, id, |all| *all = were).await;
+            }
+            Err(wrong)
+        }
+    }
+}
+
+async fn does(shared: &Arc<Shared>, by: &By, id: &str, action: &Value) -> Result<(), Wrong> {
     let on = by.on.as_deref();
     let display = || {
         let say = "Nothing was touched that can show it. Run this scene from a display.";
@@ -416,7 +578,10 @@ async fn one(shared: &Arc<Shared>, by: &By, action: &Value) -> Result<(), Wrong>
         display()?;
     }
     display::is_allowed(shared, &by.caller, command)?;
-    let done = display::send(shared, (&by.caller, on), command, with, by.confirmed).await;
+    let done = match back::One::sent(&shared.values, command, &with) {
+        Some(one) => sends(shared, id, (command, with), by.confirmed, one).await,
+        None => display::send(shared, (&by.caller, on), command, with, by.confirmed).await,
+    };
     done.map_err(|wrong| match wrong.status {
         // It has to be since it was looked at, as after an update of its package.
         StatusCode::PRECONDITION_REQUIRED => {

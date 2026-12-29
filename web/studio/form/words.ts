@@ -1,7 +1,7 @@
 // What an action does and where a picture is from, in words.
 import { own } from "../../engine/own.ts";
 import type { Actions } from "../../formats/types.ts";
-import { commandOf, ON, RUN, SCENE, STOP } from "../pick/action/steps.ts";
+import { BACK, commandOf, ON, RUN, SCENE, STOP } from "../pick/action/steps.ts";
 import { calledBy, PROGRAM, START } from "../pick/program/list.ts";
 import type { FormAround } from "./around.tsx";
 
@@ -9,6 +9,9 @@ const SHORT: Record<string, string> = { cpu: "CPU", gpu: "GPU", usb: "USB", wifi
 /** An id where there is no name: `volume-up` is Volume up. */
 export const inWords = (id: string) =>
   own(SHORT, id) ?? `${id.charAt(0).toUpperCase()}${id.slice(1).replaceAll("-", " ")}`;
+
+/** What is done with a scene. */
+const WITH_SCENE: Record<string, string> = { [RUN]: "runs", [STOP]: "stops", [BACK]: "goes back from" };
 
 type One = Exclude<Actions, string | unknown[]>;
 
@@ -33,13 +36,12 @@ function doneBy(action: One, { pages, screens, can, names, programs, scenes }: F
       if (id === "") return "requires a program selection";
       return `starts ${programs.get(id) ?? `“${calledBy(id)}”, which isn't allowed`}`;
     }
-    if (action.do === RUN || action.do === STOP) {
+    const does = own(WITH_SCENE, action.do);
+    if (does) {
       const id = String(action.with?.[SCENE] ?? "");
       if (id === "") return "requires a scene selection";
       const title = scenes?.get(id);
-      return title === undefined && scenes
-        ? `references missing scene “${id}”`
-        : `${action.do === RUN ? "runs" : "stops"} the scene ${title ?? id}`;
+      return title === undefined && scenes ? `references missing scene “${id}”` : `${does} the scene ${title ?? id}`;
     }
     const title = commandOf(can, names.command(action.do) ?? action.do)?.command.title;
     if (title === undefined) return `uses unavailable action “${action.do}”`;

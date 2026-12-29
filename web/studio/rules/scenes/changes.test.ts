@@ -1,6 +1,8 @@
 import { expect, it } from "vitest";
+import cases from "../../../../tests/cases/goes-back.json";
 import type { Scene, Scenes } from "../../../formats/types.ts";
 import { addScene, addStep, idOf, NONE, onScene, pagesOf, waiting } from "./changes.ts";
+import { goesBack } from "./goes-back.ts";
 
 it("a scene is made with an id of its own, and its steps are added", () => {
   const add = (doc: Scenes, title: string) => addScene(idOf(), title)(doc) as Scenes;
@@ -11,6 +13,13 @@ it("a scene is made with an id of its own, and its steps are added", () => {
   expect(first).not.toBe(second);
   const next = onScene(second, addStep({ page: "main" }))(two) as Scenes;
   expect(next.scenes.map(({ steps }) => steps)).toEqual([[], [{ do: { page: "main" } }]]);
+});
+
+it("each step says whether it can go back, as the server does it", () => {
+  expect(cases.commands.filter((name) => !goesBack({ do: name }))).toEqual([]);
+  for (const name of ["pkg.acme.house.light", "obs.scene", "obs.record", "programs.start", "audio.solo", "screen.lock"])
+    expect(goesBack({ do: name })).toBe(false);
+  expect(goesBack({ page: "main" }) && goesBack({ screen: "mine/desk" })).toBe(true);
 });
 
 it("a step never waits longer than the file can have", () => {

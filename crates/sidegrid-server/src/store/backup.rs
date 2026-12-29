@@ -36,7 +36,7 @@ pub const STATE: [&str; 6] = [
 ];
 const CONNECTIONS: &str = STATE[2];
 /// What the app writes in `state/` for itself: nobody misses it in a backup. So is what a source keeps, which goes with its connection.
-const OWN: [&str; 24] = [
+const OWN: [&str; 25] = [
     "run.json",
     // What was sent to Themely. A backup says it of itself.
     "sent.json",
@@ -53,6 +53,8 @@ const OWN: [&str; 24] = [
     "alert-history.json",
     // Which pages are locked on this PC's displays.
     "locks.json",
+    // How this PC was before a scene.
+    "back.json",
     // What was written into the settings of this PC's coding agents, their key, and what they were answered.
     "agents.json",
     "agents.key",

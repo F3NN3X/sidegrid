@@ -1,5 +1,9 @@
 # What's new in Sidegrid
 
+## Next
+
+- Scenes can go back: **Back**, in the widget **Scenes** and in Studio, puts volume, mute, output, page, screen and lights as they were before the scene. What you changed since stays as it is, and the scene says what didn't go back. Each step of a scene now says whether it can. Any button can do it with **Go back from a scene**.
+
 ## 2026.1229.4-beta.1, 29 December 2026
 
 - **Playlists from Spotify** has a search: touch the magnifying glass, type, and touch a song, album, artist or playlist to play it. A display of this PC shows its own keys to type with. A phone, tablet or browser uses its own keyboard. You don't have to sign in again.

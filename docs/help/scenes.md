@@ -15,7 +15,20 @@ Changes save automatically. Press `Ctrl+Z` to undo.
 
 ## When a step fails
 
-**Stop the scene** leaves out the steps after it. The steps before it stay done: nothing is taken back. **Go on** does the rest anyway. The scene then says how many steps failed, and which, until you run it again.
+**Stop the scene** leaves out the steps after it. The steps before it stay done, until you [go back](#go-back). **Go on** does the rest anyway. The scene then says how many steps failed, and which, until you run it again.
+
+## Go back
+
+After a scene has run, **Back** puts things as they were before it. You find it next to the scene in the widget **Scenes** and beside **Try it**. Any other button can do it too: choose **Run action**, then **Go back from a scene**.
+
+Each step says whether it can go back.
+
+- **Can go back**: volume, mute and output of Windows, volume, gain and mute in Wave Link, your microphone in OBS, Meld Studio and Discord, the page and the screen of the display that ran the scene, and lights in OpenRGB.
+- **Can't go back**: programs and games it started, OBS and Meld Studio scenes, recordings and streams, music, Twitch, Streamer.bot and Stream Deck keys. The same goes for everything from packages, such as lamps in Home Assistant: a package can't tell Sidegrid how things were.
+
+Only what is still as the scene left it goes back. If you turned the volume up since, it stays there, and the scene says so. If you run a scene twice, Back still goes to how it was before the first time. Lights go back only until Sidegrid quits.
+
+A narrow **Scenes** card, below 200 pixels, has no room for the Back button.
 
 ## Run it from a display
 
@@ -34,7 +47,7 @@ A scene brings no permission of its own:
 - A program or a game starts only if that's allowed in [Settings › Safety](settings:safety).
 - Stream Deck keys are pressed only from a display with **Press Stream Deck keys** on.
 - If one step has to be held or tapped twice, such as starting a stream, the button for the whole scene has to be.
-- A display can only run and stop the scenes that its screen or its gestures name. It isn't told about scenes it doesn't show.
+- A display can only run, stop and go back from the scenes that its screen or its gestures name. It isn't told about scenes it doesn't show.
 - A value can't choose the program or the game that a step starts.
 
 Screens and widgets from somebody else can't run your scenes. If you copy such a screen, its Scenes widget starts empty: choose your own. A screen you share with others doesn't include your scenes either.
