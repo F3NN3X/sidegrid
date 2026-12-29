@@ -64,6 +64,11 @@ export async function leaveCopies(asked: Asked): Promise<Copies | { why: string 
     // As long as somebody listens it knows its steps back.
     const stop = file.listen(() => {});
     const doc = await asItIs(file);
+    // It was deleted, and this window hasn't heard yet. Should it come back, it gets its copy then.
+    if (file.state().is === "missing") {
+      stop();
+      continue;
+    }
     if (!doc) {
       stop();
       return not(`${calledOf(name)} uses it and can't be changed now.`);

@@ -50,6 +50,7 @@ test("a part is shared by two widgets, changed in one place, and each keeps a co
     await giveToken(studio, token);
   };
   const own = async (id) => (await pc.ask("GET", `api/files/widgets/${id}`)).json();
+  const there = async (kind) => (await (await pc.ask("GET", `api/files/${kind}`)).json()).files.map(({ id }) => id);
   const tree = studio.getByRole("tree", { name: "Widget parts" });
   const details = studio.getByRole("complementary", { name: "Details" });
   const dialog = studio.getByRole("dialog");
@@ -93,7 +94,8 @@ test("a part is shared by two widgets, changed in one place, and each keeps a co
   await dialog.getByRole("button", { name: "Delete", exact: true }).click();
   await expect.poll(async () => (await own("first")).view.col[1].col?.[0]).toEqual({ text: "Crate" });
   await expect.poll(async () => (await own("second")).view.col[1].col?.[0]).toEqual({ text: "Crate" });
-  expect((await (await pc.ask("GET", "api/files/pieces")).json()).files).toEqual([]);
+  // It goes last, once each has its copy.
+  await expect.poll(() => there("pieces")).toEqual([]);
   await expect(second).toContainText("Crate");
   await studio.getByRole("button", { name: /^Undo/ }).first().click();
   await expect.poll(async () => (await own("first")).view.col[1].piece).toBe("load-tile");
@@ -120,7 +122,6 @@ test("a part is shared by two widgets, changed in one place, and each keeps a co
     .click();
   await details.getByRole("button", { name: "Delete" }).click();
   await dialog.getByRole("button", { name: "Delete", exact: true }).click();
-  const there = async (kind) => (await (await pc.ask("GET", `api/files/${kind}`)).json()).files.map(({ id }) => id);
   await expect.poll(() => there("widgets")).not.toContain("second");
   await open("widgets/shared-parts");
   await studio.getByRole("button", { name: "Delete Load tile" }).click();

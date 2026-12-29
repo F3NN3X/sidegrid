@@ -4,7 +4,7 @@ import type { Pieces } from "../../engine/piece.ts";
 import type { Screen, Widget } from "../../formats/types.ts";
 import { giveCopies, leaveCopies } from "./copies.ts";
 import { Files } from "./files.ts";
-import { madeServer, madeStorage } from "./made-up.ts";
+import { answer, madeServer, madeStorage } from "./made-up.ts";
 import { Unsaved } from "./unsaved.ts";
 
 const takes = [{ id: "value", title: "Value", type: "value" }];
@@ -90,6 +90,12 @@ it("gives its copy to a widget that was changed here, deleted, and is there agai
   expect(docs()[0]).toEqual(copied("Changed"));
 });
 
+it("passes over a widget that was deleted just now", async () => {
+  servers.two.doc = undefined;
+  expect(await leave()).toHaveProperty("takeBack");
+  expect(docs()).toEqual([copied("One"), undefined]);
+});
+
 it("changes none when the second can't be saved", async () => {
   servers.two.refuses = () => true;
   expect(await leave()).toEqual({ why: "Couldn't delete Tile, because Two uses it and can't be saved now." });
@@ -100,9 +106,11 @@ it("changes none when the second can't be saved", async () => {
 });
 
 it("changes none when one can't be read, or lacks what the shared part needs", async () => {
-  servers.two.doc = undefined;
+  const { ask } = servers.two;
+  servers.two.ask = async () => answer(422, { error: { code: "broken", say: "It can't be read." } });
   expect(await leave()).toHaveProperty("why");
   expect(docs()[0]).toEqual(shared("One"));
+  servers.two.ask = ask;
   const lacking = widget("Two", { piece: "tile" });
   put("two", lacking);
   files.told("widgets", "two", servers.two.version());
