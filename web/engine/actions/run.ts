@@ -1,5 +1,6 @@
 // What the actions of a file come to on one card: each done after the other, with its names filled in. The first that fails ends the rest.
 import type { Action, Actions } from "../../formats/types";
+import type { To } from "../over/wide";
 import { own } from "../own";
 import type { Scope } from "../scope";
 import type { Went } from "../source";
@@ -128,7 +129,7 @@ function meantBy(all: readonly Action[], scope: Scope): string {
 /** The page or screen that was asked for last, and the page that was there when it was touched. */
 interface Way {
   from: string;
-  to?: Parameters<Scope["wide"]["comes"]>[0];
+  to?: To;
 }
 
 async function step(
@@ -156,25 +157,26 @@ async function step(
     return DONE;
   }
   if ("full" in action) {
-    if (way.to) await scope.wide.comes(way.to);
+    if (way.to && !(await scope.wide.comes(way.to))) return not("The page took too long to open. Try again.");
     return scope.wide.turn(scope.card.id, action.full, way.from);
   }
   if ("do" in action) return send(action.do, action.with, scope, { isSure });
   const to = fill("page" in action ? action.page : action.screen, scope);
   if (typeof to !== "string" || to === "") return not("Destination unavailable. Check the action in Studio.");
-  way.to = "page" in action ? { page: to } : { screen: to };
+  way.to = "page" in action ? { ...way.to, page: to } : { screen: to };
   return source.touch({ [Object.keys(action)[0]]: to, key: true });
 }
 
 /**
  * What these come to. Undefined: nothing, so there is nothing to touch. `title`: that of what is touched, for what it opens. `touched`: what
- * its commands were for when it was touched, if that isn't now.
+ * its commands were for when it was touched, if that isn't now. `begun`: where those before these went, when they are the rest of a touch.
  */
 export function deedOf(
   given: Actions | Action[] | undefined,
   scope: Scope,
   title?: string,
   touched?: string,
+  begun?: Way,
 ): Deed | undefined {
   const all = listed(given, scope);
   if (all.length === 0) return undefined;
@@ -191,14 +193,14 @@ export function deedOf(
       // While the finger was there, or before the second touch, the card can have gone on to another program. Asked only once: what one
       // of these does can change what the next is given.
       if (meantBy(all, scope) !== was) return not("Target changed. Check it before retrying.");
-      const way: Way = { from: all.some((one) => "full" in one) ? scope.wide.of : "" };
+      const way: Way = begun ?? { from: all.some((one) => "full" in one) ? scope.wide.of : "" };
       for (const [i, one] of all.entries()) {
         const now = i === 0 ? was : meantBy(all.slice(i), scope);
         const went = await step(one, scope, isSure, all.length === 1, way, title);
         if (went.isDone) continue;
         // Those before it were done, and aren't done a second time.
         if (went.asks)
-          return { ...went, again: (isSure) => (deedOf(all.slice(i), scope, title, now) as Deed).run(isSure) };
+          return { ...went, again: (isSure) => (deedOf(all.slice(i), scope, title, now, way) as Deed).run(isSure) };
         return i < all.length - 1 && went.why ? { ...went, why: `${went.why} Remaining actions skipped.` } : went;
       }
       return DONE;

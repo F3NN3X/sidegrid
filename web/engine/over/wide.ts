@@ -22,6 +22,12 @@ interface Shown {
   pinned: ReadonlySet<string>;
 }
 
+/** A screen and a page of it that were asked for, or only one of them. */
+export interface To {
+  screen?: string;
+  page?: string;
+}
+
 export class Wide {
   #now: Grown | undefined;
   #turned = Number.NEGATIVE_INFINITY;
@@ -39,18 +45,21 @@ export class Wide {
     return `${this.#on.screen} ${this.#on.page}`;
   }
 
-  /** Until that is shown, which was asked for: it can come before the answer to that, or after it. */
-  comes(to: { page: string } | { screen: string }): Promise<void> {
-    const isThere = () => ("page" in to ? this.#on.page === to.page : this.#on.screen === to.screen);
-    if (isThere()) return Promise.resolve();
+  /**
+   * Until that is shown, which was asked for: it can come before the answer to that, or after it. False: it didn't in time.
+   */
+  comes({ screen, page }: To): Promise<boolean> {
+    const isThere = () =>
+      (screen === undefined || this.#on.screen === screen) && (page === undefined || this.#on.page === page);
+    if (isThere()) return Promise.resolve(true);
     return new Promise((done) => {
-      const end = () => {
+      const end = (hasCome: boolean) => {
         clearTimeout(timer);
         this.#waiting.delete(look);
-        done();
+        done(hasCome);
       };
-      const look = () => isThere() && end();
-      const timer = setTimeout(end, COMES);
+      const look = () => isThere() && end(true);
+      const timer = setTimeout(() => end(false), COMES);
       this.#waiting.add(look);
     });
   }
