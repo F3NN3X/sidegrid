@@ -13972,6 +13972,10 @@ export interface WireSignIn {
  * via the `definition` "WireSites".
  */
 export interface WireSites {
+  /**
+   * The name of the screen that the display shows. Null: none.
+   */
+  screen: string | null;
   sites: WireSite[];
   /**
    * The origins on the user's own network that web pages may be from, as in network.pages. Never Sidegrid's own.
