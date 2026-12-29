@@ -108,7 +108,7 @@
             {
               "lamp": "item.state",
               "letters": "{item.name}",
-              "picture": "item.picture",
+              "picture": "steam.faces.{item.id}.picture",
               "state": {
                 "ok": { "value": "item.state", "is": "Online" },
                 "on": { "value": "item.state", "is": ["In game", "In-Game"] },
@@ -227,7 +227,7 @@
               {
                 "lamp": "item.state",
                 "letters": "{item.name}",
-              "picture": "item.picture",
+              "picture": "steam.faces.{item.id}.picture",
                 "state": {
                   "ok": { "value": "item.state", "is": "Online" },
                   "on": { "value": "item.state", "is": ["In game", "In-Game"] },

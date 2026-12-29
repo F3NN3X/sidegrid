@@ -256,6 +256,12 @@ export const states = [
   { name: "display", at: "screens/display/desk", ...usually },
   { name: "away", at: "screens/display/kitchen", ...usually },
   {
+    name: "display-light",
+    at: "screens/display/desk",
+    ...usually,
+    act: (p) => p.getByText("Keep device awake").scrollIntoViewIfNeeded(),
+  },
+  {
     name: "display-more",
     at: "screens/display/desk",
     ...usually,

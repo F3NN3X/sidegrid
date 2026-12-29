@@ -592,7 +592,8 @@ Your Steam profile, friends, current game, achievements and library.
 | `steam.picture` | Steam picture | picture |
 | `steam.level` | Steam level | number |
 | `steam.state` | Steam status | word: Online, In game, In-Game, Away, Snooze, Busy, Offline |
-| `steam.friends` | Steam friends | list of items with name, state, game, seen, picture |
+| `steam.friends` | Steam friends | list of items with id, name, state, game, seen |
+| `steam.faces` | Pictures of Steam friends | list of items with id, picture |
 | `steam.online` | Friends online | number |
 | `steam.total` | Total friends | number |
 | `steam.playing` | Friends in a game | number |

@@ -517,6 +517,10 @@ function rowsOf(name: string, value: Value, sample: Sample, known: Known): unkno
     if (name === "steam.friends") {
       if (row.state !== "In game") row.game = null;
       if (row.state !== "Offline") row.seen = null;
+      row.id = `friend-${i}`;
+    }
+    if (name === "steam.faces") {
+      row.id = `friend-${i}`;
       // Not everybody has a picture.
       if (i % 3 === 2) row.picture = null;
     }

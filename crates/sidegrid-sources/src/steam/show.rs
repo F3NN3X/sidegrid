@@ -7,6 +7,7 @@ use crate::reading::{Reading, finite};
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
 use serde_json::{Value, json};
+use std::collections::HashSet;
 
 /// Everything that was read. None: it isn't known, or not shown.
 #[derive(Default)]
@@ -127,7 +128,7 @@ fn named(rows: Vec<Value>, key: &str) -> Value {
     rows.into_iter().map(one).collect()
 }
 
-fn friends(all: &[Player], pictures: &Pictures, now: i64) -> Value {
+fn friends(all: &[Player], now: i64) -> Value {
     let mut all: Vec<_> = all.iter().filter(|f| f.name.is_some()).collect();
     // Who plays first, then who is there, then who was there last.
     all.sort_by_key(|f| {
@@ -138,10 +139,19 @@ fn friends(all: &[Player], pictures: &Pictures, now: i64) -> Value {
     });
     let row = |f: &&Player| {
         let seen = f.seen.filter(|_| !f.is_there()).map(|at| ago(at, now));
-        json!({ "name": f.name, "state": f.state, "game": f.game.as_ref().and_then(|g| g.1.clone()), "seen": seen,
-            "picture": pictures.of_friend(f) })
+        json!({ "id": pictures::face_of(&f.id), "name": f.name, "state": f.state, "game": f.game.as_ref().and_then(|g| g.1.clone()), "seen": seen })
     };
     named(all.iter().map(row).collect(), "name")
+}
+
+/// Their pictures, by the ids that are in the list of friends.
+fn faces(all: &[Player], pictures: &Pictures) -> Value {
+    let row =
+        |f: &Player| json!({ "id": pictures::face_of(&f.id), "picture": pictures.of_friend(f) });
+    // Each once: a list with the same id twice would be no list.
+    let mut seen = HashSet::new();
+    let all = all.iter().filter(|f| seen.insert(&f.id));
+    all.map(row).collect()
 }
 
 fn games(all: &[Game]) -> Value {
@@ -182,10 +192,9 @@ pub(super) fn readings(known: &Known, pictures: &Pictures, now: i64) -> Vec<Read
 
     let friends_ = known.friends.as_ref();
     let count = |is: fn(&Player) -> bool| friends_.map(|f| f.iter().filter(|f| is(f)).count());
-    put(
-        "steam.friends",
-        json!(friends_.map(|f| friends(f, pictures, now))),
-    );
+    put("steam.friends", json!(friends_.map(|f| friends(f, now))));
+    let faces = friends_.map(|f| faces(f, pictures));
+    put("steam.faces", json!(faces));
     put("steam.online", json!(count(Player::is_there)));
     put("steam.playing", json!(count(|f| f.game.is_some())));
     put("steam.total", json!(friends_.map(Vec::len)));

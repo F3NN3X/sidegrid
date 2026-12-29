@@ -104,13 +104,19 @@ export const bare = (item: Pinned): Pinned => {
   return rest as Pinned;
 };
 
+/** What is pinned waits for nothing: that is only for a card of a page. */
+export const unwaiting = (card: Card): Card => put(put(card, "when", undefined), "closes", undefined);
+
 /** They are seen again: where they were, or where there is room now. */
 export const showItems = (ids: readonly string[]): Change<Screen> =>
   inTurn(...ids.map((id) => onItem(id, (item, doc) => settled(doc, put(item, "off", undefined)))));
 
 /** Where something is pinned: on an edge and so many px across it, or in these cells. */
 export type Where = { edge: Edge; size: number } | { at: At };
-export const pinnedAt = (card: Card, where: Where): Pinned => ({ ...bare(card as unknown as Pinned), ...where });
+export const pinnedAt = (card: Card, where: Where): Pinned => ({
+  ...bare(unwaiting(card) as unknown as Pinned),
+  ...where,
+});
 
 /** Cards of a page are pinned, with their ids and all that was chosen for them. */
 export const pinCards =

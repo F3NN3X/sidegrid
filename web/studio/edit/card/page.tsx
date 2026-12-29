@@ -1,5 +1,6 @@
 import type { Screen } from "../../../formats/types.ts";
 import { Button, Buttons } from "../../../ui/button.tsx";
+import { Choice } from "../../../ui/choice.tsx";
 import { Details, Group } from "../../../ui/details.tsx";
 import { NumberField } from "../../../ui/number.tsx";
 import { isEditor, ONLY_HERE } from "../../editor.ts";
@@ -15,12 +16,20 @@ import { LONGEST_TITLE } from "../pages/changes.ts";
 import { GroupPages, InGroup } from "../pages/group-panel.tsx";
 import { NoWay } from "../pages/no-way.tsx";
 import { OnPage } from "../pinned/panel.tsx";
-import { onPage, put, setGrid, takenBy } from "./changes.ts";
+import { onPage, put, setGrid, setSpacing, takenBy } from "./changes.ts";
 import { CommonConnection } from "./common-connection.tsx";
 import styles from "./shown.module.css";
 
 /** What a grid has when it doesn't say, and the most of each. */
 const USUAL = 8;
+/** Both spaces at once. */
+const SPACING = [
+  { value: "compact", title: "Compact", gap: 4, pad: 4 },
+  { value: "standard", title: "Standard", gap: USUAL, pad: USUAL },
+  { value: "spacious", title: "Spacious", gap: 16, pad: 16 },
+  { value: "edge", title: "To the screen edge", gap: USUAL, pad: 0 },
+] as const;
+const CUSTOM = { value: "custom", title: "Custom" };
 const MOST = { columns: 96, rows: 96, gap: 60, pad: 200 };
 
 /** With no card chosen it is about the page, and the grid that all pages of the screen have. */
@@ -40,6 +49,8 @@ export function PagePanel({ edit }: { edit: Editing }) {
       />
     </Line>
   );
+  const { gap = USUAL, pad = USUAL } = screen.grid;
+  const spacing = SPACING.find((one) => one.gap === gap && one.pad === pad);
   const reset = (key: keyof Screen["grid"]) =>
     key === "columns" || key === "rows" || (screen.grid[key] ?? USUAL) === USUAL
       ? undefined
@@ -101,6 +112,16 @@ export function PagePanel({ edit }: { edit: Editing }) {
             {`Widgets take ${taken.columns} columns and ${taken.rows} rows, so there can't be fewer.`}
           </small>
         )}
+        <Line label="Spacing" isWide>
+          <Choice
+            value={spacing?.value ?? CUSTOM.value}
+            options={spacing ? SPACING : [...SPACING, CUSTOM]}
+            onChange={({ target }) => {
+              const next = SPACING.find(({ value }) => value === target.value);
+              if (next) file.change(setSpacing(next));
+            }}
+          />
+        </Line>
         {grid("gap", "Widget gap (px)", 0)}
         {grid("pad", "Page margins (px)", 0)}
       </Group>

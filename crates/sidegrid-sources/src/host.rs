@@ -48,6 +48,8 @@ pub trait Host: Send + Sync + 'static {
     fn picture_file(&self, _source: &str, _name: &str, _file: PictureFile) -> Option<String> {
         None
     }
+    /// Lets go of the pictures of the names below `under`, but for those of `kept`.
+    fn leave_pictures(&self, _source: &str, _under: &str, _kept: &HashSet<String>) {}
     /// A notification of Windows that is new. What it says is never logged.
     fn notice(&self, _source: &str, _notice: Notice) {}
     /// A notification that was handed over has gone.
@@ -270,6 +272,11 @@ impl Context {
     /// Hands over where a picture is, and gets the address to publish. It is read once a page draws it.
     pub fn picture_file(&self, name: &str, file: PictureFile) -> Option<String> {
         self.host.picture_file(self.source, name, file)
+    }
+
+    /// Lets go of the pictures of the names below `under`, but for those of `kept`.
+    pub fn leave_pictures(&self, under: &str, kept: &HashSet<String>) {
+        self.host.leave_pictures(self.source, under, kept);
     }
 
     /// The connections saved for this source.

@@ -193,6 +193,35 @@ fn a_display_starts_a_game_that_is_here_and_nothing_else() {
         .any(|one| one["came"] == "tried");
     assert!(tried);
 
+    // A card for one game starts that one alone.
+    let card = json!({ "id": "a", "widget": "sidegrid/one-game", "at": [0, 0, 4, 2], "settings": { "game": "steam-10" } });
+    let one = screen_with(&server, "one", &json!([card]));
+    assert_eq!(press(&one, "epic-wren"), (403, "not-on-it".into()));
+    assert_ne!(press(&one, "steam-10").0, 403);
+
+    // One that is gone has the name it had, and made-up ones push nothing out: they are one line.
+    let _listening = Page::with(&server, &wall, "names=games");
+    until("the games are known", || {
+        let now = told(&server.as_app("GET", "/api/values/now?names=games", &[], b""));
+        now["set"]["games"].is_array().then_some(())
+    });
+    std::fs::remove_file(shops.join("epic/one.item")).expect("there");
+    until("it is looked for", || {
+        press(&wall, "epic-wren");
+        let all = told(&server.as_app("GET", "/api/starts", &[], b""));
+        (all["starts"][0]["came"] == "gone" && all["starts"][0]["title"] == "Tin Rockets")
+            .then_some(())
+    });
+    let lines = || {
+        let all = told(&server.as_app("GET", "/api/starts", &[], b""));
+        all["starts"].as_array().expect("a list").len()
+    };
+    let before = lines();
+    for n in 0..20 {
+        assert_eq!(press(&wall, &format!("steam-9{n}")), failed);
+    }
+    assert_eq!(lines(), before);
+
     // A cover comes in the size it is drawn in, and only to a screen with games on it. They are read while somebody listens.
     let headers = [("Authorization", wall.as_str())];
     let mut page = Page::with(&server, &wall, "names=games");

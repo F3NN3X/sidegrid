@@ -68,6 +68,8 @@ One building block of a widget. Its first word says which.
 | `table` | [Table](#table) | Rows that line up. |
 | `timeline` | [Timeline](#timeline) | Things that last, on a time scale with a line for now. |
 | `clock` | [Clock](#clock) | A clock face with hands. |
+| `compass` | [Compass](#compass) | A compass. |
+| `sunpath` | [Sunpath](#sunpath) | The path of the sun, and where it is now. |
 | `image` | [Image](#image) | A picture. |
 | `video` | [Video](#video) | A camera or a clip that a value of a plugin names: MP4, WebM, or a stream of pictures (MJPEG). |
 | `art` | [Art](#art) | The theme's picture of the weather. |
@@ -553,6 +555,7 @@ It starts with the word `timeline`.
 | `upright` | `true` or `false` | The time goes down instead of to the right. | no |
 | `where` | [Condition](conditions-and-actions.md#condition) | Only the items this holds for. | no |
 | `as` | [Element](#element) | What stands in each block. | no |
+| `behind` | [TimelineBehind](widget.md#timelinebehind) | Another list with times, faint behind the blocks, such as a forecast. | no |
 | `empty` | [Template](README.md#template) | What to say when there's nothing in it. | no |
 
 It also takes everything in [ElementCommon](#elementcommon) and [ElementState](#elementstate).
@@ -568,6 +571,31 @@ It starts with the word `clock`.
 | `clock` | [ValueName](README.md#valuename) | A time, such as now. | yes |
 | `showSeconds` | [SwitchOrName](README.md#switchorname) | Shows a hand for the seconds. | no |
 | `zone` | [Template](README.md#template) | Another time zone, such as Europe/Oslo. Empty: this PC's. | no |
+
+It also takes everything in [ElementCommon](#elementcommon).
+
+## Compass
+
+A compass. Its arrow points where the wind blows.
+
+It starts with the word `compass`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `compass` | [ValueName](README.md#valuename) | Where it comes from, in degrees. | yes |
+
+It also takes everything in [ElementCommon](#elementcommon).
+
+## Sunpath
+
+The path of the sun, and where it is now.
+
+It starts with the word `sunpath`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `sunpath` | list of [ValueName](README.md#valuename) | Sunrise and sunset. | yes |
+| `stays` | [ValueName](README.md#valuename) | up or down, on days when it stays so. | no |
 
 It also takes everything in [ElementCommon](#elementcommon).
 

@@ -18,7 +18,7 @@ interface Props {
   hears?: boolean;
   /** That of a display of another shape. Left out: its own. */
   size?: Size;
-  /** A finger on it does what it does on a display. What comes of that is for its source. */
+  /** A finger on it does what it does on a display, and a card that waits for something is away. What comes of that is for its source. */
   isTouched?: boolean;
   /** What lies over the page, such as an alert that is made up to be looked at. Left out: nothing but what is there by itself. */
   says?: ComponentProps<typeof Stage>["says"];
@@ -33,7 +33,7 @@ export const Drawing = memo(function Drawing({ name, drawn, page, source, hears,
   const { width, height } = size ?? drawn.own.screen?.size ?? { width: 0, height: 0 };
   return (
     <div inert={!isTouched} className={styles.drawing} style={{ width, height }}>
-      <Stage source={live} drawn={drawn} page={page} says={says} />
+      <Stage source={live} drawn={drawn} page={page} says={says} hides={isTouched} />
     </div>
   );
 });

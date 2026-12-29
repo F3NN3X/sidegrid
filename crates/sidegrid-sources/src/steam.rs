@@ -117,6 +117,7 @@ struct Reader<'a> {
 }
 
 async fn run(context: &Context, saved: Option<&Connection>, sessions: &mut Option<Sessions>) {
+    Pictures::leave_friends(context);
     let nothing = show::readings(&Known::default(), &Pictures::default(), 0);
     context.publish(nothing);
     context.state(State::Ok { note: None });
@@ -165,6 +166,8 @@ async fn run(context: &Context, saved: Option<&Connection>, sessions: &mut Optio
                 // Nothing that was read before is shown any more.
                 (reader.known, reader.answered) = (Known::default(), [None; GROUPS.len()]);
                 (reader.health, reader.is_new) = (Health::default(), true);
+                reader.pictures = Pictures::default();
+                Pictures::leave_friends(context);
                 tell(stopped(say.into()));
                 reader.show(sessions);
                 tokio::time::sleep(STAYS).await;

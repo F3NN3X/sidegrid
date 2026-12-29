@@ -16,7 +16,7 @@ A widget marked **Unavailable** has nothing to show yet. You can still add it: s
 
 ## Move it and make it larger
 
-Drag a widget to move it, and drag its edges or corners to resize it. It snaps to cells. Set the number of cells under **Screen grid** in the page settings.
+Drag a widget to move it, and drag its edges or corners to resize it. It snaps to cells. Set the number of cells under **Screen grid** in the page settings. **Spacing** there sets the space between widgets and around the page: compact, standard, spacious, or up to the edge of the screen.
 
 With the keyboard, `Tab` selects widgets in turn. `Arrows` move the selected widget and `Shift+Arrows` resize it. Where another widget is in the way, it is held over it: `Enter` drops it and `Esc` cancels the move.
 
@@ -38,6 +38,17 @@ Choose it, and look on the right.
 > An arrow beside a name means that you changed it. Select it to reset it.
 
 To copy your choices to other widgets of the same kind, open the card's menu and choose **Copy settings and style to…**.
+
+## Show only when
+
+A widget can be on the display only while something is true, such as a frame rate while a game runs. Select it, open **Show only when** and choose a value.
+
+- **While hidden** decides about its place. **Keep space** leaves it empty. **Fill space** makes the widgets beside it larger, if together they are exactly as long as one of its sides. Otherwise the place stays empty.
+- It appears at once, and goes five seconds after the condition is no longer true. So a value that goes up and down around a limit doesn't move the page.
+- While the value is unknown, the widget is hidden, unless the condition is about a missing value.
+- Edit always shows it. [Preview](#see-how-it-will-be) shows the page as the display does.
+
+It is for widgets on a page. A [pinned](pinned.md) one is always shown, so pinning a widget removes its condition.
 
 ## Several at once
 

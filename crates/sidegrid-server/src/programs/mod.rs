@@ -73,6 +73,11 @@ fn is_start(came: &str) -> bool {
     came == STARTED || came == HANDED
 }
 
+fn is_game_refused(line: &Value) -> bool {
+    let came = line["came"].as_str().unwrap_or_default();
+    ["off", "gone"].contains(&came) && line["program"].as_str().is_some_and(games::is_id)
+}
+
 fn is_trial(safety: Option<&SafetySettings>) -> bool {
     safety.and_then(|safety| safety.try_) == Some(true)
 }
@@ -128,20 +133,26 @@ impl Programs {
     /// Starts the game with this id, when it may: one that is on this PC at this moment, by what its shop has written down here. Nothing of
     /// what was sent is in what is started.
     pub fn start_game(&self, id: &str, display: Option<&str>) -> Went {
+        // Anything can be sent here, and what can't be a game isn't worth a line.
+        if !games::is_id(id) {
+            return Err(NO_GAME.into());
+        }
         let settings = self.store.settings(Duration::ZERO).0;
+        let own = settings.games.as_ref().map(|games| json!(games.own));
+        let own = own.unwrap_or_default();
         let safety = settings.safety.as_ref();
         let is_on =
             |allows: fn(&SafetySettings) -> Option<bool>| safety.and_then(allows) == Some(true);
-        let nameless = Asked {
+        let asked = Asked {
             id,
-            title: None,
+            title: games::name_of(id, &own).or_else(|| self.logged(id)),
             display,
         };
         if !is_on(|safety| safety.commands) {
-            return self.refused(&nameless, "off", OFF);
+            return self.refused(&asked, "off", OFF);
         }
         if !is_on(|safety| safety.games) {
-            return self.refused(&nameless, "off", GAMES_OFF);
+            return self.refused(&asked, "off", GAMES_OFF);
         }
         // Before anything is looked up: a page that sends one after the other keeps no disk busy.
         let mut last = match self.game.try_lock() {
@@ -158,9 +169,8 @@ impl Programs {
                 Err(SOON.into())
             };
         }
-        let own = settings.games.as_ref().map(|games| json!(games.own));
-        let Some(game) = games::find(id, &own.unwrap_or_default()) else {
-            return self.refused(&nameless, "unknown", NO_GAME);
+        let Some(game) = games::find(id, &own) else {
+            return self.refused(&asked, "gone", NO_GAME);
         };
         let run = match &game.start {
             Some(Start::Address(address)) => Ok(Run {
@@ -175,13 +185,21 @@ impl Programs {
         };
         let asked = Asked {
             title: Some(game.name),
-            ..nameless
+            ..asked
         };
         let went = self.go(&asked, is_trial(safety), &run);
         if went.is_ok() {
             *last = Some((Instant::now(), id.to_string(), went.clone()));
         }
         went
+    }
+
+    /// What it was called the last time it is in the list of starts.
+    fn logged(&self, id: &str) -> Option<String> {
+        self.with_log(|all| {
+            let mut all = all.iter().filter(|line| line["program"] == id);
+            all.find_map(|line| line["title"].as_str().map(str::to_string))
+        })
     }
 
     fn refused(&self, asked: &Asked, came: &str, why: &str) -> Went {
@@ -268,6 +286,14 @@ impl Programs {
             };
             if !is_start(came) && all.iter().any(is_same) {
                 return;
+            }
+            // A display can ask for any game, so those it didn't get are one line for each reason: the last of them.
+            if is_game_refused(&one) {
+                all.retain(|old| {
+                    !is_game_refused(old)
+                        || old["came"] != one["came"]
+                        || old["display"] != one["display"]
+                });
             }
             all.insert(0, one);
             while all.len() > MOST {

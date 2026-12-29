@@ -567,6 +567,9 @@ fn say(what: Left) -> &'static str {
         Left::RailKey => "Rail buttons with excluded actions",
         Left::Rule => "Rules with excluded dependencies",
         Left::Alert => "Alerts with excluded dependencies",
+        Left::Waits => {
+            "Conditions of widgets that are shown only at times. These widgets are always shown."
+        }
     }
 }
 

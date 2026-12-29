@@ -169,16 +169,16 @@ const GONE: [(&str, &[&str]); 3] = [
     (
         "size",
         &[
-            "Blocks", "Chart", "Clock", "Col", "Divider", "Draw", "Fader", "Gauge", "Heading",
-            "Heat", "Meter", "Repeat", "Rings", "Row", "Spectrum", "Table", "Timeline", "Trend",
-            "Video", "Web",
+            "Blocks", "Chart", "Clock", "Col", "Compass", "Divider", "Draw", "Fader", "Gauge",
+            "Heading", "Heat", "Meter", "Repeat", "Rings", "Row", "Spectrum", "Sunpath", "Table",
+            "Timeline", "Trend", "Video", "Web",
         ],
     ),
     (
         "state",
         &[
-            "Art", "Blocks", "Chart", "Clock", "Divider", "Draw", "Heat", "Meter", "Share",
-            "Spectrum", "Swatch", "Video", "Web",
+            "Art", "Blocks", "Chart", "Clock", "Compass", "Divider", "Draw", "Heat", "Meter",
+            "Share", "Spectrum", "Sunpath", "Swatch", "Video", "Web",
         ],
     ),
     ("format", &["Blocks", "Heat", "Rings"]),

@@ -236,21 +236,41 @@ fn a_picture_of_a_friend_is_fetched_once_and_from_steam_alone() {
     let accounts = accounts();
     accounts.state().has_friends = true;
     let studio = Studio::start("friends", accounts.at, "steam");
-    studio.add(
+    let connection = studio.add(
         &json!({ "for": "steam", "fields": { "account": ME }, "secrets": { "key": STEAM_KEY } }),
     );
-    let _page = Page::open(&studio.server, "steam.friends");
-    let of = |rows: &Value, name: &str| {
+    // Names alone fetch no picture.
+    let _names = Page::open(&studio.server, "steam.friends");
+    studio.value("steam.friends", &|rows| {
+        rows.as_array().is_some_and(|rows| rows.len() == 2)
+    });
+    let goes_on = || {
+        let before = accounts.state().count("GetPlayerSummaries");
+        studio.wait("it is asked again", || {
+            (accounts.state().count("GetPlayerSummaries") > before + 1).then_some(())
+        });
+    };
+    goes_on();
+    assert_eq!(accounts.state().count("_full"), 0);
+    let _page = Page::open(&studio.server, "steam.faces");
+    let of = |rows: &Value, name: &Value| {
         let mut rows = rows.as_array().into_iter().flatten();
-        rows.find(|row| row["name"] == name)
+        rows.find(|row| row["id"] == *name)
             .map(|row| row["picture"].clone())
     };
-    let is_there = |rows: &Value| of(rows, "Pebble").is_some_and(|picture| picture.is_string());
-    studio.value("steam.friends", &is_there);
     let now = studio.get("/api/values/now?names=steam.friends");
-    let rows = &now["set"]["steam.friends"];
-    assert_eq!(of(rows, "Marlow"), Some(Value::Null));
-    let picture = of(rows, "Pebble").expect("a friend");
+    let friends = now["set"]["steam.friends"].as_array().expect("a list");
+    let id = |name: &str| {
+        let mut all = friends.iter();
+        all.find(|row| row["name"] == name).expect("a friend")["id"].clone()
+    };
+    let (pebble, marlow) = (id("Pebble"), id("Marlow"));
+    let is_there = |rows: &Value| of(rows, &pebble).is_some_and(|picture| picture.is_string());
+    studio.value("steam.faces", &is_there);
+    let now = studio.get("/api/values/now?names=steam.faces");
+    let rows = &now["set"]["steam.faces"];
+    assert_eq!(of(rows, &marlow), Some(Value::Null));
+    let picture = of(rows, &pebble).expect("a friend");
     let picture = picture.as_str().expect("an address");
     let got = studio.server.as_app("GET", picture, &[], b"");
     assert_eq!((got.status, &got.body[..]), (200, &b"GIF89a"[..]));
@@ -259,15 +279,16 @@ fn a_picture_of_a_friend_is_fetched_once_and_from_steam_alone() {
     let headers = [("Authorization", bearer.as_str())];
     assert_eq!(studio.server.ask("GET", picture, &headers, b"").status, 404);
     // Steam is asked again and again, and not for this.
-    let before = accounts.state().count("GetPlayerSummaries");
-    studio.wait("it is asked again", || {
-        (accounts.state().count("GetPlayerSummaries") > before + 1).then_some(())
+    goes_on();
+    let count = |name: &str| accounts.state().count(name);
+    assert_eq!((count("pebble_full"), count("marlow_full")), (1, 0));
+    // It goes with its connection.
+    let path = format!("/api/connections/{connection}");
+    assert_eq!(studio.ask("DELETE", &path, &Value::Null).0, 204);
+    studio.wait("the picture goes", || {
+        let got = studio.server.as_app("GET", picture, &[], b"");
+        (got.status == 404).then_some(())
     });
-    let state = accounts.state();
-    assert_eq!(
-        (state.count("pebble_full"), state.count("marlow_full")),
-        (1, 0)
-    );
 }
 
 #[test]

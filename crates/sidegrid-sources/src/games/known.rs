@@ -7,6 +7,9 @@ use std::time::{Duration, Instant};
 
 /// A whole shop is looked through for one game no more often than this.
 const AGAIN: Duration = Duration::from_secs(10);
+/// As long as `plain` makes the rest of an id.
+const LONGEST_REST: usize = 100;
+const MOST_NAMES: usize = 5_000;
 
 /// Where the games of a shop were read from when they were last, by their ids.
 type Read = (Instant, HashMap<String, Origin>);
@@ -14,6 +17,8 @@ type Read = (Instant, HashMap<String, Origin>);
 #[derive(Default)]
 pub struct Known {
     shops: Mutex<HashMap<&'static str, Read>>,
+    /// What each was called when it was last here, also of those that are gone.
+    names: Mutex<HashMap<String, String>>,
 }
 
 /// Of the games that are shown now.
@@ -24,6 +29,13 @@ pub fn shown() -> &'static Known {
 
 impl Known {
     pub fn learn(&self, shop: Shop, games: &[Game]) {
+        let mut names = locked(&self.names);
+        for game in games {
+            if names.len() < MOST_NAMES || names.contains_key(&game.id) {
+                names.insert(game.id.clone(), game.name.clone());
+            }
+        }
+        drop(names);
         let all = games.iter();
         let all = all.map(|game| (game.id.clone(), game.origin.clone()));
         locked(&self.shops).insert(shop.id(), (Instant::now(), all.collect()));
@@ -37,6 +49,23 @@ impl Known {
         };
         (all.get(id).cloned(), at.elapsed() < AGAIN)
     }
+}
+
+/// Whether this can be the id of a game: its shop, a dash, and small letters, digits and dashes.
+pub fn is_id(id: &str) -> bool {
+    let is_fine = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-';
+    id.split_once('-').is_some_and(|(shop, rest)| {
+        Shop::ALL.into_iter().any(|own| own.id() == shop)
+            && (1..=LONGEST_REST).contains(&rest.len())
+            && rest.bytes().all(is_fine)
+    })
+}
+
+/// What the game with this id was called when it was last here. No file is looked at.
+pub fn name_of(id: &str, own: &Value) -> Option<String> {
+    let mine = super::own(own).into_iter().find(|game| game.id == id);
+    let mine = mine.map(|game| game.name);
+    mine.or_else(|| locked(&shown().names).get(id).cloned())
 }
 
 /// The game with this id as it is on this PC at this moment, for whoever starts it. `own` is what the settings have of the user's. It

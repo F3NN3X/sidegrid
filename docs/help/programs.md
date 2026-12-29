@@ -51,7 +51,9 @@ To start a game from a display:
 1. In [Settings › Safety](settings:safety), turn on **Start programs from a display** and **Start games from a display**.
 2. On the display, tap a game and then **Play**. To start games with one tap, set **On tap** to **Start the game** in the widget's settings.
 
-A display only says which game it wants. Sidegrid finds the game on this PC and passes its store address to Windows, at most one game every few seconds. **Sent to Windows** in **Program launch history** means just that: Sidegrid can't tell whether the store started the game. The store may ask you something first. If the store or a game is set to run as administrator, Windows may ask for permission on this PC. **Test without starting programs** covers games too.
+A display only says which game it wants. If you choose a game for **One game**, that card can start only that game. A display with either widget can read the names and details of all your games.
+
+Sidegrid finds the game on this PC and passes its store address to Windows, at most one game every few seconds. **Sent to Windows** in **Program launch history** means just that: Sidegrid can't tell whether the store started the game. The store may ask you something first. If the store or a game is set to run as administrator, Windows may ask for permission on this PC. **Test without starting programs** covers games too.
 
 Screens and widgets from somebody else can't start a game with a button of their own. They can include **Games** and **One game**, which can.
 

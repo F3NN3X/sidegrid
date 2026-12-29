@@ -39,6 +39,10 @@ const screen = {
       { id: "gone", widget: "somebody.weather/radar", at: [0, 0, 4, 6], settings: { place: "Oslo" } },
       card("clock", [4, 0, 3, 4]),
     ]),
+    page("when", [
+      card("fps", [0, 0, 4, 6], { id: "when", when: { value: "cpu.load", above: 50 }, closes: true }),
+      card("clock", [4, 0, 4, 6], { id: "beside" }),
+    ]),
     page("empty", []),
     page("refused", [
       card("picture", [0, 0, 5, 7], { id: "refused", settings: { picture: "https://pictures.example/gone.png" } }),
@@ -184,6 +188,8 @@ export const states = [
     },
   }),
   at("value", { name: "list", open: (p) => label(p).locator('[aria-haspopup="listbox"]').first().click() }),
+  at("when", { act: unfold("Show only when") }),
+  at("clock", { name: "when-none", at: "edit/cards/system", act: unfold("Show only when") }),
   at("touch", { act: unfold("Tap, hold and swipe") }),
   at("touch", {
     name: "touch-page",

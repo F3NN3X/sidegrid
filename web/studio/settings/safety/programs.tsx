@@ -116,6 +116,7 @@ const CAME: Record<WireStart["came"], string> = {
   failed: "Not started",
   off: "Blocked · disabled",
   unknown: "Blocked · not allowed",
+  gone: "Not found on this PC",
 };
 
 export function Started({ row }: { row: Row }) {

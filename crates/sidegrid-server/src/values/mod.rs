@@ -639,6 +639,10 @@ impl Host for Values {
         Some(format!("/api/picture/{version}"))
     }
 
+    fn leave_pictures(&self, _source: &str, under: &str, kept: &HashSet<String>) {
+        self.pictures.leave(under, kept);
+    }
+
     fn picture_file(&self, _source: &str, name: &str, file: PictureFile) -> Option<String> {
         let (place, stamp) = match file {
             PictureFile::Path(path, stamp) => (Place::File(path.to_path_buf()), stamp),

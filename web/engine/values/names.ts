@@ -509,6 +509,18 @@ export class Names {
     return this.get(name, look) !== undefined || (!!place && live !== undefined && look.live(live) !== undefined);
   }
 
+  /** Whether it was asked for and nobody has said anything of it so far. Of a source that stopped nothing comes. */
+  isComing(name: string, look: Look): boolean {
+    const { live, many } = this.#of(name);
+    const from = (one: string) => (this.#all.known.info(one) as { source?: string } | undefined)?.source;
+    const isNotSaid = (one: string | undefined) => {
+      if (one === undefined || look.live(one) !== undefined) return false;
+      const source = from(one);
+      return source === undefined || look.state(source) !== "stopped";
+    };
+    return many ? many.some(({ found }) => isNotSaid(found.live)) : isNotSaid(live);
+  }
+
   /** Whether the server has a value by this name itself, and not one of its own or of a list. */
   isLive = (name: string) => this.#of(name).live === name;
 

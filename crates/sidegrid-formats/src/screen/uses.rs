@@ -337,13 +337,16 @@ impl Walk<'_> {
         self.pictures(doc, true);
         for page in items(doc.get("pages")) {
             self.theme(page.get("theme"));
-            self.badge(page);
-            items(page.get("cards")).iter().for_each(|c| self.card(c));
+            self.condition(page, "badge");
+            for card in items(page.get("cards")) {
+                self.card(card);
+                self.condition(card, "when");
+            }
         }
         for item in items(doc.get("pinned")).iter().filter(|p| is_shown(p)) {
             self.card(item);
             for item in items(item.get("rail")) {
-                self.badge(item);
+                self.condition(item, "badge");
                 self.touches(item);
                 self.card(item);
             }
@@ -492,10 +495,10 @@ impl Walk<'_> {
         }
     }
 
-    fn badge(&mut self, item: &Value) {
-        if let Some(badge) = item.get("badge") {
+    fn condition(&mut self, item: &Value, key: &str) {
+        if let Some(when) = item.get(key).filter(|_| is_shown(item)) {
             let (scope, scene, used) = (self.scope, self.scene, &mut self.used);
-            widget::condition(badge, scope, scene, "", used, &mut Sink::new(""));
+            widget::condition(when, scope, scene, "", used, &mut Sink::new(""));
         }
     }
 

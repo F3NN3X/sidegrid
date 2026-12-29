@@ -297,7 +297,7 @@ export type Unit =
   | "usd"
   | "dB";
 /**
- * How a value is written. Left out, the unit decides.
+ * How a value is written. Left out, the unit decides. Of a moment, y, mo and md are the whole years, months and days between it and now, and calendar the two largest of them.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "ValueFormat".
@@ -323,6 +323,10 @@ export type ValueFormat =
   | "letter"
   | "date"
   | "month"
+  | "calendar"
+  | "y"
+  | "mo"
+  | "md"
   | "d"
   | "h"
   | "m"
@@ -486,6 +490,8 @@ export type Element =
   | Table
   | Timeline
   | Clock
+  | Compass
+  | Sunpath
   | Image
   | Video
   | Art
@@ -2257,6 +2263,11 @@ export interface Card {
    * false: no effects on this card.
    */
   effects?: boolean;
+  when?: Condition;
+  /**
+   * With when: while it isn't shown, the cards beside it take its place, where they are together as long as it is. Left out: its place stays empty.
+   */
+  closes?: boolean;
   /**
    * Not shown, but kept.
    */
@@ -3824,7 +3835,71 @@ export interface Timeline {
   upright?: boolean;
   where?: Condition;
   as?: Element;
+  behind?: TimelineBehind;
   empty?: Template;
+}
+/**
+ * Another list with times, faint behind the blocks, such as a forecast.
+ */
+export interface TimelineBehind {
+  list: ValueName;
+  at: Id;
+  line: Id;
+  bars?: Id;
+  if?: Condition;
+}
+/**
+ * A compass. Its arrow points where the wind blows.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Compass".
+ */
+export interface Compass {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
+   */
+  drop?: number;
+  compass: ValueName;
+}
+/**
+ * The path of the sun, and where it is now.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Sunpath".
+ */
+export interface Sunpath {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
+   */
+  drop?: number;
+  /**
+   * Sunrise and sunset.
+   *
+   * @minItems 2
+   * @maxItems 2
+   */
+  sunpath: [ValueName, ValueName];
+  stays?: ValueName;
 }
 /**
  * A picture.
@@ -4738,6 +4813,14 @@ export interface Display {
    * Moves the picture a little now and then, for panels that burn in. Left out: false.
    */
   shift?: boolean;
+  /**
+   * With page: asks the browser to keep the device's screen on while the page is seen. A browser does so only at an https address, or on this PC. Left out: false.
+   */
+  awake?: boolean;
+  /**
+   * With page: the first tap after it was loaded has it fill the device's screen, where the browser can. Left out: false.
+   */
+  full?: boolean;
   /**
    * Loads again every night. Left out: true.
    */
@@ -7003,7 +7086,7 @@ export interface Grid {
    */
   gap?: number;
   /**
-   * Round all of them, in px.
+   * Round all of them, in px. With 0 they go to the edges of the screen, and keep the gap to what is pinned beside them.
    */
   pad?: number;
 }
@@ -12415,9 +12498,9 @@ export interface WireStart {
    */
   display?: string;
   /**
-   * handed: Windows was given the address of a shop, which starts the game. tried: it was only written down. failed: say says why. off: it is switched off. unknown: it isn't on the list.
+   * handed: Windows was given the address of a shop, which starts the game. tried: it was only written down. failed: say says why. off: it is switched off. unknown: it isn't on the list. gone: the game isn't on this PC.
    */
-  came: "started" | "handed" | "tried" | "failed" | "off" | "unknown";
+  came: "started" | "handed" | "tried" | "failed" | "off" | "unknown" | "gone";
   say?: string;
 }
 /**

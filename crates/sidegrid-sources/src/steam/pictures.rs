@@ -2,8 +2,9 @@
 //! while a page shows it.
 use super::api::Player;
 use crate::host::{Context, PICTURE_LARGEST};
-use crate::net::{Answer, Net, Reach};
+use crate::net::{Answer, Fail, Net, Reach, is_no_host};
 use std::collections::{HashMap, HashSet};
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::time::Duration;
 use tokio::time::Instant;
 use url::Url;
@@ -39,8 +40,8 @@ struct Held {
     fetched: Instant,
 }
 
-/// The value that has the friends, each with a picture.
-const FRIENDS: &str = "steam.friends";
+/// The value with the pictures of friends. It is another one than theirs, so that a list of names alone fetches none.
+const FACES: &str = "steam.faces";
 /// A friend's picture has 184 px a side.
 const FRIEND_LARGEST: usize = 512 * 1024;
 /// Those of friends are shown some at a time: each time the whole list goes out. Nothing else is asked for longer than this.
@@ -62,12 +63,13 @@ impl Held {
         held.is_none_or(|held| held.shown.is_none() && held.fetched.elapsed() >= AGAIN)
     }
 
-    async fn fetch(context: &Context, name: &str, from: &str, largest: usize) -> Self {
-        Self {
+    /// None: nobody could say now whether there is one, and nothing else of Steam's goes better.
+    async fn fetch(context: &Context, name: &str, from: &str, largest: usize) -> Option<Self> {
+        Some(Self {
             from: from.to_string(),
-            shown: get(context, name, from, largest).await,
+            shown: get(context, name, from, largest).await.ok()?,
             fetched: Instant::now(),
-        }
+        })
     }
 }
 
@@ -97,8 +99,9 @@ impl Pictures {
             return false;
         };
         let held = Held::fetch(context, name, from, PICTURE_LARGEST).await;
-        self.own.insert(name, held);
-        true
+        let is_told = held.is_some();
+        self.own.extend(held.map(|held| (*name, held)));
+        is_told
     }
 
     /// The picture of a friend. The one before it stays while a new one is fetched.
@@ -107,23 +110,36 @@ impl Pictures {
         friend.picture.as_ref().and(held.shown.clone())
     }
 
-    /// Fetches some of those that aren't here yet, those of who is there first. False when there is none.
+    /// Lets go of all of friends: of another account they are others.
+    pub fn leave_friends(context: &Context) {
+        context.leave_pictures(FACES, &HashSet::new());
+    }
+
+    /// Fetches some of those that aren't here yet, those of who is there first. False when there is none, or none comes now.
     pub async fn fetch_friends(&mut self, context: &Context, all: &[Player]) -> bool {
-        if !context.wanted(FRIENDS) {
+        if !context.wanted(FACES) {
             return false;
         }
         let known: HashSet<&str> = all.iter().map(|friend| friend.id.as_str()).collect();
+        let before = self.friends.len();
         self.friends.retain(|id, _| known.contains(id.as_str()));
+        if self.friends.len() < before {
+            let kept = self.friends.keys().map(|id| name_of(id)).collect();
+            context.leave_pictures(FACES, &kept);
+        }
         let mut missing: Vec<_> = all
             .iter()
             .filter_map(|friend| Some((friend, friend.picture.as_ref()?)))
             .filter(|(friend, from)| Held::lacks(self.friends.get(&friend.id), from))
             .collect();
         missing.sort_by_key(|(friend, _)| (friend.game.is_none(), !friend.is_there()));
-        let (is_any, began) = (!missing.is_empty(), Instant::now());
+        let (mut is_any, began) = (false, Instant::now());
         for (friend, from) in missing.into_iter().take(AT_ONCE) {
-            let name = format!("{FRIENDS}.{}.picture", friend.id);
-            let held = Held::fetch(context, &name, from, FRIEND_LARGEST).await;
+            let name = name_of(&friend.id);
+            let Some(held) = Held::fetch(context, &name, from, FRIEND_LARGEST).await else {
+                break;
+            };
+            is_any = true;
             self.friends.insert(friend.id.clone(), held);
             if began.elapsed() >= LONGEST {
                 break;
@@ -133,14 +149,51 @@ impl Pictures {
     }
 }
 
-async fn get(context: &Context, name: &str, from: &str, largest: usize) -> Option<String> {
-    let url = Url::parse(from).ok().filter(is_steams)?;
-    let net = Net::shared().ok()?;
-    let got = net.get(&url, Reach::Public, "image/*", None, largest);
-    match got.await.ok()? {
-        Answer::New(got) => context.picture(name, got.body),
-        Answer::Same { .. } => None,
+/// What a friend is called in the lists: the same each time, and not the number of their account.
+pub(super) fn face_of(id: &str) -> String {
+    let mut hash = DefaultHasher::new();
+    id.hash(&mut hash);
+    format!("f{:016x}", hash.finish())
+}
+
+/// What the server knows the picture of a friend by.
+fn name_of(id: &str) -> String {
+    format!("{FACES}.{}.picture", face_of(id))
+}
+
+/// Whether this says nothing of the picture: the host wants to be left alone, or can't be reached.
+fn is_for_later(fail: &Fail) -> bool {
+    match fail {
+        Fail::Wait(_) => true,
+        Fail::Error(why) => is_no_host(why) || ["HTTP 429", "HTTP 503"].contains(&why.as_str()),
+        Fail::Refused(_) | Fail::Certificate(_) => false,
     }
+}
+
+/// None: there is no such picture. An error: it isn't known now.
+async fn get(
+    context: &Context,
+    name: &str,
+    from: &str,
+    largest: usize,
+) -> Result<Option<String>, Fail> {
+    let url = Url::parse(from).ok().filter(is_steams);
+    let Some((url, net)) = url.zip(Net::shared().ok()) else {
+        return Ok(None);
+    };
+    let got = net.get(&url, Reach::Public, "image/*", None, largest);
+    match got.await {
+        Ok(Answer::New(got)) => Ok(context.picture(name, got.body)),
+        Err(fail) if is_for_later(&fail) => Err(fail),
+        Ok(Answer::Same { .. }) | Err(_) => Ok(None),
+    }
+}
+
+#[test]
+fn a_host_that_is_away_says_nothing_of_a_picture() {
+    let later = |why: &str| is_for_later(&Fail::Error(why.into()));
+    assert!(later("HTTP 429") && later("HTTP 503") && later("it could not be reached"));
+    assert!(!later("HTTP 404"));
 }
 
 #[test]

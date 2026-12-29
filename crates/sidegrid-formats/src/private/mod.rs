@@ -50,6 +50,8 @@ pub enum Left {
     Rule,
     /// An alert that would come at another time without it.
     Alert,
+    /// What a card waits for. It is always shown without it.
+    Waits,
 }
 
 /// What was left out, and where: the pages and cards by what people call them.
@@ -301,6 +303,12 @@ impl<'a> Cleaner<'a> {
             }
         }
         for key in gone {
+            // The card itself is nobody's.
+            if way.is("Card") && key == "when" {
+                map.remove("closes");
+                self.leave(Left::Waits);
+                continue;
+            }
             if let Some(instead) = instead(way, &key).filter(|_| !way.can_miss(&key, usize::MAX)) {
                 map.insert(key, instead);
                 continue;

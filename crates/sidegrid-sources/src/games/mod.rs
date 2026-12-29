@@ -15,7 +15,7 @@ use crate::blocking::Calls;
 use crate::host::{Context, PictureFile, Run, Source};
 use crate::reading::{Reading, State};
 use known::Known;
-pub use known::find;
+pub use known::{find, is_id, name_of};
 use running::Running;
 use serde_json::{Value, json};
 use shelf::Shelf;

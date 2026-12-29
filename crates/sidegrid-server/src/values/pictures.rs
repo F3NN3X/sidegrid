@@ -2,7 +2,7 @@
 //! the covers of games, only the place is kept.
 use crate::store::{Place, disk};
 use axum::body::Bytes;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, PoisonError};
 
 /// The one that is shown, and the one before it: a page may still be fetching that.
@@ -39,6 +39,16 @@ impl Pictures {
             of_name.remove(0);
         }
         version
+    }
+
+    /// Lets go of those of the names below `under`, but for `kept`.
+    pub fn leave(&self, under: &str, kept: &HashSet<String>) {
+        let mut all = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
+        let is_below = |name: &str| {
+            let rest = name.strip_prefix(under);
+            rest.is_some_and(|rest| rest.starts_with('.'))
+        };
+        all.retain(|name, _| !is_below(name) || kept.contains(name));
     }
 
     /// `may` says for the name of a value whether whoever asks may see it.

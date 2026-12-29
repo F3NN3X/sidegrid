@@ -120,6 +120,12 @@ it("pins a card with all that was chosen for it, and unpins it again as it was",
   expect(back.pages[0].cards.find(({ id }) => id === "a")).toEqual(own);
 });
 
+it("pins a card that waits for something without its condition, which nothing pinned has", () => {
+  const own = card("a", [0, 0, 2, 2], { when: "game.running", closes: true });
+  const pinned = pinCards("page-0", new Map([["a", { edge: "bottom", size: 90 } as const]]))(screen([[own]])) as Screen;
+  expect(pinned.pinned).toEqual([{ id: "a", widget: "sidegrid/value", edge: "bottom", size: 90 }]);
+});
+
 it("never lays what makes room on a card, or anything in place on another one", () => {
   const doc = screen([[card("a", [0, 0, 2, 2])], [card("b", [0, 0, 6, 4])]]);
   const inPlace = pinCards("page-0", new Map([["a", { at: [0, 0, 2, 2] } as const]]))(doc) as Screen;

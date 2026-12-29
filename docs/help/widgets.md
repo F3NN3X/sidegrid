@@ -18,6 +18,12 @@ A package can bring widgets that aren't in this list. Choose one under [Widgets]
 - Turn off **Faders** in Wave Link mixer or Volumes to expand the meters.
 - Set **Number display** to **Live level** in Wave Link mixer, Volumes or One sound. The maximum is 0 dB. Quiet and Muted replace the number when appropriate. Apps show set volume because Windows doesn't report their live levels.
 
+## Time and weather settings
+
+- **Countdown to a date far away:** turn on **Years and months** in Countdown. More than a month away it shows years, months and days; closer, days, hours and minutes.
+- **Weather in Day planner:** turn on **Weather behind events**. The line is the temperature and the bars are the chance of rain, from now on. It needs a [weather location](connections.md) and the **Timeline** view.
+- **Wind and sun:** set **View** of Weather to **Wind** for a compass, whose arrow points where the wind blows, or to **Sun** for the path of the sun between sunrise and sunset.
+
 ## Status bar and Stream Deck
 
 - **Rounded bar or bar at the screen edge:** set **Shape** of Status bar to **Capsule** or **Flush with screen edge**. For the second, place the card at that edge.
@@ -327,7 +333,7 @@ You choose: Face, Seconds, Blinking colon, Time zone.
 
 Appointments on a timeline with a current-time marker or a departure board.
 
-You choose: View, Look ahead, Direction.
+You choose: View, Look ahead, Direction, Weather behind events.
 
 ### Time rings
 
@@ -418,7 +424,7 @@ You choose: Buttons, Buttons per row.
 
 Count down to a date or show time since it passed.
 
-You choose: What, When, View, When it's over, Seconds.
+You choose: What, When, View, Years and months, When it's over, Seconds.
 
 ### Page buttons
 

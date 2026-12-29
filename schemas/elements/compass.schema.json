@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Compass",
+  "description": "A compass. Its arrow points where the wind blows.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../element-common.schema.json"
+    }
+  ],
+  "properties": {
+    "compass": {
+      "$ref": "../value-name.schema.json",
+      "description": "Where it comes from, in degrees."
+    }
+  },
+  "required": [
+    "compass"
+  ],
+  "unevaluatedProperties": false
+}

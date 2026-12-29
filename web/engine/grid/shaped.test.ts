@@ -45,3 +45,12 @@ it("ends at a rail", () => {
   // It lies along none of the edges, so its ends are what is against them.
   expect(beside).toEqual([true, true, true, true]);
 });
+
+it("goes to the edges of the screen with no space round the page, and keeps the gap to a rail", () => {
+  const pinned = [{ id: "rail", edge: "left", size: 100, rail: [{ pages: true }] }];
+  const cards = [{ id: "all", widget: "a/card", at: [0, 0, 8, 4] }];
+  const grid = { columns: 8, rows: 4, gap: 10, pad: 0 };
+  const doc = { size: all, grid, pages: [{ id: "one", title: "One", cards }], pinned } as unknown as Screen;
+  const item = place(doc, doc.pages[0], all).find(({ card }) => card.id === "all");
+  expect(item?.box).toEqual({ left: 110, top: 0, width: 690, height: 480 });
+});
