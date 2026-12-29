@@ -175,7 +175,7 @@ function Filled({ kept, onDone }: { kept: WireRustPanel; onDone: () => void }) {
     setSaid(no(state.is === "gone" ? NOT_SAVED : (troubleOf(state) ?? "Can't save right now. Try again.")));
   };
   return (
-    <form ref={form} onSubmit={onSubmit} aria-label="Rust Panel">
+    <form ref={form} onSubmit={onSubmit} onChange={() => said?.ok && setSaid(undefined)} aria-label="Rust Panel">
       <Details title="Rust Panel" about="PC sensors" onClose={() => leave(onDone, { whose: FORM })}>
         <Group>
           <p className={styles.about}>

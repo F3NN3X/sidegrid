@@ -352,6 +352,8 @@ export function ConnectionForm(props: {
       ref={form}
       onSubmit={save}
       onChange={({ target }) => {
+        // What went well was tried with what stood here before.
+        if (isGood) setSaid("");
         if (!(target instanceof HTMLSelectElement)) return;
         const { name, value } = target;
         setChosen((now) => choose(kind, now, name.replace("field:", ""), value));
