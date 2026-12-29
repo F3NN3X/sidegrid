@@ -37,7 +37,7 @@ async function opened(page, answers) {
       ],
     },
     widgets: {
-      "mine/web": widget({ web: `${origin}/`, keep: true, full: true }),
+      "mine/web": widget({ web: `${origin}/`, keep: true, full: true, zoom: 50 }),
       "mine/plain": widget({ text: "Plain" }),
     },
     known: {},
@@ -47,15 +47,19 @@ async function opened(page, answers) {
       commands: { "made.good": { title: "Good", with: { how: "text" } } },
     },
   });
-  const app = { answers, places: [], mice: [], touches: [] };
+  const app = { answers, places: [], mice: [], touches: [], again: [] };
   await page.exposeFunction("asApp", (command, { key, ...given }) => {
     expect(key).toBe("key");
     if (command === "site_place") {
       app.places.push(given.sites);
       return given.sites.map(() => app.answers);
     }
-    if (command === "site_mouse") app.mice.push(given);
-    else app.touches.push(given.touch);
+    if (command === "site_mouse") {
+      app.mice.push(given);
+      return "pointer";
+    }
+    if (command === "site_again") return void app.again.push(given.site);
+    app.touches.push(given.touch);
     return command === "touch_frame" ? true : null;
   });
   if (answers) {
@@ -161,17 +165,29 @@ test("the mouse and fingers are on the site where it is on top, and Sidegrid's o
   const site = { page: "one", card: "web" };
   try {
     await isOpen(page);
+    const cursor = () => page.locator(".site").evaluate((node) => getComputedStyle(node).cursor);
+    expect(await cursor()).toBe("auto");
     await page.mouse.move(...MIDDLE);
+    // The site says a moment later what shape it has there, so it is asked again.
+    await expect.poll(() => own.app.mice.map(({ mouse }) => mouse.is)).toEqual(["move", "move", "move"]);
+    await expect.poll(cursor).toBe("pointer");
+    own.app.mice.length = 0;
+    await page.mouse.move(MIDDLE[0] + 1, MIDDLE[1]);
+    await page.mouse.move(...MIDDLE);
+    await expect.poll(() => own.app.mice.length).toBeGreaterThan(1);
+    await page.waitForTimeout(200);
+    own.app.mice.length = 0;
     await page.mouse.down();
     await page.mouse.up();
     await page.mouse.wheel(0, 100);
     const heard = () => own.app.mice.map(({ site, mouse }) => [site.card, mouse.is]);
-    await expect.poll(heard).toEqual(["move", "down", "up", "wheel"].map((is) => ["web", is]));
-    expect(own.app.mice[1]).toMatchObject({ site, mouse: { x: 300, y: 200 } });
-    expect(own.app.mice[3].mouse.by).toBeLessThan(0);
+    await expect.poll(heard).toEqual(["down", "up", "wheel"].map((is) => ["web", is]));
+    expect(own.app.mice[0]).toMatchObject({ site, mouse: { x: 300, y: 200 } });
+    expect(own.app.mice[2].mouse.by).toBeLessThan(0);
     await page.mouse.click(700, 200);
     await expect.poll(own.done).toEqual(["tap"]);
     await expect.poll(() => own.app.mice.at(-1).mouse.is).toBe("leave");
+    expect(await cursor()).toBe("auto");
 
     await touch("touchStart", MIDDLE);
     await touch("touchMove", [300, 150]);
@@ -207,7 +223,16 @@ test("where a site can't be kept the card says so", async ({ page, browser }) =>
   try {
     // As every other web page then, with why.
     await expect(page.locator(".web iframe")).toBeVisible();
-    await expect(page.getByText("Allow this site in Edit to stay signed in.")).toBeVisible();
+    await expect(page.getByText("Allow this site in Edit to show it here.")).toBeVisible();
+    // At half its size there is twice as much of it, in the same place.
+    const [frame, around] = [page.locator(".web iframe"), page.locator(".framed")];
+    const [box, place] = [await frame.boundingBox(), await around.boundingBox()];
+    expect(Math.abs(box.width - place.width) + Math.abs(box.height - place.height)).toBeLessThan(1);
+    const wide = await page
+      .frameLocator(".web iframe")
+      .locator("html")
+      .evaluate(() => innerWidth);
+    expect(Math.abs(wide - 2 * place.width)).toBeLessThan(2);
     expect(await own.solid(MIDDLE)).toEqual([255]);
     own.app.answers = { is: "there", refused: "download" };
     await expect(page.getByText("This page can't save files here.")).toBeVisible();
@@ -215,9 +240,9 @@ test("where a site can't be kept the card says so", async ({ page, browser }) =>
     await expect(page.locator(".web iframe")).toHaveCount(0);
     // It is said once, over the site, and goes by itself.
     own.app.answers = { is: "there", refused: "address" };
-    await expect(page.getByText("Links to other sites aren't opened here.")).toBeVisible();
+    await expect(page.getByText("Link not opened.")).toBeVisible();
     own.app.answers = isThere;
-    await expect(page.getByText("Links to other sites aren't opened here.")).toBeHidden({ timeout: 9000 });
+    await expect(page.getByText("Link not opened.")).toBeHidden({ timeout: 9000 });
     await isOpen(page);
     own.app.answers = { is: "elsewhere", refused: null };
     await expect(page.getByText("This page goes on at another site.")).toBeVisible();
@@ -225,6 +250,11 @@ test("where a site can't be kept the card says so", async ({ page, browser }) =>
     own.app.answers = { is: "ended", refused: null };
     await expect(page.getByText("This page stopped.")).toBeVisible();
     await isShut(page);
+    await page.getByRole("button", { name: "Load again" }).click();
+    await expect.poll(() => own.app.again).toEqual([{ page: "one", card: "web" }]);
+    own.app.answers = isThere;
+    await isOpen(page);
+    await expect(page.getByRole("button", { name: "Load again" })).toHaveCount(0);
   } finally {
     await own.remove();
   }
@@ -232,7 +262,7 @@ test("where a site can't be kept the card says so", async ({ page, browser }) =>
   const elsewhere = await around.newPage();
   const other = await opened(elsewhere);
   try {
-    await expect(elsewhere.getByText("only shown in a display window of the Sidegrid app")).toBeVisible();
+    await expect(elsewhere.getByText("only shown in a display window of the app")).toBeVisible();
     await expect(elsewhere.locator("iframe")).toHaveCount(0);
   } finally {
     await other.remove();

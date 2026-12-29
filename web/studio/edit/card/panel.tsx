@@ -143,7 +143,7 @@ export function CardPanel({ edit, card }: { edit: Editing; card: Card }) {
           id="card.settings"
           settings={settings}
           chosen={chosen}
-          hidden={[...drawnBy, ...(held ? ["url"] : []), ...(isPage ? ["keep"] : [])]}
+          hidden={[...drawnBy, ...(held ? ["url"] : []), ...(isPage ? ["keep", "runs", "sees", "agent"] : [])]}
           onChange={setSettings}
         >
           {held && (

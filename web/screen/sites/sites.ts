@@ -63,6 +63,7 @@ function isMoving(node: Element) {
 
 export class Sites implements Kept {
   readonly #send: Send;
+  readonly #again: (site: Spot) => Promise<unknown>;
   readonly #makes: () => Input;
   readonly #holes = new Holes();
   readonly #all = new Map<HTMLElement, One>();
@@ -76,8 +77,8 @@ export class Sites implements Kept {
   #said = Number.NEGATIVE_INFINITY;
 
   /** `makes` is only called once there is a site. */
-  constructor(send: Send, makes: () => Input) {
-    [this.#send, this.#makes] = [send, makes];
+  constructor(send: Send, again: (site: Spot) => Promise<unknown>, makes: () => Input) {
+    [this.#send, this.#again, this.#makes] = [send, again, makes];
   }
 
   set reading(reading: Reading) {
@@ -105,6 +106,16 @@ export class Sites implements Kept {
         void this.#say();
       });
     };
+  }
+
+  again(node: HTMLElement) {
+    const spot = spotOf(node);
+    if (!spot) return;
+    const isAsked = () => {
+      this.#isNew = true;
+    };
+    // An app that didn't take it still says that the site ended.
+    this.#again(spot).then(isAsked, isAsked);
   }
 
   #start() {

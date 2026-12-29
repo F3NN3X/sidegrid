@@ -12,6 +12,8 @@ export interface Mouse {
 
 export class Mice {
   readonly #send: (site: Spot, mouse: Mouse) => Promise<unknown>;
+  /** Hears the shape that the mouse has on the site, as CSS calls it. */
+  shaped: (shape: string) => void = () => {};
   readonly #waiting: [Spot, Mouse][] = [];
   #isBusy = false;
 
@@ -28,8 +30,10 @@ export class Mice {
     if (this.#isBusy) return;
     this.#isBusy = true;
     // What the app doesn't take is over: the next one can work.
-    for (let next = this.#waiting.shift(); next; next = this.#waiting.shift())
-      await this.#send(...next).catch(() => undefined);
+    for (let next = this.#waiting.shift(); next; next = this.#waiting.shift()) {
+      const shape = await this.#send(...next).catch(() => undefined);
+      if (typeof shape === "string" && next[1].is !== "leave") this.shaped(shape);
+    }
     this.#isBusy = false;
   }
 }

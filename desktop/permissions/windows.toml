@@ -71,7 +71,7 @@ commands.allow = ["touch_frame"]
 [[permission]]
 identifier = "sites"
 description = "Says where the sites are that keep the user signed in, in the window that asks, and hands on what the mouse does on them. Never an address: that is asked of the server."
-commands.allow = ["site_place", "site_mouse"]
+commands.allow = ["site_place", "site_mouse", "site_again"]
 
 [[permission]]
 identifier = "site-sign-in"

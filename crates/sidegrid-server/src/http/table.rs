@@ -5,7 +5,7 @@ use super::{
     display, displays, drafts, export, files, first_start, fonts, history, library, live, logs,
     market, monitors, network, outside_picture, own, packages, pages, pair, panel, parts,
     plugin_picture, programs, report, reset, rules, rust_panel, secure, send, sensors, setup,
-    shown_by, shown_twice, sites, starts, status, ticket, uses, values,
+    shown_by, shown_twice, sites, starts, status, ticket, uses, values, web_page,
 };
 use crate::connections::{BACK, DONE};
 use crate::displays::keys::same;
@@ -246,6 +246,7 @@ pub fn table() -> Vec<Route> {
         route(Method::POST, "/api/rules/try", ThisPc, rules::try_out),
         route(Method::PUT, DISPLAY_SCREEN, ThisPc, displays::give).and_editors(),
         route(Method::GET, DISPLAY_SITES, ThisPc, sites::of_display),
+        route(Method::GET, "/api/web-page", ThisPc, web_page::look),
         route(Method::POST, "/api/displays/name", ThisPc, displays::name),
         route(Method::POST, "/api/displays/pair", ThisPc, pair::display),
         route(Method::DELETE, DISPLAY_KEY, ThisPc, pair::send_away),

@@ -2,17 +2,18 @@
 //! ask, open, save or start something is turned down, as somebody at a display couldn't answer a question of Windows' anyway.
 #![allow(unsafe_code)]
 // The calls of WebView2 itself, on the thread of the windows.
+use super::client::Client;
 use serde_json::Value;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use tauri::Url;
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     COREWEBVIEW2_PERMISSION_STATE_DENY, COREWEBVIEW2_SERVER_CERTIFICATE_ERROR_ACTION_CANCEL,
-    ICoreWebView2, ICoreWebView2_4, ICoreWebView2_5, ICoreWebView2_10, ICoreWebView2_11,
-    ICoreWebView2_14, ICoreWebView2_18, ICoreWebView2_25, ICoreWebView2_27,
+    ICoreWebView2, ICoreWebView2_2, ICoreWebView2_4, ICoreWebView2_5, ICoreWebView2_10,
+    ICoreWebView2_11, ICoreWebView2_14, ICoreWebView2_18, ICoreWebView2_25, ICoreWebView2_27,
     ICoreWebView2NavigationStartingEventArgs, ICoreWebView2NewWindowRequestedEventHandler,
-    ICoreWebView2PermissionRequestedEventArgs3, ICoreWebView2Settings3, ICoreWebView2Settings4,
-    ICoreWebView2Settings5, ICoreWebView2Settings6,
+    ICoreWebView2PermissionRequestedEventArgs3, ICoreWebView2Settings2, ICoreWebView2Settings3,
+    ICoreWebView2Settings4, ICoreWebView2Settings5, ICoreWebView2Settings6,
 };
 use webview2_com::{
     AddScriptToExecuteOnDocumentCreatedCompletedHandler, BasicAuthenticationRequestedEventHandler,
@@ -162,26 +163,27 @@ const SCRIPT: &str = r#"(() => {
 })()"#;
 
 /// A method of the engine's debugging protocol, and what it is told.
-type Told = (windows_core::PCWSTR, windows_core::PCWSTR);
+type Told = (HSTRING, HSTRING);
 
 /// What the engine itself is told, for whatever finds a way around the script: a list of files opens nothing, and a key of Windows' or on a
 /// stick is asked of nobody. A frame of another site has to be told apart, and we hear of those by the third. The last isn't for a window to sign in.
-const TOLD: &[Told] = &[
-    (w!("Page.enable"), w!("{}")),
+const TOLD: [(&str, &str); 4] = [
+    ("Page.enable", "{}"),
+    ("Page.setInterceptFileChooserDialog", r#"{"enabled":true}"#),
     (
-        w!("Page.setInterceptFileChooserDialog"),
-        w!(r#"{"enabled":true}"#),
+        "Target.setAutoAttach",
+        r#"{"autoAttach":true,"waitForDebuggerOnStart":false,"flatten":true}"#,
     ),
-    (
-        w!("Target.setAutoAttach"),
-        w!(r#"{"autoAttach":true,"waitForDebuggerOnStart":false,"flatten":true}"#),
-    ),
-    (w!("WebAuthn.enable"), w!("{}")),
+    ("WebAuthn.enable", "{}"),
 ];
 
 /// Tells it one after the other. The first error ends that.
-fn tell(core: ICoreWebView2, all: &'static [Told], done: impl FnOnce(Result<()>) + 'static) {
-    let Some(((method, with), rest)) = all.split_first() else {
+fn tell(
+    core: ICoreWebView2,
+    mut all: std::vec::IntoIter<Told>,
+    done: impl FnOnce(Result<()>) + 'static,
+) {
+    let Some((method, with)) = all.next() else {
         return done(Ok(()));
     };
     let next = core.clone();
@@ -190,14 +192,14 @@ fn tell(core: ICoreWebView2, all: &'static [Told], done: impl FnOnce(Result<()>)
     let handler = CallDevToolsProtocolMethodCompletedHandler::create(Box::new(move |how, _| {
         if let Some(done) = own.take() {
             match how {
-                Ok(()) => tell(next, rest, done),
+                Ok(()) => tell(next, all, done),
                 Err(e) => done(Err(e)),
             }
         }
         Ok(())
     }));
-    // SAFETY: the engine is alive and holds the handler itself, and the texts are there for as long as the program.
-    let asked = unsafe { core.CallDevToolsProtocolMethod(*method, *with, &handler) };
+    // SAFETY: the engine is alive and holds the handler itself, and copies the texts.
+    let asked = unsafe { core.CallDevToolsProtocolMethod(&method, &with, &handler) };
     if let Err(e) = asked
         && let Some(done) = told.take()
     {
@@ -206,7 +208,7 @@ fn tell(core: ICoreWebView2, all: &'static [Told], done: impl FnOnce(Result<()>)
 }
 
 /// The same for each frame that has an engine of its own, as those of another site have.
-fn tell_frames(core: &ICoreWebView2, all: &'static [Told]) -> Result<()> {
+fn tell_frames(core: &ICoreWebView2, all: Vec<Told>) -> Result<()> {
     let own = core.cast::<ICoreWebView2_11>()?;
     let came = DevToolsProtocolEventReceivedEventHandler::create(Box::new(move |_, args| {
         let Some(args) = args else { return Ok(()) };
@@ -214,15 +216,17 @@ fn tell_frames(core: &ICoreWebView2, all: &'static [Told]) -> Result<()> {
         // SAFETY: the arguments are the engine's own, for the length of this call, and the text is ours to give back.
         unsafe { args.ParameterObjectAsJson(&mut what)? };
         let what: Value = serde_json::from_str(&take_pwstr(what)).unwrap_or_default();
-        if what["targetInfo"]["type"] == "iframe"
+        // What a page runs beside itself has to say the same of the device.
+        let kind = what["targetInfo"]["type"].as_str().unwrap_or_default();
+        if ["iframe", "worker"].contains(&kind)
             && let Some(session) = what["sessionId"].as_str()
         {
             let session = HSTRING::from(session);
-            for (method, with) in all {
+            for (method, with) in &all {
                 // One that has gone again only gives an error. The script is in each of them however this ends.
                 // SAFETY: the engine is alive, and copies the texts.
                 let _ = unsafe {
-                    own.CallDevToolsProtocolMethodForSession(&session, *method, *with, None)
+                    own.CallDevToolsProtocolMethodForSession(&session, method, with, None)
                 };
             }
         }
@@ -238,11 +242,12 @@ fn tell_frames(core: &ICoreWebView2, all: &'static [Told]) -> Result<()> {
 
 /// Turns down all of that, before the site is loaded: `done` hears when it is, and only then it may be. Any of it that can't be set is an
 /// error, here or there, and then the site isn't shown.
-/// `more`: it is a window to sign in. There the user can use a key of Windows' or on a stick.
+/// `client`: what the site is told that it is on. `more`: it is a window to sign in. There the user can use a key of Windows' or on a stick.
 pub fn set(
     core: &ICoreWebView2,
     rules: &Rc<RefCell<Option<Rules>>>,
     turned: &Rc<Turned>,
+    client: &Client,
     more: Option<More>,
     done: impl FnOnce(Result<()>) + 'static,
 ) -> Result<()> {
@@ -306,6 +311,17 @@ pub fn set(
         pinch.SetIsPinchZoomEnabled(false)?;
         let swipe = settings.cast::<ICoreWebView2Settings6>()?;
         swipe.SetIsSwipeNavigationEnabled(false)?;
+        // Also for the frames in it and what it runs beside itself, which are told nothing below.
+        let mut version = PWSTR::null();
+        core.cast::<ICoreWebView2_2>()?
+            .Environment()?
+            .BrowserVersionString(&mut version)?;
+        let version = take_pwstr(version);
+        if let Some(agent) = client.agent(&version) {
+            settings
+                .cast::<ICoreWebView2Settings2>()?
+                .SetUserAgent(&HSTRING::from(agent))?;
+        }
 
         let own = NavigationStartingEventHandler::create(Box::new(move |_, args| page(args)));
         core.add_NavigationStarting(&own, &mut token)?;
@@ -375,13 +391,19 @@ pub fn set(
         }));
         core.cast::<ICoreWebView2_27>()?
             .add_ScreenCaptureStarting(&own, &mut token)?;
-        let all = if is_sign_in { &TOLD[..3] } else { TOLD };
-        tell_frames(core, all)?;
+        let own = if is_sign_in { &TOLD[..3] } else { &TOLD[..] };
+        let own = own
+            .iter()
+            .map(|(method, with)| ((*method).into(), (*with).into()));
+        let more = client.calls(&version).into_iter();
+        let more = more.map(|(method, with)| (method.into(), with.to_string().into()));
+        let all: Vec<Told> = own.chain(more).collect();
+        tell_frames(core, all.clone())?;
         let own = core.clone();
         let added =
             AddScriptToExecuteOnDocumentCreatedCompletedHandler::create(Box::new(move |how, _| {
                 match how {
-                    Ok(()) => tell(own, all, done),
+                    Ok(()) => tell(own, all.into_iter(), done),
                     Err(e) => done(Err(e)),
                 }
                 Ok(())

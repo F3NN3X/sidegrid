@@ -37,7 +37,7 @@ pub fn copied(
             let settings = doc.get_mut("settings").and_then(Value::as_array_mut);
             settings
                 .into_iter()
-                .for_each(|all| all.retain(|one| one["id"] != "keep"));
+                .for_each(|all| all.retain(|one| !foreign::KEEP.iter().any(|id| one["id"] == *id)));
         }
     }
     match kind {
