@@ -576,32 +576,26 @@ async fn sends(
 
 /// Sets the wallpaper, or leaves it as it was.
 async fn paper(shared: &Arc<Shared>, id: &str, picture: String) -> Result<(), Wrong> {
+    let _turn = shared.wallpaper.turn.lock().await;
     let no = |say: String| Wrong::from(NotDone::Failed(say));
     let kept = back::files(shared.scenes.lock().kept.values());
     let wallpaper = Arc::clone(&shared.wallpaper);
-    let look = move || {
-        let now = wallpaper.now()?;
-        let next = wallpaper.with(&now, &picture, &kept)?;
-        Ok((now, next))
-    };
-    let looked = tokio::task::spawn_blocking(look).await;
-    let (now, next) = looked.map_err(|_| Wrong::failed())?.map_err(no)?;
-    let one = back::One::wallpaper(&now, &next);
+    let look = move || wallpaper.look(&picture, &kept);
+    let record = tokio::task::spawn_blocking(look).await;
+    let record = record.map_err(|_| Wrong::failed())?.map_err(no)?;
+    let one = back::One::wallpaper(&record);
     let first = one.clone();
     let were = Scenes::change(shared, |all| back::take(all, id, first)).await;
     let wallpaper = Arc::clone(&shared.wallpaper);
-    let put = move || {
-        wallpaper.put(&next).inspect_err(|_| {
-            // It can be on one monitor and not on the other.
-            let _ = wallpaper.put(&now);
-        })
+    let done = tokio::task::spawn_blocking(move || wallpaper.put(&record)).await;
+    let Err(why) = done.map_err(|_| Wrong::failed())? else {
+        return Ok(());
     };
-    let done = tokio::task::spawn_blocking(put).await;
-    let done = done.map_err(|_| Wrong::failed())?;
-    if done.is_err() {
+    // As long as some of it is there, what was before is all that brings it back.
+    if why.is_back {
         Scenes::change(shared, |all| back::give(all, id, &one, were)).await;
     }
-    done.map_err(no)
+    Err(no(why.say))
 }
 
 /// The same for the lights, whose source remembers itself how they were.

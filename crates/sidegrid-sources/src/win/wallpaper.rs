@@ -1,8 +1,11 @@
 //! The wallpaper, as Windows' own settings read and set it.
 use super::registry::number;
 use super::system::processes;
-use crate::wallpaper::{Behind, Found};
+use crate::wallpaper::{Fail, Found};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self, RecvTimeoutError};
+use std::time::Duration;
 use windows::Win32::System::Com::{
     CLSCTX_ALL, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree,
     CoUninitialize,
@@ -10,9 +13,7 @@ use windows::Win32::System::Com::{
 use windows::Win32::UI::Shell::{
     DESKTOP_WALLPAPER_POSITION, DSS_SLIDESHOW, DesktopWallpaper, IDesktopWallpaper,
 };
-use windows::core::{HSTRING, PCWSTR, PWSTR, Result, w};
-
-const NOT: &str = "Windows didn't take the wallpaper.";
+use windows::core::{HSTRING, PWSTR, Result, w};
 
 /// A text that Windows made for us, and lets go of it.
 fn taken(text: PWSTR) -> String {
@@ -24,22 +25,47 @@ fn taken(text: PWSTR) -> String {
     }
 }
 
+/// How long Windows has for one thing. What draws the desktop can hang.
+const PATIENCE: Duration = Duration::from_secs(5);
+/// One that hangs is still at it. Nothing more is asked until it is over: it would only wait behind that, and do its part after a later one.
+static IS_BUSY: AtomicBool = AtomicBool::new(false);
+
 /// Does this on a thread that is set up for it.
-fn with<T: Send>(work: impl FnOnce(&IDesktopWallpaper) -> Result<T> + Send) -> Result<T> {
-    let run = move || {
-        // SAFETY: COM is this thread's own and let go on it, after all that was made with it is gone.
-        unsafe {
-            CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()?;
-            let done = CoCreateInstance(&DesktopWallpaper, None, CLSCTX_ALL)
-                .and_then(|desktop: IDesktopWallpaper| work(&desktop));
-            CoUninitialize();
-            done
+fn with<T: Send + 'static>(
+    work: impl FnOnce(&IDesktopWallpaper) -> Result<T> + Send + 'static,
+) -> std::result::Result<T, Fail> {
+    if IS_BUSY.swap(true, Ordering::AcqRel) {
+        return Err(Fail::Late);
+    }
+    let (says, hears) = mpsc::channel();
+    std::thread::spawn(move || {
+        struct Over;
+        impl Drop for Over {
+            fn drop(&mut self) {
+                IS_BUSY.store(false, Ordering::Release);
+            }
         }
-    };
-    std::thread::scope(|scope| {
-        let done = scope.spawn(run).join();
-        done.unwrap_or_else(|_| Err(windows::core::Error::empty()))
-    })
+        let over = Over;
+        // SAFETY: COM is this thread's own and let go on it, after all that was made with it is gone.
+        let done = unsafe {
+            CoInitializeEx(None, COINIT_APARTMENTTHREADED)
+                .ok()
+                .and_then(|()| {
+                    let done = CoCreateInstance(&DesktopWallpaper, None, CLSCTX_ALL)
+                        .and_then(|desktop: IDesktopWallpaper| work(&desktop));
+                    CoUninitialize();
+                    done
+                })
+        };
+        // Before the answer: whoever hears it may ask again at once.
+        drop(over);
+        let _ = says.send(done);
+    });
+    match hears.recv_timeout(PATIENCE) {
+        Ok(done) => done.map_err(|_| Fail::No),
+        Err(RecvTimeoutError::Timeout) => Err(Fail::Late),
+        Err(RecvTimeoutError::Disconnected) => Err(Fail::No),
+    }
 }
 
 /// The monitors that are on. Windows also remembers others.
@@ -75,7 +101,10 @@ pub fn find() -> std::result::Result<Found, String> {
         }
         Ok(found)
     });
-    let mut found = read.map_err(|_| "Windows didn't say which wallpaper is on.".to_string())?;
+    let mut found = read.map_err(|why| match why {
+        Fail::Late => why.say().to_string(),
+        Fail::No => "Windows didn't say which wallpaper is on.".to_string(),
+    })?;
     // Nobody at Microsoft wrote down this one. Without it a slideshow and a plain color are still seen.
     let chosen = w!(r"Software\Microsoft\Windows\CurrentVersion\Explorer\Wallpapers");
     found.kind = number(chosen, w!("BackgroundType"));
@@ -86,33 +115,23 @@ pub fn find() -> std::result::Result<Found, String> {
     Ok(found)
 }
 
-pub fn put(behind: &Behind) -> std::result::Result<(), String> {
-    let done = with(|desktop| {
-        let file = |picture: &PathBuf| HSTRING::from(picture.as_os_str());
-        let first = behind.pictures.first();
-        let is_one = first.is_some_and(|(_, first)| {
-            let mut all = behind.pictures.iter();
-            all.all(|(_, picture)| picture == first)
-        });
-        // SAFETY: each text is there until its call is back.
-        unsafe {
-            if let Some((_, first)) = first {
-                // A monitor that came since has this one too.
-                desktop.SetWallpaper(PCWSTR::null(), &file(first))?;
+pub fn put(pictures: &[(String, PathBuf)], position: Option<i32>) -> std::result::Result<(), Fail> {
+    let pictures = pictures.to_vec();
+    with(move |desktop| {
+        // By the name of each: without one Windows gives it to all, also to those that nobody asked for.
+        for name in monitors(desktop)? {
+            let mut all = pictures.iter();
+            if let Some((_, picture)) = all.find(|(own, _)| name.to_string_lossy() == *own) {
+                // SAFETY: both texts are there until the call is back.
+                unsafe { desktop.SetWallpaper(&name, &HSTRING::from(picture.as_os_str()))? };
             }
-            if !is_one {
-                for name in monitors(desktop)? {
-                    let mut all = behind.pictures.iter();
-                    if let Some((_, picture)) = all.find(|(own, _)| name.to_string_lossy() == *own)
-                    {
-                        desktop.SetWallpaper(&name, &file(picture))?;
-                    }
-                }
-            }
-            desktop.SetPosition(DESKTOP_WALLPAPER_POSITION(behind.position))
         }
-    });
-    done.map_err(|_| NOT.to_string())
+        match position {
+            // SAFETY: it only takes a number.
+            Some(at) => unsafe { desktop.SetPosition(DESKTOP_WALLPAPER_POSITION(at)) },
+            None => Ok(()),
+        }
+    })
 }
 
 /// Only looks, and says nothing of what it saw but how many: `cargo test -p sidegrid-sources windows_says -- --ignored --nocapture`.

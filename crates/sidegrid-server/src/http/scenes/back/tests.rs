@@ -353,69 +353,30 @@ fn on_another_screen_a_swipe_is_no_way_out_of_it() {
 }
 
 #[tokio::test]
-async fn the_wallpaper_comes_back_unless_somebody_chose_another() {
-    use crate::wallpaper::stand_in::Made;
-    use sidegrid_sources::wallpaper::Found;
-    let root = std::env::temp_dir().join(format!("sidegrid-paper-{}", std::process::id()));
-    let store = Arc::new(Store::open(&root, "2.0.0"));
-    let mut picture = Vec::new();
-    let webp = image::codecs::webp::WebPEncoder::new_lossless(&mut picture);
-    webp.encode(&[40; 4 * 2 * 3], 4, 2, image::ExtendedColorType::Rgb8)
-        .expect("a picture");
-    let (name, _) = store
-        .add_to_library("harbour.webp", &picture, (4, 2))
-        .expect("added");
-    let old = root.join("old.jpg");
-    std::fs::write(&old, "old").expect("written");
-    let found = Found {
-        pictures: vec![("one".into(), old.clone()), ("two".into(), old.clone())],
-        position: 2,
-        kind: Some(0),
-        ..Found::default()
+async fn the_wallpaper_is_of_the_last_scene_and_stays_kept_until_it_is_back() {
+    use crate::wallpaper::tests::Desk;
+    let desk = Desk::new("scenes", &[("one", "a"), ("two", "b")]);
+    let mut all = All::new();
+    let mut runs = |desk: &Desk, scene: &str, picture: &str| {
+        let kept = files(all.values());
+        let record = desk.paper.look(picture, &kept).expect("a picture");
+        take(&mut all, scene, One::wallpaper(&record));
+        assert_eq!(desk.paper.put(&record), Ok(()));
+        all.clone()
     };
-    let made = Made(Arc::new(Mutex::new(found)));
-    let paper = Arc::new(Wallpaper::on(Arc::clone(&store), Box::new(made.clone())));
-    let shows = || made.0.lock().expect("the desktop").clone();
-
-    let now = paper.now().expect("a picture");
-    let next = paper
-        .with(&now, &format!("mine/{name}"), &[])
-        .expect("a file");
-    assert!(paper.with(&now, "mine/stranger.jpg", &[]).is_err());
-    let file = &next.pictures[0].1;
-    // Windows can't read every WebP.
-    assert_eq!(file.extension().and_then(|end| end.to_str()), Some("jpg"));
-    assert!(file.is_file());
-    paper.put(&next).expect("set");
-    let one = One::wallpaper(&now, &next);
-    // A monitor that is off meanwhile is no change of anybody's.
-    made.0.lock().expect("the desktop").pictures.pop();
-    assert!(matches!(
-        super::paper(&paper, &one, || true).await,
-        Went::Back
-    ));
-    assert_eq!((&shows().pictures[0].1, shows().position), (&old, 2));
-
-    paper.put(&next).expect("set");
-    made.0.lock().expect("the desktop").pictures[0].1 = root.join("state/other.jpg");
-    std::fs::write(root.join("state/other.jpg"), "other").expect("written");
-    assert!(matches!(super::paper(&paper, &one, || true).await, Went::Never(why) if why == SINCE));
-    made.0.lock().expect("the desktop").is_slideshow = true;
-    let why = super::paper(&paper, &one, || true).await;
-    assert!(matches!(why, Went::NotNow(why) if why.contains("slideshow")));
-    // Another scene that sets one takes this one over, also when a monitor has gone since.
-    let mut fewer = next.clone();
-    fewer.pictures.pop();
-    let mut all = HashMap::from([("film".to_string(), vec![one.clone()])]);
-    take(&mut all, "night", One::wallpaper(&fewer, &now));
-    assert_eq!(all["film"], []);
-    assert_eq!(
-        all.get("night"),
-        None,
-        "it shows again what there was before both"
-    );
-    assert_eq!(files([vec![one]].iter()), [old.clone(), old]);
-    let _ = std::fs::remove_dir_all(&root);
+    runs(&desk, "break", &desk.first);
+    let two = desk.unplugs("two");
+    let all = runs(&desk, "night", &desk.second);
+    assert_eq!(all["break"], []);
+    let still = || all["night"].first().cloned();
+    let went = super::paper(&desk.paper, still).await;
+    assert!(matches!(went, Went::NotNow(why) if why.contains("off")));
+    // It still has the picture of the first scene.
+    desk.plugs(two);
+    assert!(matches!(super::paper(&desk.paper, still).await, Went::Back));
+    assert_eq!(desk.shows(), [desk.file("a"), desk.file("b")]);
+    let went = super::paper(&desk.paper, || None).await;
+    assert!(matches!(went, Went::Never(why) if why == SINCE));
 }
 
 /// `web/studio/rules/scenes/changes.test.ts` holds the studio to the same list.

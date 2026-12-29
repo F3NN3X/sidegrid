@@ -36,8 +36,8 @@ const DRAWS: [(&str, &str); 4] = [
 ];
 
 impl Found {
-    /// What is there, when it can come back. Else why nothing is changed.
-    pub fn judged(self, is_file: impl Fn(&Path) -> bool) -> Result<Behind, String> {
+    /// Whether the pictures are the user's to choose one by one, and nothing changes them by itself. Else what does.
+    pub fn free(&self) -> Result<(), String> {
         let no = |why: &str| Err(why.to_string());
         if self.is_forbidden {
             return no("Your organization has set the wallpaper of this PC.");
@@ -62,6 +62,13 @@ impl Found {
         if self.kind == Some(3) || self.pictures.iter().any(is_spotlight) {
             return no("Windows Spotlight is on. Choose a picture in Windows first.");
         }
+        Ok(())
+    }
+
+    /// What is there, when it can come back. Else why nothing is changed.
+    pub fn judged(self, is_file: impl Fn(&Path) -> bool) -> Result<Behind, String> {
+        let no = |why: &str| Err(why.to_string());
+        self.free()?;
         let is_none = |(_, picture): &(String, PathBuf)| picture.as_os_str().is_empty();
         if self.kind == Some(1) || self.pictures.is_empty() || self.pictures.iter().any(is_none) {
             return no("Windows shows a plain color. Choose a picture there first.");
@@ -78,12 +85,30 @@ impl Found {
     }
 }
 
+/// Why it wasn't done.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Fail {
+    /// Windows hasn't answered in time. It can still do it later.
+    Late,
+    No,
+}
+
+impl Fail {
+    pub fn say(self) -> &'static str {
+        match self {
+            Self::Late => "Windows doesn't answer now. Try again in a moment.",
+            Self::No => "Windows didn't take the wallpaper.",
+        }
+    }
+}
+
 /// Windows, or what stands in for it.
 pub trait Desktop: Send + Sync {
     /// Looks, and changes nothing.
     fn find(&self) -> Result<Found, String>;
-    /// Gives these monitors these pictures.
-    fn put(&self, behind: &Behind) -> Result<(), String>;
+    /// Gives these monitors these pictures, one after the other, and then has all lie like this. No other monitor gets another one. When it
+    /// fails, some of it can be done.
+    fn put(&self, pictures: &[(String, PathBuf)], position: Option<i32>) -> Result<(), Fail>;
 }
 
 /// The real one.
@@ -96,8 +121,8 @@ impl Desktop for Windows {
         crate::win::wallpaper::find()
     }
 
-    fn put(&self, behind: &Behind) -> Result<(), String> {
-        crate::win::wallpaper::put(behind)
+    fn put(&self, pictures: &[(String, PathBuf)], position: Option<i32>) -> Result<(), Fail> {
+        crate::win::wallpaper::put(pictures, position)
     }
 }
 

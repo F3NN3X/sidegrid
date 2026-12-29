@@ -37,7 +37,7 @@ A narrow **Scenes** card, below 200 pixels, has no room for the Back button.
 
 ## Change the wallpaper
 
-The step **Set the wallpaper** has Windows show a picture of your library on all monitors. Turn on **Let scenes change the wallpaper** in [Settings › Safety](settings:safety) first. Only a scene can do it, so that **Back** always knows the old one.
+The step **Set the wallpaper** has Windows show a picture of your library on all monitors. Turn on **Let scenes change the wallpaper** in [Settings › Safety](settings:safety) first. Only a scene can do it: it remembers the old one for **Back**, with a copy of the picture. When you delete the scene, that is gone.
 
 Sidegrid leaves the wallpaper alone, and the scene says why, when the old one couldn't come back:
 
@@ -45,7 +45,9 @@ Sidegrid leaves the wallpaper alone, and the scene says why, when the old one co
 - Wallpaper Engine or Lively Wallpaper is running. Sidegrid doesn't recognize other wallpaper apps
 - the file of the wallpaper on one of your monitors is gone, or your organization has set it.
 
-With several desktops in Task View, the picture changes on the one you see.
+**Back** goes by each monitor. One that shows another picture by then keeps it. One that is off gets its old picture when you press **Back** again once it is on.
+
+With several desktops in Task View, the picture changes on the one you see. Press **Back** on the same desktop.
 
 ## Run it from a display
 

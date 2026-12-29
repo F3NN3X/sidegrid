@@ -10,14 +10,13 @@ use crate::store::Store;
 use crate::values::Values;
 use crate::values::commands::check;
 use crate::values::known::Known;
-use crate::wallpaper::Wallpaper;
+use crate::wallpaper::{Gone, Record, Wallpaper};
 use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use sidegrid_formats::foreign::SET_WALLPAPER;
 use sidegrid_sources::Found;
 use sidegrid_sources::openrgb::{RETURN, SCENE};
-use sidegrid_sources::wallpaper::Behind;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -201,9 +200,17 @@ impl One {
     }
 
     /// Another wallpaper.
-    pub fn wallpaper(before: &Behind, left: &Behind) -> Self {
-        let name = "Wallpaper".to_string();
-        Self::new(Thing::Wallpaper, name, json!(before), json!(left))
+    pub fn wallpaper(record: &Record) -> Self {
+        let (name, before) = ("Wallpaper".to_string(), json!(record));
+        // All of it is in the record.
+        let left = record.is_nothing().then(|| before.clone());
+        Self::new(Thing::Wallpaper, name, before, left.unwrap_or_default())
+    }
+
+    fn record(&self) -> Option<Record> {
+        let is_one = self.thing == Thing::Wallpaper;
+        let record = is_one.then(|| serde_json::from_value(self.before.clone()));
+        record?.ok()
     }
 
     fn new(thing: Thing, name: String, before: Value, left: Value) -> Self {
@@ -223,10 +230,6 @@ impl One {
         match self.thing {
             Thing::Shown(_) if self.before["screen"] != self.left["screen"] => {
                 now["screen"] == self.left["screen"]
-            }
-            Thing::Wallpaper => {
-                let of = |value: &Value| serde_json::from_value::<Behind>(value.clone());
-                matches!((of(now), of(&self.left)), (Ok(now), Ok(left)) if is_behind(&now, &left))
             }
             _ => is_same(now, &self.left),
         }
@@ -301,7 +304,10 @@ pub fn take(all: &mut HashMap<String, Kept>, id: &str, mut one: One) -> Before {
         let own = kept.extract_if(.., |own| own.thing == one.thing);
         were.extend(own.map(|own| (scene.clone(), own)));
     }
-    if let Some((_, own)) = were
+    let theirs = were.iter().find_map(|(_, own)| own.record());
+    if let Some((own, theirs)) = one.record().zip(theirs) {
+        one = One::wallpaper(&own.after(&theirs));
+    } else if let Some((_, own)) = were
         .iter()
         .find(|(_, own)| own.can() && own.is_left(&one.before))
     {
@@ -405,10 +411,7 @@ pub async fn go(shared: &Arc<Shared>, by: &By, scene: &str, all: &Kept) -> (usiz
             may.map_err(Wrong::into_say)
         };
         // What went back before this can have taken a while, and another scene can have run meanwhile.
-        let is_still = {
-            let (shared, id, one) = (Arc::clone(shared), scene.to_string(), one.clone());
-            move || shared.scenes.still(&id, &one).is_some()
-        };
+        let is_still = || shared.scenes.still(scene, one).is_some();
         let went = match &one.thing {
             _ if !is_still() => Went::Never(SINCE.into()),
             _ if one.before.is_null() => Went::Never("nobody could say how it was".into()),
@@ -418,7 +421,7 @@ pub async fn go(shared: &Arc<Shared>, by: &By, scene: &str, all: &Kept) -> (usiz
                 Err(why) => Went::NotNow(why),
             },
             Thing::Wallpaper => match may(SET_WALLPAPER) {
-                Ok(()) => paper(&shared.wallpaper, one, is_still).await,
+                Ok(()) => paper(&shared.wallpaper, || shared.scenes.still(scene, one)).await,
                 Err(why) => Went::NotNow(why),
             },
             Thing::Shown(display) => show(shared, one, display).await,
@@ -521,54 +524,30 @@ async fn settled(
     }
 }
 
-async fn paper(
-    wallpaper: &Arc<Wallpaper>,
-    one: &One,
-    is_still: impl Fn() -> bool + Send + 'static,
-) -> Went {
-    let of = |value: &Value| serde_json::from_value::<Behind>(value.clone());
-    let Ok((before, left)) = of(&one.before).and_then(|before| Ok((before, of(&one.left)?))) else {
+/// `still`: it as it is once nobody else changes the wallpaper.
+async fn paper(wallpaper: &Arc<Wallpaper>, still: impl Fn() -> Option<One>) -> Went {
+    let _turn = wallpaper.turn.lock().await;
+    let Some(one) = still() else {
+        return Went::Never(SINCE.into());
+    };
+    let Some(record) = one.record() else {
         return Went::Never("nobody could say how it was".into());
     };
     let wallpaper = Arc::clone(wallpaper);
-    let work = move || {
-        let now = match wallpaper.now() {
-            Ok(now) => now,
-            Err(why) => return Went::NotNow(why),
-        };
-        if is_behind(&now, &before) {
-            return Went::Back;
-        }
-        if !is_behind(&now, &left) || !is_still() {
-            return Went::Never(SINCE.into());
-        }
-        // It can be on a disk that isn't there just now.
-        if !before.pictures.iter().all(|(_, picture)| picture.is_file()) {
-            return Went::NotNow("its file isn't there".into());
-        }
-        let done = wallpaper.put(&before);
-        done.map_or_else(Went::NotNow, |()| Went::Back)
-    };
-    let done = tokio::task::spawn_blocking(work).await;
-    done.unwrap_or_else(|_| Went::NotNow("it didn't work".into()))
+    let went = tokio::task::spawn_blocking(move || wallpaper.go_back(&record)).await;
+    match went {
+        Ok(Gone::Back) => Went::Back,
+        Ok(Gone::Mostly(why)) => Went::Never(why),
+        Ok(Gone::NotNow(why)) => Went::NotNow(why),
+        Err(_) => Went::NotNow("it didn't work".into()),
+    }
 }
 
-/// Whether both show the same on each monitor they have in common: one can have gone or come since.
-fn is_behind(one: &Behind, other: &Behind) -> bool {
-    let is_one = |(on, picture): &(String, PathBuf)| {
-        let mut all = other.pictures.iter();
-        all.find(|(own, _)| own == on)
-            .is_none_or(|(_, own)| own == picture)
-    };
-    one.position == other.position && one.pictures.iter().all(is_one)
-}
-
-/// The pictures that something can go back to.
+/// The pictures that something can go back to, and those that are shown because of a scene.
 pub fn files<'a>(all: impl Iterator<Item = &'a Kept>) -> Vec<PathBuf> {
-    let papers = all.flatten().filter(|one| one.thing == Thing::Wallpaper);
-    let papers = papers.filter_map(|one| serde_json::from_value::<Behind>(one.before.clone()).ok());
-    let files = papers.flat_map(|behind| behind.pictures);
-    files.map(|(_, picture)| picture).collect()
+    let records = all.flatten().filter_map(One::record);
+    let files = records.flat_map(|record| record.files().cloned().collect::<Vec<_>>());
+    files.collect()
 }
 
 async fn show(shared: &Shared, one: &One, display: &str) -> Went {
