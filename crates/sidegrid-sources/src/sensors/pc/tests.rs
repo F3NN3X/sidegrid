@@ -315,9 +315,75 @@ fn every_temperature_fan_and_power_is_found_and_an_engine_nobody_reads_has_no_lo
     assert_eq!(
         value(&out, "pc.sensors"),
         json!([
-            { "id": "big-gpu-core", "name": "Big GPU Core", "kind": "temp", "temp": 61 },
+            { "id": "big-gpu-core", "name": "Big GPU Core", "kind": "temp", "part": "gpu", "temp": 61 },
             { "id": "pump", "name": "Pump", "kind": "fan", "fan": 0 },
-            { "id": "big-gpu-package", "name": "Big GPU Package", "kind": "power", "power": 120 }
+            { "id": "big-gpu-package", "name": "Big GPU Package", "kind": "power", "part": "gpu", "power": 120 }
         ])
+    );
+}
+
+#[test]
+fn graphics_in_a_processor_take_no_power_beside_it_and_no_part_can_be_the_whole_pc() {
+    let mut sensors = vec![
+        sensor("acme_cpu_total", "Acme CPU Total", "%", 5.0),
+        sensor("acme_package", "Acme Package", "W", 60.0),
+        sensor(
+            "own_gpu_core_load",
+            "AMD Radeon(TM) Graphics GPU Core",
+            "%",
+            40.0,
+        ),
+        sensor(
+            "own_gpu_core",
+            "AMD Radeon(TM) Graphics GPU Core",
+            "°C",
+            50.0,
+        ),
+        sensor(
+            "own_gpu_package",
+            "AMD Radeon(TM) Graphics GPU Package",
+            "W",
+            15.0,
+        ),
+        sensor("supply_total", "Supply Total", "W", 140.0),
+    ];
+    let of = |sensors: &[Sensor]| {
+        read(
+            sensors,
+            &mut Memory::default(),
+            Instant::now(),
+            &Said::default(),
+        )
+    };
+    let kinds = |out: &[Reading]| -> Vec<Value> {
+        let rows = value(out, "power.parts");
+        rows.as_array()
+            .into_iter()
+            .flatten()
+            .map(|row| row["kind"].clone())
+            .collect()
+    };
+    // It is the only one, so it is the one that is shown, with its own power.
+    let out = of(&sensors);
+    assert_eq!(
+        (value(&out, "gpu.power"), value(&out, "power.total")),
+        (json!(15), json!(60))
+    );
+    assert_eq!(
+        (kinds(&out), value(&out, "temps")[0]["kind"].clone()),
+        (vec![json!("cpu")], json!("gpu"))
+    );
+    let rows = value(&out, "pc.sensors");
+    let rows = rows.as_array().expect("rows").iter();
+    let loose: Vec<_> = rows
+        .filter(|row| row["kind"] == "power" && row["part"].is_null())
+        .collect();
+    assert_eq!((loose.len(), &loose[0]["id"]), (1, &json!("supply-total")));
+    // Without the power of the processor nothing has it twice.
+    sensors.remove(1);
+    let out = of(&sensors);
+    assert_eq!(
+        (value(&out, "power.total"), kinds(&out)),
+        (json!(15), vec![json!("gpu")])
     );
 }

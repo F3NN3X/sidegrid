@@ -120,6 +120,10 @@ Used and free space by drive, as a list, bars, blocks or a single drive.
 
 You choose: View, Drive, Drives, Sort by, File system and capacity, Used space, Your drives.
 
+### Energy used
+
+Energy your PC used today, yesterday and this month, with its cost.
+
 ### Fans
 
 Fan speeds with rotating icons.
