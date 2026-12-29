@@ -187,12 +187,17 @@ function KeyName({ value = "", onValue }: { value?: string; onValue: Say<string 
 
 /** After how many minutes a card that fills the display goes back by itself. */
 const STAYS = [0, 1, 5, 15, 30, 60, 180];
-const inMinutes = (minutes: number) => (minutes === 0 ? "Never automatically" : `After ${minutes} min`);
+/** As the Web page widget has it in its settings. */
+function inMinutes(minutes: number): string {
+  if (minutes === 0) return "Never automatically";
+  const [count, unit] = minutes % 60 === 0 ? [minutes / 60, "hour"] : [minutes, "minute"];
+  return `After ${count} ${unit}${count === 1 ? "" : "s"}`;
+}
 
 function FullStep({ full, onValue }: { full: number; onValue: Say<Action> }) {
   const all = STAYS.includes(full) ? STAYS : [...STAYS, full].sort((a, b) => a - b);
   return (
-    <Line isWide label="Close full screen" hint="Counted from your last touch on the display.">
+    <Line isWide label="Close full screen" hint="Time runs from opening, or from your last touch outside the web page.">
       <Choice
         options={all.map((minutes) => ({ value: String(minutes), title: inMinutes(minutes) }))}
         value={String(full)}

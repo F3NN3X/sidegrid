@@ -17,7 +17,7 @@ export function Shrink({ minutes, top, right, ...reads }: Reads & { minutes: num
   const touched = useMemo(() => {
     const tap = () => ({
       run: async () => {
-        wide.close();
+        wide.back();
         return DONE;
       },
     });

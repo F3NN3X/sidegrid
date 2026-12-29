@@ -205,3 +205,7 @@
 [data-wide] .grow {
   visibility: hidden;
 }
+/* What is on a rail can't fill the display. */
+[data-on-rail] .grow {
+  display: none;
+}

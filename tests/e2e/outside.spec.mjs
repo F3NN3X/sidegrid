@@ -223,6 +223,9 @@ test("a video of YouTube has its own origin, and reaches no more than any other 
   }
 });
 
+/** A tap that comes sooner after another one belongs to that. */
+const later = (page) => page.waitForTimeout(600);
+
 test("a card fills the display and goes back, and the page on it is loaded once", async ({ page }) => {
   test.setTimeout(600_000);
   const site = await stranger();
@@ -275,9 +278,11 @@ test("a card fills the display and goes back, and the page on it is loaded once"
     await grow.click();
     await fills("site");
     await expect(at("other")).toBeHidden();
+    await later(page);
     await back.click();
     await expect(wide).toHaveCount(0);
     expect(await at("site").boundingBox()).toEqual(small);
+    await later(page);
     await at("other").click();
     await fills("other");
     await page.evaluate(() => document.querySelector(".host").shadowRoot.activeElement?.blur());
@@ -308,6 +313,7 @@ test("a card fills the display and goes back, and the page on it is loaded once"
     await expect.poll(() => site.of("/page").length).toBe(2);
     await at("other").click();
     await fills("other");
+    await later(page);
     display.put({ name: "mine/next" });
     await expect(wide).toHaveCount(0);
 
@@ -321,6 +327,77 @@ test("a card fills the display and goes back, and the page on it is loaded once"
     await expect(wide).toHaveCount(0);
     expect(site.of("/page").length).toBe(2);
     expect(site.of("/old").length).toBe(2);
+  } finally {
+    await display.remove();
+    await site.remove();
+  }
+});
+
+test("a card that fills the display keeps its drawer and its arrangement, and a double tap opens it", async ({
+  page,
+}) => {
+  test.setTimeout(600_000);
+  const site = await stranger();
+  const shows = (path) => ({ web: `${site.origin}/${path}`, full: true, grow: 1 });
+  const picks = {
+    ...{ format: 1, title: "Picks", settings: [], view: { col: [{ text: "Large" }, shows("large")] } },
+    ...{ layouts: { small: shows("small") }, pick: [{ below: { width: 700 }, use: "small" }] },
+  };
+  const item = (id, more) => ({ id, mode: "float", size: 300, ...more });
+  const widget = "mine/picks";
+  const display = await madeUpDisplay({
+    screen: {
+      ...{ format: 1, title: "Desk", size: { width: 1200, height: 480 }, grid: { columns: 2, rows: 1 } },
+      theme: "sidegrid/classic",
+      pinned: [
+        item("drawn", { widget, edge: "left", drawer: true }),
+        item("rail", { edge: "bottom", mode: "room", size: 160, rail: [{ id: "railed", widget }] }),
+      ],
+      pages: [{ id: "one", title: "One", cards: [{ id: "right", widget, at: [1, 0, 1, 1] }] }],
+    },
+    widgets: { [widget]: picks },
+    known: {},
+    values: {},
+    more: { frames: [site.origin] },
+  });
+  try {
+    await page.setViewportSize({ width: 1200, height: 480 });
+    await page.clock.install();
+    await page.goto(display.address);
+    const at = (id) => page.locator(`[data-card="${id}"]`);
+    const wide = page.locator(".card[data-wide]");
+    const back = page.getByRole("button", { name: "Exit full screen" });
+    const grow = (id) => at(id).getByRole("button", { name: "Full screen", exact: true });
+    await expect(at("railed").locator("iframe")).toBeVisible();
+    await expect(grow("railed")).toHaveCount(0);
+    await expect(at("right").locator("iframe")).toBeVisible();
+
+    // The card reaches the corner where the way back is then.
+    await grow("right").dblclick();
+    await expect(wide).toHaveAttribute("data-card", "right");
+    await later(page);
+    await expect(wide).toHaveCount(1);
+    await back.click();
+    await expect(wide).toHaveCount(0);
+    await later(page);
+
+    await page.mouse.move(4, 150);
+    await page.mouse.down();
+    await page.mouse.move(300, 150, { steps: 4 });
+    await page.mouse.up();
+    await expect(at("drawn").locator("iframe")).toBeVisible();
+    await grow("drawn").click();
+    await expect(wide).toHaveAttribute("data-card", "drawn");
+    await page.clock.runFor(60_000);
+    await expect(wide).toHaveAttribute("data-card", "drawn");
+    // The drawer has its whole time again after that.
+    await page.keyboard.press("Escape");
+    await expect(wide).toHaveCount(0);
+    await page.clock.runFor(6_000);
+    await expect(at("drawn")).toBeVisible();
+    await page.clock.runFor(3_000);
+    await expect(at("drawn")).toHaveCount(0);
+    expect([site.of("/small").length, site.of("/large").length]).toEqual([3, 0]);
   } finally {
     await display.remove();
     await site.remove();

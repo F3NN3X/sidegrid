@@ -300,7 +300,8 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
     const to = next(pages, shown?.id, by);
     if (to) void source.touch({ page: to.id });
   };
-  const open = useSwipe(root?.host ?? null, edges, { turn, hasOne: display.dots === true }, fingers);
+  const swipes = { turn, hasOne: display.dots === true };
+  const open = useSwipe(root?.host ?? null, edges, swipes, fingers, grownNow !== undefined);
   useLayoutEffect(() => {
     fingers.tuning = tuningOf(display.touch as TouchTuning | undefined);
     fingers.holds = holds ?? {};

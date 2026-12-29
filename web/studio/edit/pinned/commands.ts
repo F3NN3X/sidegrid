@@ -9,6 +9,7 @@ import { put } from "../../files/fields.ts";
 import { say } from "../../frame/messages.tsx";
 import type { Thing } from "../../pick/widget/thing.ts";
 import { type Editing, nameOfAll, titleOf } from "../editing.ts";
+import { settingsOfNew } from "../place/changes.ts";
 import { focusCard } from "../place/drag.ts";
 import type { Lying } from "../place/rules.ts";
 import { comeOn, MOST_CARDS } from "../several/changes.ts";
@@ -156,7 +157,7 @@ function choose(edit: Editing, change: Change<Screen>, words: string): string | 
 const nameFor = (widget: string) => widget.split("/").at(-1) ?? widget;
 
 /** A new item for a widget, wherever it is put. */
-export const itemOf = ({ widget, settings, connection }: Thing, where: Where): Pinned =>
+export const itemOf = ({ widget, settings = settingsOfNew(widget), connection }: Thing, where: Where): Pinned =>
   ({
     id: nameFor(widget),
     widget,

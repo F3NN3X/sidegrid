@@ -9,8 +9,12 @@ interface Grown {
   of: string;
 }
 
+/** A second tap this soon, in ms, belongs to the first: the button that opens can lie where the one that closes is then. */
+const TWICE = 500;
+
 export class Wide {
   #now: Grown | undefined;
+  #turned = Number.NEGATIVE_INFINITY;
   readonly #listeners = new Set<() => void>();
   /** The page that is shown, and its cards that can fill the display. */
   on: { of: string; ids: ReadonlySet<string> } = { of: "", ids: new Set() };
@@ -19,16 +23,33 @@ export class Wide {
     return this.#now;
   }
 
-  /** Has the card fill the display, or go back when it does. */
+  /** Has the card fill the display, or go back when it does: by a tap, of which the second of two does nothing. */
   turn(id: string, minutes: number): Went {
     const { of, ids } = this.on;
-    if (this.#now?.id === id && this.#now.of === of) this.close();
+    if (this.#isTwice) return { isDone: true };
+    if (this.#now?.id === id && this.#now.of === of) this.#put(undefined);
     else if (!ids.has(id)) return { isDone: false, why: "Only a card on a page can fill the display." };
     else this.#put({ id, minutes, of });
+    this.#turned = performance.now();
     return { isDone: true };
   }
 
-  close = () => this.#put(undefined);
+  /** The way back by a tap. */
+  back() {
+    if (this.#isTwice) return;
+    this.#put(undefined);
+    this.#turned = performance.now();
+  }
+
+  /** By anything else. The next tap is one of its own then. */
+  close = () => {
+    this.#turned = Number.NEGATIVE_INFINITY;
+    this.#put(undefined);
+  };
+
+  get #isTwice() {
+    return performance.now() - this.#turned < TWICE;
+  }
 
   #put(now: Grown | undefined) {
     if (now === this.#now) return;

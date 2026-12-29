@@ -40,6 +40,8 @@ A web page needs an `https://` address without credentials. For a local page, ad
 
 Turn on **Full screen button** in the **Web page** widget's settings to put a button on the card. New Web page cards have it on. Select it to fill the display with the card. The page isn't loaded again, so a video goes on. To go back, use the button at the top right or press Escape, or choose a time under **Close full screen**. If you last clicked in the page itself, the page gets the keys: use the button instead.
 
+On a touchscreen that Sidegrid [reads over USB](touch.md#its-driver), a finger can't touch anything inside a web page, neither on a card nor in full screen. The buttons of Sidegrid work, and so does a mouse.
+
 Changing page or screen, or a display that dims, also ends full screen. Alerts and the island stay on top.
 
 Any card can do this: select it in Edit and choose **Full screen** under **Tap, hold and swipe**. Items on a rail can't.

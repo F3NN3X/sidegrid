@@ -49,11 +49,12 @@ interface Added extends Pick<Card, "settings" | "connection"> {
 
 /** What a new card has that one from before doesn't get by itself: that would put something on it nobody asked for. */
 const ON_NEW: Readonly<Record<string, Card["settings"]>> = { [WEB_PAGE]: { full: true } };
+export const settingsOfNew = (widget: string): Card["settings"] => own(ON_NEW, widget);
 
 /** Puts a new card on a page, the last one of its cards. */
 export const addCard = (
   page: string,
-  { widget, at, others = [], instead, settings = own(ON_NEW, widget), connection }: Added,
+  { widget, at, others = [], instead, settings = settingsOfNew(widget), connection }: Added,
 ): Change<Screen> =>
   onPage(page, (cards, doc, was) => {
     const placed = withPlaces(cards, others);

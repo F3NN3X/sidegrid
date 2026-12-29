@@ -52,6 +52,8 @@ interface Given {
   shared: Shared;
   /** It stands on a rail, on one that goes down or across. */
   isOnRail?: Item["isOnRail"];
+  /** It fills the display. */
+  isWide?: boolean;
   /** Is another one for all cards: a card is built again only when that says something else of a value it reads. */
   known: Known;
 }
@@ -199,7 +201,10 @@ function titled(view: Spec, card: Placed): Spec {
 /** Which arrangement it has in this room, and the card as its elements see it. */
 function useArranged(whole: Named, told: Told): { scope: Scope; view: Spec; name: string; isTitled: boolean } {
   const { card, widget, units, shared, box, names, my, script, slots } = whole;
-  const room = { ...box, rail: whole.isOnRail };
+  // One that fills the display keeps the arrangement it had: with another one a web page on it would be loaded anew.
+  const small = useRef(box);
+  if (!whole.isWide) small.current = box;
+  const room = { ...small.current, rail: whole.isOnRail };
   const found = shared.readers.once((look) => arrange(widget, card, room, names, look));
   if (!found) throw new CardError("This widget has nothing to show.");
   const { spec, name } = found;
@@ -459,7 +464,7 @@ export const Card = memo(function Card({
       style={{ ...box, "--most-pad": `${most}px`, padding: pad } as CSSProperties}
     >
       <Guard {...given}>
-        {(failed) => <Body {...given} isOnRail={isOnRail} box={room} shape={shape} failed={failed} />}
+        {(failed) => <Body {...given} isOnRail={isOnRail} isWide={isWide} box={room} shape={shape} failed={failed} />}
       </Guard>
     </section>
   );
@@ -468,8 +473,6 @@ type CardProps = Given & {
   box: Box;
   floats: boolean;
   isPinned: boolean;
-  /** It fills the display. */
-  isWide: boolean;
   dress?: number;
   vary?: number;
   surface?: "plain" | "none";
