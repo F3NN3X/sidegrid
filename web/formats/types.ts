@@ -211,12 +211,26 @@ export type AnyIcon = IconName | Picture | Letters;
  */
 export type Picture = string;
 /**
- * One question to the connection: a path under its address. Fields and names in braces are filled in.
+ * One question to the connection: a path under its address, in which fields and names in braces are filled in. Of a device that speaks SNMP: values or a table.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "Request".
  */
-export type Request = string | RequestOptions;
+export type Request = string | RequestOptions | SnmpValues | SnmpTable;
+/**
+ * One value of a device, by its OID with all its parts, such as 1.3.6.1.2.1.1.5.0.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "SnmpValue".
+ */
+export type SnmpValue = string | SnmpValueOptions;
+/**
+ * One column of a table, by its number.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "SnmpColumn".
+ */
+export type SnmpColumn = number | SnmpColumnOptions;
 /**
  * How a connection signs in. The app does it. The plugin's code never sees the key. A sign-in whose secret was left empty is not sent.
  *
@@ -1143,6 +1157,58 @@ export interface RequestOptions {
  */
 export interface Form {
   [k: string]: string;
+}
+export interface SnmpValues {
+  /**
+   * With snmp: single values, by the names the function gets them by. What the device doesn't have is null.
+   */
+  oids: {
+    [k: string]: SnmpValue;
+  };
+  /**
+   * true: the plugin goes on without its answer, which is null then. Left out: the whole ask fails with it.
+   */
+  mayFail?: boolean;
+}
+export interface SnmpValueOptions {
+  /**
+   * Which one.
+   */
+  oid: string;
+  /**
+   * rate: how much a counter grows in a second. The app works it out of two readings and the device's own clock. null the first time, after the device was started again, and when the counter went back.
+   */
+  as?: "rate";
+}
+export interface SnmpTable {
+  /**
+   * With snmp: the entry of a table, such as 1.3.6.1.2.1.2.2.1. The function gets a list with a row for each, which has `index`, a text, and the columns by their names. What the device doesn't have is null.
+   */
+  table: string;
+  /**
+   * Its columns, by name. None can be called index.
+   */
+  columns: {
+    [k: string]: SnmpColumn;
+  };
+  /**
+   * So many rows at most. 256 when left out.
+   */
+  most?: number;
+  /**
+   * true: the plugin goes on without its answer, which is null then. Left out: the whole ask fails with it.
+   */
+  mayFail?: boolean;
+}
+export interface SnmpColumnOptions {
+  /**
+   * Which one.
+   */
+  column: number;
+  /**
+   * rate: how much a counter grows in a second. The app works it out of two readings and the device's own clock. null the first time, after the device was started again, and when the counter went back.
+   */
+  as?: "rate";
 }
 export interface BearerAuth {
   /**
@@ -4314,6 +4380,10 @@ export interface Connection {
    * With yours: what an address looks like.
    */
   example?: string;
+  /**
+   * With yours: how the device is asked, when not over the web. snmp: a NAS, a switch, a router or a UPS, which can only be read. The app asks for the version, the user and the passwords itself, so there is no auth.
+   */
+  speaks?: "snmp";
   auth?: Auth;
   /**
    * What else the user fills in. Secrets are only used for signing in.

@@ -209,6 +209,7 @@ Something the user adds: a server, an account or a place. The plugin runs once f
 - `about` (text): A sentence more.
 - `address` (`yours` or text, needed): yours: the user types where it is, on their own network. Or a fixed https address.
 - `example` (text): With yours: what an address looks like.
+- `speaks` (`snmp`): With yours: how the device is asked, when not over the web. snmp: a NAS, a switch, a router or a UPS, which can only be read. The app asks for the version, the user and the passwords itself, so there is no auth.
 - `auth` (Auth): How it signs in. Left out: not at all.
 - `fields` (list of ConnectionField): What else the user fills in. Secrets are only used for signing in.
 - `rate` (RequestLimit): How many requests the service allows in what time. The app holds the rest back.
@@ -377,12 +378,14 @@ What is asked together, and how often. plugin.js has a function with the same na
 
 ## Request
 
-One question to the connection: a path under its address. Fields and names in braces are filled in.
+One question to the connection: a path under its address, in which fields and names in braces are filled in. Of a device that speaks SNMP: values or a table.
 
 It is one of:
 
 - text
 - RequestOptions
+- SnmpValues
+- SnmpTable
 
 ## RequestOptions
 
@@ -392,6 +395,46 @@ It is one of:
 - `method` (`POST`): Only for a question that has to be sent and changes nothing on the server. Whoever installs the plugin is told of it. Left out: GET.
 - `body` (object): With POST: sent as JSON. Fields in braces are filled in.
 - `form` (Form): With POST: sent as a form, in place of body.
+
+## SnmpValues
+
+- `oids` (object of SnmpValue, by name, needed): With snmp: single values, by the names the function gets them by. What the device doesn't have is null.
+- `mayFail` (`true` or `false`): true: the plugin goes on without its answer, which is null then. Left out: the whole ask fails with it.
+
+## SnmpValue
+
+One value of a device, by its OID with all its parts, such as 1.3.6.1.2.1.1.5.0.
+
+It is one of:
+
+- text
+- SnmpValueOptions
+
+## SnmpValueOptions
+
+- `oid` (text, needed): Which one.
+- `as` (`rate`): rate: how much a counter grows in a second. The app works it out of two readings and the device's own clock. null the first time, after the device was started again, and when the counter went back.
+
+## SnmpTable
+
+- `table` (text, needed): With snmp: the entry of a table, such as 1.3.6.1.2.1.2.2.1. The function gets a list with a row for each, which has `index`, a text, and the columns by their names. What the device doesn't have is null.
+- `columns` (object of SnmpColumn, by name, needed): Its columns, by name. None can be called index.
+- `most` (whole number (1 to 1024)): So many rows at most. 256 when left out.
+- `mayFail` (`true` or `false`): true: the plugin goes on without its answer, which is null then. Left out: the whole ask fails with it.
+
+## SnmpColumn
+
+One column of a table, by its number.
+
+It is one of:
+
+- whole number (1 to 4294967295)
+- SnmpColumnOptions
+
+## SnmpColumnOptions
+
+- `column` (whole number (1 to 4294967295), needed): Which one.
+- `as` (`rate`): rate: how much a counter grows in a second. The app works it out of two readings and the device's own clock. null the first time, after the device was started again, and when the counter went back.
 
 ## LiveConnection
 

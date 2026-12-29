@@ -4,7 +4,7 @@ use crate::bundle;
 use crate::explain;
 use crate::finding::{Finding, Level, Report, Rule, Sink};
 use crate::known::{Known, plugin_of};
-use crate::later::needs_for_live;
+use crate::later::{LIVE_SINCE, SNMP_SINCE, has_to_need};
 use crate::limit;
 use crate::names::{Catalog, PLUGIN, Scope, device, is_id, reserved};
 use crate::screen::{self, Around};
@@ -728,15 +728,28 @@ impl Run<'_> {
         }
         let valid = brought.is_some() && sink.findings.iter().all(|f| f.level != Level::Error);
         self.take(sink);
-        if doc.as_ref().is_some_and(plugin::live::is_used)
-            && let Some(least) = needs_for_live(&self.manifest)
-        {
+        let has = |is_used: fn(&Value) -> bool| doc.as_ref().is_some_and(is_used);
+        for (is_used, what, since) in [
+            (
+                has(plugin::live::is_used),
+                "\"live\" or \"whenDown\"",
+                LIVE_SINCE,
+            ),
+            (
+                has(plugin::snmp::is_used),
+                "\"speaks\", \"oids\" or \"table\"",
+                SNMP_SINCE,
+            ),
+        ] {
+            if !is_used || !has_to_need(&self.manifest, since) {
+                continue;
+            }
             let mut sink = self.sink(&self.root.join("sidegrid.json"));
             sink.error(
                 Rule::Complete,
                 "needs.sidegrid",
-                "the plugin has \"live\" or \"whenDown\", and an older Sidegrid can't read those",
-                format!("write \"needs\": {{ \"sidegrid\": \"{least}\" }}, so that it says what it needs"),
+                format!("the plugin has {what}, and an older Sidegrid can't read those"),
+                format!("write \"needs\": {{ \"sidegrid\": \"{since}\" }}, so that it says what it needs"),
             );
             self.take(sink);
         }
