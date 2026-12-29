@@ -1,5 +1,5 @@
 name: Nightly
-# Every night, also when main is as it was: a finished version needs five green ones in a row (tools/release/gate.mjs). And by hand. A red
+# Every night, also when main is as it was: a finished version needs the last one to be green (tools/release/gate.mjs). And by hand. A red
 # night opens an issue, the next green one closes it (tools/night/issue.mjs). Nothing is released, and no secret is used.
 on:
   schedule:

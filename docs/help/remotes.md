@@ -3,13 +3,13 @@
 A remote controls displays from another device or program, such as a Stream Deck, phone app or script.
 
 > [!NOTE]
-> The Stream Deck plugin for Sidegrid is called [Themely](https://github.com/F3NN3X/themely-streamdeck). It is published together with the first non-beta version. There is no app for a phone. Any other remote is a program that somebody has written for Sidegrid. How to write one is in [Making a remote](https://github.com/F3NN3X/sidegrid/blob/main/docs/formats/guide-remotes.md).
+> The Stream Deck plugin for Sidegrid is called [Themely](https://github.com/F3NN3X/themely-streamdeck/releases). There is no app for a phone. Any other remote is a program that somebody has written for Sidegrid. How to write one is in [Making a remote](https://github.com/F3NN3X/sidegrid/blob/main/docs/formats/guide-remotes.md).
 
 To press your Stream Deck keys from a display instead, see [Programs you can control](programs.md).
 
 ## Pair one
 
-1. Start the remote to get a six-letter code. It expires after ten minutes. The Themely plugin for Stream Deck is planned for the first stable release. Add a Themely key and select **Get a code** in its settings.
+1. Start the remote to get a six-letter code. It expires after ten minutes. For a Stream Deck, install the [Themely plugin](https://github.com/F3NN3X/themely-streamdeck/releases), add one of its keys and select **Get a code** in its settings.
 2. Under [Screens](studio:screens), select **Connect a Stream Deck or another remote**, below your screens beside **Remotes**. Your displays and screens stay unchanged.
 3. Enter the code.
 4. Name the remote, choose whether it [can read values](#let-it-read-values) and select **Pair**.
