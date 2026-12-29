@@ -171,6 +171,19 @@ async fn send(service: &str, url: &str, form: &[(&str, &str)], pace: Pace) -> Re
     })
 }
 
+/// Whether the message of an answer has this in it.
+fn says(answer: &Value, what: &str) -> bool {
+    text(answer, "message").to_ascii_lowercase().contains(what)
+}
+
+/// Whether it is the refresh token itself that the service doesn't take any more. Only that ends a sign-in: anything else that is wrong
+/// can be put right, and then the same token works. Twitch has no word for it but its message, or a 401 of its own that blames no client.
+fn is_refused(answer: &Value) -> bool {
+    text(answer, "error") == "invalid_grant"
+        || says(answer, "refresh token")
+        || (answer["status"] == 401 && !says(answer, "client"))
+}
+
 /// What came of asking for new tokens.
 fn renewed(service: &str, said: &Said, old: &Secret) -> Result<Tokens, NotRenewed> {
     let answer = said.json();
@@ -179,8 +192,13 @@ fn renewed(service: &str, said: &Said, old: &Secret) -> Result<Tokens, NotRenewe
             let say = format!("Unexpected response from {service}. Check the connection.");
             NotRenewed::Later(say)
         }),
-        // Only when it is the service that says so, and not something on the way to it.
-        400 | 401 if answer.is_object() => Err(NotRenewed::Refused),
+        400 | 401 if is_refused(&answer) => Err(NotRenewed::Refused),
+        400 | 401 if text(&answer, "error") == "invalid_client" || says(&answer, "client") => {
+            let say = format!(
+                "{service} rejected the client ID or secret. If you entered them yourself, check both. You stay signed in."
+            );
+            Err(NotRenewed::Later(say))
+        }
         status => {
             let say = format!("{service} returned error {status}. Retrying automatically.");
             Err(NotRenewed::Later(say))
@@ -292,7 +310,27 @@ mod tests {
         assert!(!format!("{done:?}").contains("old"));
         let refused = renewed("X", &said(400, r#"{"error":"invalid_grant"}"#), &old);
         assert_eq!(refused, Err(NotRenewed::Refused));
-        for (status, body) in [(400, "<html>"), (403, "{}"), (200, "{}")] {
+        for (status, message) in [(400, "Invalid refresh token"), (401, "invalid token")] {
+            let body = json!({ "status": status, "message": message }).to_string();
+            let refused = renewed("X", &said(status, &body), &old);
+            assert_eq!(refused, Err(NotRenewed::Refused), "{message}");
+        }
+        let client = "X rejected the client ID or secret. If you entered them yourself, check both. You stay signed in.";
+        for (status, body) in [
+            (401, r#"{"error":"invalid_client"}"#),
+            (400, r#"{"status":400,"message":"invalid client"}"#),
+            (401, r#"{"status":401,"message":"invalid client secret"}"#),
+        ] {
+            let later = renewed("X", &said(status, body), &old);
+            assert_eq!(later, Err(NotRenewed::Later(client.into())), "{body}");
+        }
+        for (status, body) in [
+            (400, "<html>"),
+            (400, r#"{"error":"invalid_request"}"#),
+            (401, "{}"),
+            (403, "{}"),
+            (200, "{}"),
+        ] {
             let later = renewed("X", &said(status, body), &old);
             assert!(matches!(later, Err(NotRenewed::Later(_))), "{status}");
         }

@@ -244,7 +244,7 @@ fn local_offset_ms(local: LocalZone, utc_ms: i64) -> i64 {
     }
 }
 
-/// The instant of a local wall time as JavaScript's `new Date(y, m, d, ...)` reads it: the earlier of two instants
+/// The instant of a wall time as RFC 5545 and JavaScript's `new Date(y, m, d, ...)` read it: the earlier of two instants
 /// when the clock repeats, and moved on by the gap when the clock skips.
 fn local_to_utc(wall: i64, offset_at: impl Fn(i64) -> i64) -> i64 {
     let before = offset_at(wall - DAY_MS);
@@ -360,12 +360,7 @@ pub fn to_instant(wall: i64, zone: Option<&Zone>, local: LocalZone) -> i64 {
         ZoneKind::Named(tz) => named_offset_ms(tz, utc),
         ZoneKind::Offset(seconds) => seconds * 1000,
     };
-    if zone.kind == ZoneKind::Utc {
-        return wall;
-    }
-    // Two passes settle the offset across a DST change.
-    let first = wall - offset(wall);
-    wall - offset(first)
+    local_to_utc(wall, offset)
 }
 
 fn instant(t: &Time, local: LocalZone) -> i64 {
@@ -684,6 +679,12 @@ impl Draft {
                 Some(d) => start.with_wall(start.wall + d),
                 None => start.with_wall(start.wall + if start.all_day { DAY_MS } else { 0 }),
             });
+        // Some write the day itself as the end of one whole day, where the one after it belongs.
+        let end = if start.all_day && end.wall <= start.wall {
+            start.with_wall(start.wall + DAY_MS)
+        } else {
+            end
+        };
         let title = self.title.unwrap_or_default();
         Some(Event {
             cancelled,

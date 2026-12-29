@@ -213,7 +213,10 @@ async fn one_that_answers_nothing_can_be_on_and_one_that_is_not_there_is_not() {
     let connection = crate::Connection::new("one", "Meld Studio").with_address(&address);
     recorder.set_connections("meld", vec![connection]);
     let mut is_on = air.watch();
-    let running = start(Arc::new(Crashing(Arc::clone(&air))), recorder.clone());
+    let running = start(
+        Arc::new(crate::Meld::new(Arc::clone(&air))),
+        recorder.clone(),
+    );
     // It takes the line and says nothing, until it is gone.
     drop(listener.accept().await.unwrap());
     tokio::time::sleep(link::RETRY / 2).await;

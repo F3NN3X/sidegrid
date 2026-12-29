@@ -70,6 +70,9 @@ export const restartServer = () => call("restart_server");
 /** Whether the `sidegrid` command is in the terminal. Null for a copy that has none to put there. */
 export const readTerminal = async () => ((await call("terminal")) ?? null) as boolean | null;
 export const setTerminal = (on: boolean) => call("set_terminal", { on });
+/** Whether the user switched Sidegrid off in Windows' own list of programs that start with it. */
+export const isLoginOff = async () => (await call("login_is_off")) === true;
+export const openStartupApps = () => call("open_startup_apps");
 /** Shows one of Sidegrid's own folders in Windows. */
 export const openFolder = (which: "logs" | "data") => call("open_folder", { which });
 /** Shows the folder of one of the user's own widgets in Windows. */

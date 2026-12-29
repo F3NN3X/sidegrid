@@ -182,7 +182,7 @@ interface OneProps {
 
 function OneRow({ row, doc, isMarked, onValue }: OneProps) {
   const { id, title, hint, path } = row;
-  const { control, Whole, isTall } = WAYS[id];
+  const { control, Whole, isTall, Below } = WAYS[id];
   // As long as the settings can't be read, only what is no setting is here.
   if (path !== undefined && !doc) return null;
   const value = doc && path !== undefined ? valueAt(doc, path) : undefined;
@@ -206,6 +206,7 @@ function OneRow({ row, doc, isMarked, onValue }: OneProps) {
           {control({ value, onValue: (next) => onValue(path, next) })}
         </Line>
       )}
+      {Below && <Below value={value} />}
     </div>
   );
 }
