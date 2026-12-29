@@ -173,6 +173,7 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
         plugins,
         agents: Arc::new(agents),
         programs,
+        scenes: Arc::default(),
         themes: Arc::default(),
         outside,
         tickets: Tickets::default(),
@@ -180,6 +181,7 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
         rust_panel: RustPanel::find(),
         shown: Arc::new(Shown::new(Pipes::find())),
     });
+    shared.scenes.look(&shared.store, &shared.values);
     say_ready(&run, written.is_ok());
     let served = runtime.block_on(until_stopped(listeners, shared));
     let began = sources.join().unwrap_or_else(|_| Instant::now());

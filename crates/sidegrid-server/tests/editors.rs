@@ -61,7 +61,7 @@ const MAY: &[&str] = &[
     "PUT /api/files/{kind}/{id}",
 ];
 /// The kinds of file, and whether they are for it.
-const KINDS: [(&str, bool); 9] = [
+const KINDS: [(&str, bool); 10] = [
     ("screens", true),
     ("widgets", true),
     ("themes", true),
@@ -71,6 +71,7 @@ const KINDS: [(&str, bool); 9] = [
     ("displays", false),
     ("connections", false),
     ("alerts", false),
+    ("scenes", false),
 ];
 
 fn let_edit(server: &Server, on: bool) {

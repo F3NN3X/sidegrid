@@ -7,7 +7,6 @@
 use super::door::{No, REPEATS};
 use super::one::{One, lock};
 use super::sending::holds;
-use super::session::is_refusal;
 use serde_json::{Value, json};
 use sidegrid_scripts::{Load, MOST_OF_CALL, Size, Trouble};
 use sidegrid_sources::asking::{Effort, Event, Fail, Heard, Live, Lost};
@@ -34,6 +33,8 @@ pub enum End {
     No(No),
     /// The server said no to what it was signed in to with.
     Refused,
+    /// It said that this key may not have this.
+    Forbidden,
     /// The key was sent, and it never said whether that was right: it closed, or was silent.
     Unsure,
     /// It repeated a key.
@@ -51,7 +52,7 @@ impl End {
         match self {
             Self::No(no) if no.certificate().is_some() => no.plain(),
             Self::No(_) => "Can't open a live connection.".into(),
-            Self::Refused => "Live connection rejected the access key.".into(),
+            Self::Refused | Self::Forbidden => "Live connection rejected the access key.".into(),
             Self::Unsure => "Live connection sign-in wasn't confirmed.".into(),
             Self::Key => REPEATS.into(),
             Self::Large | Self::Form | Self::Lost => "Live connection lost.".into(),
@@ -204,13 +205,11 @@ fn late<T>(_: T) -> End {
 fn not_open(no: No) -> End {
     match &no {
         No::SignIn => End::Refused,
-        No::Net(Fail::Error(why)) => {
-            let status = why.strip_prefix("HTTP ").and_then(|s| s.parse().ok());
-            match status.is_some_and(is_refusal) {
-                true => End::Refused,
-                false => End::No(no),
-            }
-        }
+        No::Net(Fail::Error(why)) => match why.as_str() {
+            "HTTP 401" => End::Refused,
+            "HTTP 403" => End::Forbidden,
+            _ => End::No(no),
+        },
         _ => End::No(no),
     }
 }

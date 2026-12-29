@@ -3,10 +3,12 @@
 use super::answer::{Answer, Wrong, json, raw_json};
 use super::control::within;
 use super::live::not_on_it;
-use super::{Shared, asked, display, pages, said};
+use super::scenes::{self, RUN, STOP};
+use super::{Shared, asked, display, no_display, pages, said};
 use crate::displays::Caller;
 use crate::displays::before::Rest;
 use crate::displays::may::is_sent;
+use crate::logic::told::Told;
 use crate::logic::{Act, MOST_MUTED, No, SCRIPT, script, words};
 use crate::programs::{GAME, PROGRAM, START, START_GAME};
 use crate::store::{Refused, disk};
@@ -231,35 +233,47 @@ fn next_of(shared: &Shared, caller: &Caller, is_it: impl Fn(&Next) -> bool) -> O
 
 /// Shows another screen on a display, when the one that is there says so or what was touched before did. What follows that is kept.
 async fn show(shared: &Shared, caller: &Caller, display: &str, screen: &str) -> Result<(), Wrong> {
-    let saves = shared.before.saves();
-    let told = shared.logic.told(display);
+    let is_it = |next: &Next| matches!(next, Next::Screen(next) if next == screen);
+    let (saves, told) = (shared.before.saves(), shared.logic.told(display));
     let may = shared.may(caller).is_none_or(|may| may.screen(screen));
-    let was = next_of(
-        shared,
-        caller,
-        |next| matches!(next, Next::Screen(next) if next == screen),
-    );
+    let was = next_of(shared, caller, is_it);
     if !may && was.is_none() {
         return Err(not_on_it());
     }
-    let act = Act::Screen(Some(screen.to_string()));
-    match shared.logic.act(Some(display), act).await {
-        // The user can delete one that this one opens.
-        Err(No::Missing) => {
-            let say = "Screen missing. Select another screen.";
-            return Err(Wrong::new(StatusCode::NOT_FOUND, "missing", say));
-        }
-        done => done?,
-    }
-    if let Caller::Display { key, .. } = caller {
-        let mut rests = was.unwrap_or_default();
-        rests.iter_mut().for_each(|rest| drop(rest.remove(0)));
-        let own = told.and_then(|told| Some(told.screen.as_ref()?.may.rests(screen)));
-        rests.extend(own.unwrap_or_default());
-        rests.retain(|rest| !rest.is_empty());
-        shared.before.leave(key, rests, saves);
-    }
+    turn_to(shared, display, screen).await?;
+    follow(shared, caller, told.as_deref(), (was, saves), is_it);
     Ok(())
+}
+
+/// Shows another screen on a display, whoever says so.
+pub(super) async fn turn_to(shared: &Shared, display: &str, screen: &str) -> Result<(), Wrong> {
+    let act = Act::Screen(Some(screen.to_string()));
+    let done = shared.logic.act(Some(display), act).await;
+    // The user can delete one that this one opens.
+    if done == Err(No::Missing) {
+        let say = "Screen missing. Select another screen.";
+        return Err(Wrong::new(StatusCode::NOT_FOUND, "missing", say));
+    }
+    Ok(done?)
+}
+
+/// Keeps what follows on the key that did this, which can have changed the screen. `told`, `was` and `saves` are from before that.
+fn follow(
+    shared: &Shared,
+    caller: &Caller,
+    told: Option<&Told>,
+    (was, saves): (Option<Vec<Rest>>, u64),
+    is_it: impl Fn(&Next) -> bool,
+) {
+    let Caller::Display { key, .. } = caller else {
+        return;
+    };
+    let mut rests = was.unwrap_or_default();
+    rests.iter_mut().for_each(|rest| drop(rest.remove(0)));
+    let screen = told.and_then(|told| told.screen.as_ref());
+    rests.extend(screen.into_iter().flat_map(|own| own.may.rests(&is_it)));
+    rests.retain(|rest| !rest.is_empty());
+    shared.before.leave(key, rests, saves);
 }
 
 /// The commands that go live.
@@ -279,6 +293,18 @@ fn is_on(shared: &Shared, caller: &Caller, command: &str) -> bool {
         Some("deck") => of_it("press"),
         _ => !STREAMS.contains(&command) || setting("safety.stream"),
     }
+}
+
+pub(super) fn is_allowed(shared: &Shared, caller: &Caller, command: &str) -> Result<(), Wrong> {
+    if is_on(shared, caller, command) {
+        return Ok(());
+    }
+    let say = if command.starts_with("deck.") {
+        "Enable Press Stream Deck keys for this display in Screens."
+    } else {
+        "Disabled. Check Settings and this display's permissions."
+    };
+    Err(Wrong::new(StatusCode::FORBIDDEN, "off", say))
 }
 
 /// What the mark of a locked page asks. A display may do it also when no key on its screen does, and it never locks one.
@@ -333,6 +359,11 @@ pub async fn command(State(shared): App, Extension(caller): Who, uri: Uri, body:
     }
     let finger = finger_of(&shared, &caller, &asked)?;
     let mut was = None;
+    let on = display(&caller, &uri);
+    let (saves, told) = (
+        shared.before.saves(),
+        on.as_ref().ok().and_then(|on| shared.logic.told(on)),
+    );
     // What was pressed can always go up again: also when the screen is another one by now, or it was switched off.
     if finger.as_ref().is_none_or(|(finger, _)| finger != "up") {
         // Also when the screen that is there now has it too, so that what comes after it is the next.
@@ -341,74 +372,82 @@ pub async fn command(State(shared): App, Extension(caller): Who, uri: Uri, body:
         if was.is_none() && may.is_some_and(|may| !may.command(&command, &with, card, is_only)) {
             return Err(not_on_it());
         }
-        if !is_on(&shared, &caller, &command) {
-            let say = if command.starts_with("deck.") {
-                "Enable Press Stream Deck keys for this display in Screens."
-            } else {
-                "Disabled. Check Settings and this display's permissions."
-            };
-            return Err(Wrong::new(StatusCode::FORBIDDEN, "off", say));
-        }
+        is_allowed(&shared, &caller, &command)?;
     }
     let confirmed = asked.confirmed == Some(true);
-    let done = done(
-        &shared,
-        (&caller, &uri),
-        &command,
-        with,
-        (finger, confirmed),
-    )
-    .await;
-    if let (Err(wrong), Caller::Display { key, .. }, Some(was)) = (&done, &caller, was)
-        && wrong.status == StatusCode::PRECONDITION_REQUIRED
-    {
-        shared.before.give_back(key, was);
+    let by = (&caller, on.as_deref().ok());
+    let done = if command == RUN {
+        scenes::run(&shared, by, &with, confirmed).await
+    } else if command == STOP {
+        scenes::stop(&shared, &with)
+    } else if let Some(finger) = finger {
+        press(&shared, &command, with.clone(), (finger, confirmed)).await
+    } else {
+        send(&shared, by, &command, with.clone(), confirmed).await
+    };
+    match (&done, &caller, was) {
+        (Err(wrong), Caller::Display { key, .. }, Some(was))
+            if wrong.status == StatusCode::PRECONDITION_REQUIRED =>
+        {
+            shared.before.give_back(key, was);
+        }
+        // It can have shown another screen.
+        (Ok(()), _, was) if command == RUN => {
+            follow(&shared, &caller, told.as_deref(), (was, saves), is_it);
+        }
+        _ => {}
     }
-    done
+    done.map(|()| StatusCode::ACCEPTED.into_response())
 }
 
-/// Has it done, once it is known that it may.
-async fn done(
-    shared: &Arc<Shared>,
-    (caller, uri): (&Caller, &Uri),
+/// A key of a Stream Deck goes down or up with a finger.
+async fn press(
+    shared: &Shared,
     command: &str,
     mut with: Map<String, Value>,
-    (finger, confirmed): (Option<(String, String)>, bool),
-) -> Answer {
+    ((finger, by), confirmed): ((String, String), bool),
+) -> Result<(), Wrong> {
+    let source = check(command, &with, confirmed)?;
+    with.insert("finger".into(), finger.into());
+    with.insert("by".into(), by.into());
+    Ok(shared.values.ask(source, command, with).await?)
+}
+
+/// Has a command done. `on` is the display it is for, when it is about one.
+pub(super) async fn send(
+    shared: &Arc<Shared>,
+    (caller, on): (&Caller, Option<&str>),
+    command: &str,
+    with: Map<String, Value>,
+    confirmed: bool,
+) -> Result<(), Wrong> {
     if command.starts_with("pkg.") {
         // Who touched it hears how it went, so this waits for the server.
-        shared.plugins.command(command, with, confirmed).await?;
-        return Ok(StatusCode::ACCEPTED.into_response());
+        return Ok(shared.plugins.command(command, with, confirmed).await?);
     }
     let source = check(command, &with, confirmed)?;
-    if let Some((finger, by)) = finger {
-        with.insert("finger".into(), finger.into());
-        with.insert("by".into(), by.into());
-    }
     if command == START || command == START_GAME {
-        return start(Arc::clone(shared), caller, command, &with).await;
+        return start(shared, caller, command, &with).await;
     }
-    if source == "app" {
-        let act = of_display(command, &with)?;
-        let display = match act {
-            // It is for all of them, whoever asks.
-            Act::TurnMute(_) | Act::Mute(_) | Act::Unmute => None,
-            _ => Some(display(caller, uri)?),
-        };
-        shared.logic.act(display.as_deref(), act).await?;
-    } else {
-        shared.values.ask(source, command, with).await?;
+    if source != "app" {
+        return Ok(shared.values.ask(source, command, with).await?);
     }
-    Ok(StatusCode::ACCEPTED.into_response())
+    let act = of_display(command, &with)?;
+    let display = match act {
+        // It is for all of them, whoever asks.
+        Act::TurnMute(_) | Act::Mute(_) | Act::Unmute => None,
+        _ => Some(on.ok_or_else(no_display)?),
+    };
+    Ok(shared.logic.act(display, act).await?)
 }
 
 /// Starts a program of the user's list, or a game on this PC. All that is taken from what was sent is its id.
 async fn start(
-    shared: Arc<Shared>,
+    shared: &Shared,
     caller: &Caller,
     command: &str,
     with: &Map<String, Value>,
-) -> Answer {
+) -> Result<(), Wrong> {
     let is_game = command == START_GAME;
     let id = with.get(if is_game { GAME } else { PROGRAM });
     let id = id.and_then(Value::as_str).unwrap_or_default().to_string();
@@ -429,7 +468,7 @@ async fn start(
     went.await
         .map_err(|_| Wrong::failed())?
         .map_err(NotDone::Failed)?;
-    Ok(StatusCode::ACCEPTED.into_response())
+    Ok(())
 }
 
 /// What a command of the display itself does.

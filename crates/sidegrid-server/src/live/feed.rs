@@ -220,6 +220,12 @@ impl Feed {
                         self.new_names.notify_one();
                         return Some(said);
                     }
+                    if let Some(say) = self.values.connections.has_failed(&self.id) {
+                        let mut said = Vec::new();
+                        event(&mut said, "failed", &json!({ "say": say }));
+                        self.new_names.notify_one();
+                        return Some(said);
+                    }
                     if self.editor.is_none() {
                         let asked = self.values.connections.asked_by(&self.id);
                         let listener = &mut self.listener;

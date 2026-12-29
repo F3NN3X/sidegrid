@@ -30,6 +30,7 @@ export type DisplayEvent =
   | "pair"
   | "reload"
   | "name"
+  | "failed"
   | "asks"
   | "files"
   | "moved"

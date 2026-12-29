@@ -1,5 +1,5 @@
 import { type TouchEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { Holds } from "../engine/actions/fingers.ts";
+import type { Holds, Point } from "../engine/actions/fingers.ts";
 import { tuningOf } from "../engine/actions/strokes.ts";
 import { atMost } from "../engine/frames.ts";
 import { whyGone } from "../engine/missing.ts";
@@ -10,6 +10,7 @@ import type {
   Display,
   WireLiveAlert,
   WireLiveAsk,
+  WireLiveFailed,
   WireLiveIsland,
   WireLivePage,
   WireLivePower,
@@ -19,6 +20,7 @@ import type {
   WireValueList,
 } from "../formats/types.ts";
 import { useDevice } from "./device.ts";
+import { Failed } from "./failed.tsx";
 import { type Lost, useLost } from "./lost.ts";
 import { Marks } from "./marks/marks.tsx";
 import { Name } from "./name.tsx";
@@ -55,6 +57,7 @@ function useShown(gone: () => void) {
   const [power, setPower] = useState<WireLivePower>();
   const [setup, setSetup] = useState<WireLiveSetup>();
   const [named, setNamed] = useState<{ title: string }>();
+  const [failed, setFailed] = useState<WireLiveFailed>();
   const [asks, setAsks] = useState<WireLiveAsk[]>();
   const [status, setStatus] = useState<LiveStatus>("connecting");
   const last = useRef(0);
@@ -112,6 +115,7 @@ function useShown(gone: () => void) {
     connection.on("reload", () => void loadAgain());
     // Another object each time: asked for again, it is there as long again.
     connection.on("name", ({ title }) => setNamed({ title }));
+    connection.on("failed", ({ say }) => setFailed({ say }));
     connection.on("asks", ({ asks }) => setAsks(asks));
     connection.on("moved", ({ to }) => follow(to));
     connection.onStatus((status) => {
@@ -130,7 +134,7 @@ function useShown(gone: () => void) {
     [live, wondering, did],
   );
   const says = useMemo(() => ({ alert: alert?.show, lit: alert?.lit, island, asks }), [alert, island, asks]);
-  return { source, drawn, page, says, power, setup: setup?.show, named, status, did };
+  return { source, drawn, page, says, power, setup: setup?.show, named, failed, status, did };
 }
 
 /** Milliseconds between two touches that are told: the server only has to know that there is somebody. */
@@ -195,7 +199,7 @@ function useSettings({ fps = FPS, cursor, shift, refresh }: Partial<Display>, is
 
 /** What the display shows. `gone` is called when its key is no good any more. */
 export function Shown({ gone }: { gone: () => void }) {
-  const { source, drawn, page, says, power: told, setup, named, status, did } = useShown(gone);
+  const { source, drawn, page, says, power: told, setup, named, failed, status, did } = useShown(gone);
   const lost = useLost(status);
   const power = told && lost ? LIT : told;
   // Nobody can choose what isn't seen: the first touch only has it lit again.
@@ -208,9 +212,10 @@ export function Shown({ gone }: { gone: () => void }) {
   const cannot = useDevice(display);
   const hasPanel = setup ? setup.reads === true : display.panel !== undefined;
   const isTapTaken = display.gestures?.three?.tap !== undefined;
-  const panel = usePanel(hasPanel && status === "open", { ...tuning, isTapTaken });
-  const trouble = useTrouble(panel, own?.units.clock);
   const [holds] = useState<Holds>(() => ({}));
+  const isHoldTaken = (at: Point) => holds.at?.(at) !== undefined;
+  const { panel, isRefused } = usePanel(hasPanel && status === "open", { ...tuning, isTapTaken, isHoldTaken });
+  const trouble = useTrouble(panel, own?.units.clock);
   // A widget says in its own place that it's gone. The rest is the screen this display was given.
   const pinned = own?.screen?.pinned ?? [];
   const cards = [...(own?.screen?.pages.flatMap((page) => page.cards) ?? []), ...pinned];
@@ -247,6 +252,10 @@ export function Shown({ gone }: { gone: () => void }) {
         {cannot.map((say) => (
           <p key={say}>{say}</p>
         ))}
+        <Failed failed={failed} />
+        {isRefused && !isShut && (
+          <p>Web pages don't respond to touch on this display. Restart Sidegrid to try again.</p>
+        )}
         {trouble && !setup && !isShut && <p>{trouble}</p>}
       </aside>
       <Fault

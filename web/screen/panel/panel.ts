@@ -1,12 +1,16 @@
 // The fingers of a display whose touchscreen Sidegrid reads over USB: from the server, through the glass, to the page.
-import { useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import type { WireError, WirePanel } from "../../formats/types.ts";
+import { framesHere } from "../frames/app.ts";
 import { ask } from "../server.ts";
 import { takeStream } from "../source.ts";
 import { Glass, type Reading } from "./glass.ts";
 
 /** Milliseconds until it is asked again after the answer ended. */
 const AGAIN = 1000;
+
+/** Milliseconds that is said for that web pages get no touch, after a finger on one. */
+const SAYS = 10_000;
 
 /** Everything of an answer that goes on, as it comes. */
 async function each({ body }: Response, hear: (said: WirePanel) => void) {
@@ -54,11 +58,26 @@ function hearSeen(turned: () => void) {
 
 /**
  * Hands on the fingers as long as the display has such a touchscreen, the server is there and the page can be seen. Gives how it is, for
- * whoever looks for a fault.
+ * whoever looks for a fault. `isRefused`: the engine lets no finger onto web pages, and one was there just now.
  */
-export function usePanel(isOn: boolean, reading: Reading): WirePanel | undefined {
-  const [glass] = useState(() => new Glass());
+export function usePanel(isOn: boolean, reading: Reading): { panel?: WirePanel; isRefused: boolean } {
+  const [frames] = useState(framesHere);
+  const [glass] = useState(() => new Glass(frames));
   const [said, setSaid] = useState<WirePanel>();
+  const [isRefused, setRefused] = useState(false);
+  useEffect(() => {
+    if (!frames) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    frames.refused = () => {
+      setRefused(true);
+      clearTimeout(timer);
+      timer = setTimeout(setRefused, SAYS, false);
+    };
+    return () => {
+      clearTimeout(timer);
+      frames.refused = undefined;
+    };
+  }, [frames]);
   // Another page of this display can be the one that is seen, and only one has the fingers.
   const isHere = useSyncExternalStore(hearSeen, isSeen) && isOn;
   useLayoutEffect(() => {
@@ -82,5 +101,5 @@ export function usePanel(isOn: boolean, reading: Reading): WirePanel | undefined
       setSaid(undefined);
     };
   }, [isHere, glass]);
-  return said;
+  return { panel: said, isRefused };
 }

@@ -19,6 +19,7 @@ export const OF_SECTION: Readonly<Record<string, string>> = {
   "marketplace/try": "packages/try-one-first",
   rules: "sidegrid/rules",
   "rules/alerts": "alerts",
+  "rules/scenes": "scenes",
   "rules/island": "island",
   "rules/history": "alerts/what-there-was",
   sources: "connections",

@@ -45,6 +45,7 @@ mod reset;
 mod rounds;
 mod rules;
 mod rust_panel;
+pub mod scenes;
 mod send;
 mod sensors;
 mod setup;
@@ -88,6 +89,7 @@ pub use network::{Here, usable_port};
 pub use panel::Panels;
 pub use patient::Writing;
 pub use rounds::serve;
+use scenes::Scenes;
 use serde::de::DeserializeOwned;
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -116,6 +118,7 @@ pub struct Shared {
     pub plugins: Arc<Plugins>,
     pub agents: Arc<Agents>,
     pub programs: Arc<Programs>,
+    pub scenes: Arc<Scenes>,
     pub themes: Arc<Themes>,
     pub outside: Outside,
     pub tickets: Tickets,
@@ -142,9 +145,11 @@ impl Shared {
         self.before.forget();
         // Whoever may not edit any more is out before anything else.
         let (values, displays) = (Arc::clone(&self.values), Arc::clone(&self.displays));
+        let (store, scenes) = (Arc::clone(&self.store), Arc::clone(&self.scenes));
         let look = move || {
             values.read_settings();
             displays.end_others();
+            scenes.look(&store, &values);
         };
         let _ = tokio::task::spawn_blocking(look).await;
         if !panel::reads(self) {
@@ -191,11 +196,12 @@ impl Shared {
 fn display(caller: &Caller, uri: &Uri) -> Result<String, Wrong> {
     match caller {
         Caller::Display { id, .. } => Ok(id.clone()),
-        _ => asked(uri, "display").ok_or_else(|| {
-            let say = "Specify a display.";
-            Wrong::new(StatusCode::BAD_REQUEST, "display", say)
-        }),
+        _ => asked(uri, "display").ok_or_else(no_display),
     }
+}
+
+fn no_display() -> Wrong {
+    Wrong::new(StatusCode::BAD_REQUEST, "display", "Specify a display.")
 }
 
 /// A body as it is written in `schemas/wire/`.

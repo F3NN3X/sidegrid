@@ -6,9 +6,10 @@ import { Names, type Placed } from "../../engine/values/names.ts";
 import { type Look, Readers } from "../../engine/values/readers.ts";
 import type { Info } from "../../engine/values/reading.ts";
 import { shownOn } from "../../engine/values/several.ts";
-import type { Page, Screen, Widget, WirePartCommand, WireValue } from "../../formats/types.ts";
+import type { Page, Scenes, Screen, Widget, WirePartCommand, WireValue } from "../../formats/types.ts";
 import { clock } from "../../screen/source.ts";
 import { type Around, useAround } from "../draw/around.ts";
+import { isEditor } from "../editor.ts";
 import { same } from "../files/parts.ts";
 import { useFile } from "../files/use.ts";
 import { theLive } from "../live.ts";
@@ -25,6 +26,10 @@ export interface FormAround {
   can: readonly WirePartCommand[];
   /** What the programs are called that a key may start, by their ids. */
   programs: ReadonlyMap<string, string>;
+  /** The same of the scenes. Undefined: nobody knows them yet, or another PC isn't told. */
+  scenes: ReadonlyMap<string, string> | undefined;
+  /** What is chosen here is for a scene. */
+  isScene: boolean;
   /** How large the display is, in px. */
   size: Screen["size"];
   /** What the widget remembers, as it starts out. */
@@ -49,15 +54,18 @@ interface Props {
   drawn: Drawn;
   pages?: FormAround["pages"];
   isCard?: boolean;
+  isScene?: boolean;
   children: ReactNode;
 }
 
 const NO_PAGES: FormAround["pages"] = [];
 const NO_WIDGET = {} as Widget;
+const NO_SCENES: Scenes = { format: 1, scenes: [] };
 const USUAL: Screen["size"] = { width: 1920, height: 1080 };
 const NOTHING: Pick<FormAround, "screens" | "can" | "memory"> = { screens: new Map(), can: [], memory: {} };
 
-export function FormProvider({ card, widget = NO_WIDGET, drawn, pages = NO_PAGES, isCard = false, children }: Props) {
+export function FormProvider(props: Props) {
+  const { card, widget = NO_WIDGET, drawn, pages = NO_PAGES, isCard = false, isScene = false, children } = props;
   const { known, own } = drawn;
   const { values, connections = [] } = own;
   const size = own.screen?.size ?? USUAL;
@@ -66,6 +74,9 @@ export function FormProvider({ card, widget = NO_WIDGET, drawn, pages = NO_PAGES
   const { doc: settings } = useFile("settings");
   const approved = settings?.safety?.approved;
   const programs = useMemo(() => new Map(approved?.map(({ id, title }) => [id, title])), [approved]);
+  const { doc: ofScenes } = useFile("scenes", undefined, NO_SCENES);
+  const all = isEditor ? undefined : ofScenes?.scenes;
+  const scenes = useMemo(() => all && new Map(all.map(({ id, title }) => [id, title])), [all]);
   const readers = useMemo(() => new Readers(theLive(), clock), []);
   useEffect(() => () => readers.close(), [readers]);
   const infos = useMemo(() => new Known(new Map(known.map((one) => [one.id, one as Info])), values), [known, values]);
@@ -74,8 +85,8 @@ export function FormProvider({ card, widget = NO_WIDGET, drawn, pages = NO_PAGES
     return Names.of(card, widget, infos, new Map(Object.entries(widget.my ?? {})), { several });
   }, [card, widget, infos, connections]);
   const around = useMemo(
-    () => ({ names, known, pages, screens, can, programs, size, memory, isCard, readers }),
-    [names, known, pages, screens, can, programs, size, memory, isCard, readers],
+    () => ({ names, known, pages, screens, can, programs, scenes, isScene, size, memory, isCard, readers }),
+    [names, known, pages, screens, can, programs, scenes, isScene, size, memory, isCard, readers],
   );
   return <Shared value={around}>{children}</Shared>;
 }

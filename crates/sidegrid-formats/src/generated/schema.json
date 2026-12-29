@@ -8225,6 +8225,94 @@
       ],
       "additionalProperties": false
     },
+    "Scene": {
+      "title": "Scene",
+      "description": "Several actions with one name, done one after another by Sidegrid.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "What a button calls it. Never change it."
+        },
+        "title": {
+          "type": "string",
+          "description": "Its name.",
+          "minLength": 1,
+          "maxLength": 60,
+          "pattern": "\\S"
+        },
+        "icon": {
+          "$ref": "#/$defs/IconName",
+          "description": "Shown with its name. Left out: none."
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "do": {
+                "$ref": "#/$defs/Action",
+                "description": "What is done. Not more keys, nor another scene. A page or a screen opens on the display that was touched."
+              },
+              "wait": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 60,
+                "description": "Seconds to wait before it. Left out: none."
+              },
+              "else": {
+                "enum": [
+                  "stop",
+                  "go-on"
+                ],
+                "description": "What happens when it fails: the scene stops there, or goes on with the next step. Left out: stop."
+              }
+            },
+            "required": [
+              "do"
+            ],
+            "additionalProperties": false,
+            "title": "SceneStep"
+          },
+          "maxItems": 20,
+          "description": "What it does, in this order."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "steps"
+      ],
+      "additionalProperties": false
+    },
+    "Scenes": {
+      "title": "Scenes",
+      "description": "state/scenes.json: every scene.",
+      "type": "object",
+      "properties": {
+        "format": {
+          "const": 1,
+          "description": "The version of the format."
+        },
+        "savedBy": {
+          "$ref": "#/$defs/SavedBy",
+          "description": "The version of Sidegrid that saved it. Sidegrid writes it."
+        },
+        "scenes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Scene"
+          },
+          "maxItems": 100,
+          "description": "Every scene, in the order they are listed."
+        }
+      },
+      "required": [
+        "format",
+        "scenes"
+      ],
+      "additionalProperties": false
+    },
     "Screen": {
       "title": "Screen",
       "description": "screen.json: a set of pages made for one shape of display.",
@@ -13899,6 +13987,10 @@
           "type": "integer",
           "minimum": 0
         },
+        "scenes": {
+          "type": "integer",
+          "minimum": 0
+        },
         "settings": {
           "type": "boolean"
         },
@@ -13916,6 +14008,7 @@
         "displays",
         "connections",
         "alerts",
+        "scenes",
         "settings"
       ],
       "additionalProperties": false
@@ -14808,7 +14901,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "description": "The card it comes from, by its id on the screen. For games.start: that card has to be one that may start it."
+          "description": "The card it comes from, by its id on the screen. For games.start and scenes.run: that card has to be one that may send it."
         },
         "confirmed": {
           "type": "boolean",
@@ -15470,6 +15563,9 @@
         "name": {
           "$ref": "#/$defs/WireLiveName"
         },
+        "failed": {
+          "$ref": "#/$defs/WireLiveFailed"
+        },
         "asks": {
           "$ref": "#/$defs/WireLiveAsks"
         },
@@ -15686,6 +15782,20 @@
       ],
       "additionalProperties": false
     },
+    "WireLiveFailed": {
+      "type": "object",
+      "properties": {
+        "say": {
+          "type": "string",
+          "description": "What failed, and why."
+        }
+      },
+      "required": [
+        "say"
+      ],
+      "additionalProperties": false,
+      "description": "Something that was touched on this display failed after that touch was answered, such as a long scene. It is said once, to the pages that are open then."
+    },
     "WireLiveFiles": {
       "type": "object",
       "description": "The files that are others now, whoever changed them: this window, another one, an editor or an install. Only the app and the studio hear it, never a display. What changed before the open event isn't said, so a page reads its files after that one.",
@@ -15704,6 +15814,7 @@
                   "displays",
                   "connections",
                   "alerts",
+                  "scenes",
                   "library",
                   "screens",
                   "widgets",
@@ -20007,6 +20118,7 @@
             "displays",
             "connections",
             "alerts",
+            "scenes",
             "screens",
             "widgets",
             "themes",

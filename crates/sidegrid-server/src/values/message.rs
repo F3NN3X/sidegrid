@@ -119,6 +119,13 @@ impl Listener {
 
     /// From now on it is told only what is in this.
     pub fn only(&mut self, held: &Held, may: Arc<May>) {
+        // What it wasn't told of a list before has no news later.
+        for heard in &mut self.names {
+            let before = self.may.as_ref().and_then(|may| may.rows(&heard.name));
+            if before != may.rows(&heard.name) {
+                heard.seen = 0;
+            }
+        }
         self.may = Some(may);
         self.look_again(held);
     }
@@ -174,7 +181,12 @@ impl Listener {
             let age = slot.late(now);
             news.values.push(New {
                 name: Arc::clone(&heard.name),
-                value: is_new.then(|| slot.copy(heard.seen)),
+                value: is_new.then(|| {
+                    match self.may.as_ref().and_then(|may| may.rows(&heard.name)) {
+                        Some(rows) => slot.copy(heard.seen).only(slot.key(), rows),
+                        None => slot.copy(heard.seen),
+                    }
+                }),
                 late: age.map(|age| at.saturating_sub(age.as_millis() as u64)),
             });
             heard.seen = held.version();

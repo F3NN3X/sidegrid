@@ -16,17 +16,17 @@ const MOST_COMBINATIONS: usize = 64;
 pub(super) enum Frame {
     /// Items with fields.
     Rows(Info),
-    /// Items that are only a picked value or word.
-    Plain,
+    /// Items that are only a picked value or word, with the setting they are picked in when it is one.
+    Plain(Option<String>),
     /// A list that could be anything.
     Open,
 }
 
 impl Frame {
-    pub(super) fn of(list: &Info) -> Self {
+    pub(super) fn of(list: &Info, name: &str) -> Self {
         match (&list.kind, &list.fields) {
             (Kind::List, Some(_)) => Self::Rows(list.clone()),
-            (Kind::List, None) => Self::Plain,
+            (Kind::List, None) => Self::Plain(name.strip_prefix("set.").map(str::to_string)),
             _ => Self::Open,
         }
     }
@@ -112,6 +112,11 @@ impl Check<'_> {
 
     /// Notes a value that was read, for the access list.
     fn record(&mut self, name: &str) {
+        self.record_of(name, None);
+    }
+
+    /// `items`: what a `*` in it comes out as, when that is known.
+    fn record_of(&mut self, name: &str, items: Option<Vec<String>>) {
         let parts: Vec<&str> = name.split('.').collect();
         let mut found = self.scope.entry(name);
         // One item of a list by its key and then a field: the list is what was read.
@@ -122,9 +127,18 @@ impl Check<'_> {
             self.reach.value(found);
             self.bounds(found.2);
         }
-        let real = self.scope.real(name).or_else(|| {
+        let whole = self.scope.real(name);
+        self.reach.wholes.extend(whole.clone());
+        let real = whole.or_else(|| {
             let list = parts.len().checked_sub(2).filter(|n| *n > 0)?;
-            self.scope.real(&parts[..list].join("."))
+            let real = self.scope.real(&parts[..list].join("."))?;
+            let keys = match (parts[list], items) {
+                ("*", Some(items)) => items,
+                (key, _) => vec![key.to_string()],
+            };
+            let rows = keys.into_iter().map(|key| (real.clone(), key));
+            self.reach.rows.extend(rows);
+            Some(real)
         });
         // A plugin's value has its whole name wherever it is read.
         let real = real.or_else(|| name.starts_with("pkg.").then(|| name.to_string()));
@@ -165,7 +179,7 @@ impl Check<'_> {
     }
 
     /// The words that are chosen in a setting, just as they are written there.
-    fn picked(&self, id: &str) -> Vec<String> {
+    pub(super) fn picked(&self, id: &str) -> Vec<String> {
         let value = self.chosen.as_ref().and_then(|chosen| chosen.get(id));
         match value.filter(|_| !self.autos.contains(id)) {
             Some(Value::Array(all)) => all.iter().map(super::plain).collect(),
@@ -462,7 +476,7 @@ impl Check<'_> {
                     list.field_names().map(|f| format!("{first}.{f}")).collect(),
                 )),
             },
-            (_, Frame::Plain) => Err(Miss::Say(format!(
+            (_, Frame::Plain(_)) => Err(Miss::Say(format!(
                 "the items of this list are plain values: use {{{first}}} for one"
             ))),
         }
@@ -598,9 +612,9 @@ impl Check<'_> {
                     self.reach.value(*one);
                     self.bounds(one.2);
                 }
-                self.reach
-                    .names
-                    .extend(self.scope.real_matching(name, &matching));
+                let real = self.scope.real_matching(name, &matching);
+                self.reach.wholes.extend(real.clone());
+                self.reach.names.extend(real);
                 (!matching.is_empty()).then(Info::any)
             } else {
                 None
@@ -609,7 +623,11 @@ impl Check<'_> {
             let mut why = None;
             let found = found.or_else(|| match self.lookup(name) {
                 Ok(found) => {
-                    self.record(name);
+                    let items = self.picked_items();
+                    let is_item = raw[parts[0].0..parts[0].1] == *"{item}" && parts.len() == 1;
+                    let is_known = is_item && !items.is_empty();
+                    let items = items.iter().map(|item| super::safe(item)).collect();
+                    self.record_of(name, is_known.then_some(items));
                     Some(found)
                 }
                 Err(miss) => {

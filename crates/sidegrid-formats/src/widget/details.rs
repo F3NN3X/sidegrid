@@ -201,7 +201,7 @@ impl Check<'_> {
             if !self.require(&list, &[Kind::List], "counts items", "a count", of, &place) {
                 continue;
             }
-            self.frames.push(Frame::of(&list));
+            self.frames.push(Frame::of(&list, ""));
             if let Some(condition) = one.get("where") {
                 self.condition(condition, &join(&at, "where"));
             }
@@ -251,7 +251,7 @@ impl Check<'_> {
                 .then_some(info)
             });
         let Some(list) = list else { return };
-        self.frames.push(Frame::of(&list));
+        self.frames.push(Frame::of(&list, ""));
         if let Some(title) = details.get("title").and_then(Value::as_str) {
             self.template(title, "details.title");
         }
