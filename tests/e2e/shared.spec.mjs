@@ -170,7 +170,7 @@ test("what can't go stays here and is said, and what somebody got can be passed 
   await page.reload();
   await giveToken(page, again);
   give = await exportOf(page);
-  await expect(give.getByRole("alert")).toContainText("Export failed");
+  await expect(give.getByRole("alert")).toContainText("The package can't be made");
   await give.getByText("Problem details").click();
   await expect(give.getByRole("alert")).toContainText("overlap");
 });

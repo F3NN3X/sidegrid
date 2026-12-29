@@ -1,0 +1,156 @@
+// The third step: what others get, and what happens then. The sentence over the button is always there, and says only what is certain.
+import { useMemo } from "react";
+import type { Card, WireMarketTry, WireSendLook } from "../../../../formats/types.ts";
+import { Note } from "../../../../ui/note.tsx";
+import { Tick } from "../../../../ui/switch.tsx";
+import { useAround } from "../../../draw/around.ts";
+import { oneCard } from "../../../draw/one.ts";
+import { Picture } from "../../../draw/picture.tsx";
+import { asTried } from "../../../marketplace/try/shown.ts";
+import { mockUp, readBy } from "../../../pick/theme/mock-up.ts";
+import { sizeOf } from "../../../pick/widget/shelf.tsx";
+import { MayList } from "../../open/package-question.tsx";
+import { inWords } from "../../save-as.ts";
+import styles from "./send.module.css";
+
+const WORN = { theme: "sidegrid/classic" };
+
+/** How it looks in the file that is sent, with made-up values, so nothing of the user's is seen in a picture of it. */
+function Drawn({ drawn }: { drawn: WireMarketTry }) {
+  const known = useAround()?.known;
+  const tried = useMemo(() => {
+    const at = `/api/market-try/${drawn.key}`;
+    return { ...asTried(drawn, at), at };
+  }, [drawn]);
+  const [theme, widget] = [drawn.themes[0]?.name, drawn.widgets[0]?.name];
+  const screen = useMemo(() => {
+    if (widget === undefined) return theme === undefined ? undefined : mockUp(theme);
+    const { width, height } = sizeOf(tried, widget);
+    const card: Card = { id: "one", widget, at: [0, 0, 1, 1] };
+    return oneCard(WORN, card, width, height);
+  }, [theme, widget, tried]);
+  const read = useMemo(() => (known && widget === undefined ? readBy(known) : known), [known, widget]);
+  return screen && read && <Picture className={styles.drawn} name="mine/sent" {...{ screen, tried }} known={read} />;
+}
+
+/** Why a person at Themely looks at it for certain. */
+const PERSON = {
+  first: "it is the first one",
+  pulled: "the earlier versions were withdrawn",
+  more: "it may do more",
+  reworded: "what it may do is described differently now",
+  unpublished: "its page on Themely isn't published",
+  other: "Themely asks for it",
+};
+
+/** Why a person at Themely may look at it all the same. */
+const WHY = {
+  first: "",
+  none: "",
+  pulled: "",
+  reworded: "",
+  unpublished: "A person looks at it first only while its page on Themely isn't published. ",
+  more: "A person may look at it first, because it may do more. ",
+  other: "A person may look at it first. ",
+};
+
+/** What comes after the checks. */
+function Outcome({ look }: { look: WireSendLook }) {
+  const all =
+    "Everyone who has it gets it as an update, also those who update automatically. You can't take it back from here.";
+  if (look.goes === "itself") return <p>{`This goes live by itself as soon as Themely's checks pass. ${all}`}</p>;
+  if (look.goes === "unknown")
+    return <p>{`This may go live by itself as soon as Themely's checks pass. ${WHY[look.because ?? "none"]}${all}`}</p>;
+  return <p>{`A person at Themely looks at this version first, because ${PERSON[look.because ?? "first"]}.`}</p>;
+}
+
+/** What the button for it says. */
+export const sendsAs = ({ goes }: WireSendLook) => (goes === "person" ? "Send" : "Send and publish");
+
+const NONE = { first: "Nobody has a version of it yet.", pulled: "The earlier versions were withdrawn." };
+
+function List({ title, lines }: { title: string; lines: WireSendLook["inside"] }) {
+  if (lines.length === 0) return null;
+  return (
+    <section className={styles.list} aria-label={title}>
+      <h3>{title}</h3>
+      <MayList may={lines} />
+    </section>
+  );
+}
+
+interface Props {
+  look: WireSendLook;
+  isMine: boolean;
+  onMine: (isMine: boolean) => void;
+}
+
+export function Look({ look, isMine, onMine }: Props) {
+  const { id, title, author, before, version, bytes, inside, left, own, files, may, more } = look;
+  const { findings, stops, others, costs, drawn } = look;
+  return (
+    <>
+      <p>
+        <b>{title}</b> by {author}
+        <br />
+        {`${id} ${version}, ${inWords(bytes)}. `}
+        {before ? `The next version after ${before}.` : NONE[look.because === "pulled" ? "pulled" : "first"]}
+      </p>
+      {own.length > 0 && (
+        <Note kind="alert">
+          <p>This looks like yours, and everybody would see it. Go back and change it, or send it if it may be seen.</p>
+          <MayList may={own} />
+        </Note>
+      )}
+      {drawn && <Drawn drawn={drawn} />}
+      <List title="In the file" lines={inside} />
+      <List title="Left out" lines={left} />
+      {files && (
+        <section className={styles.list} aria-label="Files">
+          <h3>Files</h3>
+          <p>Sent as it is. Sidegrid removes nothing.</p>
+          <ul className={styles.files}>
+            {files.map((file) => (
+              <li key={file}>{file}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <List title="What it may do" lines={may.length > 0 ? may : [{ say: "Nothing that has to be asked about." }]} />
+      <List title="What the version before may not do" lines={more} />
+      {findings.length > 0 && (
+        <Note kind={stops ? "alert" : "info"}>
+          <p>
+            {stops
+              ? "Themely takes no theme with a warning. Mend these first, and look again."
+              : "The checker found something. You can send it all the same."}
+          </p>
+          <ul className={styles.findings}>
+            {findings.map(({ at, problem, fix }) => (
+              <li key={`${at} ${problem}`}>
+                {fix ? `${problem}: ${fix}` : problem}
+                {at && <small>{at}</small>}
+              </li>
+            ))}
+          </ul>
+        </Note>
+      )}
+      {costs.length > 0 && <p>{`Whoever uses this needs ${costs.join(" and ")}, which costs money.`}</p>}
+      <Note>
+        <p>
+          {files
+            ? "Everybody can see what you send. Sidegrid looked for addresses, keys, places of files and names of yours in its texts, and can't recognise them all. It doesn't look into pictures and other files that aren't text. Look through the folder yourself."
+            : "Everybody can see what you send. Sidegrid leaves out the addresses, keys, places of files and names of yours that it recognises, and it can't recognise them all. Read its titles and texts, and look at its pictures."}
+        </p>
+      </Note>
+      <section className={styles.outcome} aria-label="What happens then">
+        {others && (
+          <Tick checked={isMine} onChange={({ target }) => onMine(target.checked)}>
+            I made the pictures, videos and fonts in it, or I may share them and have named who made them.
+          </Tick>
+        )}
+        <Outcome look={look} />
+      </section>
+    </>
+  );
+}

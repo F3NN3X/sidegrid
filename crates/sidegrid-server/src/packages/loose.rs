@@ -2,7 +2,7 @@
 //! about and installed as any other. All else is told what it is.
 use super::Not;
 use super::offer::errors;
-use super::wrap::{Wrapped, short};
+use super::wrap::{Cover, Wrapped, short};
 use crate::store::Store;
 use serde_json::{Value, json};
 use sidegrid_formats::Known;
@@ -95,8 +95,8 @@ pub fn package<'a>(store: &Store, bytes: &'a [u8]) -> Result<(Cow<'a, [u8]>, Vec
     wrapped
         .docs
         .insert(format!("{kind}s/{}/{file}", short(&title, kind)), doc);
-    match wrapped.pack(store, &title, NOBODY)? {
-        Ok((_, bytes)) => Ok((bytes.into(), left)),
+    match wrapped.pack(store, &Cover::shared(&title, NOBODY))? {
+        Ok(packed) => Ok((packed.bytes.into(), left)),
         Err(report) => {
             let (errors, more) = errors(report);
             Err(Not::Loose(kind, errors, more))

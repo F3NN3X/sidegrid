@@ -30,17 +30,38 @@ What stays on your PC:
 - The addresses, keys, places of files and names of yours that Sidegrid recognises. It can't recognise them all, so read what is **In the file** and what is **Left out**, and look at your texts and pictures.
 - What belongs to a package, such as its widgets and themes. Whoever opens your file needs that package too. Only what is listed under **Shared files** goes along. To give away a theme from a package, first save it as a theme of your own.
 
-A data source can't be exported.
+A data source can't be exported. Its folder can be shared, or sent to Themely as below.
 
 ## Publish on Themely
 
-Exported files show **Publisher unverified**. Themely packages have a publisher, version and signature after review. Share an unpublished package as a file or a data source as a folder. Sidegrid doesn't submit packages to Themely.
+You can send a widget or a theme of your own to Themely, and a data source that you installed from its folder. A screen can't be sent yet: give it away as a file.
 
-A package for Themely needs:
+You need an account on Themely that is an author, and a publisher name there, such as `acme`. The name of each of your packages begins with it.
 
-- A name in two parts, such as `acme.gauge`: yours first, then the package's.
-- A title, a sentence or two about it, your name and a version.
-- A licence, and in its credits each font and picture that somebody else made, with its licence.
-- Pictures of it, with made-up values and nothing of yours in them.
+1. Open the widget or the theme, and select **File › Send to Themely…**. For a data source, choose it under [Installed](studio:marketplace/installed) and select **Send to Themely…**.
+2. Select **Get a code**, and enter it on Themely's page. This sign-in is only for sending. Sidegrid forgets it when it closes, and after a day at the latest.
+3. Fill in what the package says of itself. It says that it is by your publisher name, not by the name of your account. **Name on Themely** can't be changed later. If a package has that name already and Sidegrid doesn't know it as this one, for example because you deleted what it was made from, you are asked whether this is its next version. Under **Made by others**, name each font and picture that somebody else made, with its licence.
+4. Look at what is **In the file** and what is **Left out**, at what it may do, and at your titles, texts and pictures. Everybody can see them. Sidegrid warns you when a text you typed has an address, a key or a name of yours in it.
+5. Read what happens then, and select **Send** or **Send and publish**.
 
-[The package file](https://github.com/F3NN3X/sidegrid/blob/main/docs/formats/package.md) says how to make one from a file you exported. The **sidegrid** command checks it, draws its pictures and packs it. Switch it on in [Settings](settings:start).
+What happens then:
+
+- The first version waits for a person at Themely.
+- A version that may do more than the one before waits for a person too. When Themely uses other checks than this Sidegrid has, that isn't certain, and you are told that it may go live by itself.
+- While the page of a package isn't published, a person looks at each version. If you publish the page before the checks are over, the version may go live by itself.
+- Any other version goes live by itself once Themely's checks pass. When Themely uses other checks than this Sidegrid has, you are told that it may. Everyone who has the package gets it as an update. You can't take it back from Sidegrid. If something is wrong, send a higher version, or ask Themely to withdraw this one.
+- After the first version, select **Add pictures, text and a price**. Nobody sees the package before you publish its page on Themely.
+
+[Yours](studio:marketplace/yours) in the Marketplace shows how each one stands: **Being checked**, **Waits for a person**, **Accepted, not public yet**, **Live** or **Not accepted**, with Themely's reason. If the connection breaks off while you send, it shows **Not known whether it arrived**. Sign in to send, and Sidegrid asks Themely.
+
+Good to know:
+
+- A data source is sent as its folder is. Sidegrid removes nothing from it. The last step lists every file, and the lines of its texts where it found an address, a key or a name of yours. It doesn't look into pictures and other files that aren't text.
+- Sidegrid asks Themely once more when you select the button. If what happens to the version has changed since you looked, nothing is sent and you look again.
+- Themely takes packages of up to 8 MB, with 256 files of up to 4 MB each. It takes no theme that the checker has a warning for.
+- One version can wait at a time.
+- Themely signs the package. You need no key for that.
+- What is in a package keeps its name there from version to version, also when you give it another title, so what people made with it goes on working. Backups have these names.
+- What it needs has to be on Themely too.
+
+[The package file](https://github.com/F3NN3X/sidegrid/blob/main/docs/formats/package.md) says how to make a package by hand, from a file you exported. The **sidegrid** command checks it, draws its pictures and packs it. Switch it on in [Settings](settings:start).

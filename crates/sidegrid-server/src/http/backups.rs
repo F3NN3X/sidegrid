@@ -130,9 +130,10 @@ pub async fn restore(State(shared): App, Path(name): Path<String>, body: Bytes) 
         before,
         backup,
         packages,
+        sent,
     } = done.await?;
     let own = Arc::clone(&shared.packages);
-    let _ = tokio::task::spawn_blocking(move || own.expect(&packages)).await;
+    let _ = tokio::task::spawn_blocking(move || own.expect(&packages, &sent)).await;
     shared.tell().await?;
     Ok(json(StatusCode::OK, &WireRestored { before, backup }))
 }

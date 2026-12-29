@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireSendAbout",
+  "description": "GET /api/send/about?kind=widget&name=mine/load: what a package of this would say of itself, by what was said of it the last time.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "What it was sent as before. Left out: it never was."
+    },
+    "short": {
+      "type": "string",
+      "description": "The second half of its name on Themely, or a suggestion for it."
+    },
+    "title": {
+      "type": "string"
+    },
+    "about": {
+      "type": "string",
+      "description": "One or two sentences."
+    },
+    "license": {
+      "type": "string",
+      "description": "Empty: nobody chose one yet."
+    },
+    "credits": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Fonts, pictures and code that others made."
+    },
+    "version": {
+      "type": "string",
+      "description": "The next one, or that of the package."
+    },
+    "author": {
+      "type": "string",
+      "description": "Who the package says it is by: the publisher name, or what its own file says."
+    },
+    "fixed": {
+      "type": "boolean",
+      "description": "true: it is a package with a file of its own that says all this, so it is changed there."
+    },
+    "last": {
+      "$ref": "sent.schema.json"
+    }
+  },
+  "required": [
+    "short",
+    "title",
+    "about",
+    "license",
+    "credits",
+    "version",
+    "fixed",
+    "author"
+  ],
+  "additionalProperties": false
+}

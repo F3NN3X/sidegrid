@@ -3,6 +3,8 @@
 use super::answer::{Answer, Wrong, findings, json, raw_json};
 use super::{Shared, editors};
 use crate::displays::Caller;
+use crate::log;
+use crate::packages::sent;
 use crate::store::{Doc, Kind, MadeFrom, Read, Refused, Saved, Store};
 use axum::body::Bytes;
 use axum::extract::{Extension, Path, State};
@@ -20,6 +22,11 @@ const RESTORED: HeaderName = HeaderName::from_static("sidegrid-restored");
 
 type App = State<Arc<Shared>>;
 type Name = Path<(String, String)>;
+
+/// What the list of what was sent to Themely calls it.
+fn sent_as(kind: Kind, id: &str) -> String {
+    format!("{} mine/{id}", kind.word())
+}
 
 fn versioned(mut answer: Response, version: Option<String>) -> Response {
     let tag = version.and_then(|v| HeaderValue::try_from(format!("\"{v}\"")).ok());
@@ -192,8 +199,19 @@ pub async fn delete(
         needed(&shared, &format!("mine/{id}"))?;
     }
     editors::may_delete(&shared, &caller, &doc).await?;
-    let from = made_from(&headers)?;
-    let delete = Arc::clone(&shared).files(move |store| store.delete(&doc, &from));
+    let (from, thing) = (made_from(&headers)?, sent_as(doc.kind, &id));
+    let delete = Arc::clone(&shared).files(move |store| {
+        store.delete(&doc, &from)?;
+        if let MadeFrom::Version(version) = &from {
+            // It is gone, whether that can be written or not.
+            if let Err(why) = sent::deleted(store, &thing, version) {
+                log::say(&format!(
+                    "that something sent to Themely was deleted isn't written: {why:?}"
+                ));
+            }
+        }
+        Ok(())
+    });
     delete.await?;
     shared.tell().await?;
     Ok(StatusCode::NO_CONTENT.into_response())
@@ -211,7 +229,13 @@ pub async fn put_back(
         return Err(Wrong::missing());
     };
     editors::may_put_back(&shared, &caller, &doc, &version).await?;
-    let put = Arc::clone(&shared).files(move |store| store.put_back(&doc, &version));
+    let thing = sent_as(doc.kind, &id);
+    let put = Arc::clone(&shared).files(move |store| {
+        let put = store.put_back(&doc, &version)?;
+        // Otherwise the user is asked once more whether it is the same.
+        let _ = sent::put_back(store, &thing, &version);
+        Ok(put)
+    });
     saved(&shared, StatusCode::CREATED, put.await?).await
 }
 
