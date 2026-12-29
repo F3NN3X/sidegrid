@@ -11,6 +11,8 @@ use crate::running::May;
 use crate::windows::own_web_folder;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+#[cfg(test)]
+use serde_json::json;
 use sidegrid_server::{log, store};
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
@@ -26,12 +28,13 @@ use webview2_com::Microsoft::Web::WebView2::Win32::{
     COREWEBVIEW2_MOUSE_EVENT_VIRTUAL_KEYS, COREWEBVIEW2_MOUSE_EVENT_VIRTUAL_KEYS_LEFT_BUTTON,
     COREWEBVIEW2_MOUSE_EVENT_VIRTUAL_KEYS_NONE, COREWEBVIEW2_PROCESS_FAILED_KIND,
     COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED,
-    COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED, COREWEBVIEW2_WEB_ERROR_STATUS,
-    COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED, COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN,
-    CreateCoreWebView2EnvironmentWithOptions, ICoreWebView2, ICoreWebView2_2, ICoreWebView2_19,
-    ICoreWebView2CallDevToolsProtocolMethodCompletedHandler, ICoreWebView2CompositionController,
-    ICoreWebView2Controller, ICoreWebView2Controller2, ICoreWebView2Environment3,
-    ICoreWebView2EnvironmentOptions,
+    COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED, COREWEBVIEW2_PROCESS_FAILED_REASON,
+    COREWEBVIEW2_WEB_ERROR_STATUS, COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED,
+    COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN, CreateCoreWebView2EnvironmentWithOptions, ICoreWebView2,
+    ICoreWebView2_2, ICoreWebView2_19, ICoreWebView2CallDevToolsProtocolMethodCompletedHandler,
+    ICoreWebView2CompositionController, ICoreWebView2Controller, ICoreWebView2Controller2,
+    ICoreWebView2Environment3, ICoreWebView2EnvironmentOptions,
+    ICoreWebView2ProcessFailedEventArgs, ICoreWebView2ProcessFailedEventArgs2,
 };
 use webview2_com::{
     CreateCoreWebView2CompositionControllerCompletedHandler,
@@ -48,7 +51,8 @@ use windows_core::{HSTRING, Interface, PWSTR, Result, w};
 
 /// Where the engine keeps the sign-ins, beside the one of our own windows.
 const FOLDER: &str = "sites";
-/// One that nobody has seen for so long is closed.
+/// One that nobody has seen for so long is closed, and one of a screen that the display doesn't show, such as while an alert has another
+/// one shown.
 const UNSEEN: Duration = Duration::from_secs(5 * 60);
 /// How long until a site that couldn't be reached is tried again, or an engine that didn't start.
 const AGAIN: Duration = Duration::from_secs(15);
@@ -67,6 +71,8 @@ pub struct Wanted {
     pub cards: Vec<Want>,
     /// What of its screen may be there, seen or not.
     pub may: May,
+    /// The name of that screen. None: it shows none.
+    pub screen: Option<String>,
     /// None: nobody has said any yet, and those before hold.
     pub rules: Option<Rules>,
 }
@@ -189,8 +195,7 @@ struct View {
     client: Client,
     /// In percent. None: as the engine begins.
     zoom: Option<f64>,
-    /// It goes on while nobody sees it.
-    runs: bool,
+    life: Life,
     made: Made<Parts>,
     state: State,
     visual: IDCompositionVisual,
@@ -199,8 +204,47 @@ struct View {
     /// Where that is on our page.
     at: Place,
     is_seen: bool,
+}
+
+/// How long a site stays.
+struct Life {
+    /// It goes on while nobody sees it.
+    runs: bool,
     /// Since when nobody sees it.
     unseen: Instant,
+    /// The screen that its card is on.
+    screen: Option<String>,
+    /// Since when the display shows another one.
+    away: Option<Instant>,
+}
+
+/// Why a site is closed, for the log.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Why {
+    /// It isn't there any more, isn't to keep the user signed in, or the user doesn't allow the site any more.
+    Card,
+    Other,
+    Unseen,
+    Screen,
+    Many,
+    Window,
+    Failed,
+    Ended,
+}
+
+impl Why {
+    fn text(self) -> &'static str {
+        match self {
+            Self::Card => "its card is gone, or may not show it any more",
+            Self::Other => "its card shows another address or another device",
+            Self::Unseen => "nobody saw it for 5 minutes",
+            Self::Screen => "the display has shown another screen for 5 minutes",
+            Self::Many => "there are too many",
+            Self::Window => "the display's window is gone",
+            Self::Failed => "it couldn't be made, and is tried again",
+            Self::Ended => "what drew it ended",
+        }
+    }
 }
 
 /// What of a window the sites are drawn into. It ends with this.
@@ -262,7 +306,12 @@ pub fn show(
     wanted: Wanted,
     is_page: bool,
 ) -> (Vec<Said>, bool) {
-    let Wanted { cards, may, rules } = wanted;
+    let Wanted {
+        cards,
+        may,
+        screen,
+        rules,
+    } = wanted;
     let wants = cards.as_slice();
     let waits = Said {
         is: Is::Waits,
@@ -282,7 +331,7 @@ pub fn show(
             // They were of a window that has gone.
             house.forget(label);
         }
-        house.tidy(label, wants, &may);
+        house.tidy(label, wants, (&may, screen.as_deref()));
         let one = |want: &Want| {
             let said = house.one(label, (parent, scale), root, want);
             let key = (label.to_owned(), want.spot.clone());
@@ -300,7 +349,7 @@ pub fn show(
 
 impl House {
     /// Takes away what isn't wanted any more: at once when it may not, and what nobody sees after a while.
-    fn tidy(&mut self, label: &str, wants: &[Want], may: &May) {
+    fn tidy(&mut self, label: &str, wants: &[Want], (may, screen): (&May, Option<&str>)) {
         let is_over = |engine: &Engine| {
             let has_failed = matches!(*engine.made.borrow(), Some(Err(_)));
             engine.is_over.get() || has_failed && engine.since.elapsed() >= AGAIN
@@ -309,7 +358,7 @@ impl House {
             self.engine = None;
             let all = std::mem::take(&mut self.views);
             for (of, view) in all {
-                self.leave(&of.0, view);
+                self.leave(&of.0, view, Why::Ended);
                 self.ended.insert(of);
             }
         }
@@ -323,27 +372,35 @@ impl House {
                 continue;
             };
             view.come_back(&self.rules);
-            let is_over = match want {
-                Some(want) => !view.is_of(want.site.as_ref()),
-                None => {
-                    let site = may.get(&key.1);
-                    view.runs = site.is_some_and(|site| site.runs);
-                    view.hide();
-                    !view.is_of(site) || !view.runs && view.unseen.elapsed() >= UNSEEN
-                }
-            };
+            let site = may.get(&key.1);
+            view.life.runs = site.map_or(view.life.runs, |site| site.runs);
+            let is_seen = want.is_some() && site.is_some();
+            if !is_seen {
+                view.hide();
+            }
+            let is_same = site.is_some_and(|site| view.is_of(site));
+            let seen = (view.address.as_str(), is_seen);
+            let rules = self.rules.borrow();
+            let over = view.life.over(
+                seen,
+                (site, is_same),
+                screen,
+                rules.as_ref(),
+                Instant::now(),
+            );
             let has_ended = view.state.is.get() == Is::Ended;
             if view.state.is.get() == Is::Failed {
                 *view.made.borrow_mut() = Some(Err(E_FAIL.into()));
             }
             // It is tried once more.
             let has_failed = matches!(*view.made.borrow(), Some(Err(_)));
-            let is_over = is_over || has_failed && view.unseen.elapsed() >= AGAIN;
-            if (is_over || has_ended)
+            let failed = has_failed && view.life.unseen.elapsed() >= AGAIN;
+            let over = over.or(failed.then_some(Why::Failed));
+            if let Some(why) = over.or(has_ended.then_some(Why::Ended))
                 && let Some(view) = self.views.remove(&key)
             {
-                self.leave(label, view);
-                if has_ended && want.is_some() && !is_over {
+                self.leave(label, view, why);
+                if has_ended && want.is_some() && over.is_none() {
                     self.ended.insert(key);
                 }
             }
@@ -358,19 +415,21 @@ impl House {
         let own = self.views.iter();
         let own = own.filter(|((of, spot), _)| of == label && !is_wanted(spot));
         let unseen = own
-            .map(|(key, view)| ((view.runs, view.unseen), key.clone()))
+            .map(|(key, view)| ((view.life.runs, view.life.unseen), key.clone()))
             .collect();
         let shown = wants.iter().filter(|want| want.site.is_some()).count();
         for key in too_many(shown, unseen) {
             if let Some(view) = self.views.remove(&key) {
-                self.leave(label, view);
+                self.leave(label, view, Why::Many);
             }
         }
     }
 
     /// The window has gone, with all that was in it.
     fn forget(&mut self, label: &str) {
-        self.views.retain(|(of, _), _| of != label);
+        for _ in self.views.extract_if(|(of, _), _| of == label) {
+            say_closed(Why::Window);
+        }
         self.ended.retain(|(of, _)| of != label);
         self.clear.remove(label);
         self.settle(label);
@@ -380,7 +439,9 @@ impl House {
         let said = |is| Said { is, refused: None };
         let key = (label.to_owned(), want.spot.clone());
         let Some(site) = &want.site else {
-            return said(if want.is_asked { Is::No } else { Is::Waits });
+            // One that is there stays for now, while the display shows another screen: this card is on its way out.
+            let is_no = want.is_asked && !self.views.contains_key(&key);
+            return said(if is_no { Is::No } else { Is::Waits });
         };
         if self.ended.contains(&key) {
             return said(Is::Ended);
@@ -444,14 +505,13 @@ impl House {
             address: site.address.clone(),
             client: site.client.clone(),
             zoom: None,
-            runs: site.runs,
+            life: Life::new(site.runs),
             made: Rc::default(),
             state: State::new(),
             visual,
             rect: None,
             at: Place::default(),
             is_seen: false,
-            unseen: Instant::now(),
         };
         let asked = view.ask(
             &environment,
@@ -468,7 +528,11 @@ impl House {
     }
 
     /// Takes it out of the window, and closes it.
-    fn leave(&self, label: &str, view: View) {
+    fn leave(&self, label: &str, view: View, why: Why) {
+        // Why it failed was said when it did, and it is tried again and again.
+        if why != Why::Failed {
+            say_closed(why);
+        }
         if let Some(root) = self.roots.get(label) {
             // SAFETY: all of it is ours and alive.
             let _ = unsafe {
@@ -491,9 +555,15 @@ impl House {
             && self.engine.as_ref().is_some_and(is_ready)
         {
             self.engine = None;
+            log::say("the engine of the sites is closed: there is no site left");
         }
         is_there
     }
+}
+
+/// Without the address: it is nobody else's business which sites the user has.
+fn say_closed(why: Why) {
+    log::say(&format!("a site is closed: {}", why.text()));
 }
 
 /// Which of these go, so that with those that are shown there are no more than a window may have: those that nobody has seen for longest, and
@@ -527,6 +597,10 @@ fn begin(root: &Path, made: &Made<ICoreWebView2Environment3>) -> Result<()> {
     let done =
         CreateCoreWebView2EnvironmentCompletedHandler::create(Box::new(move |how, engine| {
             let engine = how.and_then(|()| engine.ok_or_else(|| E_FAIL.into()));
+            // Not of one that can't start: that is tried again and again, and said elsewhere.
+            if engine.is_ok() {
+                log::say("the engine of the sites has started");
+            }
             *own.borrow_mut() = Some(engine.and_then(|engine| engine.cast()));
             Ok(())
         }));
@@ -554,6 +628,48 @@ fn root(parent: HWND) -> Result<Root> {
     }
 }
 
+impl Life {
+    fn new(runs: bool) -> Self {
+        Self {
+            runs,
+            unseen: Instant::now(),
+            screen: None,
+            away: None,
+        }
+    }
+
+    /// Why the site has to go now, if it has to. While the display shows another screen, nobody has taken the card away: an alert can have
+    /// that shown for a moment, and what plays goes on. `address`: what the site was opened with. `is_same`: that is what its card, `site`,
+    /// still shows.
+    fn over(
+        &mut self,
+        (address, is_seen): (&str, bool),
+        (site, is_same): (Option<&Site>, bool),
+        screen: Option<&str>,
+        rules: Option<&Rules>,
+        now: Instant,
+    ) -> Option<Why> {
+        let is_late = |since: Instant| now.saturating_duration_since(since) >= UNSEEN;
+        if site.is_none() {
+            let before = self.screen.as_deref();
+            let is_elsewhere = before.is_some() && screen.is_some() && before != screen;
+            if !is_elsewhere || !rules.is_some_and(|rules| rules.may_stay(address)) {
+                return Some(Why::Card);
+            }
+            let away = *self.away.get_or_insert(now);
+            // One that doesn't go on has no more time because of another screen.
+            let is_unseen = !self.runs && is_late(self.unseen);
+            return (is_late(away) || is_unseen).then_some(Why::Screen);
+        }
+        self.away = None;
+        self.screen = screen.map(str::to_owned);
+        if !is_same {
+            return Some(Why::Other);
+        }
+        (!is_seen && !self.runs && is_late(self.unseen)).then_some(Why::Unseen)
+    }
+}
+
 impl View {
     /// Back to its own address, from where it may not be any more since a site was taken off the list.
     fn come_back(&self, rules: &RefCell<Option<Rules>>) {
@@ -575,6 +691,7 @@ impl View {
             .as_ref()
             .is_none_or(|rules| rules.may_go(&now));
         if !may && now != "about:blank" {
+            log::say("a site goes back to the address of its card: it was where it may not be");
             self.state.set(Is::Waits);
             // SAFETY: as above, and it copies the text.
             let _ = unsafe { parts.core.Navigate(&HSTRING::from(&self.address)) };
@@ -582,8 +699,8 @@ impl View {
     }
 
     /// Whether it is what this card shows.
-    fn is_of(&self, site: Option<&Site>) -> bool {
-        site.is_some_and(|site| site.address == self.address && site.client == self.client)
+    fn is_of(&self, site: &Site) -> bool {
+        site.address == self.address && site.client == self.client
     }
 
     fn ask(
@@ -684,11 +801,11 @@ impl View {
         if !std::mem::replace(&mut self.is_seen, false) {
             return;
         }
-        self.unseen = Instant::now();
+        self.life.unseen = Instant::now();
         if let Some(Ok(parts)) = &*self.made.borrow() {
             // SAFETY: it is ours and alive. One whose engine is gone only gives an error.
             let _ = unsafe { parts.controller.SetIsVisible(false) };
-            parts.rest(!self.runs);
+            parts.rest(!self.life.runs);
         }
     }
 }
@@ -761,17 +878,20 @@ impl Parts {
             Ok(())
         }));
         let (own, is_over) = (state.clone(), Rc::clone(is_over));
+        let last = Cell::new(None);
         let failed = ProcessFailedEventHandler::create(Box::new(move |_, args| {
+            let Some(args) = args else { return Ok(()) };
             let mut kind = COREWEBVIEW2_PROCESS_FAILED_KIND::default();
-            if let Some(args) = args {
-                // SAFETY: as above.
-                unsafe { args.ProcessFailedKind(&mut kind)? };
-                let is_whole = kind == COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED;
-                is_over.set(is_over.get() || is_whole);
-                if is_whole || kind == COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED {
-                    log::say(&format!("the engine of a site ended ({})", kind.0));
-                    own.set(Is::Ended);
-                }
+            // SAFETY: as above.
+            unsafe { args.ProcessFailedKind(&mut kind)? };
+            // One that doesn't answer is told again every few seconds.
+            if last.replace(Some(kind)) != Some(kind) {
+                log::say(&format!("a site's engine: {}", fault(kind, &args)));
+            }
+            let is_whole = kind == COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED;
+            is_over.set(is_over.get() || is_whole);
+            if is_whole || kind == COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED {
+                own.set(Is::Ended);
             }
             Ok(())
         }));
@@ -783,6 +903,58 @@ impl Parts {
             self.core.add_NavigationCompleted(&went, &mut token)?;
             self.core.add_ProcessFailed(&failed, &mut token)
         }
+    }
+}
+
+/// What of the engine failed, and how, for the log. Never what was open: the arguments know that too.
+fn fault(
+    kind: COREWEBVIEW2_PROCESS_FAILED_KIND,
+    args: &ICoreWebView2ProcessFailedEventArgs,
+) -> String {
+    let mut why = COREWEBVIEW2_PROCESS_FAILED_REASON::default();
+    let (mut code, mut name) = (0, PWSTR::null());
+    // An older engine doesn't say more.
+    let more = args.cast::<ICoreWebView2ProcessFailedEventArgs2>();
+    // SAFETY: the arguments are the engine's own while it calls us, what it writes outlives the calls, and the text is ours to give back.
+    let more = more.and_then(|more| unsafe {
+        more.Reason(&mut why)?;
+        more.ExitCode(&mut code)?;
+        more.ProcessDescription(&mut name)
+    });
+    let part = part_of(kind.0);
+    if more.is_err() {
+        return part.into();
+    }
+    let name = take_pwstr(name);
+    let name = Some(name).filter(|name| !name.is_empty());
+    let name = name.map_or_else(String::new, |name| format!(" ({name})"));
+    format!("{part}{name}, {}, code {code:#x}", reason_of(why.0))
+}
+
+/// By the numbers of COREWEBVIEW2_PROCESS_FAILED_KIND.
+fn part_of(kind: i32) -> &'static str {
+    match kind {
+        0 => "all of it ended",
+        1 => "what draws the page ended",
+        2 => "the page doesn't answer",
+        3 => "what draws a frame in the page ended",
+        4 => "a helper ended",
+        5 => "the sandbox's helper ended",
+        6 => "the graphics process ended",
+        _ => "another part ended",
+    }
+}
+
+/// By the numbers of COREWEBVIEW2_PROCESS_FAILED_REASON.
+fn reason_of(why: i32) -> &'static str {
+    match why {
+        1 => "it didn't answer",
+        2 => "somebody ended it",
+        3 => "it crashed",
+        4 => "it couldn't start",
+        5 => "out of memory",
+        6 => "its folder was deleted",
+        _ => "unexpected",
     }
 }
 
@@ -999,7 +1171,11 @@ pub fn again() {
         };
         views.filter_map(one).collect::<Vec<_>>()
     });
-    for (core, address, state) in all.unwrap_or_default() {
+    let all = all.unwrap_or_default();
+    if !all.is_empty() {
+        log::say("each site is loaded again: the last window to sign in was closed");
+    }
+    for (core, address, state) in all {
         state.set(Is::Waits);
         // SAFETY: the engine is alive, and copies the text.
         let _ = unsafe { core.Navigate(&HSTRING::from(address)) };
@@ -1009,7 +1185,12 @@ pub fn again() {
 /// The app ends, or all that the engine has kept goes.
 pub fn end() {
     sign_in::end();
-    with(|house| *house = House::default());
+    with(|house| {
+        if house.engine.is_some() {
+            log::say("the engine of the sites is closed: Sidegrid ends, or the user is signed out");
+        }
+        *house = House::default();
+    });
 }
 
 #[test]
@@ -1040,6 +1221,7 @@ fn a_window_that_hears_nothing_of_the_server_takes_no_rules_from_the_others() {
         let wanted = Wanted {
             cards: Vec::new(),
             may: May::new(),
+            screen: None,
             rules,
         };
         show(label, (0, 1.0), Path::new(""), wanted, true)
@@ -1058,4 +1240,67 @@ fn a_window_that_hears_nothing_of_the_server_takes_no_rules_from_the_others() {
     );
     shows("b", None);
     assert_eq!(port(), Some(3922));
+}
+
+#[test]
+fn a_site_goes_on_while_the_display_shows_another_screen_for_a_moment() {
+    let address = "https://www.example.com/";
+    let site = json!({ "address": address, "runs": true });
+    let site: Site = serde_json::from_value(site).expect("a site");
+    let rules = |site: &str| Rules {
+        pages: Vec::new(),
+        port: 3922,
+        sites: Some(vec![site.into()]),
+    };
+    let (allowed, whole) = (
+        rules("https://www.Example.com"),
+        rules("https://example.com"),
+    );
+    let mut life = Life::new(true);
+    // It played on another page for long before that.
+    let now = std::cell::Cell::new(life.unseen + UNSEEN * 3);
+    let on = |life: &mut Life, screen| {
+        life.over(
+            (address, false),
+            (Some(&site), true),
+            Some(screen),
+            Some(&allowed),
+            now.get(),
+        )
+    };
+    let off = |life: &mut Life, screen, rules| {
+        life.over((address, false), (None, false), screen, rules, now.get())
+    };
+    assert_eq!(on(&mut life, "mine/a"), None);
+    let b = Some("mine/b");
+    assert_eq!(off(&mut life, b, Some(&allowed)), None);
+    let gone = Some(Why::Card);
+    assert_eq!(off(&mut life, b, Some(&whole)), gone, "taken off the list");
+    now.set(now.get() + UNSEEN);
+    assert_eq!(off(&mut life, b, Some(&allowed)), Some(Why::Screen));
+    assert_eq!(on(&mut life, "mine/a"), None, "it is back");
+    assert_eq!(
+        off(&mut life, b, Some(&allowed)),
+        None,
+        "and that counts anew"
+    );
+    let a = Some("mine/a");
+    assert_eq!(
+        off(&mut life, a, Some(&allowed)),
+        gone,
+        "taken off its screen"
+    );
+    assert_eq!(
+        off(&mut life, None, Some(&allowed)),
+        gone,
+        "no screen at all"
+    );
+    // Without that setting it has five minutes in all.
+    life = Life::new(false);
+    life.unseen = now.get();
+    assert_eq!(on(&mut life, "mine/a"), None);
+    now.set(now.get() + UNSEEN / 2);
+    assert_eq!(off(&mut life, b, Some(&allowed)), None);
+    now.set(now.get() + UNSEEN / 2);
+    assert_eq!(off(&mut life, b, Some(&allowed)), Some(Why::Screen));
 }

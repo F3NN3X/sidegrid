@@ -81,7 +81,7 @@ The **Web page** widget can show such a site in Sidegrid's own browser and keep 
 - If the site sends the page to another one to sign in again, the card says that. Sign in again with **Sign in…** in Edit.
 - **Reload interval** isn't used for these cards.
 - **Site sees** is the device that the site is told it is on, such as an iPhone. Many sites have a phone layout, which suits a narrow card. **Your own text** is sent as the browser's name (user agent). Some sites still turn you away: this doesn't get past a site's own rules or sign-in checks. A page in a closed frame always sees the device it is shown on.
-- **When not shown** is what happens while another page of the screen is open. **Stop after 5 minutes** closes the web page, and it loads again when it's shown. **Keep running** leaves it open, so music goes on. When the display shows another screen, it closes at once.
+- **When not shown** is what happens while another page of the screen is open. **Stop after 5 minutes** closes the web page, and it loads again when it's shown. **Keep running** leaves it open, so music goes on. If the display shows another screen, for example for an alert, the page goes on for up to 5 minutes with both choices.
 - Each open page uses as much memory as a browser tab, often several hundred MB. A display keeps at most eight open.
 - If a page stops, select **Load again** on the card.
 - The site gets no microphone, camera, location, notifications or downloads. It can only open another window while you sign in.
