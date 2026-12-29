@@ -9,7 +9,7 @@ use crate::limit;
 use crate::names::{Catalog, PLUGIN, Scope, device, is_id, reserved};
 use crate::screen::{self, Around};
 use crate::used::Used;
-use crate::{changes, plugin, plugin_run, source, theme, theme_files, widget};
+use crate::{changes, piece, plugin, plugin_run, source, theme, theme_files, widget};
 use serde_json::Value;
 use sidegrid_scripts::Helper;
 use std::collections::BTreeSet;
@@ -71,6 +71,13 @@ const WIDGETS: Kind = Kind {
     file: "widget.json",
     title: "Widget",
     beside: &["view.js", "files"],
+};
+/// The shared parts of the user's own. A package has none.
+const PIECES: Kind = Kind {
+    folder: "pieces",
+    file: "piece.json",
+    title: "Piece",
+    beside: &[],
 };
 const THEMES: Kind = Kind {
     folder: "themes",
@@ -504,7 +511,7 @@ impl Run<'_> {
                 TOP_FOLDERS.contains(&entry.name.as_str())
                     || entry.name == "dev"
                     || (kind == Root::Builtin && matches!(entry.name.as_str(), "sources" | "icons"))
-                    || (kind == Root::Mine && entry.name == "changes")
+                    || (kind == Root::Mine && matches!(entry.name.as_str(), "changes" | "pieces"))
             } else {
                 TOP_FILES.contains(&entry.name.as_str())
                     || is_notice(&entry.name)
@@ -588,7 +595,22 @@ impl Run<'_> {
         packages.extend(others);
         let mut used = Used::default();
         let mut scripts = false;
+        if kind == Root::Mine {
+            self.items(&top, &PIECES, &mut |dir, doc, sink| {
+                piece::check(doc, sink, &mut |alone, sink| {
+                    widget::check(alone, dir, &scope, false, &mut used, sink);
+                });
+            });
+        }
         self.items(&top, &WIDGETS, &mut |dir, doc, sink| {
+            let filled = match kind {
+                Root::Mine => piece::to_check(doc, &itself.pieces, sink),
+                _ => None,
+            };
+            if sink.capped {
+                return;
+            }
+            let doc = filled.as_ref().unwrap_or(doc);
             scripts |= doc.get("script").is_some();
             // One that was made from a widget of another package reads the plugin of that. In a package that one is among those it needs.
             let Some(from) = plugin_of(doc).filter(|_| kind != Root::Builtin) else {

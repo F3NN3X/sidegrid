@@ -180,7 +180,7 @@ export async function mistakesIn({ name, isMine }: Work, widget: Widget): Promis
   return mistakesOf("widgets", id, doc);
 }
 
-async function mistakesOf(kind: "widgets" | "pieces", id: string, doc: object): Promise<WireFinding[]> {
+export async function mistakesOf(kind: "widgets" | "pieces", id: string, doc: object): Promise<WireFinding[]> {
   const answer = await send("POST", `/api/check/${kind}/${encodeURIComponent(id)}`, doc);
   if (!answer.ok) throw new Error(await whyNot(answer));
   const { findings } = (await answer.json()) as WireChecked;

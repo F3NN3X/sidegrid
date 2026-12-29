@@ -1,7 +1,7 @@
 // What a screen is drawn with, beside its own file: every widget and theme there is, what each value is, the user's connections, and how
 // numbers are written. There is one of it for the whole window. It is asked for when somebody first needs it, and then only what changed.
 import { useSyncExternalStore } from "react";
-import { filledIn, type Pieces, sharedIn } from "../../engine/piece.ts";
+import { filledIn, givenIn, type Pieces, sharedIn } from "../../engine/piece.ts";
 import type {
   Piece,
   Screen,
@@ -49,6 +49,8 @@ export interface Around {
   pieces: Named<Piece>;
   /** The names of the widgets that use each of them. */
   usedIn: Readonly<Record<string, readonly string[]>>;
+  /** The same for each thing that may differ in it: the widgets that say their own. Also what it had before. */
+  givenIn: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
   themes: Named<Theme>;
   screens: Named<Screen>;
   /** What can be done, by the names an action has for it. */
@@ -84,24 +86,35 @@ const listeners = new Set<() => void>();
 let filled = new Map<string, { of: Part<Widget>; with: readonly unknown[]; part: Part<Widget> }>();
 
 /** The widgets as they are drawn. Only those of the user's own can have a shared part. */
-function drawnAs(raw: Named<Widget>, pieces: Named<Piece>): Pick<Around, "widgets" | "usedIn"> {
+function drawnAs(raw: Named<Widget>, pieces: Named<Piece>): Pick<Around, "widgets" | "usedIn" | "givenIn"> {
   const docs: Pieces = docsOf(pieces);
   const usedIn: Record<string, string[]> = {};
+  const given: Record<string, Record<string, string[]>> = {};
   const next: typeof filled = new Map();
   for (const [name, part] of raw) {
     const its = name.startsWith("mine/") && part.doc ? sharedIn(part.doc) : [];
     if (its.length === 0) continue;
     for (const id of its) usedIn[id] = [...(usedIn[id] ?? []), name];
+    for (const { piece, take } of givenIn(part.doc as Widget)) {
+      given[piece] ??= {};
+      const of = given[piece];
+      of[take] = [...new Set([...(of[take] ?? []), name])];
+    }
     const has = its.map((id) => pieces.get(id));
     const had = filled.get(name);
     const isSame = had?.of === part && had.with.length === has.length && had.with.every((one, i) => one === has[i]);
     next.set(name, isSame ? had : { of: part, with: has, part: { ...part, doc: filledIn(part.doc as Widget, docs) } });
   }
   const isSame = next.size === filled.size && [...next].every(([name, one]) => filled.get(name) === one);
-  if (isSame && raw === now.raw && now.widgets && now.usedIn) return { widgets: now.widgets, usedIn: now.usedIn };
+  if (isSame && raw === now.raw && now.widgets && now.usedIn && now.givenIn)
+    return { widgets: now.widgets, usedIn: now.usedIn, givenIn: now.givenIn };
   filled = next;
   const widgets = next.size === 0 ? raw : new Map([...raw].map(([name, part]) => [name, next.get(name)?.part ?? part]));
-  return { widgets, usedIn: same(now.usedIn, usedIn) as Around["usedIn"] };
+  return {
+    widgets,
+    usedIn: same(now.usedIn, usedIn) as Around["usedIn"],
+    givenIn: same(now.givenIn, given) as Around["givenIn"],
+  };
 }
 
 /** What can be used of them, by their ids. */

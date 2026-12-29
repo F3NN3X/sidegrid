@@ -76,7 +76,7 @@ import { OwnSettings, Presets } from "./own-settings.tsx";
 import panel from "./panel.module.css";
 import { PartPanel, useWrong, WholePanel } from "./panel.tsx";
 import { seatOf } from "./seat.ts";
-import { MakeShared, MayDiffer } from "./shared.tsx";
+import { MakeShared, MayDiffer, NoLongerFits } from "./shared.tsx";
 import { useTyped } from "./typed.ts";
 import { Values } from "./values.tsx";
 import { IS_GONE, idOfShared, isSharedPart, type Work } from "./work.ts";
@@ -144,6 +144,8 @@ export function Bench(props: BenchProps) {
   const { name, widget, isMine } = work;
   /** It isn't a widget at all, but a shared part that is changed as if it were one. */
   const isPiece = isSharedPart(name);
+  /** What the widgets that use it say themselves. */
+  const givenHere = isPiece ? (around.givenIn[idOfShared(name)] ?? {}) : {};
   /** One that was made here a moment ago, until it is told to everybody. */
   const [made, setMade] = useState<Pieces>({});
   const pieces = useMemo(() => ({ ...made, ...docsOf(around.pieces) }), [made, around.pieces]);
@@ -278,7 +280,7 @@ export function Bench(props: BenchProps) {
     const { at, spec } = part;
     if (isPiece) {
       const type = field.control.is === "text" ? "text" : "value";
-      work.change(withTake(widget, at, field.key, type, field.title), { isWhole: true });
+      work.change(withTake(widget, at, field.key, type, field.title, Object.keys(givenHere)), { isWhole: true });
       return say(`Each widget can have its own “${field.title}” now.`);
     }
     const called = field.control.is === "condition" ? `Show ${nameOf(spec).toLowerCase()}` : field.title;
@@ -596,7 +598,7 @@ export function Bench(props: BenchProps) {
                       />
                     )}
                     {isPiece ? (
-                      <MayDiffer work={work} />
+                      <MayDiffer work={work} given={givenHere} />
                     ) : (
                       <>
                         <Nothing work={work} onShow={setIdle} />
@@ -630,6 +632,7 @@ export function Bench(props: BenchProps) {
                       <p>{usedInWords(around.usedIn[idOfShared(name)]?.length ?? 0)}</p>
                     </div>
                   )}
+                  {isPiece && <NoLongerFits id={idOfShared(name)} around={around} />}
                   {isMine && !isTold && pages.length > 0 && (
                     <div className={panel.note} role="note">
                       <Icon name="info" />

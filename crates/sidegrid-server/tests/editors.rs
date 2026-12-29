@@ -487,6 +487,35 @@ fn web_widgets_stay_as_they_are(server: &Server, editor: &Editor) {
     let of = |piece: &str| json!({ "format": 1, "title": "Its", "icon": "cpu", "view": { "piece": piece, "with": { "at": "{calendar.next}" } } });
     editor.may_not_say("widgets/its", &of("web"));
     editor.may_say("widgets/its", &of("plain"));
+    // Nor by what is done with such a widget: a card of it, a copy, and taking it away or bringing it back.
+    let copy = |name: &str, from: &str| {
+        let make = json!({ "from": from, "title": "Mine now" });
+        editor
+            .ask("POST", &format!("/api/files/widgets/{name}/copy"), &make)
+            .0
+    };
+    let made = copy("free", "mine/its");
+    assert!(made < 300, "{made}");
+    let mut page = of("web");
+    page["view"]["with"]["at"] = "here".into();
+    put(server, "widgets/around", &page);
+    let around = screen_with(
+        &json!([{ "id": "a", "widget": "mine/around", "at": [0, 0, 2, 2], "title": "Theirs" }]),
+    );
+    editor.may_not_say("screens/web", &around);
+    assert!(copy("taken", "mine/around") >= 400);
+    let now = server.as_app("GET", "/api/files/widgets/around", &[], b"");
+    let version = now.header("etag").expect("a version");
+    let from = [
+        ("Authorization", editor.key.as_str()),
+        ("If-Match", version),
+    ];
+    let gone = server.ask("DELETE", "/api/files/widgets/around", &from, b"");
+    assert_eq!((gone.status, code(&gone).as_str()), (403, "this-pc"));
+    let own = server.as_app("DELETE", "/api/files/widgets/around", &from[1..], b"");
+    assert!(own.status < 300);
+    let back = server.ask("POST", "/api/files/widgets/around/back", &from, b"");
+    assert_eq!((back.status, code(&back).as_str()), (403, "this-pc"));
     // Of one that isn't there nobody knows what it is once it is back.
     editor.may_not_say("screens/web", &screen_with(&json!([card("Theirs")])));
 }

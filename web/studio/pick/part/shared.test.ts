@@ -1,6 +1,6 @@
 // A shared part shows what the part showed that it was made of, and goes back to that.
 import { expect, it } from "vitest";
-import { filledIn } from "../../../engine/piece.ts";
+import { filledIn, type Pieces } from "../../../engine/piece.ts";
 import type { PieceElement, Widget } from "../../../formats/types.ts";
 import type { Spec } from "./parts.ts";
 import { asNormal, asWidget, differing, sharedFrom, without, withoutTake, withTake } from "./shared.ts";
@@ -59,9 +59,38 @@ it.each([
   [{ button: "Open", tap: { remember: { open: true } } }, "remembers"],
   [{ button: "Start", tap: { do: "this.start" } }, "command"],
   [{ col: [{ piece: "other" }] }, "shared part"],
+  [{ col: [{ text: "Extra", id: "extra", optional: "Extra" }] }, "a card can hide it"],
+  [{ repeat: "drives", as: { row: [{ bar: "item.used", id: "bar" }] } }, "a name of its own"],
 ])("says why %j can't be shared", (one, why) => {
   const said = differing(one as unknown as Spec, isKnown);
   expect("why" in said && said.why).toContain(why);
+});
+
+it("lets a part keep its own name, as that belongs to the place", () => {
+  const one = { col: [{ text: "a" }], id: "one", optional: "One" } as unknown as Spec;
+  expect(differing(one, isKnown)).toHaveProperty("all");
+  const { piece, element } = sharedFrom(one, { title: "T", icon: undefined, differs: [], isKnown });
+  expect(piece.view).toEqual({ col: [{ text: "a" }] });
+  expect(element("t")).toMatchObject({ id: "one", optional: "One" });
+});
+
+it("keeps what the shared part has of its own when its place has another", () => {
+  const view = { text: "a", if: "set.a", drop: 2, grow: 1 };
+  const pieces = { p: { format: 1, title: "P", view } } as unknown as Pieces;
+  const at = (own: object) => ({ piece: "p", ...own }) as unknown as PieceElement;
+  const drawn = (own: object) => filledIn({ view: at(own) } as unknown as Widget, pieces).view;
+  for (const own of [{ if: "set.b" }, { drop: 1 }, { grow: 3, id: "x" }]) {
+    expect(asNormal(at(own), pieces)).toEqual({ col: [view], ...own });
+    expect(asNormal(at(own), pieces)).toEqual(drawn(own));
+  }
+  expect(asNormal(at({ grow: 1, if: "set.a" }), pieces)).toEqual(view);
+  expect(asNormal(at({ grow: 1, id: "x" }), pieces)).toEqual({ ...view, id: "x" });
+});
+
+it("never gives a new field what widgets say for one that was removed", () => {
+  const before = asWidget({ format: 1, title: "T", view: { gauge: "cpu.load" } } as never);
+  const next = withTake(before, "view", "gauge", "value", "Value", ["value", "value-2"])(before);
+  expect(next).toMatchObject({ view: { gauge: "take.value-3" }, takes: [{ id: "value-3", title: "Value" }] });
 });
 
 it("lets a field differ, and puts back what it was", () => {

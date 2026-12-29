@@ -1,6 +1,6 @@
 //! Shared parts are filled in as in the studio: `web/engine/piece.test.ts` goes through the same examples.
 use serde_json::{Value, json};
-use sidegrid_formats::{Known, Level, Place, check_document, piece};
+use sidegrid_formats::{Helper, Known, Level, Place, Setup, check_document, check_with, piece};
 use std::fs;
 use std::path::PathBuf;
 
@@ -101,4 +101,67 @@ fn a_small_file_never_says_a_very_large_one() {
     let filled = piece::filled_in(widget, &pieces);
     let all = filled["view"]["col"].as_array().expect("all");
     assert_eq!(all.iter().filter(|one| one["col"].is_array()).count(), 200);
+}
+
+/// Each widget has to say its own `take.name`, so nobody knows yet what it is. The rest is held to the rules all the same.
+#[test]
+fn one_that_needs_something_of_each_widget_is_checked_too() {
+    let folder = Folder::new("needs");
+    let part = |view: Value| {
+        json!({ "format": 1, "title": "P", "view": view, "takes": [
+            { "id": "name", "title": "Name", "type": "value" },
+            { "id": "all", "title": "All", "type": "value" },
+            { "id": "word", "title": "Word", "type": "text" },
+        ] })
+    };
+    let read = json!({ "text": "{take.name}, {take.word}" });
+    let each = json!({ "repeat": "take.all", "as": { "text": "{item.anything}" } });
+    let only_theirs =
+        json!({ "text": "x", "if": "take.name", "state": { "danger": "!take.name" } });
+    let good = part(json!({ "col": [read, each, only_theirs, { "gauge": "take.name" }] }));
+    assert_eq!(folder.wrong(Place::Piece("p"), &good), []);
+    let bad = part(
+        json!({ "col": [read, each, { "gauge": "cpu.nothing" }, { "text": "{cpu.nothing}" }] }),
+    );
+    let said = folder.wrong(Place::Piece("p"), &bad);
+    for at in ["view.col[2]", "view.col[3]"] {
+        assert!(
+            said.iter()
+                .any(|(level, own)| *level == Level::Error && own.starts_with(at)),
+            "{at} isn't in {said:?}"
+        );
+    }
+    assert!(
+        !said.iter().any(|(_, own)| own.starts_with("view.col[1]")),
+        "{said:?}"
+    );
+}
+
+/// `sidegrid check` on the user's own folder.
+#[test]
+fn the_folder_with_shared_parts_is_checked_whole() {
+    let folder = Folder::new("whole");
+    let part = |value: &str| json!({ "format": 1, "title": "P", "view": { "gauge": value } });
+    let widget =
+        json!({ "format": 1, "title": "W", "icon": "cpu", "view": { "col": [{ "piece": "p" }] } });
+    folder.has(Place::Piece("p"), &part("cpu.load"));
+    folder.has(Place::Widget("w"), &widget);
+    let helper = Helper::new(
+        "none",
+        env!("CARGO_BIN_EXE_sidegrid-formats-helper"),
+        [""; 0],
+    );
+    let setup = Setup::new(helper).folder(sidegrid_formats::Folder::Mine);
+    let look = || check_with(&folder.0.join("mine"), &[], &[], &setup).to_text();
+    let good = look();
+    assert!(
+        !good.contains("pieces") && !good.contains("widget.json"),
+        "{good}"
+    );
+    folder.has(Place::Piece("p"), &part("cpu.nothing"));
+    let bad = look();
+    assert!(bad.contains("pieces/p/piece.json"), "{bad}");
+    fs::remove_dir_all(folder.0.join("mine/pieces/p")).expect("removed");
+    let gone = look();
+    assert!(gone.contains("no shared part called \"p\""), "{gone}");
 }

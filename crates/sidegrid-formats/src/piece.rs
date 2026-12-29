@@ -15,9 +15,11 @@ const OF_ANY: [&str; 5] = ["id", "optional", "grow", "if", "drop"];
 /// What the parts of an element are called that hold others.
 const LISTS: [&str; 2] = ["col", "row"];
 const ONES: [&str; 2] = ["as", "middle"];
+/// What is drawn once for each item of a list.
+const EACH: [&str; 3] = ["repeat", "table", "timeline"];
 
 /// Why one can't be filled in, and where: `view.col[1].piece`.
-pub(crate) struct Problem {
+struct Problem {
     pub at: String,
     pub problem: String,
     pub fix: String,
@@ -30,15 +32,38 @@ pub fn filled_in(widget: Value, pieces: &Pieces) -> Value {
     fill(widget, pieces).0
 }
 
+/// Whether every shared part that this widget names is there and can be filled in.
+pub fn is_whole(widget: &Value, pieces: &Pieces) -> bool {
+    let (_, problems) = fill(widget.clone(), pieces);
+    problems.iter().all(|own| own.is_left_over)
+}
+
+/// The widget to hold to the rules, when it has shared parts. What can't be filled in is said.
+pub(crate) fn to_check(widget: &Value, pieces: &Pieces, sink: &mut Sink) -> Option<Value> {
+    if !has_any(widget) {
+        return None;
+    }
+    let (filled, problems) = fill(widget.clone(), pieces);
+    for own in problems {
+        if own.is_left_over {
+            sink.warning(Rule::Names, &own.at, own.problem, own.fix);
+        } else {
+            sink.error(Rule::Names, &own.at, own.problem, own.fix);
+        }
+    }
+    explain::check("Widget", &filled, sink);
+    Some(filled)
+}
+
 /// Whether anything in it is a shared part.
-pub(crate) fn has_any(widget: &Value) -> bool {
+fn has_any(widget: &Value) -> bool {
     let mut found = false;
     let mut look = widget.clone();
     each(&mut look, &mut |_, _| found = true);
     found
 }
 
-pub(crate) fn fill(mut widget: Value, pieces: &Pieces) -> (Value, Vec<Problem>) {
+fn fill(mut widget: Value, pieces: &Pieces) -> (Value, Vec<Problem>) {
     let (mut problems, mut count) = (Vec::new(), 0);
     each(&mut widget, &mut |element, at| {
         count += 1;
@@ -223,10 +248,11 @@ fn written(text: &str, takes: &[Taken<'_>]) -> String {
     new
 }
 
-/// What is wrong with a shared part itself. The rest is held to what any widget is: as one that uses it and says nothing.
-pub(crate) fn check(piece: &Value, sink: &mut Sink) -> Option<Value> {
+/// What is wrong with a shared part itself. `check` holds it to what any widget is: as one that uses it and says nothing, with something
+/// made up for what each widget has to say itself. What is only wrong with that isn't said.
+pub(crate) fn check(piece: &Value, sink: &mut Sink, check: &mut dyn FnMut(&Value, &mut Sink)) {
     let mut seen = Vec::new();
-    let mut is_whole = true;
+    let (mut made_up, mut with) = (Vec::new(), Object::new());
     for (i, take) in list(piece, "takes").enumerate() {
         let id = take["id"].as_str().unwrap_or_default();
         if seen.contains(&id) {
@@ -238,7 +264,14 @@ pub(crate) fn check(piece: &Value, sink: &mut Sink) -> Option<Value> {
             );
         }
         seen.push(id);
-        is_whole &= take["default"].is_string();
+        if !take["default"].is_string() {
+            let sample = match take["type"] == "text" {
+                true => take["title"].clone(),
+                false => "cpu.load".into(),
+            };
+            with.insert(id.to_string(), sample);
+            made_up.push(id);
+        }
     }
     let before = sink.findings.len();
     let mut view = piece["view"].clone();
@@ -254,16 +287,7 @@ pub(crate) fn check(piece: &Value, sink: &mut Sink) -> Option<Value> {
     let mut texts = Vec::new();
     texts_of(&piece["view"], &mut texts);
     for id in seen {
-        let is_in = |text: &&str| {
-            let mut after = text.split("take.").skip(1);
-            after.any(|after| {
-                let rest = after.strip_prefix(id);
-                rest.is_some_and(|rest| {
-                    !rest.starts_with(|c: char| c.is_ascii_alphanumeric() || c == '-')
-                })
-            })
-        };
-        if !texts.iter().any(is_in) {
+        if !texts.iter().any(|text| names(text, id)) {
             sink.warning(
                 Rule::Meaning,
                 "takes",
@@ -272,14 +296,63 @@ pub(crate) fn check(piece: &Value, sink: &mut Sink) -> Option<Value> {
             );
         }
     }
-    // Without a default nobody knows yet what it is. Each widget is held to what it says.
-    let is_good = is_whole && !sink.findings[before..].iter().any(is_error);
-    is_good.then(|| {
-        let element = json!({ "piece": "itself" });
-        let pieces = Pieces::from([("itself".to_string(), piece.clone())]);
-        let view = placed(&element, &pieces, "view", false, &mut Vec::new());
-        json!({ "format": 1, "title": piece["title"], "view": view })
+    if sink.findings[before..].iter().any(is_error) {
+        return;
+    }
+    let element = json!({ "piece": "itself", "with": with });
+    let pieces = Pieces::from([("itself".to_string(), piece.clone())]);
+    let view = placed(&element, &pieces, "view", false, &mut Vec::new());
+    let alone = json!({ "format": 1, "title": piece["title"], "view": view });
+    let before = sink.findings.len();
+    check(&alone, sink);
+    let said = sink.findings.split_off(before);
+    let said = said
+        .into_iter()
+        .filter(|own| !is_of_made_up(piece, &own.at, &made_up));
+    sink.findings.extend(said);
+}
+
+/// Whether this text reads the take with this id.
+fn names(text: &str, id: &str) -> bool {
+    let mut after = text.split("take.").skip(1);
+    after.any(|after| {
+        let rest = after.strip_prefix(id);
+        rest.is_some_and(|rest| !rest.starts_with(|c: char| c.is_ascii_alphanumeric() || c == '-'))
     })
+}
+
+/// Whether what was found here can come from a value that was made up: it is in the same element, or this is drawn for each of its items.
+fn is_of_made_up(piece: &Value, at: &str, made_up: &[&str]) -> bool {
+    let reads = |value: &Value| {
+        let text = value.as_str().unwrap_or_default();
+        made_up.iter().any(|id| names(text, id))
+    };
+    let mut now = piece;
+    let mut is_near = false;
+    let steps = at.split(['.', '[', ']']).filter(|step| !step.is_empty());
+    for step in steps {
+        if EACH.iter().any(|key| reads(&now[key])) {
+            return true;
+        }
+        if let Some(own) = now.as_object() {
+            is_near = own.values().any(reads);
+        }
+        now = match step.parse::<usize>() {
+            Ok(i) if now.is_array() => &now[i],
+            _ => &now[step],
+        };
+    }
+    let is_own = match now.as_object() {
+        Some(own) => own.values().any(reads),
+        None => {
+            let mut inside = Vec::new();
+            texts_of(now, &mut inside);
+            inside
+                .iter()
+                .any(|text| made_up.iter().any(|id| names(text, id)))
+        }
+    };
+    is_near || is_own
 }
 
 fn is_error(finding: &Finding) -> bool {

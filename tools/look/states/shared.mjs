@@ -97,5 +97,29 @@ export const states = [
   { name: "make-not", at: MAKE, ...usual, act: make(/^Column/) },
   { name: "edit", at: "builder/shared/look-tile/look-both", ...usual },
   { name: "edit-part", at: "builder/shared/look-tile/look-both", ...usual, act: pick(/^Text Now/) },
+  {
+    // Two widgets have their own, and one no longer takes it.
+    name: "edit-same",
+    at: "builder/shared/look-tile/look-both",
+    ...usual,
+    answers: {
+      "/api/check/widgets/look-one": {
+        findings: [
+          {
+            level: "error",
+            rule: "Meaning",
+            file: "",
+            at: "view",
+            problem: "cpu.name is a text, and a gauge needs a number",
+            fix: "",
+          },
+        ],
+      },
+    },
+    act: async (p) => {
+      await p.getByText("It no longer fits everywhere").waitFor();
+      await button(p, "Same in all widgets: Label").click();
+    },
+  },
   { name: "edit-take", at: "builder/shared/look-tile", ...usual, act: pick(/^Gauge/) },
 ];

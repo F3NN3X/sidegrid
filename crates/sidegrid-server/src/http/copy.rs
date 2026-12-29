@@ -63,7 +63,7 @@ pub async fn copy(
         let alerts = RefCell::new((Vec::new(), Vec::new()));
         let saved = store.copy(&from, &to, &|root, doc| {
             if is_editor {
-                editors::may_copy(kind, doc)?;
+                editors::may_copy(root, kind, doc)?;
             }
             let unsure = copied(
                 root,

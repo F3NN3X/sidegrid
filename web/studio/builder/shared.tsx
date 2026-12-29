@@ -1,7 +1,7 @@
 // Shared parts in the builder: what differs in one place, how one is made of a part, and what may differ in one that is changed.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { isShared } from "../../engine/piece.ts";
-import type { IconName, Piece } from "../../formats/types.ts";
+import type { IconName, Piece, Widget } from "../../formats/types.ts";
 import { Button } from "../../ui/button.tsx";
 import { Group } from "../../ui/details.tsx";
 import { Dialog } from "../../ui/dialog.tsx";
@@ -12,7 +12,7 @@ import { type Around, useAround } from "../draw/around.ts";
 import { put } from "../files/fields.ts";
 import { awayWith, useOnItsWay } from "../files/on-its-way.ts";
 import { idOf, makeShared } from "../files/own.ts";
-import { LONGEST } from "../files/whole.ts";
+import { LONGEST, pathOf } from "../files/whole.ts";
 import { useFormAround } from "../form/around.tsx";
 import { Draft } from "../form/draft.tsx";
 import { Line } from "../form/line.tsx";
@@ -31,6 +31,8 @@ import {
 } from "../pick/part/shared.ts";
 import type { Fields } from "../pick/part/words.ts";
 import { useNameOf } from "../pick/value/now.ts";
+import { ask } from "../server.ts";
+import { mistakesOf } from "./panel.tsx";
 import styles from "./shared.module.css";
 import type { Work } from "./work.ts";
 
@@ -209,9 +211,62 @@ function tooMany(all: readonly Differs[]): Differs[] {
   return all.filter((one) => !one.isFixed).slice(room);
 }
 
+/** The first thing that is wrong in each widget that uses this shared part, now that it is another one. */
+function useUnfit(id: string, { pieces, usedIn, widgets }: Around): { title: string; problem: string }[] {
+  const [unfit, setUnfit] = useState<{ title: string; problem: string }[]>([]);
+  const used = usedIn[id];
+  const versions = [pieces.get(id), ...(used ?? []).map((name) => widgets.get(name))].map((one) => one?.version).join();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each saved version is looked at once.
+  useEffect(() => {
+    let isOver = false;
+    const look = async () => {
+      const found: typeof unfit = [];
+      for (const name of used ?? []) {
+        const answer = await ask(pathOf("widgets", idOf(name)));
+        if (isOver) return;
+        if (!answer.ok) continue;
+        const widget = (await answer.json()) as Widget;
+        const [first] = await mistakesOf("widgets", idOf(name), widget);
+        if (first) found.push({ title: widget.title, problem: first.problem });
+      }
+      if (!isOver) setUnfit(found);
+    };
+    const timer = setTimeout(() => look().catch(() => {}), 500);
+    return () => {
+      isOver = true;
+      clearTimeout(timer);
+    };
+  }, [id, versions, used]);
+  return unfit;
+}
+
+/** Said while a shared part is changed, when a widget can't have it like this. */
+export function NoLongerFits({ id, around }: { id: string; around: Around }) {
+  const unfit = useUnfit(id, around);
+  if (unfit.length === 0) return null;
+  return (
+    <Note kind="alert">
+      <p>It no longer fits everywhere. Undo the change, or correct it in these widgets:</p>
+      <ul>
+        {unfit.map(({ title, problem }) => (
+          <li key={title}>{`${title}: ${problem}`}</li>
+        ))}
+      </ul>
+    </Note>
+  );
+}
+
+interface MayDifferProps {
+  work: Work;
+  /** The names of the widgets that say their own, for each. */
+  given: Readonly<Record<string, readonly string[]>>;
+}
+
 /** What may differ in the shared part that is changed, with what it is when nobody says anything. */
-export function MayDiffer({ work }: { work: Work }) {
+export function MayDiffer({ work, given }: MayDifferProps) {
   const { widget, change } = work;
+  const [asked, setAsked] = useState<{ id: string; title: string; count: number }>();
+  const same = (id: string) => change((now) => withoutTake(now, id), { isWhole: true });
   const nameOf = useNameOf();
   const takes = takesOf(widget);
   return (
@@ -249,7 +304,11 @@ export function MayDiffer({ work }: { work: Work }) {
                   : `Same in all widgets: ${title}`
               }
               disabled={usual === undefined}
-              onClick={() => change((now) => withoutTake(now, id), { isWhole: true })}
+              onClick={() => {
+                const count = given[id]?.length ?? 0;
+                if (count > 0) setAsked({ id, title, count });
+                else same(id);
+              }}
             />
             <small>
               {usual === undefined ? "Chosen in each widget" : type === "text" ? `“${usual}”` : nameOf(usual)}
@@ -257,6 +316,33 @@ export function MayDiffer({ work }: { work: Work }) {
           </li>
         ))}
       </ul>
+      {asked && (
+        <Dialog
+          title={`Same “${asked.title}” in all widgets?`}
+          onClose={() => setAsked(undefined)}
+          foot={
+            <>
+              <Button onClick={() => setAsked(undefined)}>Cancel</Button>
+              <Button
+                kind="main"
+                onClick={() => {
+                  same(asked.id);
+                  setAsked(undefined);
+                }}
+              >
+                Same in all
+              </Button>
+            </>
+          }
+        >
+          <p>
+            {asked.count === 1
+              ? "1 widget has its own. It will show the same as the others."
+              : `${asked.count} widgets have their own. They will show the same as the others.`}
+          </p>
+          <p>Undo gives them their own again.</p>
+        </Dialog>
+      )}
     </Group>
   );
 }

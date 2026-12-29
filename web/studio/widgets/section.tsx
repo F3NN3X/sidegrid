@@ -54,6 +54,7 @@ export default function Widgets({ rest: [kind, one] }: SectionProps) {
 }
 
 type From = Origin | "all";
+const named = new Intl.ListFormat("en", { type: "conjunction" });
 const PLAIN = { theme: "sidegrid/classic" };
 /** Why the widgets of a package can't be used, where it isn't that the package is missing. */
 const LACKS: Partial<Record<Around["lacks"][string], string>> = {
@@ -190,6 +191,11 @@ function All({ around, asked: address, brought, gone, goneShared }: AllProps) {
     if ("why" in back) return setFailed(back.why);
     setFailed(undefined);
     if (back.isBeside && one.kind === "pieces") say(`Restored ${one.title}. The widgets keep their own copies.`);
+    else if (back.keep.length > 0)
+      say(
+        `Restored ${one.title}. ${named.format(back.keep)} ${back.keep.length === 1 ? "keeps its" : "keep their"} own copy.`,
+      );
+    else if (back.lacks) say(`Restored ${one.title}. A shared part in it was deleted and is missing.`);
     else if (back.isBeside) say(`Restored ${one.title}. Existing cards still show the other widget with this name.`);
     else say(`Restored ${one.title}.`);
   };

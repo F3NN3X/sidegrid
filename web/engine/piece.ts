@@ -89,6 +89,16 @@ export function sharedIn(widget: Widget): string[] {
   return [...all];
 }
 
+/** What it says itself for them: each shared part with one of its takes. */
+export function givenIn(widget: Widget): { piece: string; take: string }[] {
+  const all: { piece: string; take: string }[] = [];
+  replaceShared(widget, (shared) => {
+    for (const take of Object.keys(shared.with ?? {})) all.push({ piece: shared.piece, take });
+    return shared;
+  });
+  return all;
+}
+
 /** What stands in the place of this one, as parts of the widget's own. Undefined: it isn't there, or something it needs isn't said. */
 export function placed(shared: PieceElement, pieces: Pieces): Element | undefined {
   const piece = Object.hasOwn(pieces, shared.piece) ? pieces[shared.piece] : undefined;

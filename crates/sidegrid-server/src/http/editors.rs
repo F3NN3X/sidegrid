@@ -8,8 +8,10 @@ use crate::pc;
 use crate::store::{Doc, Kind, Refused, Store};
 use axum::http::StatusCode;
 use serde_json::{Map, Value};
+use sidegrid_formats::piece::Pieces;
 use sidegrid_formats::screen::part_folder;
 use sidegrid_formats::{Known, piece};
+use std::path::Path;
 use std::sync::Arc;
 
 /// Why it can't save, copy, delete or bring back such a widget.
@@ -105,6 +107,15 @@ fn carries(doc: &Value) -> bool {
     })
 }
 
+fn shared_parts(root: &Path) -> Pieces {
+    Known::read(&root.join("mine"), "mine").pieces
+}
+
+/// The same with what is in its shared parts. One that isn't there can be any when it is back.
+fn carries_with(doc: &Value, pieces: &Pieces) -> bool {
+    carries(doc) || !piece::is_whole(doc, pieces) || carries(&piece::filled_in(doc.clone(), pieces))
+}
+
 /// The same of the one with this name. One that can't be read can be any when it is back.
 fn is_carrier(store: &Store, name: &str) -> bool {
     let doc = match name.split_once('/') {
@@ -115,7 +126,7 @@ fn is_carrier(store: &Store, name: &str) -> bool {
             serde_json::from_slice(&std::fs::read(file).ok()?).ok()
         }),
     };
-    doc.is_none_or(|doc| carries(&doc))
+    doc.is_none_or(|doc| carries_with(&doc, &store.within(shared_parts)))
 }
 
 /// Whether it is what a widget draws, or a part of that.
@@ -146,9 +157,9 @@ fn why_not(store: &Store, doc: &Doc, new: &Value) -> Result<Option<&'static str>
     }
     // One with a shared part has what that has, and says there which address it is.
     if doc.kind == Kind::Widgets {
-        let mine = store.within(|root| Known::read(&root.join("mine"), "mine"));
+        let pieces = store.within(shared_parts);
         if [new, &old]
-            .map(|own| piece::filled_in(own.clone(), &mine.pieces))
+            .map(|own| piece::filled_in(own.clone(), &pieces))
             .iter()
             .any(carries)
         {
@@ -194,8 +205,11 @@ pub async fn may_delete(shared: &Arc<Shared>, caller: &Caller, doc: &Doc) -> Res
         return Ok(());
     }
     let doc = doc.clone();
-    let look = Arc::clone(shared).files(move |store| now(store, &doc));
-    match look.await?.is_some_and(|doc| carries(&doc)) {
+    let look = move |store: &Store| {
+        let now = now(store, &doc)?;
+        Ok(now.is_some_and(|doc| carries_with(&doc, &store.within(shared_parts))))
+    };
+    match Arc::clone(shared).files(look).await? {
         true => Err(no(WIDGET)),
         false => Ok(()),
     }
@@ -212,9 +226,11 @@ pub async fn may_put_back(
         return Ok(());
     }
     let (doc, version) = (doc.clone(), version.to_string());
-    let look = Arc::clone(shared).files(move |store| store.thrown_away(&doc, &version));
-    let gone = serde_json::from_slice(&look.await?);
-    match gone.is_ok_and(|doc| !carries(&doc)) {
+    let look = move |store: &Store| {
+        let gone = serde_json::from_slice(&store.thrown_away(&doc, &version)?);
+        Ok(gone.is_ok_and(|doc| !carries_with(&doc, &store.within(shared_parts))))
+    };
+    match Arc::clone(shared).files(look).await? {
         true => Ok(()),
         false => Err(no(WIDGET)),
     }
@@ -228,9 +244,9 @@ pub fn may_call(title: &str) -> Result<(), Wrong> {
     }
 }
 
-/// Whether it may have a copy of this.
-pub fn may_copy(kind: Kind, doc: &Value) -> Result<(), Refused> {
-    match is_drawn(kind) && carries(doc) {
+/// Whether it may have a copy of this. `root`: the user's folder.
+pub fn may_copy(root: &Path, kind: Kind, doc: &Value) -> Result<(), Refused> {
+    match is_drawn(kind) && carries_with(doc, &shared_parts(root)) {
         true => Err(Refused::Unusable(WIDGET.into())),
         false => Ok(()),
     }

@@ -119,25 +119,14 @@ fn check(root: &Path, place: Place<'_>, doc: &Value) -> Vec<Finding> {
     let mut packages = vec![&mine, embedded_known()];
     match place {
         Place::Piece(_) => {
-            if let Some(alone) = piece::check(doc, &mut sink) {
-                widget::check(&alone, dir, &scope, false, &mut used, &mut sink);
-            }
+            piece::check(doc, &mut sink, &mut |alone, sink| {
+                widget::check(alone, dir, &scope, false, &mut used, sink);
+            });
         }
         Place::Widget(_) => {
-            let filled = piece::has_any(doc).then(|| piece::fill(doc.clone(), &mine.pieces));
-            let (filled, problems) = filled.unzip();
-            for own in problems.into_iter().flatten() {
-                if own.is_left_over {
-                    sink.warning(Rule::Names, &own.at, own.problem, own.fix);
-                } else {
-                    sink.error(Rule::Names, &own.at, own.problem, own.fix);
-                }
-            }
-            if let Some(filled) = &filled {
-                explain::check("Widget", filled, &mut sink);
-                if sink.capped {
-                    return sink.findings;
-                }
+            let filled = piece::to_check(doc, &mine.pieces, &mut sink);
+            if sink.capped {
+                return sink.findings;
             }
             let doc = filled.as_ref().unwrap_or(doc);
             let package = plugin_of(doc);

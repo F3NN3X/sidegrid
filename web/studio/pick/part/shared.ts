@@ -117,11 +117,26 @@ function bare(part: Spec): Spec {
 const some = (node: unknown, is: (key: string, value: unknown) => boolean): boolean =>
   typeof node === "object" && node !== null && Object.entries(node).some(([key, one]) => is(key, one) || some(one, is));
 
+/** Whether a part inside this one has a name of its own, or can be hidden on a card. Two of the same in one widget would have the same. */
+function hasNamed(part: Spec): boolean {
+  const each = (node: unknown, isInside: boolean): boolean => {
+    if (Array.isArray(node)) return node.some((one) => each(one, true));
+    if (!isFields(node)) return false;
+    if (isInside && ("id" in node || "optional" in node)) return true;
+    return HOLDS.some((key) => key in node && each(node[key], true));
+  };
+  return each(part, false);
+}
+
 /** What of it can differ. `why`: no shared part can be made of it. */
 export function differing(part: Spec, isKnown: (name: string) => boolean): { all: Differs[] } | { why: string } {
   const view = bare(part);
   if (partsOf({ view } as unknown as Widget).some(({ spec }) => isShared(spec)))
     return { why: "There is a shared part in it already. Turn that one into normal parts first." };
+  if (hasNamed(part))
+    return {
+      why: "A part inside it has a name of its own, so that a card can hide it or remember something of it. In a shared part that would be lost.",
+    };
   const usesMemory = (key: string, one: unknown) =>
     key === "remember" || (typeof one === "string" && /(^|[{!\s])my\./.test(one));
   if (some(view, usesMemory)) return { why: "It uses what this widget remembers, which other widgets don't have." };
@@ -197,8 +212,12 @@ export function asNormal(shared: PieceElement, pieces: Pieces): Spec | undefined
   if (!view) return undefined;
   const { piece: _, with: __, ...own } = shared as PieceElement & Fields;
   if (Object.keys(own).length === 0) return view;
-  const { grow: ___, ...rest } = view as Fields;
-  return { ...rest, ...own } as unknown as Spec;
+  // Around it, only the place says how much room it takes.
+  const isOther = (key: string) =>
+    key in view && (key in own ? JSON.stringify((view as Fields)[key]) !== JSON.stringify(own[key]) : key === "grow");
+  // It is drawn in a column with what its place has. That is only left out when it changes nothing.
+  if ([...OF_PLACE, "grow"].some(isOther)) return { col: [view], ...own } as unknown as Spec;
+  return { ...view, ...own } as unknown as Spec;
 }
 
 /** The widget with parts of its own wherever it has this shared part. */
@@ -256,15 +275,25 @@ export const canDiffer = (type: Take["type"], value: unknown): value is string =
   !/^!?(take|item|up)\.|^n$/.test(value) &&
   (type === "value" ? !/[{}]/.test(value) : !/\{(take|item|up)\.|\{n[}:]/.test(value));
 
-/** The same with a take for this field of the part that was seen there. */
-export function withTake(seen: Widget, at: string, key: string, type: Take["type"], called: string) {
+/**
+ * The same with a take for this field of the part that was seen there. `given`: what widgets say already, also for one that was removed: it
+ * would be theirs again.
+ */
+export function withTake(
+  seen: Widget,
+  at: string,
+  key: string,
+  type: Take["type"],
+  called: string,
+  given: readonly string[] = [],
+) {
   return (now: Widget): Widget | undefined => {
     const takes = takesOf(now);
     if (takes.length >= MOST_TAKES) return undefined;
     const titles = new Set(takes.map(({ title }) => title));
     let title = called;
     for (let n = 2; titles.has(title); n++) title = `${called} ${n}`;
-    const id = idFor(title, new Set(takes.map((one) => one.id)), type);
+    const id = idFor(title, new Set([...takes.map((one) => one.id), ...given]), type);
     let was: string | undefined;
     const next = onSeen(seen, at, (spec) => {
       const value = spec[key];
