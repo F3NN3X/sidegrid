@@ -218,3 +218,125 @@ fn a_code_becomes_a_key_for_one_address_that_nobody_sees() {
     let asked = held(&other).asked.concat().to_lowercase();
     assert!(!asked.contains("authorization") && !asked.contains("post "));
 }
+
+/// The same beside this PC's own sensors: each is a connection with a name, and its values go by what it was called first.
+#[test]
+fn another_pc_is_added_with_a_code_and_keeps_its_names_when_it_is_called_something_else() {
+    let (far, gate) = serve(true);
+    let (near, other) = serve(false);
+    let studio = Studio::start("other-pcs", far, "sensors-pc");
+    let (far, near) = (format!("http://{far}"), format!("http://{near}"));
+    let typed = |title: &str, address: &str, code: &str| {
+        let secrets = if code.is_empty() {
+            json!({})
+        } else {
+            json!({ "key": code })
+        };
+        json!({ "for": "sensors-pc", "title": title, "address": address, "secrets": secrets })
+    };
+    let add = |body: &Value| studio.ask("POST", "/api/connections", body);
+    let code = |said: &Value| {
+        said["error"]["code"]
+            .as_str()
+            .unwrap_or_default()
+            .to_string()
+    };
+
+    // A test spends no code, and nor does what can't be saved or can't be a code.
+    let (ok, say) = studio.attempt(&typed("Gaming PC", &far, CODE));
+    assert!(ok && say.contains("Save to use the code"), "{say}");
+    assert!(!studio.attempt(&typed("Gaming PC", &far, "")).0);
+    for (address, text) in [
+        (&far, ""),
+        (&far, "ABC123"),
+        (&format!("{far}/?more"), CODE),
+    ] {
+        let (status, said) = add(&typed("Gaming PC", address, text));
+        assert_eq!(status, 422, "{said}");
+    }
+    let with_a_name = far.replacen("http://", "http://me:word@", 1);
+    assert_eq!(add(&typed("Gaming PC", &with_a_name, CODE)).0, 422);
+    assert_eq!(held(&gate).names, [""; 0]);
+    held(&gate).code = Some(CODE);
+    let (status, said) = add(&typed("Gaming PC", &far, "ZZZZZZ"));
+    assert_eq!((status, code(&said).as_str()), (422, "pair"), "{said}");
+    // Without how, as people type it.
+    let bare = far.trim_start_matches("http://");
+    let id = studio.add(&typed("Gaming PC", bare, "ABC XYZ"));
+    assert_eq!((id.as_str(), held(&gate).names.len()), ("gaming-pc", 2));
+
+    let name = "sensors-pc.gaming-pc.libre.acme-core-8-cpu-total";
+    let _page = support::Page::with(
+        &studio.server,
+        &studio.server.token,
+        &format!("names={name}"),
+    );
+    studio.value(name, &|v| *v == 37);
+    let source = |title: &str| {
+        let list = studio.get("/api/values");
+        let mut all = list["sources"].as_array().expect("a list").iter();
+        let is_it = all.any(|one| one["id"] == "sensors-pc.gaming-pc" && one["title"] == title);
+        let mut values = list["values"].as_array().expect("a list").iter();
+        is_it && values.any(|v| v["id"] == name && v["source"] == "sensors-pc.gaming-pc")
+    };
+    studio.wait("it is a source by its name", || {
+        source("Gaming PC").then_some(())
+    });
+
+    // Another name needs nobody there, and changes no value's name.
+    let path = format!("/api/connections/{id}");
+    let asked = held(&gate).names.len();
+    let (status, said) = studio.ask("PUT", &path, &typed("Living room", &far, ""));
+    assert_eq!(status, 204, "{said}");
+    studio.wait("it is called that", || source("Living room").then_some(()));
+    studio.value(name, &|v| *v == 37);
+    assert_eq!(held(&gate).names.len(), asked);
+
+    // Another address needs no code here, and gets no key.
+    assert_eq!(
+        studio.ask("PUT", &path, &typed("Living room", &near, "")).0,
+        204
+    );
+    studio.value(name, &|v| *v == 12);
+    let heard = held(&other).asked.concat().to_lowercase();
+    assert!(!heard.contains("authorization") && !heard.contains("post "));
+    // Nor is the key still there for the address before.
+    let (status, said) = studio.ask("PUT", &path, &typed("Living room", &far, ""));
+    assert_eq!((status, code(&said).as_str()), (422, "pair"), "{said}");
+
+    // Four, and no more. The fifth costs no code.
+    for n in 2..=4 {
+        studio.add(&typed(&format!("PC {n}"), &near, ""));
+    }
+    held(&gate).code = Some(CODE);
+    let asked = held(&gate).names.len();
+    let (status, said) = add(&typed("PC 5", &far, CODE));
+    assert_eq!(status, 422);
+    let say = said["error"]["say"].as_str().unwrap_or_default();
+    assert!(say.contains("Up to four"), "{said}");
+    assert_eq!(held(&gate).names.len(), asked);
+
+    // With a key again, and away: it is said that the other PC still has it.
+    assert_eq!(
+        studio
+            .ask("PUT", &path, &typed("Living room", &far, CODE))
+            .0,
+        204
+    );
+    assert_eq!(studio.ask("POST", "/api/backups", &Value::Null).0, 201);
+    studio.get("/api/files/connections");
+    studio.get("/api/report");
+    let (status, said) = studio.ask("DELETE", &path, &Value::Null);
+    assert_eq!(status, 200, "{said}");
+    assert!(
+        said["say"]
+            .as_str()
+            .is_some_and(|say| say.contains("Take back"))
+    );
+    let secrets = [KEY, CODE, "ABC XYZ"];
+    let mut found = Vec::new();
+    let looked = with(&studio.server.root, &secrets, &mut found);
+    assert!(looked > 3 && found.is_empty(), "{looked}: {found:?}");
+    let heard = studio.heard.lock().expect("kept").clone();
+    assert_eq!(which(&heard, &secrets).collect::<Vec<_>>(), [""; 0]);
+}

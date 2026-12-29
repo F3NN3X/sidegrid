@@ -123,7 +123,7 @@ impl Pictures {
     /// `front`: what the names of the readings begin with. Puts what a page can open in the place of each way to one, and has those fetched that somebody looks at.
     pub fn put(
         &mut self,
-        front: Front,
+        front: Front<'_>,
         sensors: &[Sensor],
         readings: &mut [Reading],
         context: &Context,

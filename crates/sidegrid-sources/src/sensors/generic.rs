@@ -14,11 +14,13 @@ const HASH: usize = 7;
 
 /// What a name begins with.
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Front {
+pub enum Front<'a> {
     /// Whichever program is the main one.
     Main,
     RustPanel,
     InfoPanel,
+    /// Rust Panel on another PC, by the id of its connection.
+    Pc(&'a str),
 }
 
 pub struct Everything {
@@ -28,7 +30,7 @@ pub struct Everything {
 }
 
 /// `kinds` is what each name was when it was first met: one that changes between number and text stays what it was, and the other is empty.
-pub fn all(front: Front, sensors: &[Sensor], kinds: &mut HashMap<String, Kind>) -> Everything {
+pub fn all(front: Front<'_>, sensors: &[Sensor], kinds: &mut HashMap<String, Kind>) -> Everything {
     let mut every = Everything {
         described: Vec::new(),
         readings: Vec::new(),
@@ -69,13 +71,14 @@ pub fn all(front: Front, sensors: &[Sensor], kinds: &mut HashMap<String, Kind>) 
 }
 
 /// `libre.some_id` is `sensors.libre.some-id`, or the same with another front. The name comes from the key alone, never from where the key is in a list.
-pub fn name_of(front: Front, key: &str) -> String {
+pub fn name_of(front: Front<'_>, key: &str) -> String {
     let (source, id) = key.split_once('.').unwrap_or(("sensor", key));
     let (source, id) = (id_of(source, ID), id_of(id, ID));
     match front {
         Front::Main => format!("sensors.{source}.{id}"),
         Front::RustPanel => format!("sensors-rust-panel.{source}.{id}"),
         Front::InfoPanel => format!("sensors-infopanel.{source}.{id}"),
+        Front::Pc(pc) => format!("sensors-pc.{pc}.{source}.{id}"),
     }
 }
 

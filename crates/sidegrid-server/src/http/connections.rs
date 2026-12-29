@@ -1,5 +1,6 @@
 //! `/api/connections`: what Sidegrid is connected to, for the studio. A key goes in here and never comes out again.
 use super::answer::{Answer, Wrong, json};
+use super::rust_panel::NOT_KEPT;
 use super::table::is_this_pc;
 use super::{Shared, asked, said};
 use crate::connections::{DONE as PAGE, Not, Saved, Typed};
@@ -12,7 +13,7 @@ use sidegrid_formats::types::{
     WireAddedConnection, WireConnectionOff, WirePlace, WirePlaces, WireRemovedConnection,
 };
 use sidegrid_sources::accounts::not_revoked;
-use sidegrid_sources::{Connection, Secret, infopanel, rust_panel};
+use sidegrid_sources::{Connection, Secret, infopanel, other_pcs, rust_panel};
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
@@ -97,6 +98,9 @@ fn pasted(typed: &mut Typed) -> Option<Secret> {
 /// Saves a new one, or another one in the place of the one with this id, and gives its id and whether another key for InfoPanel was kept
 /// before. What is pasted for InfoPanel 2 can do everything there: it is used here for a key that only reads, and only that one is kept.
 async fn save(shared: Arc<Shared>, id: Option<String>, mut typed: Typed) -> Saving {
+    if typed.belongs == other_pcs::ID {
+        return save_pc(shared, id, typed).await;
+    }
     let mut made = None;
     let mut is_other_key = false;
     if let Some(pasted) = pasted(&mut typed) {
@@ -130,6 +134,56 @@ async fn save(shared: Arc<Shared>, id: Option<String>, mut typed: Typed) -> Savi
     Err(Wrong::new(StatusCode::CONFLICT, "key-left", say))
 }
 
+/// The same of Rust Panel on another PC. What is typed as its secret is the code that it shows there, which is good once: it is traded for
+/// a key, and only that is kept. As with the main source, nothing is spent on what can't be saved, and a key goes to its address alone.
+async fn save_pc(shared: Arc<Shared>, id: Option<String>, mut typed: Typed) -> Saving {
+    let code = typed.take_secret(rust_panel::KEY);
+    typed.by_http();
+    let (own, to) = (typed.clone(), id.clone());
+    files(Arc::clone(&shared), move |saved| {
+        saved.could_save(to.as_deref(), own)
+    })
+    .await?;
+    let address = typed.address().to_string();
+    let saved = &shared.values.saved;
+    let kept = id.as_deref();
+    let kept = kept.and_then(|id| saved.kept_at(id, rust_panel::KEY, &address));
+    let mut is_new = false;
+    // Another name for one that is there needs nobody on the other PC.
+    if code.is_some() || kept.is_none() {
+        let own = kept.flatten();
+        // It let this PC in already, as the main source.
+        let of_main = own
+            .is_none()
+            .then(|| saved.panel_at(&address)?.key)
+            .flatten();
+        let kept = own.as_ref().or(of_main.as_ref());
+        let new = rust_panel::key_of(&address, code.as_ref(), kept).await;
+        let new = new.map_err(|why| {
+            let code = if why.pairs { "pair" } else { "typed" };
+            Wrong::new(StatusCode::UNPROCESSABLE_ENTITY, code, why.say)
+        })?;
+        is_new = new.is_some();
+        match new.or(of_main) {
+            Some(key) => typed.put_secret(rust_panel::KEY, key),
+            // There it needs none, so the one of the address before isn't asked for again.
+            None if id.is_some() && own.is_none() => {
+                typed.put_secret(rust_panel::KEY, Secret::new(""));
+            }
+            None => {}
+        }
+    }
+    let done = files(shared, move |saved| match id {
+        Some(id) => saved.change(&id, typed).map(|()| id),
+        None => saved.add(typed),
+    });
+    let id = done.await.map_err(|why| match is_new {
+        true => Wrong::new(StatusCode::CONFLICT, "key-left", NOT_KEPT),
+        false => why,
+    })?;
+    Ok((id, false))
+}
+
 type Saving = Result<(String, bool), Wrong>;
 
 /// Goes on when whoever asked is gone: a key that was made has to be saved or taken back.
@@ -154,6 +208,7 @@ pub async fn change(State(shared): App, Path(id): Path<String>, body: Bytes) -> 
 
 pub async fn remove(State(shared): App, Path(id): Path<String>) -> Answer {
     let source = shared.values.saved.source_of(&id).unwrap_or_default();
+    let has_key = shared.values.saved.kept(&id, rust_panel::KEY).is_some();
     let values = Arc::clone(&shared.values);
     let (plugins, belongs) = (Arc::clone(&shared.plugins), source.clone());
     let done = tokio::task::spawn_blocking(move || {
@@ -170,6 +225,10 @@ pub async fn remove(State(shared): App, Path(id): Path<String>) -> Answer {
         Some(leaving) => leaving.await.unwrap_or(false),
         None => true,
     };
+    if source == other_pcs::ID && has_key {
+        let say = other_pcs::LEFT.to_string();
+        return Ok(json(StatusCode::OK, &WireRemovedConnection { say }));
+    }
     // Only the session of InfoPanel 2 revokes a key, and that is forgotten.
     if is_over && source != infopanel::ID {
         return Ok(StatusCode::NO_CONTENT.into_response());
@@ -237,18 +296,27 @@ pub async fn done(State(shared): App, ConnectInfo(from): ConnectInfo<SocketAddr>
 pub async fn attempt(State(shared): App, body: Bytes) -> Answer {
     let mut typed = typed(&body)?;
     pasted(&mut typed);
+    let is_pc = typed.belongs == other_pcs::ID;
+    let code = is_pc.then(|| typed.take_secret(rust_panel::KEY)).flatten();
+    if is_pc {
+        typed.by_http();
+    }
     let saved = typed.id.clone();
     let own = Arc::clone(&shared);
     let (source, connection) = files(own, move |saved| saved.typed(typed)).await?;
     if source.contains('/') {
         return attempt_plugin(&shared, source, connection, saved).await;
     }
-    let done = timeout(PATIENCE, sidegrid_sources::attempt(&source, &connection)).await;
-    let done = done.unwrap_or_else(|_| Err(LATE.into()));
+    let done = timeout(PATIENCE, async {
+        if is_pc {
+            return other_pcs::attempt(&connection, code.is_some()).await;
+        }
+        let done = sidegrid_sources::attempt(&source, &connection).await;
+        done.map(|()| "Connection successful.".into())
+    });
+    let done = done.await.unwrap_or_else(|_| Err(LATE.into()));
     let ok = done.is_ok();
-    let say = done
-        .err()
-        .unwrap_or_else(|| "Connection successful.".into());
+    let say = done.unwrap_or_else(|why| why);
     Ok(json(StatusCode::OK, &value!({ "ok": ok, "say": say })))
 }
 

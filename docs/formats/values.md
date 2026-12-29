@@ -588,6 +588,14 @@ Every reading of InfoPanel 2, even when another program is your sensor source.
 | --- | --- | --- |
 | `sensors-infopanel.*.*` | A reading of InfoPanel 2 | number |
 
+### Rust Panel on another PC
+
+Readings of other PCs with Rust Panel, beside those of this one.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `sensors-pc.*.*.*` | A reading of Rust Panel on another PC | number |
+
 ### Rust Panel
 
 Every reading of Rust Panel on this PC, even when another program is your sensor source.
