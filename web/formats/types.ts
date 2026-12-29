@@ -11060,6 +11060,7 @@ export interface WireLive {
   pair?: WireLivePair;
   reload?: WireLiveReload;
   name?: WireLiveName;
+  failed?: WireLiveFailed;
   asks?: WireLiveAsks;
   files?: WireLiveFiles;
   moved?: WireLiveMoved;
@@ -11446,6 +11447,18 @@ export interface WireLiveName {
    * What the display is called.
    */
   title: string;
+}
+/**
+ * Something that was touched on this display failed after that touch was answered, such as a long scene. It is said once, to the pages that are open then.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireLiveFailed".
+ */
+export interface WireLiveFailed {
+  /**
+   * What failed, and why.
+   */
+  say: string;
 }
 /**
  * What coding agents ask now, all of it. Only a display that may answer hears it, on a page that says it shows them: GET /api/live?asks=1. As long as no such page is open, agents ask at the PC at once. One that is gone for a few seconds is waited for.

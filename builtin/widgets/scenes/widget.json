@@ -86,6 +86,7 @@
                     "value": "scenes.list.{item}.state",
                     "is": [
                       "running",
+                      "partly",
                       "failed"
                     ]
                   }
@@ -102,7 +103,75 @@
                   "scene": "{item}"
                 }
               },
-              "if": "scenes.list.{item}.name",
+              "if": {
+                "all": [
+                  "scenes.list.{item}.name",
+                  {
+                    "value": "scenes.list.{item}.state",
+                    "not": "running"
+                  }
+                ]
+              },
+              "grow": 1
+            },
+            {
+              "col": [
+                {
+                  "symbol": "{scenes.list.{item}.icon}",
+                  "size": "L",
+                  "if": "scenes.list.{item}.icon"
+                },
+                {
+                  "text": "{scenes.list.{item}.name}",
+                  "align": "center",
+                  "lines": 2,
+                  "drop": 1,
+                  "if": {
+                    "any": [
+                      "set.names",
+                      "!scenes.list.{item}.icon"
+                    ]
+                  }
+                },
+                {
+                  "text": "{scenes.list.{item}.text}",
+                  "style": "label",
+                  "size": "XS",
+                  "align": "center",
+                  "lines": 2,
+                  "drop": 2,
+                  "if": {
+                    "value": "scenes.list.{item}.state",
+                    "is": [
+                      "running",
+                      "partly",
+                      "failed"
+                    ]
+                  }
+                }
+              ],
+              "box": "tile",
+              "align": "center",
+              "justify": "center",
+              "gap": 4,
+              "state": "scenes.list.{item}.state",
+              "tap": {
+                "keys": [
+                  {
+                    "title": "Stop",
+                    "tap": {
+                      "do": "scenes.stop",
+                      "with": {
+                        "scene": "{item}"
+                      }
+                    }
+                  }
+                ]
+              },
+              "if": {
+                "value": "scenes.list.{item}.state",
+                "is": "running"
+              },
               "grow": 1
             },
             {
@@ -159,6 +228,7 @@
                     "value": "scenes.list.{item}.state",
                     "is": [
                       "running",
+                      "partly",
                       "failed"
                     ]
                   }
@@ -175,7 +245,75 @@
                   "scene": "{item}"
                 }
               },
-              "if": "scenes.list.{item}.name",
+              "if": {
+                "all": [
+                  "scenes.list.{item}.name",
+                  {
+                    "value": "scenes.list.{item}.state",
+                    "not": "running"
+                  }
+                ]
+              },
+              "grow": 1
+            },
+            {
+              "col": [
+                {
+                  "symbol": "{scenes.list.{item}.icon}",
+                  "size": "L",
+                  "if": "scenes.list.{item}.icon"
+                },
+                {
+                  "text": "{scenes.list.{item}.name}",
+                  "align": "center",
+                  "lines": 2,
+                  "drop": 1,
+                  "if": {
+                    "any": [
+                      "set.names",
+                      "!scenes.list.{item}.icon"
+                    ]
+                  }
+                },
+                {
+                  "text": "{scenes.list.{item}.text}",
+                  "style": "label",
+                  "size": "XS",
+                  "align": "center",
+                  "lines": 2,
+                  "drop": 2,
+                  "if": {
+                    "value": "scenes.list.{item}.state",
+                    "is": [
+                      "running",
+                      "partly",
+                      "failed"
+                    ]
+                  }
+                }
+              ],
+              "box": "tile",
+              "align": "center",
+              "justify": "center",
+              "gap": 4,
+              "state": "scenes.list.{item}.state",
+              "tap": {
+                "keys": [
+                  {
+                    "title": "Stop",
+                    "tap": {
+                      "do": "scenes.stop",
+                      "with": {
+                        "scene": "{item}"
+                      }
+                    }
+                  }
+                ]
+              },
+              "if": {
+                "value": "scenes.list.{item}.state",
+                "is": "running"
+              },
               "grow": 1
             },
             {

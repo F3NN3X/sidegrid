@@ -46,6 +46,9 @@
     "name": {
       "$ref": "#/$defs/name"
     },
+    "failed": {
+      "$ref": "#/$defs/failed"
+    },
     "asks": {
       "$ref": "#/$defs/asks"
     },
@@ -550,6 +553,20 @@
       "properties": {},
       "additionalProperties": false,
       "description": "Somebody wants the page to load anew. It is said once, to the pages that are open then."
+    },
+    "failed": {
+      "type": "object",
+      "properties": {
+        "say": {
+          "type": "string",
+          "description": "What failed, and why."
+        }
+      },
+      "required": [
+        "say"
+      ],
+      "additionalProperties": false,
+      "description": "Something that was touched on this display failed after that touch was answered, such as a long scene. It is said once, to the pages that are open then."
     },
     "name": {
       "type": "object",

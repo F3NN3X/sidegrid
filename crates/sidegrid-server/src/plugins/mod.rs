@@ -351,14 +351,17 @@ impl Plugins {
         one.map(Arc::clone)
     }
 
-    /// Does what a plugin lists as a command, and waits for its server to say yes or no.
-    /// How this command has to be confirmed. None: not at all, or its connection doesn't run, which is said when it is sent.
-    pub fn confirms(&self, command: &str) -> Option<String> {
+    /// How a command is declared by the package that is installed, also when its connection doesn't run.
+    pub fn declared(&self, command: &str) -> Option<Value> {
         let name = named(command)?;
-        let one = self.running(name.source)?;
-        command::confirms(&one, name.path)
+        if let Some(one) = self.running(name.source) {
+            return command::listed(&one, name.path).cloned();
+        }
+        let brought = lock(&self.packages).brought.get(name.package).cloned()?;
+        command::any(&brought.plugin, name.path).cloned()
     }
 
+    /// Does what a plugin lists as a command, and waits for its server to say yes or no.
     pub async fn command(
         &self,
         command: &str,

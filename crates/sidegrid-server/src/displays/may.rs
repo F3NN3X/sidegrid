@@ -1,18 +1,23 @@
 //! What a display may see and do: what the screen it shows names, and what the user has several fingers do on it. Nothing else. It is
 //! worked out when these are read, and every request and every message is held against it.
-use crate::http::scenes::RUN;
+use crate::http::scenes::{RUN, STOP};
 use crate::programs::{START, START_GAME};
 use crate::values::about::{fits, named};
 use crate::values::known::row_of;
 use crate::values::pattern::Pattern;
 use serde_json::{Map, Value};
-use sidegrid_formats::screen::Shown;
+use sidegrid_formats::screen::{Shown, Uses};
 use sidegrid_formats::used::{Follow, Given, Next, Sent};
 use std::collections::{BTreeSet, HashSet};
+
+/// The list of the scenes.
+const SCENES: &str = "scenes.list";
 
 #[derive(Debug, Default, Clone)]
 pub struct May {
     names: HashSet<String>,
+    /// The scenes it is told of, when that isn't all of them: what each does and why it failed is only for who can run it.
+    scenes: Option<BTreeSet<String>>,
     /// Names with a `*` for a part that is only known while it runs.
     open: Vec<String>,
     commands: Vec<Sent>,
@@ -37,6 +42,7 @@ impl May {
             uses.values.iter().cloned().partition(|n| n.contains('*'));
         Self {
             names: names.into_iter().collect(),
+            scenes: scenes_of(uses),
             open,
             commands: uses.commands.clone(),
             screens: uses.screens.clone(),
@@ -54,6 +60,15 @@ impl May {
     pub fn and(&self, other: &Self) -> Self {
         let mut all = self.clone();
         let own = other.clone();
+        all.scenes = match (self.value(SCENES), other.value(SCENES)) {
+            (true, true) => self
+                .scenes
+                .as_ref()
+                .zip(own.scenes.as_ref())
+                .map(|(a, b)| a | b),
+            (true, false) => self.scenes.clone(),
+            _ => own.scenes,
+        };
         all.names.extend(own.names);
         all.open.extend(own.open);
         all.commands.extend(own.commands);
@@ -79,6 +94,11 @@ impl May {
 
     pub fn value(&self, name: &str) -> bool {
         self.names.contains(name) || self.open.iter().any(|open| fits(open, name))
+    }
+
+    /// The rows of a list it is told of, by their keys. None: all there are.
+    pub fn rows(&self, list: &str) -> Option<&BTreeSet<String>> {
+        self.scenes.as_ref().filter(|_| list == SCENES)
     }
 
     /// Whether it may know how a source is doing. A plugin's says what the user calls a server, so it has to show a value of it.
@@ -173,6 +193,14 @@ impl May {
     }
 }
 
+/// The scenes a screen shows. None: all there are.
+fn scenes_of(uses: &Uses) -> Option<BTreeSet<String>> {
+    let own = uses.rows.iter().filter(|(list, _)| list == SCENES);
+    let own: BTreeSet<_> = own.map(|(_, key)| key.clone()).collect();
+    let is_all = uses.wholes.contains(SCENES) || own.contains("*");
+    (!is_all).then_some(own)
+}
+
 /// Whether one of these is this command with this. What it leaves open can be anything, but not which of several connections it is for: the
 /// page doesn't send it then, except from a row, which is of one of them. `is_only`: whether no other connection could be meant by a name
 /// with a `*` for it. `card` is the card it comes from, as the page says it: what starts a game or runs a scene is held to what that card sends, or a
@@ -183,7 +211,7 @@ pub fn is_sent(
     is_only: impl Fn(&str) -> bool,
 ) -> bool {
     all.iter().any(|sent| {
-        if [START_GAME, RUN].contains(&command)
+        if [START_GAME, RUN, STOP].contains(&command)
             && sent.card.is_some()
             && sent.card.as_deref() != card
         {
@@ -197,7 +225,7 @@ pub fn is_sent(
             (_, None) => false,
             // A program or a scene runs only when the screen itself says which: not a row, a value or a script. A game can be the one of a
             // row, as on a wall of them, but nothing of a package has one here: see `foreign` in sidegrid-formats.
-            (Given::Any, Some(_)) => ![START, RUN].contains(&command),
+            (Given::Any, Some(_)) => ![START, RUN, STOP].contains(&command),
             (Given::This(wanted), Some(value)) => same(wanted, value),
         };
         fits(&sent.command, command) && sent.with.len() == with.len() && sent.with.iter().all(is_it)

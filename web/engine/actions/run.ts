@@ -14,7 +14,7 @@ type Word = string | number | boolean;
 type Kind = "text" | "number" | "bool";
 const [START_GAME, RUN_SCENE] = ["games.start", "scenes.run"];
 /** The server holds these to the card they come from. */
-const OF_CARD = [START_GAME, RUN_SCENE];
+const OF_CARD = [START_GAME, RUN_SCENE, "scenes.stop"];
 /** What opens something of its own each time, or can. */
 const STARTS = [START_GAME, "programs.start", RUN_SCENE];
 /** The longest text a widget remembers or sends, as template.schema.json has it: one made of itself would be longer with every touch. */

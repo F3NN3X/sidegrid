@@ -10,7 +10,7 @@ test.beforeAll(() => {
 
 test.afterAll(() => server?.remove());
 
-const card = { id: "scenes", widget: "sidegrid/scenes", at: [0, 0, 4, 2], settings: { scenes: ["new-scene"] } };
+const card = { id: "scenes", widget: "sidegrid/scenes", at: [0, 0, 4, 2], settings: { scenes: [] } };
 const screen = {
   format: 1,
   title: "Desk",
@@ -32,12 +32,18 @@ test("a scene made in the studio is on the widget of a display, and its button r
     expect(done.ok(), said).toBe(true);
     return said && JSON.parse(said);
   };
+  const change = async (path, doc) => {
+    const read = await context.request.fetch(new URL(path, server.display()).href, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    await api("PUT", path, doc, { "If-Match": read.headers().etag });
+  };
   await api("PUT", "/api/files/screens/desk", screen, { "If-None-Match": "*" });
   const display = await context.newPage();
   await display.goto(server.display());
   const code = await display.getByRole("heading", { name: /^[A-Z]{6}$/ }).textContent();
   await api("POST", "/api/displays/pair", { code, title: "Tablet", screen: "mine/desk" });
-  await expect(display.getByText("Scene removed")).toBeVisible();
+  await expect(display.getByText("No scenes chosen")).toBeVisible();
 
   await page.goto(server.studio("rules/scenes"));
   await giveToken(page, token);
@@ -45,13 +51,40 @@ test("a scene made in the studio is on the widget of a display, and its button r
   await page.getByRole("button", { name: "Choose action" }).click();
   await page.getByRole("menuitem", { name: "Go to a page" }).click();
   await page.getByLabel("Page", { exact: true }).selectOption({ label: "Film (Desk)" });
+  await expect.poll(async () => (await api("GET", "/api/files/scenes")).scenes[0]?.steps.length).toBe(1);
+  const scenes = await api("GET", "/api/files/scenes");
+  const [{ id }] = scenes.scenes;
+  const shows = structuredClone(screen);
+  shows.pages[0].cards[0].settings.scenes = [id];
+  await change("/api/files/screens/desk", shows);
   await expect(page.getByText("Used on: Desk, page Main.")).toBeVisible();
   await page.getByRole("button", { name: "Try it" }).click();
+  // It is for real, so it says first what it does.
+  await expect(page.getByRole("dialog").getByRole("listitem")).toHaveText(["Opens Film (Desk)"]);
+  await page.getByRole("button", { name: "Run", exact: true }).click();
   await expect(display.locator('.stage[data-page="film"]')).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: /Done|Ready/ })).toBeVisible();
 
   const { displays } = await api("GET", "/api/displays");
   await api("POST", `/api/do?display=${displays[0].id}`, { do: "screen.next" });
+  // While it runs, a press on it is for stopping it.
+  await expect(display.getByText("New scene")).toBeVisible();
+  await expect(display.getByText("Step 1 of 1")).toHaveCount(0);
   await display.getByText("New scene").click();
   await expect(display.locator('.stage[data-page="film"]')).toBeVisible();
+
+  // One that runs is stopped where it was begun.
+  scenes.scenes[0].steps = [{ do: { do: "screen.next" }, wait: 60 }];
+  await change("/api/files/scenes", scenes);
+  await api("POST", `/api/do?display=${displays[0].id}`, { do: "screen.next" });
+  // While it runs, a press on it is for stopping it.
+  await expect(display.getByText("New scene")).toBeVisible();
+  await expect(display.getByText("Step 1 of 1")).toHaveCount(0);
+  await display.getByText("New scene").click();
+  await expect(display.getByText("Step 1 of 1")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Stop", exact: true })).toBeVisible();
+  await display.getByText("New scene").click();
+  await display.getByText("Stop", { exact: true }).click();
+  await expect(display.getByText("Step 1 of 1")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Try it" })).toBeVisible();
 });

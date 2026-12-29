@@ -3,7 +3,7 @@
 use super::answer::{Answer, Wrong, json, raw_json};
 use super::control::within;
 use super::live::not_on_it;
-use super::scenes::{self, RUN};
+use super::scenes::{self, RUN, STOP};
 use super::{Shared, asked, display, no_display, pages, said};
 use crate::displays::Caller;
 use crate::displays::before::Rest;
@@ -378,6 +378,8 @@ pub async fn command(State(shared): App, Extension(caller): Who, uri: Uri, body:
     let by = (&caller, on.as_deref().ok());
     let done = if command == RUN {
         scenes::run(&shared, by, &with, confirmed).await
+    } else if command == STOP {
+        scenes::stop(&shared, &with)
     } else if let Some(finger) = finger {
         press(&shared, &command, with.clone(), (finger, confirmed)).await
     } else {

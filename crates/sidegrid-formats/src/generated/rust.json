@@ -15443,6 +15443,9 @@
         "name": {
           "$ref": "#/$defs/WireLiveName"
         },
+        "failed": {
+          "$ref": "#/$defs/WireLiveFailed"
+        },
         "asks": {
           "$ref": "#/$defs/WireLiveAsks"
         },
@@ -15658,6 +15661,20 @@
         "asks"
       ],
       "additionalProperties": false
+    },
+    "WireLiveFailed": {
+      "type": "object",
+      "properties": {
+        "say": {
+          "type": "string",
+          "description": "What failed, and why."
+        }
+      },
+      "required": [
+        "say"
+      ],
+      "additionalProperties": false,
+      "description": "Something that was touched on this display failed after that touch was answered, such as a long scene. It is said once, to the pages that are open then."
     },
     "WireLiveFiles": {
       "type": "object",

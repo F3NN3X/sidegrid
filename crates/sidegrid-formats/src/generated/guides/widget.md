@@ -1417,7 +1417,7 @@ A widget reads these by name.
 - **This PC**: `pc.name`, `pc.uptime`, `cpu.id`, `cpu.name`, `cpu.load`, `cpu.temp`, `cpu.power`, `cpu.clock`, `cpu.peak`, `cpu.cores`, `cpu.*.cores`, `cpus`, `gpu.id`, `gpu.name`, `gpu.load`, `gpu.temp`, `gpu.hotspot`, `gpu.memtemp`, `gpu.power`, `gpu.power.limit`, `gpu.power.share`, `gpu.clock`, `gpu.memclock`, `gpu.fan`, `gpu.fan.duty`, `gpu.vram`, `gpu.vram.total`, `gpu.vram.load`, `gpu.vram.free`, `gpu.engine.3d`, `gpu.engine.copy`, `gpu.engine.compute`, `gpu.engine.decode`, `gpu.engine.encode`, `gpus`, `mem.load`, `mem.used`, `mem.free`, `mem.total`, `page.load`, `page.used`, `page.total`, `net.id`, `net.name`, `net.down`, `net.up`, `net.down.total`, `net.up.total`, `net.use`, `net.adapters`, `net.kind`, `net.cards`, `drives`, `drives.read`, `drives.write`, `drives.hottest`, `pc.sensors`, `temps`, `power.total`, `power.parts`, `fans`, `programs`, `programs.count`, `programs.threads`, `programs.front`, `display.hz`, `display.size`.
 - **Ping**: `ping.name`, `ping.ms`, `ping.mean`, `ping.jitter`, `ping.lost`, `ping.state`.
 - **Programs**: . Commands: `programs.start`.
-- **Scenes**: `scenes.list`. Commands: `scenes.run`.
+- **Scenes**: `scenes.list`. Commands: `scenes.run`, `scenes.stop`.
 - **Sensors**: `sensors.*.*`.
 - **InfoPanel 2**: `sensors-infopanel.*.*`.
 - **Rust Panel**: `sensors-rust-panel.*.*`.

@@ -123,7 +123,8 @@ const scenes = [
 ];
 const stands = {
   stream: { state: "running", text: "Step 2 of 5" },
-  long: { state: "failed", text: "Step 1 of 1: There is nothing here." },
+  long: { state: "failed", text: "Step 1 of 1: Page not found on this display's screen." },
+  night: { state: "partly", text: "Done, but 1 of 2 failed. Step 1 of 2: Media isn't playing." },
 };
 const rows = scenes.map(({ id, title, icon = null }) => ({
   ...{ id, name: title, icon, state: "ready", text: null },
@@ -243,6 +244,12 @@ export const states = [
     answers: ofScenes,
     until: (p) => p.getByText("Step 2 of 5"),
     act: (p) => p.getByText("Waits 2 s first").click(),
+  }),
+  at("scene-ask", {
+    at: "rules/scenes/night",
+    answers: ofScenes,
+    until: (p) => button(p, "Try it"),
+    act: (p) => button(p, "Try it").click(),
   }),
   at("scene-new", {
     at: "rules/scenes/new-scene",

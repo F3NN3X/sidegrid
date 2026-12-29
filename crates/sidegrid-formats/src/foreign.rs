@@ -1,5 +1,6 @@
 //! What a package can't do, however its files say it. A game's id is no secret, as that of a program on the user's list is: it is the same
-//! on every PC, and a scene can do anything its user can. So only the widgets of Sidegrid and what the user made start a game or run a scene, and a package can have those widgets on its screens.
+//! on every PC, and a scene can do anything its user can. So only the widgets of Sidegrid and what the user made start a game, or run or stop
+//! a scene. A package can have those widgets on its screens, but not choose scenes for them: the user does that in a copy.
 //!
 //! [`may_send`] is the one place that says so. It is asked with the name a command is declared under, never with what is written in a file:
 //! when a package is read ([`of_widget`], [`of_screen`]), and once more when it is worked out what each card of a screen sends
@@ -13,6 +14,11 @@ use serde_json::{Value, json};
 pub const START_GAME: &str = "games.start";
 /// The command that runs a scene.
 pub const RUN_SCENE: &str = "scenes.run";
+/// The command that ends one that runs.
+pub const STOP_SCENE: &str = "scenes.stop";
+
+/// The value that has the user's scenes.
+const SCENES: &str = "scenes.list";
 
 fn is_ours(package: &str) -> bool {
     matches!(package, "mine" | "sidegrid")
@@ -20,7 +26,7 @@ fn is_ours(package: &str) -> bool {
 
 /// Whether something of this package may send this command. `mine` is what the user made, and `sidegrid` what comes with it.
 pub(crate) fn may_send(package: &str, command: &str) -> bool {
-    is_ours(package) || ![START_GAME, RUN_SCENE].contains(&command)
+    is_ours(package) || ![START_GAME, RUN_SCENE, STOP_SCENE].contains(&command)
 }
 
 /// What `this.` stands for where an action is.
@@ -88,16 +94,30 @@ impl<'a> Whose<'a> {
         is_alone && self.sends(value, this)
     }
 
-    /// The source of the widget with this name.
-    fn this(&self, widget: &str) -> This<'a> {
-        let found = widget.split_once('/').and_then(|(of, id)| match of {
+    fn widget(&self, name: &str) -> Option<&'a Value> {
+        let (of, id) = name.split_once('/')?;
+        match of {
             "sidegrid" => embedded_known().widgets.get(id),
             _ => {
                 let own = self.known.iter().find(|own| own.id == of)?;
                 own.widgets.get(id)
             }
-        });
+        }
+    }
+
+    /// The source of the widget with this name.
+    fn this(&self, widget: &str) -> This<'a> {
+        let found = self.widget(widget);
         found.map_or(This::Any, |widget| This::Of(widget["source"].as_str()))
+    }
+
+    /// Takes the scenes that were picked out of a card's settings: they are somebody else's, and the user can have some with the same ids.
+    fn unpick(&self, widget: &str, settings: &mut Value) {
+        let known = self.widget(widget).and_then(|w| w["settings"].as_array());
+        let of_scenes = known.into_iter().flatten().filter(|s| s["from"] == SCENES);
+        for id in of_scenes.filter_map(|setting| setting["id"].as_str()) {
+            settings.as_object_mut().map(|own| own.remove(id));
+        }
     }
 
     /// `cards`: whether an object with a `widget` is a card here. In a widget's file and in a card's settings it is a name that whoever
@@ -105,7 +125,9 @@ impl<'a> Whose<'a> {
     fn take(&self, value: &mut Value, this: This<'_>, cards: bool) {
         // What lies in a card is of its widget.
         let card = value.get("widget").and_then(Value::as_str);
-        let card = card.filter(|_| cards).map(|widget| self.this(widget));
+        let card = card.filter(|_| cards);
+        let of_card = card.map(str::to_string);
+        let card = card.map(|widget| self.this(widget));
         let is_card = card.is_some();
         let this = card.unwrap_or(this);
         let sends = self.sends(value, this);
@@ -115,6 +137,9 @@ impl<'a> Whose<'a> {
                 all.iter_mut().for_each(|one| self.take(one, this, cards));
             }
             Value::Object(map) => {
+                if let Some((name, settings)) = of_card.zip(map.get_mut("settings")) {
+                    self.unpick(&name, settings);
+                }
                 if sends {
                     map.remove("do");
                     map.remove("with");
@@ -196,6 +221,22 @@ mod tests {
         let was = timer.clone();
         of_widget("acme.lights", &mut timer);
         assert_eq!(timer, was);
+    }
+
+    #[test]
+    fn a_screen_of_a_package_brings_no_choice_of_scenes() {
+        let mut screen = json!({ "pages": [{ "cards": [
+            { "widget": "sidegrid/scenes", "settings": { "scenes": ["night"], "columns": 2 } },
+            { "widget": "sidegrid/value", "tap": { "do": "scenes.stop", "with": { "scene": "night" } } }
+        ] }] });
+        let was = screen.clone();
+        of_screen("mine", &mut screen, &[]);
+        assert_eq!(screen, was);
+        of_screen("shared.desk", &mut screen, &[]);
+        let left = json!({ "pages": [{ "cards": [
+            { "widget": "sidegrid/scenes", "settings": { "columns": 2 } }, { "widget": "sidegrid/value" }
+        ] }] });
+        assert_eq!(screen, left);
     }
 
     #[test]

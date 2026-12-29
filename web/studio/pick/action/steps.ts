@@ -76,8 +76,9 @@ export const needsOf = (of: CommandParameter): Needs =>
 /** By this a command that turns something over is told what to make of it. */
 export const ON = "on";
 
-/** The command that runs a scene, and what it is given (http/scenes.rs). */
+/** The commands that run a scene and stop it, and what they are given (http/scenes.rs). */
 export const RUN = "scenes.run";
+export const STOP = "scenes.stop";
 export const SCENE = "scene";
 
 /** What a word is before somebody says what. */

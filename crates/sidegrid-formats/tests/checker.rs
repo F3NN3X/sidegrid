@@ -2477,6 +2477,39 @@ fn the_state_files_are_clean_and_what_they_get_wrong_is_found() {
         ),
         (
             "scenes",
+            vec![("/scenes/0/steps/4/do", Some(json!({ "full": 5 })))],
+            "scenes[0].steps[4].do",
+            "fill the display",
+        ),
+        (
+            "scenes",
+            vec![(
+                "/scenes/0/steps/4/do",
+                Some(json!({ "do": "scenes.stop", "with": { "scene": "empty" } })),
+            )],
+            "scenes[0].steps[4].do",
+            "cannot stop another scene",
+        ),
+        (
+            "scenes",
+            vec![(
+                "/scenes/0/steps/4/do",
+                Some(json!({ "do": "programs.start", "with": { "program": "{obs.scene}" } })),
+            )],
+            "scenes[0].steps[4].do",
+            "the program or the game outright",
+        ),
+        (
+            "scenes",
+            vec![(
+                "/scenes/0/steps/4/do",
+                Some(json!({ "do": "games.start", "with": { "game": "{obs.scene}" } })),
+            )],
+            "scenes[0].steps[4].do",
+            "the program or the game outright",
+        ),
+        (
+            "scenes",
             vec![(
                 "/scenes/0/steps/2/do/with/channel",
                 Some(json!("a {audio.id}")),

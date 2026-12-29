@@ -7,7 +7,7 @@ A scene is several actions with one name, such as **Start streaming**: unmute th
 1. Select **New scene**, and give it a name. An icon is optional.
 2. Select **Choose action**, and then **Next action** for each further step.
 3. Open a step to change it. **Wait first** waits so many seconds before it, up to 60.
-4. Select **Try it**. It does everything now, for real.
+4. Select **Try it**. It lists the steps and asks first, because it does everything for real. **Stop** ends a scene that is running.
 
 Mute, record and the like have **Set to**. Choose **On** or **Off** in a scene, so that it always ends the same way, whatever was on before.
 
@@ -15,14 +15,15 @@ Changes save automatically. Press `Ctrl+Z` to undo.
 
 ## When a step fails
 
-**Stop the scene** leaves out the steps after it. The steps before it stay done: nothing is taken back. **Go on** does the rest anyway. The scene then says which step failed, and why.
+**Stop the scene** leaves out the steps after it. The steps before it stay done: nothing is taken back. **Go on** does the rest anyway. The scene then says how many steps failed, and which, until you run it again.
 
 ## Run it from a display
 
-- The widget **Scenes** has a button for each scene you choose. It shows which step is running, and why a scene stopped.
-- Any other button can do it too: choose **Run action**, then **Run a scene**. See [Make a button](programs.md#make-a-button).
+- The widget **Scenes** has a button for each scene you choose. It shows which step is running, and what failed. Press a scene that is running, and then **Stop**, to end it. The step it is at is finished first.
+- Any other button can do it too: choose **Run action**, then **Run a scene** or **Stop a scene**. See [Make a button](programs.md#make-a-button).
+- So can several fingers: see [Multi-finger gestures](displays.md#several-fingers).
 
-Sidegrid on your PC does the steps, so a scene also finishes when the display changes its page or loses its connection. A scene that is already running isn't started a second time. If Sidegrid quits, the scene ends there.
+Sidegrid on your PC does the steps, so a scene also finishes when the display changes its page or loses its connection. A scene that is already running isn't started a second time, also not from another display. If it fails after a while, the display where it was started says so. The scene ends early if you delete it, if you unpair the display that started it, or if Sidegrid quits.
 
 **Go to a page** and **Show another screen** are for the display where the button was pressed. A page that this display's screen doesn't have makes the step fail.
 
@@ -33,6 +34,7 @@ A scene brings no permission of its own:
 - A program or a game starts only if that's allowed in [Settings › Safety](settings:safety).
 - Stream Deck keys are pressed only from a display with **Press Stream Deck keys** on.
 - If one step has to be held or tapped twice, such as starting a stream, the button for the whole scene has to be.
-- A display can only run the scenes that its own screen has a button for.
+- A display can only run and stop the scenes that its screen or its gestures name. It isn't told about scenes it doesn't show.
+- A value can't choose the program or the game that a step starts.
 
-Screens and widgets from somebody else can't run your scenes. A screen you share with others doesn't include them either.
+Screens and widgets from somebody else can't run your scenes. If you copy such a screen, its Scenes widget starts empty: choose your own. A screen you share with others doesn't include your scenes either.

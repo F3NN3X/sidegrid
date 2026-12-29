@@ -3,12 +3,15 @@
 use super::{Ctx, items, text, unique};
 use crate::explain::join;
 use crate::finding::{Rule, Sink};
+use crate::foreign::{START_GAME, STOP_SCENE};
 use crate::names::{Slot, slots};
 use crate::screen::Scene;
 use crate::used::Used;
 use crate::widget::{self, RUN};
 use serde_json::Value;
 
+/// The command that starts a program of the user's list.
+const START: &str = "programs.start";
 /// All that a scene waits together, in seconds.
 const MOST_WAIT: f64 = 300.0;
 
@@ -58,10 +61,28 @@ fn not_here(action: &Value) -> Option<(&'static str, &'static str)> {
     if action.get("remember").is_some() {
         return Some(("only a widget remembers something", "take this step away"));
     }
+    if action.get("full").is_some() {
+        return Some((
+            "a scene is on no card that can fill the display",
+            "take this step away",
+        ));
+    }
     if action["do"] == RUN {
         return Some((
             "a scene cannot run another scene",
             "add the steps of the other scene here",
+        ));
+    }
+    if action["do"] == STOP_SCENE {
+        return Some(("a scene cannot stop another scene", "take this step away"));
+    }
+    let starts = [START, START_GAME].iter().any(|name| action["do"] == *name);
+    let named_there = action["with"].as_object().into_iter().flatten();
+    let mut named_there = named_there.filter_map(|(_, value)| value.as_str());
+    if starts && named_there.any(|text| text.contains('{')) {
+        return Some((
+            "a scene names the program or the game outright",
+            "choose it instead of a value",
         ));
     }
     if ["page", "screen"]

@@ -3,10 +3,13 @@ import type { Scene, Scenes } from "../../../formats/types.ts";
 import { addScene, addStep, idOf, NONE, onScene, pagesOf, waiting } from "./changes.ts";
 
 it("a scene is made with an id of its own, and its steps are added", () => {
-  const add = (doc: Scenes, title: string) => addScene(idOf(doc, title), title)(doc) as Scenes;
+  const add = (doc: Scenes, title: string) => addScene(idOf(), title)(doc) as Scenes;
   const two = add(add(NONE, "Good night"), "Good night");
-  expect(two.scenes.map(({ id }) => id)).toEqual(["good-night", "good-night-2"]);
-  const next = onScene("good-night-2", addStep({ page: "main" }))(two) as Scenes;
+  const [first, second] = two.scenes.map(({ id }) => id);
+  // Nobody else's button has it by luck, and one that is made after another was deleted isn't taken for that.
+  for (const id of [first, second]) expect(id).toMatch(/^scene-[0-9a-f]{12}$/);
+  expect(first).not.toBe(second);
+  const next = onScene(second, addStep({ page: "main" }))(two) as Scenes;
   expect(next.scenes.map(({ steps }) => steps)).toEqual([[], [{ do: { page: "main" } }]]);
 });
 

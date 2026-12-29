@@ -4,10 +4,10 @@ import type { Look } from "../../../engine/values/readers.ts";
 import type { WireError } from "../../../formats/types.ts";
 import type { State } from "../../../ui/dot.tsx";
 import { useFormAround, useRead } from "../../form/around.tsx";
-import { RUN, SCENE } from "../../pick/action/steps.ts";
+import { RUN, SCENE, STOP } from "../../pick/action/steps.ts";
 import { send } from "../../server.ts";
 
-const COLORS: Record<string, State> = { running: "ok", done: "ok", failed: "bad" };
+const COLORS: Record<string, State> = { running: "ok", done: "ok", partly: "warn", failed: "bad" };
 
 export interface Stand {
   color: State;
@@ -40,20 +40,19 @@ export function useStands(): (id: string) => Stand {
   return (id) => stands.get(id) ?? (all ? UNSAVED : UNKNOWN);
 }
 
-/** What came of running it. `asks`: something in it has to be confirmed first. */
-export type Ran = { why?: string; asks?: boolean };
-
-export async function run(id: string, display: string | undefined, confirmed: boolean): Promise<Ran> {
+async function ask(display: string | undefined, body: object): Promise<string | undefined> {
   const query = display === undefined ? "" : `?display=${encodeURIComponent(display)}`;
   try {
-    const answer = await send("POST", `/api/do${query}`, {
-      ...{ do: RUN, with: { [SCENE]: id } },
-      ...(confirmed && { confirmed }),
-    });
-    if (answer.ok) return {};
-    if (answer.status === 428) return { asks: true };
-    return { why: ((await answer.json()) as WireError).error.say };
+    const answer = await send("POST", `/api/do${query}`, body);
+    return answer.ok ? undefined : ((await answer.json()) as WireError).error.say;
   } catch {
-    return { why: "Server not responding. Check that Sidegrid is running." };
+    return "Server not responding. Check that Sidegrid is running.";
   }
 }
+
+/** Runs it for somebody who saw its steps and said yes to them. Gives why it came to nothing. */
+export const run = (id: string, display: string | undefined) =>
+  ask(display, { do: RUN, with: { [SCENE]: id }, confirmed: true });
+
+/** Ends it before its next step. */
+export const stop = (id: string) => ask(undefined, { do: STOP, with: { [SCENE]: id } });

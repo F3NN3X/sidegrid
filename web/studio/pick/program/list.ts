@@ -58,7 +58,7 @@ export const without =
 export const switchedOn = (doc: Settings): Settings => put(doc, "safety", { ...doc.safety, commands: true });
 
 /** A command, and which of its words says what it is for. */
-interface Of {
+export interface Of {
   command: string;
   key: string;
   /** The setting of a widget in which several of them are picked. */
@@ -66,7 +66,7 @@ interface Of {
 }
 
 /** How often something in this starts it. */
-function count(node: unknown, id: string, of: Of): number {
+export function count(node: unknown, id: string, of: Of): number {
   if (Array.isArray(node)) return node.reduce((sum: number, one) => sum + count(one, id, of), 0);
   if (!isItem(node)) return 0;
   const { do: does, with: given } = node as { do?: unknown; with?: unknown };

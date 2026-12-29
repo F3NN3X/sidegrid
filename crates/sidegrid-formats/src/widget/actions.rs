@@ -256,7 +256,7 @@ impl<'a> Check<'a> {
     }
 
     /// What `{item}` can be here, when it is one of those that are picked in a setting of the card.
-    fn picked_items(&self) -> Vec<String> {
+    pub(super) fn picked_items(&self) -> Vec<String> {
         match self.frames.last() {
             Some(Frame::Plain(Some(id))) => self.picked(id),
             _ => Vec::new(),

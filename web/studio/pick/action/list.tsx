@@ -5,7 +5,7 @@ import { useFormAround } from "../../form/around.tsx";
 import { inWords } from "../../form/words.ts";
 import { type Offered, SURE, useOffered } from "./commands.ts";
 import styles from "./list.module.css";
-import { RUN } from "./steps.ts";
+import { RUN, STOP } from "./steps.ts";
 
 const COUNT = new Intl.ListFormat("en", { type: "conjunction" });
 
@@ -47,8 +47,8 @@ interface Props {
 export function CommandList({ by, chosen, onChoose, onClose }: Props) {
   const { isScene } = useFormAround();
   const offered = useOffered();
-  // A scene runs no other one.
-  const all = isScene ? offered.filter(({ name }) => name !== RUN) : offered;
+  // A scene runs and stops no other one.
+  const all = isScene ? offered.filter(({ name }) => name !== RUN && name !== STOP) : offered;
   const [asked, ask] = useState("");
   const found = find(all, asked);
   const [at, setAt] = useState(() =>

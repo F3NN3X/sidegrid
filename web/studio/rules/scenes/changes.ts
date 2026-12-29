@@ -3,8 +3,8 @@ import type { Action, Page, Scene, SceneStep, Scenes } from "../../../formats/ty
 import type { Around } from "../../draw/around.ts";
 import type { Change } from "../../files/document.ts";
 import { put } from "../../files/fields.ts";
-import { idFor } from "../../files/names.ts";
 import { GONE, type ListChange } from "../../form/settings.ts";
+import { newId } from "../../pick/program/list.ts";
 
 /** As many as the file can have, and a scene. */
 export const MOST = { scenes: 100, steps: 20 };
@@ -15,8 +15,12 @@ export const NONE: Scenes = { format: 1, scenes: [] };
 
 export type OnScene = (scene: Scene) => Scene | undefined;
 
-/** At the end, with an id of its own that `idOf` tells before it is there. */
-export const idOf = (doc: Scenes, title: string) => idFor(title, new Set(doc.scenes.map(({ id }) => id)), "scene");
+/**
+ * An id that no other scene has or had, on this PC or another: a button from elsewhere and one of a scene that was deleted never run it by
+ * luck.
+ */
+export const idOf = () => newId("scene");
+/** At the end, with an id that `idOf` told before. */
 export const addScene =
   (id: string, title: string): Change<Scenes> =>
   (doc) =>

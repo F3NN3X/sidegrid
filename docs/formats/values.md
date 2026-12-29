@@ -583,6 +583,7 @@ Your scenes, and how each is going.
 | Command | What it does | Needs |
 | --- | --- | --- |
 | `scenes.run` | Run a scene | scene (text) |
+| `scenes.stop` | Stop a scene | scene (text) |
 
 ### Sensors
 

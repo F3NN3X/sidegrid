@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import type { Scene, SceneStep, Scenes } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
+import { Dialog } from "../../../ui/dialog.tsx";
 import { Dot } from "../../../ui/dot.tsx";
 import { MenuButton } from "../../../ui/menu.tsx";
 import { Empty, Note } from "../../../ui/note.tsx";
@@ -11,7 +12,7 @@ import type { Doc } from "../../files/document.ts";
 import { troubleOf } from "../../files/trouble.ts";
 import { useFile } from "../../files/use.ts";
 import { FormProvider, useFormAround } from "../../form/around.tsx";
-import { stepInWords } from "../../form/words.ts";
+import { sentence, stepInWords } from "../../form/words.ts";
 import { go } from "../../frame/address.ts";
 import { useDisplays } from "../../frame/displays.ts";
 import { Layout } from "../../frame/layout.tsx";
@@ -19,16 +20,18 @@ import { say } from "../../frame/messages.tsx";
 import { Top } from "../../frame/top.tsx";
 import { Waiting } from "../../frame/waiting.tsx";
 import { RUN, SCENE } from "../../pick/action/steps.ts";
-import { usesOf } from "../../pick/program/list.ts";
+import { count, usesOf } from "../../pick/program/list.ts";
 import styles from "../alerts/alerts.module.css";
 import { BARE } from "../alerts/look.tsx";
 import { Tabs } from "../tabs.tsx";
 import { UndoButtons, useUndo } from "../undo.tsx";
 import { addScene, idOf, MOST, NONE, needsDisplay, pagesOf, removeScene } from "./changes.ts";
-import { SceneEditor } from "./editor.tsx";
-import { run, type Stand, useStands } from "./now.ts";
+import { aboutOf, SceneEditor } from "./editor.tsx";
+import { run, type Stand, stop, useStands } from "./now.ts";
 
 const USUAL: AsDisplay = {};
+/** What runs one. */
+const RUNS = { command: RUN, key: SCENE, list: "scenes" };
 /** Scenes stand on no card. */
 const NO_CARD = { id: "" };
 
@@ -87,8 +90,8 @@ function Middle({ id, doc, file }: Props & { id: string | undefined }) {
   }
   const isFull = doc.scenes.length >= MOST.scenes;
   const add = () => {
-    const [title, own] = ["New scene", idOf(doc, "New scene")];
-    file.change(addScene(own, title));
+    const own = idOf();
+    file.change(addScene(own, "New scene"));
     go("rules", "scenes", own);
   };
   const does = (step: SceneStep) => stepInWords(step.do, around);
@@ -135,7 +138,13 @@ function Middle({ id, doc, file }: Props & { id: string | undefined }) {
 function One({ scene, file, stand }: { scene: Scene; file: Doc<Scenes>; stand: Stand }) {
   const { id, title } = scene;
   const around = useAround();
-  const uses = around && usesOf(id, around, [], { command: RUN, key: SCENE, list: "scenes" });
+  const { doc: displays } = useFile("displays");
+  const uses = around && [
+    ...usesOf(id, around, [], RUNS),
+    ...(displays?.displays ?? [])
+      .filter(({ gestures }) => count(gestures, id, RUNS) > 0)
+      .map((display) => `gestures on ${display.title}`),
+  ];
   return (
     <>
       <header className={styles.head}>
@@ -160,7 +169,7 @@ function One({ scene, file, stand }: { scene: Scene; file: Doc<Scenes>; stand: S
               go("rules", "scenes");
               say(
                 uses?.length
-                  ? `Scene deleted. Its buttons do nothing now: ${uses.join("; ")}. Press Ctrl+Z to undo.`
+                  ? `Scene deleted. What ran it does nothing now: ${uses.join("; ")}. Press Ctrl+Z to undo.`
                   : "Scene deleted. Press Ctrl+Z to undo.",
               );
             }}
@@ -171,57 +180,88 @@ function One({ scene, file, stand }: { scene: Scene; file: Doc<Scenes>; stand: S
       <p className={styles.dim}>
         {uses?.length
           ? `Used on: ${uses.join("; ")}.`
-          : "No button runs this scene yet. Add the Scenes widget to a page, or give a button the action Run a scene."}
+          : "Nothing runs this scene yet. Add the Scenes widget to a page, or give a button the action Run a scene."}
       </p>
     </>
   );
 }
 
-/** Does it now, on the display that is chosen when it is about one. */
+/** Does it now, on the display that is chosen when it is about one. First it says what that is: all of it happens for real. */
 function Try({ scene, file, isRunning }: { scene: Scene; file: Doc<Scenes>; isRunning: boolean }) {
   const displays = useDisplays();
   const [why, setWhy] = useState<string>();
-  /** The display it was asked for, when something in it has to be confirmed. */
-  const [asked, setAsked] = useState<{ on: string | undefined }>();
+  const [asked, setAsked] = useState<{ on?: { id: string; title: string } }>();
   const all = Array.isArray(displays) ? displays.filter(({ connections }) => connections > 0) : [];
   const isShown = needsDisplay(scene);
-  const begin = async (on: string | undefined, isSure = false) => {
+  const ask = (on = all.at(0)) => {
     setWhy(undefined);
+    setAsked({ on });
+  };
+  const begin = async () => {
+    const on = asked?.on?.id;
     setAsked(undefined);
     // The server runs the one that is saved.
-    await file.flush();
-    const { why, asks } = await run(scene.id, on, isSure);
-    if (asks) setAsked({ on });
-    else setWhy(why);
+    if (await file.flush()) setWhy(await run(scene.id, on));
+    else setWhy("The scene isn't saved, so it wasn't run.");
   };
-  const isOff = scene.steps.length === 0 || isRunning || (isShown && all.length === 0);
+  const isOff = scene.steps.length === 0 || (isShown && all.length === 0);
   const tip = isShown && all.length === 0 ? "Connect a display first" : "Runs all steps now";
   return (
     <>
       {why && <Note kind="alert">{why}</Note>}
-      {asked ? (
-        <>
-          <span role="status">An action in it needs confirmation.</span>
-          <Button kind="main" onClick={() => begin(asked.on, true)}>
-            Run it
-          </Button>
-          <Button onClick={() => setAsked(undefined)}>Cancel</Button>
-        </>
+      {isRunning ? (
+        <span data-tip="Leaves out the steps that are left">
+          <Button onClick={async () => setWhy(await stop(scene.id))}>Stop</Button>
+        </span>
       ) : isShown && all.length > 1 ? (
         <MenuButton
           label="Try it on a display"
           disabled={isOff}
-          items={all.map(({ id, title }) => ({ id, title: `On ${title}`, onChoose: () => begin(id) }))}
+          items={all.map((one) => ({ id: one.id, title: `On ${one.title}`, onChoose: () => ask(one) }))}
         >
           Try it
         </MenuButton>
       ) : (
         <span data-tip={tip}>
-          <Button disabled={isOff} onClick={() => begin(all[0]?.id)}>
+          <Button disabled={isOff} onClick={() => ask()}>
             Try it
           </Button>
         </span>
       )}
+      {asked && (
+        <Ask
+          scene={scene}
+          on={isShown ? asked.on?.title : undefined}
+          onRun={begin}
+          onClose={() => setAsked(undefined)}
+        />
+      )}
     </>
+  );
+}
+
+function Ask({ scene, on, onRun, onClose }: { scene: Scene; on?: string; onRun: () => void; onClose: () => void }) {
+  const around = useFormAround();
+  const foot = (
+    <>
+      <Button onClick={onClose}>Cancel</Button>
+      <Button kind="main" onClick={onRun}>
+        Run
+      </Button>
+    </>
+  );
+  return (
+    <Dialog title={`Run ${scene.title} now?`} foot={foot} onClose={onClose}>
+      <p>{on === undefined ? "These steps are done for real:" : `These steps are done for real, on ${on}:`}</p>
+      <ol>
+        {scene.steps.map((step, at) => {
+          const about = aboutOf(step);
+          return (
+            // biome-ignore lint/suspicious/noArrayIndexKey: two steps can be the same, and nothing is moved here.
+            <li key={at}>{`${sentence(stepInWords(step.do, around))}${about ? `. ${about}` : ""}`}</li>
+          );
+        })}
+      </ol>
+    </Dialog>
   );
 }

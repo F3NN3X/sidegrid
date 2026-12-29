@@ -16,6 +16,10 @@ pub struct Used {
     pub webs: BTreeMap<String, (String, String)>,
     /// Every value by the name it is read as. One part of a name that is only known while it runs is a `*`.
     pub names: BTreeSet<String>,
+    /// The lists of which single rows are read, with the key of each.
+    pub rows: BTreeSet<(String, String)>,
+    /// Those of `names` that are read as they are, and not only a row of them.
+    pub wholes: BTreeSet<String>,
     /// Every command that is sent, with what it is given.
     pub sent: Vec<Sent>,
     /// The screens that are shown by a touch.
@@ -87,6 +91,11 @@ impl Used {
             self.private.extend(all.map(|name| (name, label.clone())));
         }
         self.names.extend(own.names.iter().flat_map(|n| named(n)));
+        self.wholes.extend(own.wholes.iter().flat_map(|n| named(n)));
+        for (list, key) in own.rows {
+            let all = named(&list).into_iter();
+            self.rows.extend(all.map(|list| (list, key.clone())));
+        }
         let all = |sent: &Sent| -> Vec<Sent> {
             let all = named(&sent.command).into_iter();
             all.map(|command| Sent {

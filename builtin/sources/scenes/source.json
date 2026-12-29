@@ -23,6 +23,7 @@
             "ready": "off",
             "running": "current",
             "done": "ok",
+            "partly": "warning",
             "failed": "danger"
           }
         },
@@ -37,6 +38,17 @@
     "scenes.run": {
       "title": "Run a scene",
       "about": "Does the steps of a scene, one after another.",
+      "with": {
+        "scene": {
+          "type": "text",
+          "required": true,
+          "about": "Enter the scene ID directly. Values can't supply it."
+        }
+      }
+    },
+    "scenes.stop": {
+      "title": "Stop a scene",
+      "about": "Ends a scene that is running. The step it is at is finished, and the rest is left out.",
       "with": {
         "scene": {
           "type": "text",

@@ -37,7 +37,7 @@ function TitleField({ scene, onChange }: { scene: Scene; onChange: (change: OnSc
 }
 
 /** How a step says what it does, when it waits first and when the scene goes on without it. */
-function aboutOf({ wait, else: other }: SceneStep) {
+export function aboutOf({ wait, else: other }: SceneStep) {
   const all = [wait && `Waits ${wait} s first`, other === "go-on" && "goes on if it fails"].filter(Boolean).join(", ");
   return all ? `${all.charAt(0).toUpperCase()}${all.slice(1)}` : undefined;
 }
