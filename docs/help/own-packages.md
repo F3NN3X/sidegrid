@@ -34,14 +34,15 @@ A data source can't be exported. Its folder can be shared, or sent to Themely as
 
 ## Publish on Themely
 
-You can send a widget or a theme of your own to Themely, and a data source that you installed from its folder. A screen can't be sent yet: give it away as a file.
+You can send a widget, a theme or a screen of your own to Themely, and a data source that you installed from its folder.
 
 You need an account on Themely that is an author, and a publisher name there, such as `acme`. The name of each of your packages begins with it.
 
-1. Open the widget or the theme, and select **File › Send to Themely…**. For a data source, choose it under [Installed](studio:marketplace/installed) and select **Send to Themely…**.
+1. Open the widget, the theme or the screen, and select **File › Send to Themely…**. For a data source, choose it under [Installed](studio:marketplace/installed) and select **Send to Themely…**.
 2. Select **Get a code**, and enter it on Themely's page. This sign-in is only for sending. Sidegrid forgets it when it closes, and after a day at the latest.
 3. Fill in what the package says of itself. It says that it is by your publisher name, not by the name of your account. **Name on Themely** can't be changed later. If a package has that name already and Sidegrid doesn't know it as this one, for example because you deleted what it was made from, you are asked whether this is its next version. Under **Made by others**, name each font and picture that somebody else made, with its licence.
 4. Look at what is **In the file** and what is **Left out**, at what it may do, and at your titles, texts and pictures. Everybody can see them. Sidegrid warns you when a text you typed has an address, a key or a name of yours in it.
+   Of a screen, some things stay out until you tick them: see [A screen for everybody](#a-screen-for-everybody).
 5. Read what happens then, and select **Send** or **Send and publish**.
 
 What happens then:
@@ -63,5 +64,18 @@ Good to know:
 - Themely signs the package. You need no key for that.
 - What is in a package keeps its name there from version to version, also when you give it another title, so what people made with it goes on working. Backups have these names.
 - What it needs has to be on Themely too.
+
+### A screen for everybody
+
+A screen goes with the widgets and themes of yours that are on it. What is on it can say more about you than you think, so Sidegrid leaves these out until you tick them:
+
+- **Pictures and videos** from your library. Each is shown large. Tick one only if you made it or may share it, and say who made it when somebody else did. What a camera wrote in a picture is taken out.
+- **Web pages and pictures from the internet**, each with its address. Addresses in your own network, and those with a name or a key of yours in them, can't be ticked and always stay out.
+- **Touches that do something on the PC**, such as playing or pausing music. What is chosen from things of your PC, such as a program, a game or a scene, always stays out.
+- **Alerts** of this screen, one by one. An alert that shows notifications is off until its new user has chosen the programs.
+
+After a tick, select **Look again**: the file is put together anew. **Your texts** lists every text that you typed on the screen. Read all of them, because Sidegrid can't know that the name of a room or a person is private.
+
+Pictures in a theme of your own go with that theme. A widget or a theme that somebody gave you in a file is theirs to send, so take it out of the screen first. A data source that the screen needs has to be on Themely, and whoever uses the screen chooses a connection of their own.
 
 [The package file](https://github.com/F3NN3X/sidegrid/blob/main/docs/formats/package.md) says how to make a package by hand, from a file you exported. The **sidegrid** command checks it, draws its pictures and packs it. Switch it on in [Settings](settings:start).

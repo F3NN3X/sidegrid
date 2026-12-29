@@ -10,6 +10,7 @@ import { type Said, whyNot } from "../../open/offer.ts";
 import { Why } from "../../open/why.tsx";
 import { useUnsaved } from "../../unsaved.tsx";
 import { About, type Filled, filledIn } from "./about.tsx";
+import { asAsked, type Chosen, isAsSeen, NOTHING } from "./choices.tsx";
 import { Look, sendsAs } from "./look.tsx";
 import styles from "./send.module.css";
 import { SignInToSend } from "./sign-in.tsx";
@@ -50,6 +51,9 @@ export default function SendToThemely({ thing, onClose }: { thing: Thing; onClos
   const [filled, setFilled] = useState<Filled>();
   const [look, setLook] = useState<WireSendLook>();
   const [isMine, setMine] = useState(false);
+  /** What of a screen goes that only its author can say yes to: as it is ticked now, and as it was looked at. */
+  const [chosen, setChosen] = useState<Chosen>(NOTHING);
+  const [seen, setSeen] = useState<Chosen>(NOTHING);
   const [sent, setSent] = useState<WireSent>();
   const [why, setWhy] = useState<Said>();
   /** The name on Themely that the author says is this thing's. */
@@ -125,10 +129,13 @@ export default function SendToThemely({ thing, onClose }: { thing: Thing; onClos
     const { credits, ...rest } = filled;
     const lines = credits.split("\n").map((line) => line.trim());
     const short = rest.short.trim();
-    const asked = { kind, name, ...rest, short, credits: lines.filter(Boolean), next: next === short };
+    const own = kind === "screen" && { chosen: asAsked(chosen) };
+    const asked = { kind, name, ...rest, short, credits: lines.filter(Boolean), next: next === short, ...own };
     setNext(next);
     setMine(false);
-    setLook(await act<WireSendLook>(() => send("POST", "/api/send/look", asked)));
+    const told = await act<WireSendLook>(() => send("POST", "/api/send/look", asked));
+    setSeen(chosen);
+    setLook(told);
   };
   const onLook = (event: FormEvent) => {
     event.preventDefault();
@@ -166,14 +173,20 @@ export default function SendToThemely({ thing, onClose }: { thing: Thing; onClos
           <Button disabled={isBusy} onClick={() => setLook(undefined)}>
             Back
           </Button>
-          <Button
-            ref={main}
-            kind="main"
-            disabled={isBusy || look.stops || (look.others && !isMine)}
-            onClick={() => void onSend()}
-          >
-            {isBusy ? "Sending…" : sendsAs(look)}
-          </Button>
+          {isAsSeen(chosen, seen) ? (
+            <Button
+              ref={main}
+              kind="main"
+              disabled={isBusy || look.stops || (look.others && !isMine)}
+              onClick={() => void onSend()}
+            >
+              {isBusy ? "Sending…" : sendsAs(look)}
+            </Button>
+          ) : (
+            <Button kind="main" disabled={isBusy} onClick={() => void lookAt()}>
+              {isBusy ? "Checking…" : "Look again"}
+            </Button>
+          )}
         </>
       );
     return (
@@ -203,7 +216,7 @@ export default function SendToThemely({ thing, onClose }: { thing: Thing; onClos
             </p>
           </>
         ) : look ? (
-          <Look {...{ look, isMine }} onMine={setMine} />
+          <Look {...{ look, isMine, chosen }} isOld={!isAsSeen(chosen, seen)} onMine={setMine} onChoose={setChosen} />
         ) : (
           <form id={form} className={styles.step} onSubmit={onLook}>
             {about && filled && now?.publisher ? (

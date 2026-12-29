@@ -9,12 +9,14 @@ mod own;
 mod pieces;
 mod script;
 mod shape;
+mod shared;
 #[cfg(test)]
 mod tests;
 mod text;
 
 pub use ids::neutral_ids;
 pub use own::{Own, Parts};
+pub use shared::{Asks, Open};
 pub use text::is_path;
 
 use crate::known::Known;
@@ -85,6 +87,8 @@ pub struct Cleaner<'a> {
     pub only_page: Option<&'a str>,
     /// Without one a picture stays as it is named.
     pub take: Option<Take<'a>>,
+    /// It is for everybody: what only the user can say yes to is asked about. None: a web address never goes, and what a touch does does.
+    pub asks: Option<Asks<'a>>,
     pub left: LeftOut,
     /// The names of parts that say something of the user. They can't be taken out: something else names them.
     pub ids: BTreeSet<String>,
@@ -148,6 +152,7 @@ impl<'a> Cleaner<'a> {
             is_opened: false,
             only_page: None,
             take: None,
+            asks: None,
             left: LeftOut::new(),
             ids: BTreeSet::new(),
             place: Vec::new(),
@@ -247,6 +252,16 @@ impl<'a> Cleaner<'a> {
             self.leave(Left::Touch);
             for key in ["do", "with"] {
                 gone.extend(map.remove(key).map(|_| key.to_string()));
+            }
+        }
+        if let Some(command) = map.get("do").and_then(Value::as_str)
+            && let Some((_, title)) = shared::acts(command)
+        {
+            let (command, title) = (command.to_string(), title.to_string());
+            if !self.is_open(Open::Touch, &command, &title) {
+                for key in ["do", "with"] {
+                    gone.extend(map.remove(key).map(|_| key.to_string()));
+                }
             }
         }
         for key in ["connection", "connections"] {
@@ -525,9 +540,13 @@ impl<'a> Cleaner<'a> {
             return None;
         }
         if let Some(what) = self.own.find(&named, shape.is("ValueName"), self.parts) {
+            if what == Left::Address && self.asks.is_some() && self.is_page(&named) {
+                return self.is_open(Open::Web, &named, &named).then_some(named);
+            }
             self.leave(what);
             return None;
         }
+        self.reads(shape, key, &named);
         Some(named)
     }
 }

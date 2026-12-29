@@ -11,7 +11,7 @@
 - **Full screen** after **Open page** on one tap now works for pinned items: the page opens, and the item fills the display there. For other cards the display says that the card isn't on that page. Before, another card could fill the display.
 - Parts of your own widgets can be shared. Select a part and choose **Make shared part…**, then add it to other widgets and change it in one place. You choose which values and texts may differ from widget to widget. See Help › A widget of your own.
 - Restoring a backup and installing a package also work when Sidegrid's folder is on a network drive.
-- You can send a widget or a theme of your own to Themely, and a data source that you installed from its folder: **File › Send to Themely…**. Before anything is sent, Sidegrid shows what is in the file, what was left out, what in it looks like yours, and whether the version goes live by itself or a person at Themely looks at it first. **Yours** in the Marketplace shows how it stands. The sign-in for it is forgotten when Sidegrid closes.
+- You can send a widget, a theme or a screen of your own to Themely, and a data source that you installed from its folder: **File › Send to Themely…**. Before anything is sent, Sidegrid shows what is in the file, what was left out, what in it looks like yours, and whether the version goes live by itself or a person at Themely looks at it first. Pictures, web pages, alerts and touches that do something on the PC stay out of a screen until you tick them. **Yours** in the Marketplace shows how it stands. The sign-in for it is forgotten when Sidegrid closes.
 
 ## 2026.1229.1-beta.1, 29 December 2026
 

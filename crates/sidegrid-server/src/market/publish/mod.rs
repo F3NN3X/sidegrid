@@ -15,7 +15,9 @@ use super::{Not, Seen, Shop, lock};
 use crate::displays::keys;
 use crate::packages::sent::{self, Last, Names, Own};
 use crate::packages::short;
-use crate::packages::{self, Cover, Packages, Ready, Wanted, cleaned, compare, sentences};
+use crate::packages::{
+    self, Chosen, Cover, Packages, Ready, Wanted, Which, cleaned, compare, sentences,
+};
 use crate::store::{Kind, Refused, Store};
 use crate::{clock, log};
 pub use look::ToLook;
@@ -66,7 +68,7 @@ const OF_SOMEBODY: [&str; 11] = [
 /// What the user sends.
 #[derive(Clone, PartialEq)]
 pub struct Thing {
-    /// A widget or a theme. None: a package that was installed from a folder.
+    /// A widget, a theme or a screen. None: a package that was installed from a folder.
     kind: Option<Kind>,
     /// `mine/load`, or the id of the package.
     name: String,
@@ -78,6 +80,7 @@ impl Thing {
         let kind = match kind {
             "widget" if is_mine() => Some(Kind::Widgets),
             "theme" if is_mine() => Some(Kind::Themes),
+            "screen" if is_mine() => Some(Kind::Screens),
             "package" if is_package(&name) => None,
             _ => return None,
         };
@@ -94,6 +97,7 @@ impl Thing {
         let (_, id) = self.name.split_once('/')?;
         let all = match self.kind? {
             Kind::Widgets => &known.widgets,
+            Kind::Screens => &known.screens,
             _ => &known.themes,
         };
         all.get(id).cloned()

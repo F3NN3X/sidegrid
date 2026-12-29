@@ -513,3 +513,169 @@ fn a_package_from_a_folder_is_sent_as_it_is() {
         "{told}"
     );
 }
+
+/// The ids of what the author can say yes to, and whether each goes.
+fn choices(look: &Value) -> Vec<(&str, bool)> {
+    let all = look["choices"].as_array().map_or(&[][..], Vec::as_slice);
+    all.iter()
+        .map(|own| (own["id"].as_str().expect("an id"), own["goes"] == true))
+        .collect()
+}
+
+#[test]
+fn a_screen_takes_along_only_what_its_author_says_yes_to() {
+    let maker = Maker::open("sending-screen");
+    let root = &maker.studio.server.root;
+    let write = |file: &str, bytes: &[u8]| {
+        let file = root.join(file);
+        fs::create_dir_all(file.parent().expect("a folder")).expect("made");
+        fs::write(file, bytes).expect("written");
+    };
+    write(
+        "mine/files/holiday.png",
+        include_bytes!(
+            "../../../crates/sidegrid-formats/tests/fixtures/frozen/f3nn3x.everything/themes/all/images/paper.png"
+        ),
+    );
+    // A shared part goes along as what is in it.
+    let piece = json!({ "format": 1, "title": "Load tile", "view": { "number": "cpu.load" } });
+    write("mine/pieces/tile/piece.json", piece.to_string().as_bytes());
+    maker.has("load", "Load", &json!({ "piece": "tile" }));
+    let page =
+        |id: &str, title: &str, cards: Value| json!({ "id": id, "title": title, "cards": cards });
+    let web = |id: &str, url: &str| json!({ "id": id, "widget": "sidegrid/web-page", "at": [0, 0, 1, 1], "settings": { "url": url } });
+    let cards = json!([
+        web("a", "https://www.example.com/radar"),
+        { "id": "b", "widget": "mine/load", "at": [1, 0, 1, 1], "tap": { "do": "media.play" }, "hold": { "page": "two" } },
+        { "id": "c", "widget": "sidegrid/picture", "at": [2, 0, 1, 1],
+          "settings": { "picture": "mine/holiday.png", "caption": "Emma's room" } },
+    ]);
+    let screen = json!({
+        "format": 1, "title": "Desk", "size": { "width": 1920, "height": 480 },
+        "grid": { "columns": 4, "rows": 2, "gap": 8, "pad": 8 }, "theme": "sidegrid/classic",
+        "pages": [page("one", "Main", cards), page("two", "Home", json!([web("d", "http://nas.lan/x")]))],
+    });
+    write(
+        "mine/screens/desk/screen.json",
+        screen.to_string().as_bytes(),
+    );
+    let alerts = json!({ "format": 1, "alerts": [
+        { "id": "hot", "title": "Too hot", "severity": "warning", "when": { "value": "cpu.temp", "above": 90 }, "go": { "page": "two" } },
+        { "id": "full", "title": "Not of this screen", "severity": "warning", "when": { "value": "memory.load", "above": 90 } },
+    ] });
+    write("state/alerts.json", alerts.to_string().as_bytes());
+    maker.signs_in();
+
+    let about = maker
+        .studio
+        .get("/api/send/about?kind=screen&name=mine/desk");
+    assert_eq!([&about["title"], &about["short"]], ["Desk", "desk"]);
+    let look = |chosen: Value| {
+        let more = json!({ "kind": "screen", "title": "Desk", "chosen": chosen });
+        let (status, told) = maker.look_with("mine/desk", "desk", "1.0.0", &more);
+        assert_eq!(status, 201, "{told}");
+        told
+    };
+    let ids = [
+        "alert hot",
+        "picture mine/holiday.png",
+        "touch media.play",
+        "web https://www.example.com/radar",
+    ];
+    let none = look(json!([]));
+    assert_eq!(choices(&none), ids.map(|id| (id, false)));
+    let seen = none["drawn"]["screens"][0]["doc"].to_string();
+    for gone in [
+        "example.com",
+        "nas.lan",
+        "media.play",
+        "files/",
+        "holiday",
+        "Too hot",
+    ] {
+        assert!(!seen.contains(gone), "{gone} in {seen}");
+    }
+    let left = none["left"].to_string();
+    assert!(
+        left.contains("Addresses") && !left.contains("example.com"),
+        "{left}"
+    );
+    // Everything that somebody typed is there to be read, and nothing else is.
+    let texts: Vec<&str> = none["texts"]
+        .as_array()
+        .expect("texts")
+        .iter()
+        .filter_map(|own| own["say"].as_str())
+        .collect();
+    assert_eq!(texts, ["Desk", "Emma's room", "Home", "Main"]);
+    assert_eq!(none["others"], false);
+    let drawn = none["drawn"].to_string();
+    assert!(drawn.contains("cpu.load") && !drawn.contains("piece") && !drawn.contains("tile"));
+
+    // Each goes by its own yes, and who made the picture is said in the package.
+    let mut all: Vec<Value> = ids.iter().map(|id| json!({ "id": id })).collect();
+    all[1]["by"] = "Anna Example, CC BY 4.0".into();
+    let whole = look(all.into());
+    assert_eq!(choices(&whole), ids.map(|id| (id, true)));
+    let seen = whole["drawn"]["screens"][0]["doc"].to_string();
+    for there in [
+        "https://www.example.com/radar",
+        "media.play",
+        "files/picture-1.png",
+        "Too hot",
+    ] {
+        assert!(seen.contains(there), "{there} not in {seen}");
+    }
+    assert!(
+        !seen.contains("nas.lan") && !seen.contains("holiday"),
+        "{seen}"
+    );
+    assert_eq!(whole["others"], true);
+    let only = look(json!([{ "id": ids[2] }]));
+    assert_eq!(choices(&only), ids.map(|id| (id, id == ids[2])));
+    let (status, told) = maker.send(&only);
+    assert_eq!(
+        (status, &told["state"]),
+        (200, &json!("checking")),
+        "{told}"
+    );
+
+    // Nothing but a screen is enough too.
+    let alone = json!([{ "id": "c", "widget": "sidegrid/clock", "at": [0, 0, 1, 1] }]);
+    let mut plain = screen.clone();
+    plain["pages"] = json!([page("one", "Main", alone)]);
+    write(
+        "mine/screens/plain/screen.json",
+        plain.to_string().as_bytes(),
+    );
+    let more = json!({ "kind": "screen", "title": "Plain", "chosen": [] });
+    let (status, look) = maker.look_with("mine/plain", "plain", "1.0.0", &more);
+    assert_eq!((status, look["choices"].is_null()), (201, true), "{look}");
+    let (status, told) = maker.send(&look);
+    assert_eq!(
+        (status, &told["state"]),
+        (200, &json!("checking")),
+        "{told}"
+    );
+
+    // A widget from somebody else's file is theirs to send.
+    let wanted = json!({ "kind": "widget", "name": "mine/load", "title": "Theirs" });
+    let (status, made) = maker.studio.ask("POST", "/api/export", &wanted);
+    assert_eq!(status, 201, "{made}");
+    let path = format!("/api/export/{}", made["export"].as_str().expect("a name"));
+    let file = maker.studio.server.as_app("GET", &path, &[], b"").body;
+    install(&maker.studio, &maker.made, &file);
+    let id = made["id"].as_str().expect("its id");
+    let mut other = screen;
+    other["pages"][0]["cards"][1]["widget"] = format!("{id}/widget-1").into();
+    write(
+        "mine/screens/desk/screen.json",
+        other.to_string().as_bytes(),
+    );
+    let more = json!({ "kind": "screen", "title": "Desk", "chosen": [] });
+    let (status, told) = maker.look_with("mine/desk", "table", "1.0.0", &more);
+    assert!(
+        status == 422 && say(&told).contains("“Theirs” that somebody else gave you"),
+        "{told}"
+    );
+}

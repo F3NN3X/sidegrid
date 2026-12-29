@@ -1,23 +1,26 @@
 //! What the user gives away: a page, a screen, a widget or a theme of theirs as a package, with everything of theirs it uses. What is only theirs
 //! stays here, and they are told what that is before anything is saved.
 mod alerts;
+mod choose;
 mod own;
 mod pictures;
 mod search;
 mod theme;
 
 pub use alerts::Which;
+pub use choose::Chosen;
 pub use search::{Search, cleaned};
 
 use super::Not;
 use super::sent::{self, Names};
 use super::wrap::{Cover, Packed, Wrapped, errors, short, texts};
 use crate::store::{Doc, Kind, Refused, Store, beside, disk};
+use choose::Choices;
 use pictures::Pictures;
 use serde_json::{Value, json};
 use sidegrid_formats::names::is_ours;
 use sidegrid_formats::private::{
-    Cleaner, Left, LeftOut, Own, Parts, is_given, is_private_script, neutral_ids,
+    Asks, Cleaner, Left, LeftOut, Own, Parts, is_given, is_private_script, neutral_ids,
 };
 use sidegrid_formats::screen::part_folder;
 use sidegrid_formats::{EXTENSION, Finding, Known, Level, Report};
@@ -47,6 +50,8 @@ pub struct Wanted {
     pub alerts: Option<Which>,
     pub title: Option<String>,
     pub author: Option<String>,
+    /// It goes to everybody, with only what the user said yes to. None: nobody is asked.
+    pub chosen: Option<Chosen>,
 }
 
 /// It is ready to be saved.
@@ -71,6 +76,10 @@ pub struct Ready {
     pub manifest: Value,
     pub names: Names,
     pub report: Report,
+    /// What the user can say yes to, and whether they did, each as `WireSendChoice`.
+    pub choices: Vec<Value>,
+    /// Every text in it that somebody typed on the screen, each as `WireMay`.
+    pub texts: Vec<Value>,
 }
 
 /// One line about something, and what is small under it.
@@ -108,6 +117,9 @@ struct Made {
     widgets: BTreeMap<String, String>,
     /// What everything in it is called from now on.
     names: Names,
+    choices: Choices,
+    /// What somebody typed, and where.
+    typed: BTreeMap<String, BTreeSet<String>>,
     /// The widgets that can't go, found on the way.
     without: BTreeMap<String, String>,
 }
@@ -378,7 +390,7 @@ impl Making<'_> {
             }
         });
         take_away(&mut doc, &|widget| self.without.contains_key(widget));
-        self.bring_alerts(&mut doc)?;
+        self.bring_alerts(made, &mut doc)?;
         neutral_ids(&mut doc, &self.own, &self.parts);
         let only = self.wanted.page.as_ref();
         let only = only.and_then(|_| Some(doc["pages"][0]["id"].as_str()?.to_string()));
@@ -396,10 +408,23 @@ impl Making<'_> {
         cleaner.itself = (&self.wanted.name, &new);
         cleaner.only_page = only.as_deref();
         cleaner.take = Some(&mut take);
+        let mut ask = |what, named: (&str, &str), at: &str| {
+            let chosen = self.wanted.chosen.as_ref();
+            chosen.is_none_or(|chosen| made.choices.ask(chosen, what, named, at))
+        };
+        cleaner.asks = self.wanted.chosen.is_some().then(|| Asks {
+            ask: &mut ask,
+            texts: BTreeMap::new(),
+        });
         cleaner.clean("Screen", &mut doc);
-        made.left = std::mem::take(&mut cleaner.left);
+        let left = std::mem::take(&mut cleaner.left);
+        let typed = cleaner.asks.take().map(|asks| asks.texts);
+        made.left = left;
+        made.typed = typed.unwrap_or_default();
         doc["title"] = self.title.as_str().into();
         made.more.append(&mut pictures.left);
+        made.choices.append(&mut pictures.choices);
+        made.all.credits.append(&mut pictures.credits);
         if !pictures.files.is_empty() {
             let why = "Renamed and stripped of camera metadata.";
             let line = Line(
@@ -557,6 +582,8 @@ impl Making<'_> {
                 .insert(format!("{folder}/view.js"), code.into_bytes());
         }
         made.more.append(&mut pictures.left);
+        made.choices.append(&mut pictures.choices);
+        made.all.credits.append(&mut pictures.credits);
         made.all.files.append(&mut pictures.files);
         made.all.docs.insert(format!("{folder}/widget.json"), doc);
         let script = if has_script { ", with its script" } else { "" };
@@ -566,6 +593,9 @@ impl Making<'_> {
     }
 
     fn done(&self, mut made: Made, packed: Packed) -> Result<Ready, Not> {
+        if self.wanted.chosen.is_some() {
+            self.is_all_theirs(&made)?;
+        }
         for (widget, why) in &self.without {
             let doc = self.widget_of(widget);
             let title = doc.and_then(|doc| text(doc, "title")).unwrap_or(widget);
@@ -606,6 +636,8 @@ impl Making<'_> {
             manifest: packed.manifest,
             names: made.names,
             report: packed.report,
+            choices: made.choices.told(),
+            texts: choose::lines(made.typed),
         })
     }
 }

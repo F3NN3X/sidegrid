@@ -11764,7 +11764,7 @@ export interface WireLookAtProgram {
  * via the `definition` "WireLookAtSend".
  */
 export interface WireLookAtSend {
-  kind: "widget" | "theme" | "package";
+  kind: "widget" | "theme" | "screen" | "package";
   /**
    * mine/load, or the id of a package that was installed from a folder.
    */
@@ -11789,6 +11789,18 @@ export interface WireLookAtSend {
    * The author said that it is the next version of what Themely has by this name. Asked for with the code send-next when this PC doesn't know that.
    */
   next?: boolean;
+  /**
+   * Of a screen: the choices its author says yes to, by their ids. What isn't here is left out.
+   *
+   * @maxItems 500
+   */
+  chosen?: {
+    id: string;
+    /**
+     * Who made it, and its licence. Left out: the author did.
+     */
+    by?: string;
+  }[];
 }
 /**
  * POST /api/files/<kind>/<id>/copy: makes a screen, a widget or a theme of the user's own from another one, with all its files. Answered as a save is, and refused when there is one with this id.
@@ -12081,6 +12093,10 @@ export interface WireMarketTry {
   publisher: string;
   themes: WireMarketTryPart[];
   widgets: WireMarketTryPart[];
+  /**
+   * Only of what is about to be sent.
+   */
+  screens?: WireMarketTryPart[];
 }
 /**
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -13298,6 +13314,39 @@ export interface WireSent {
   edit?: string;
 }
 /**
+ * Something on a screen that goes to everybody only when its author says yes to it.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireSendChoice".
+ */
+export interface WireSendChoice {
+  /**
+   * The same one as long as it is the same thing.
+   */
+  id: string;
+  kind: "picture" | "video" | "web" | "touch" | "alert";
+  /**
+   * What it is: the name of the file, the address, what the touch does, or the title of the alert.
+   */
+  say: string;
+  /**
+   * Where on the screen it is.
+   */
+  more?: string;
+  /**
+   * Whether it is in the file that was looked at.
+   */
+  goes: boolean;
+  /**
+   * Where the picture or video is, to look at it.
+   */
+  from?: string;
+  /**
+   * What it is called in the screen that is sent.
+   */
+  file?: string;
+}
+/**
  * What the author has to know before it is sent.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -13324,6 +13373,14 @@ export interface WireSendLook {
    * What was left out, and where or why.
    */
   left: WireMay[];
+  /**
+   * Of a screen: what goes only when its author says yes to it. Left out: there is nothing of that.
+   */
+  choices?: WireSendChoice[];
+  /**
+   * Of a screen: every text on it that somebody typed, and where it is, to be read before it is sent.
+   */
+  texts?: WireMay[];
   /**
    * What is still in it that looks like the user's own: what it is, and in which text or file. None of it is taken out.
    */

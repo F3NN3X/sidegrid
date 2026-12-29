@@ -39,6 +39,20 @@
       },
       "description": "What was left out, and where or why."
     },
+    "choices": {
+      "type": "array",
+      "items": {
+        "$ref": "send-choice.schema.json"
+      },
+      "description": "Of a screen: what goes only when its author says yes to it. Left out: there is nothing of that."
+    },
+    "texts": {
+      "type": "array",
+      "items": {
+        "$ref": "may.schema.json"
+      },
+      "description": "Of a screen: every text on it that somebody typed, and where it is, to be read before it is sent."
+    },
     "own": {
       "type": "array",
       "items": {

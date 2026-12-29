@@ -1,8 +1,9 @@
 //! The pictures and videos that go with something: under other names, and without what a camera wrote in them.
+use super::choose::Choices;
 use super::{Line, Making};
 use crate::store::{Kind, Refused, bare};
 use sidegrid_formats::LARGEST_IN_PACKAGE;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// So much of them goes in all, in bytes: with more the file is larger than any package can be.
 const MOST: usize = 56 * 1024 * 1024;
@@ -20,6 +21,10 @@ pub struct Pictures<'a> {
     /// By their places in the package.
     pub files: BTreeMap<String, Vec<u8>>,
     pub left: Vec<Line>,
+    /// Those that the user can say yes to.
+    pub choices: Choices,
+    /// Who made those that somebody else did.
+    pub credits: BTreeSet<String>,
 }
 
 impl<'a> Pictures<'a> {
@@ -32,6 +37,8 @@ impl<'a> Pictures<'a> {
             known: BTreeMap::new(),
             files: BTreeMap::new(),
             left: Vec::new(),
+            choices: Choices::default(),
+            credits: BTreeSet::new(),
         }
     }
 
@@ -70,8 +77,20 @@ impl<'a> Pictures<'a> {
             Ok((ending, bytes)) => {
                 // What it was called can say more than anybody wants to give.
                 let new = format!("files/picture-{}.{ending}", self.files.len() + 1);
-                self.files.insert(format!("{}/{new}", self.folder), bytes);
-                Some(new)
+                let goes = match &self.making.wanted.chosen {
+                    None => true,
+                    Some(chosen) => {
+                        let by = self.choices.picture(chosen, self.of, name, &new);
+                        let credit = |by: &&str| !by.trim().is_empty();
+                        let credit = by.filter(credit).map(|by| format!("{new}: {}", by.trim()));
+                        self.credits.extend(credit);
+                        by.is_some()
+                    }
+                };
+                goes.then(|| {
+                    self.files.insert(format!("{}/{new}", self.folder), bytes);
+                    new
+                })
             }
             Err(why) => {
                 let own = name.rsplit('/').next().unwrap_or_default();

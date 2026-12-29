@@ -9,6 +9,7 @@
       "enum": [
         "widget",
         "theme",
+        "screen",
         "package"
       ]
     },
@@ -54,6 +55,29 @@
     "next": {
       "type": "boolean",
       "description": "The author said that it is the next version of what Themely has by this name. Asked for with the code send-next when this PC doesn't know that."
+    },
+    "chosen": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 2100
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 160,
+            "description": "Who made it, and its licence. Left out: the author did."
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Of a screen: the choices its author says yes to, by their ids. What isn't here is left out."
     }
   },
   "required": [

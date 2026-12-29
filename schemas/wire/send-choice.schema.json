@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireSendChoice",
+  "description": "Something on a screen that goes to everybody only when its author says yes to it.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "The same one as long as it is the same thing."
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "picture",
+        "video",
+        "web",
+        "touch",
+        "alert"
+      ]
+    },
+    "say": {
+      "type": "string",
+      "description": "What it is: the name of the file, the address, what the touch does, or the title of the alert."
+    },
+    "more": {
+      "type": "string",
+      "description": "Where on the screen it is."
+    },
+    "goes": {
+      "type": "boolean",
+      "description": "Whether it is in the file that was looked at."
+    },
+    "from": {
+      "type": "string",
+      "description": "Where the picture or video is, to look at it."
+    },
+    "file": {
+      "type": "string",
+      "description": "What it is called in the screen that is sent."
+    }
+  },
+  "required": [
+    "id",
+    "kind",
+    "say",
+    "goes"
+  ],
+  "additionalProperties": false
+}
