@@ -1,7 +1,7 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
-import { giveToken, ownServer } from "./server.mjs";
+import { giveToken, ownServer, savedDoc } from "./server.mjs";
 
 const monitors = [
   { title: "Example 27", width: 2560, height: 1440 },
@@ -110,7 +110,7 @@ test.describe(() => {
     await page.goto(own.studio("first-run"));
     await giveToken(page, token);
     const press = (name) => page.getByRole("button", { name, exact: true }).click();
-    const kept = () => JSON.parse(readFileSync(join(own.folder, "state/displays.json"), "utf8")).displays;
+    const kept = () => savedDoc(own.folder, "state/displays.json").displays;
 
     await press("Begin");
     await press("Next");
