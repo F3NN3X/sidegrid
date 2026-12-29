@@ -333,6 +333,8 @@ const TEXTS: Record<string, string[]> = {
   "spotify.device": ["Living room"],
   "spotify.says": ["Spotify wants a break until 14:20."],
   "spotify.told": ["Added to Liked Songs"],
+  "spotify.no-queue": ["Spotify wants a break until 14:20."],
+  "spotify.no-devices": ["Spotify wants a break until 14:20."],
   "spotify.devices.name": ["Living room", "This PC", "Phone"],
   "spotify.lists.all.rows.title": ["Rainy evening", "Long drive", "Kitchen", "Focus", "Old favourites"],
   "spotify.lists.all.place": ["1–20 of 48"],
@@ -555,6 +557,8 @@ const SOMETIMES: Record<string, readonly Sample[]> = {
   "spotify.told": ["long"],
   "spotify.lists.all.says": ["trouble"],
   "spotify.songs.liked.says": ["trouble"],
+  "spotify.no-queue": ["trouble"],
+  "spotify.no-devices": ["trouble"],
 };
 /** The same in a chosen channel, where nobody can say who talks. */
 const roomOf = (count: number) => (sample: Sample) =>

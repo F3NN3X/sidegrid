@@ -71,6 +71,16 @@ fn from_a_sign_in_without_a_secret_to_a_long_break() {
     assert_eq!(status, 202, "{said}");
     assert_eq!(accounts.state().count("player/next"), 1);
 
+    // The one that was touched isn't the one that plays by now.
+    let unlike = |song: &str| {
+        let with = json!({ "on": false, "song": song });
+        press(json!({ "do": "spotify.like", "card": "a", "with": with })).0
+    };
+    assert!(unlike("spotify:track:9z") >= 400);
+    assert_eq!(accounts.state().count("/v1/me/library?"), 0);
+    assert_eq!(unlike("spotify:track:1a2b"), 202);
+    assert_eq!(accounts.state().count("/v1/me/library?"), 1);
+
     // A press doesn't wait for a read that takes long.
     accounts.state().slow_player = Duration::from_secs(7);
     let reads = || accounts.state().count("/v1/me/player?");
@@ -112,6 +122,10 @@ fn from_a_sign_in_without_a_secret_to_a_long_break() {
         let (status, _) = press(json!({ "do": what, "card": "a" }));
         assert!(status >= 400, "{what}");
     }
+    // A list that didn't come isn't an empty one.
+    studio.value("spotify.no-devices", &|v| {
+        v.as_str().is_some_and(|v| v.contains("wants a break"))
+    });
     assert_eq!(count(), before);
 
     studio.get("/api/report");
@@ -174,7 +188,7 @@ fn playlists_say_why_to_sign_in_again_and_play_from_a_song() {
     });
     assert_eq!(accounts.state().count("/v1/me/playlists"), 0);
     studio.value("spotify.songs.liked.rows", &is_there(1, "b2"));
-    assert_eq!(start(json!({ "from": "liked", "song": "1" })).0, 202);
+    assert_eq!(start(json!({ "from": "liked", "song": "1-b2" })).0, 202);
     assert!(
         last().contains(r#"{"uris":["spotify:track:b2""#),
         "{}",
@@ -192,7 +206,7 @@ fn playlists_say_why_to_sign_in_again_and_play_from_a_song() {
     studio.value("spotify.lists.all.says", &Value::is_null);
     let _songs = Page::open(&studio.server, &names("songs.ab1"));
     studio.value("spotify.songs.ab1.rows", &is_there(1, "d4"));
-    assert_eq!(start(json!({ "from": "ab1", "song": "1" })).0, 202);
+    assert_eq!(start(json!({ "from": "ab1", "song": "1-d4" })).0, 202);
     let asked = last();
     for part in ["spotify:playlist:Ab1", r#""uri":"spotify:track:d4""#] {
         assert!(asked.contains(part), "{asked}");
@@ -206,5 +220,5 @@ fn playlists_say_why_to_sign_in_again_and_play_from_a_song() {
     assert_eq!(start(json!({ "from": "cd2" })).0, 202);
     assert!(last().contains("spotify:playlist:Cd2"));
     // A song that isn't on the page is none.
-    assert!(start(json!({ "from": "ab1", "song": "7" })).0 >= 400);
+    assert!(start(json!({ "from": "ab1", "song": "1-c3" })).0 >= 400);
 }

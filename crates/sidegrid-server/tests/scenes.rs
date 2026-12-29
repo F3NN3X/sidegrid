@@ -344,8 +344,9 @@ fn a_file_that_was_changed_by_hand_runs_nothing_it_may_not() {
     assert_eq!(by_app.status, 422, "a value names no program");
     let file = server.root.join("state/scenes.json");
     let press = || {
-        let body = run("own").to_string();
-        let done = server.as_app("POST", "/api/do", &[], body.as_bytes());
+        let mut body = run("own");
+        body["confirmed"] = true.into();
+        let done = server.as_app("POST", "/api/do", &[], body.to_string().as_bytes());
         (
             done.status,
             told(&done)["error"]["say"]
@@ -359,6 +360,25 @@ fn a_file_that_was_changed_by_hand_runs_nothing_it_may_not() {
     assert!(
         say.contains("A value can't choose what is started"),
         "{say}"
+    );
+    let title = json!({ "do": "twitch.info", "with": { "title": "{media.title}" } });
+    let scenes = json!({ "format": 1, "scenes": [{ "id": "own", "title": "Own", "steps": [{ "do": title }] }] });
+    std::fs::write(&file, scenes.to_string()).expect("written");
+    let (_, say) = press();
+    assert!(say.contains("what your viewers get"), "{say}");
+    // Before the second tap it says all that goes out.
+    let shout = json!({ "do": "twitch.shoutout", "with": { "channel": "friend" } });
+    let ad = json!({ "do": "twitch.ad", "with": { "seconds": 180 } });
+    let title = json!({ "do": "twitch.info", "with": { "title": "Boats {category}" } });
+    let steps = json!([{ "do": shout }, { "do": ad }, { "do": title }]);
+    let scenes =
+        json!({ "format": 1, "scenes": [{ "id": "own", "title": "Own", "steps": steps }] });
+    std::fs::write(&file, scenes.to_string()).expect("written");
+    let asked = server.as_app("POST", "/api/do", &[], run("own").to_string().as_bytes());
+    let all = "Shout out friend?\nRun a 180 s ad?\nSet on Twitch? · Boats {category}";
+    assert_eq!(
+        (asked.status, told(&asked)["error"]["say"].as_str()),
+        (428, Some(all))
     );
     std::fs::write(&file, "{ \"format\": 1, \"scen").expect("written");
     assert_eq!(

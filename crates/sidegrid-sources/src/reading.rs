@@ -115,17 +115,17 @@ pub type Went = Result<(), String>;
 /// A command with whoever waits to hear how it went.
 pub struct Asked {
     pub command: Command,
-    pub(crate) went: Option<oneshot::Sender<Went>>,
-    /// When it was asked. Whoever waits has less patience left the longer it lay here.
+    /// When it was asked for. Whoever waits doesn't do so for ever.
     pub(crate) at: Instant,
+    pub(crate) went: Option<oneshot::Sender<Went>>,
 }
 
 impl From<Command> for Asked {
     fn from(command: Command) -> Self {
         Self {
             command,
-            went: None,
             at: Instant::now(),
+            went: None,
         }
     }
 }

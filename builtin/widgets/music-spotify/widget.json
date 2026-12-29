@@ -374,7 +374,8 @@
             "tap": {
               "do": "this.like",
               "with": {
-                "on": true
+                "on": true,
+                "song": "{this.song}"
               }
             },
             "grow": 1,
@@ -390,7 +391,8 @@
             "tap": {
               "do": "this.like",
               "with": {
-                "on": false
+                "on": false,
+                "song": "{this.song}"
               }
             },
             "grow": 1,
@@ -766,10 +768,15 @@
             "align": "center"
           },
           {
+            "text": "{this.no-queue}",
+            "style": "label",
+            "lines": 4,
+            "if": "this.no-queue"
+          },
+          {
             "repeat": "this.queue",
             "gap": 8,
             "grow": 1,
-            "empty": "Nothing comes next",
             "as": {
               "col": [
                 {
@@ -829,10 +836,15 @@
             "align": "center"
           },
           {
+            "text": "{this.no-devices}",
+            "style": "label",
+            "lines": 4,
+            "if": "this.no-devices"
+          },
+          {
             "repeat": "this.devices",
             "gap": 6,
             "grow": 1,
-            "empty": "No device with Spotify open",
             "as": {
               "row": [
                 {
@@ -886,7 +898,15 @@
         "text": "{this.says}",
         "style": "label",
         "lines": 4,
-        "if": "this.says",
+        "if": {
+          "all": [
+            {
+              "value": "my.show",
+              "is": "now"
+            },
+            "this.says"
+          ]
+        },
         "drop": 3
       },
       {
@@ -1102,7 +1122,8 @@
               "tap": {
                 "do": "this.like",
                 "with": {
-                  "on": true
+                  "on": true,
+                  "song": "{this.song}"
                 }
               },
               "grow": 1,
@@ -1118,7 +1139,8 @@
               "tap": {
                 "do": "this.like",
                 "with": {
-                  "on": false
+                  "on": false,
+                  "song": "{this.song}"
                 }
               },
               "grow": 1,
@@ -1443,10 +1465,15 @@
               "gap": 6
             },
             {
+              "text": "{this.no-queue}",
+              "style": "label",
+              "lines": 4,
+              "if": "this.no-queue"
+            },
+            {
               "repeat": "this.queue",
               "gap": 8,
               "grow": 1,
-              "empty": "Nothing comes next",
               "as": {
                 "col": [
                   {
@@ -1508,10 +1535,15 @@
               "gap": 6
             },
             {
+              "text": "{this.no-devices}",
+              "style": "label",
+              "lines": 4,
+              "if": "this.no-devices"
+            },
+            {
               "repeat": "this.devices",
               "gap": 6,
               "grow": 1,
-              "empty": "No device with Spotify open",
               "as": {
                 "row": [
                   {
@@ -1757,7 +1789,8 @@
               "tap": {
                 "do": "this.like",
                 "with": {
-                  "on": true
+                  "on": true,
+                  "song": "{this.song}"
                 }
               },
               "grow": 1,
@@ -1773,7 +1806,8 @@
               "tap": {
                 "do": "this.like",
                 "with": {
-                  "on": false
+                  "on": false,
+                  "song": "{this.song}"
                 }
               },
               "grow": 1,
@@ -2058,10 +2092,15 @@
               "align": "center"
             },
             {
+              "text": "{this.no-queue}",
+              "style": "label",
+              "lines": 4,
+              "if": "this.no-queue"
+            },
+            {
               "repeat": "this.queue",
               "gap": 8,
               "grow": 1,
-              "empty": "Nothing comes next",
               "as": {
                 "col": [
                   {
@@ -2121,10 +2160,15 @@
               "align": "center"
             },
             {
+              "text": "{this.no-devices}",
+              "style": "label",
+              "lines": 4,
+              "if": "this.no-devices"
+            },
+            {
               "repeat": "this.devices",
               "gap": 6,
               "grow": 1,
-              "empty": "No device with Spotify open",
               "as": {
                 "row": [
                   {

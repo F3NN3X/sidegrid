@@ -85,7 +85,6 @@
             "repeat": "this.lists.{my.lists}.rows",
             "gap": 6,
             "grow": 1,
-            "empty": "No playlists yet",
             "as": {
               "row": [
                 {
@@ -184,6 +183,11 @@
                 }
               },
               {
+                "symbol": "music",
+                "logo": "spotify",
+                "size": "S"
+              },
+              {
                 "text": "{this.songs.{my.songs}.title}",
                 "style": "title",
                 "grow": 1,
@@ -214,7 +218,6 @@
             "repeat": "this.songs.{my.songs}.rows",
             "gap": 6,
             "grow": 1,
-            "empty": "No songs here",
             "as": {
               "col": [
                 {

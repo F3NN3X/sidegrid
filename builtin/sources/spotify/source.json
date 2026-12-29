@@ -32,6 +32,11 @@
       "type": "bool",
       "private": true
     },
+    "spotify.song": {
+      "label": "Which one plays in Spotify",
+      "type": "id",
+      "private": true
+    },
     "spotify.title": {
       "label": "Title in Spotify",
       "type": "text",
@@ -160,6 +165,11 @@
       },
       "private": true
     },
+    "spotify.no-devices": {
+      "label": "Why there are no devices with Spotify",
+      "type": "text",
+      "private": true
+    },
     "spotify.queue": {
       "label": "Next in Spotify",
       "type": "list",
@@ -177,6 +187,11 @@
           "label": "Artist"
         }
       },
+      "private": true
+    },
+    "spotify.no-queue": {
+      "label": "Why nothing is next in Spotify",
+      "type": "text",
       "private": true
     },
     "spotify.lists.*.rows": {
@@ -313,6 +328,10 @@
         "on": {
           "type": "bool",
           "about": "On adds, off removes."
+        },
+        "song": {
+          "type": "text",
+          "about": "The one that is meant. When another one plays by then, nothing is changed."
         }
       }
     },

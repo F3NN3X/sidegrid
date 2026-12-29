@@ -13,6 +13,9 @@
 - For such a page you choose what the site sees, such as an iPhone for a layout that fits a narrow card, and whether it goes on while another page of the screen is shown, so its music doesn't stop. If it stops, a button on the card loads it again.
 - The **Web page** widget has a **Zoom** setting, from 50 to 150 %.
 - The new widget **News headlines** shows the latest headlines of the sites you choose. Add the address of their RSS or Atom feed under Data sources › **News feed**. Tap a headline for its summary.
+- The new widget **Twitch buttons** makes clips and markers, sets your title and category, runs ads and gives shout-outs. Turn on **Twitch buttons** in Settings › Safety first, then sign in to Twitch again: it asks for the rights these need. What your viewers notice takes two taps, and after the first the display says what goes out. Without them Sidegrid only reads, as before. The Buttons widget and scenes can do the same.
+- When one button does several things, the question after the first tap names each of them that has to be confirmed. For a scene too it says what will be done.
+- A field that you leave blank in a list of a widget's settings, such as a row of buttons, now counts as blank and not as missing. A few widgets from packages may show such a row a little differently.
 - The new widget **Music from Spotify** shows what plays in your Spotify on any device, with buttons, Liked Songs, what comes next and a way to move the music to another device. Add Spotify in Data sources: you make a small app of your own there first, which takes about five minutes, and you need Spotify Premium. See Help › Programs you can control.
 - The new widget **Playlists from Spotify** has your playlists and Liked Songs: touch one to look into it, and a song to play from there.
 

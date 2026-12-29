@@ -151,6 +151,7 @@ it("begins none of Sidegrid's own commands with a number that does nothing or ma
     "timer.focus break": 1,
     "timer.focus focus": 1,
     "timer.start minutes": 1,
+    "twitch.ad seconds": 30,
     "wavelink.input.gain value": 50,
     "wavelink.level value": 10,
     "wavelink.send.level value": 10,

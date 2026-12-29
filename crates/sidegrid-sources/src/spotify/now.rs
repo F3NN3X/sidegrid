@@ -195,6 +195,7 @@ impl Now {
         };
         vec![
             Reading::new("spotify.on", now.is_some()),
+            Self::text("spotify.song", own.uri.as_ref()),
             Self::text("spotify.title", own.title.as_ref()),
             Self::text("spotify.artist", own.artist.as_ref()),
             Self::text("spotify.album", own.album.as_ref()),

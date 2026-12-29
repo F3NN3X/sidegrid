@@ -60,6 +60,21 @@ it("has a name stand for a microphone only when the file itself says so", () => 
     expect(names.whole(raw)(look), raw).toBe("");
 });
 
+it("gives a row what the Studio left out of it", () => {
+  const fields = [
+    { type: "text", id: "title", default: "" },
+    { type: "switch", id: "loud", default: true },
+    { type: "number", id: "least", of: "value" },
+  ];
+  const widget = { settings: [{ type: "list", id: "rows", fields, default: [] }] } as unknown as Widget;
+  const card = { id: "a", widget: "mine/a", settings: { rows: [{ title: "Boats" }, { loud: false }] } };
+  const names = Names.of(card, widget, new Known(new Map(), []), new Map());
+  expect(names.settings().rows).toEqual([
+    { title: "Boats", loud: true },
+    { title: "", loud: false },
+  ]);
+});
+
 it("has the user's calls stand for nothing in the widget of a package", () => {
   const known = new Known(new Map(), ["discord.channel"]);
   const widget = { settings: [{ type: "value", id: "v", default: "discord.channel" }] } as unknown as Widget;

@@ -42,10 +42,14 @@ pub struct State {
     /// What the user allowed there, when it is less than what was asked for.
     pub allowed: Option<&'static str>,
     pub rests: Option<u32>,
+    /// The rights that Twitch was asked for last.
+    rights: Vec<String>,
     /// How many seconds an access token is good for. 0: an hour.
     pub lasts: u32,
     /// The answer with a token takes this long.
     pub slow: Duration,
+    /// So does one with this in its path, when it is something.
+    pub slow_at: &'static str,
     /// Taking a sign-in back is answered with this instead.
     pub revoke_says: Option<u16>,
     /// The Steam profile is open, and this is played.
@@ -204,6 +208,8 @@ impl State {
             _ if path.starts_with("/v1/me/") => json!(""),
             "/oauth2/device" => {
                 self.given.push("device-code-kept".into());
+                let rights = form.get("scopes").map(String::as_str).unwrap_or_default();
+                self.rights = rights.split(' ').map(String::from).collect();
                 json!({ "device_code": "device-code-kept", "user_code": "ABCD-1234", "expires_in": 1800,
                     "interval": 1, "verification_uri": "https://www.twitch.tv/activate?device-code=ABCD-1234" })
             }
@@ -223,7 +229,21 @@ impl State {
                 json!({})
             }
             "/helix/users" if query.contains("login=nobody") => json!({ "data": [] }),
-            "/helix/users" => json!({ "data": [{ "login": "me" }] }),
+            "/helix/users" => json!({ "data": [{ "login": "me", "id": "77" }] }),
+            "/oauth2/validate" => {
+                json!({ "client_id": "grn0umkmldaj8vv0km93vvo6cqxeo6", "login": "me", "user_id": "42", "scopes": self.rights })
+            }
+            "/helix/search/categories" => {
+                json!({ "data": [{ "id": "1", "name": "Harbour Lights 2" }, { "id": "3", "name": "Rare One" }] })
+            }
+            "/helix/games" if query == "name=harbour+lights" => {
+                json!({ "data": [{ "id": "2", "name": "Harbour Lights" }] })
+            }
+            "/helix/games" => json!({ "data": [] }),
+            "/helix/channels" | "/helix/chat/shoutouts" | "/helix/clips" => json!({}),
+            "/helix/channels/commercial" => {
+                json!({ "data": [{ "length": 60, "message": "", "retry_after": 480 }] })
+            }
             "/helix/streams" => json!({ "data": [{ "viewer_count": 42 }] }),
             "/youtube/v3/channels" => {
                 json!({ "items": [{ "snippet": { "title": "My channel" } }] })
@@ -342,9 +362,10 @@ impl Accounts {
         let form = fields(&body);
         let mut state = self.state();
         state.asked.push(format!("{target} {body}"));
+        let is_slow = !state.slow_at.is_empty() && path.contains(state.slow_at);
         let slow = match path {
             "/v1/me/player" => state.slow_player,
-            _ if path.ends_with("/token") => state.slow,
+            _ if path.ends_with("/token") || is_slow => state.slow,
             _ => Duration::ZERO,
         };
         if !slow.is_zero() {

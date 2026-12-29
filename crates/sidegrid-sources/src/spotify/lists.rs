@@ -101,6 +101,13 @@ impl Page {
     }
 
     fn readings(&self, rows: Vec<Value>, total: usize) -> Vec<Reading> {
+        // Only one that came can be empty.
+        let nothing = match self.of {
+            Of::Lists => "No playlists yet.",
+            _ => "No songs here.",
+        };
+        let says = rows.is_empty().then_some(nothing);
+        let says = says.map_or(Value::Null, Value::from);
         let (from, to) = (self.offset(), (self.offset() + PAGE).min(total));
         let place = (total > PAGE && from < to).then(|| format!("{}–{to} of {total}", from + 1));
         let before = (self.at > 0).then(|| self.beside(self.at - 1));
@@ -110,7 +117,7 @@ impl Page {
             Reading::new(self.name("place"), place.map_or(Value::Null, Value::from)),
             Reading::new(self.name("before"), before.unwrap_or_default()),
             Reading::new(self.name("after"), after.unwrap_or_default()),
-            Reading::empty(self.name("says")),
+            Reading::new(self.name("says"), says),
         ]
     }
 }
@@ -165,12 +172,17 @@ impl Shelf {
         }
     }
 
-    pub fn song(&self, page: &Page, place: &str) -> Option<(usize, &str)> {
-        let place: usize = place.parse().ok()?;
+    /// The song of a row, unless another one is there by now.
+    pub fn song(&self, page: &Page, row: &str) -> Option<(usize, &str)> {
         let songs = &self.pages.get(page)?.songs;
-        let own = songs.iter().find(|(at, _)| *at == place)?;
+        let own = songs.iter().find(|(at, uri)| row_of(*at, uri) == row)?;
         Some((own.0, &own.1))
     }
+}
+
+/// What a row of songs goes by: a list can have a song twice, and another one in its place when it is read again.
+fn row_of(at: usize, uri: &str) -> String {
+    format!("{at}-{}", uri.rsplit(':').next().unwrap_or_default())
 }
 
 fn items(answer: &Value) -> impl Iterator<Item = (usize, &Value)> {
@@ -210,7 +222,7 @@ pub fn songs(page: &Page, answer: &Value) -> (Vec<Reading>, Vec<(usize, String)>
         let uri = item["uri"].as_str().filter(|uri| is_uri(uri))?;
         let title = clean(item["name"].as_str()?, TITLE)?;
         let place = page.offset() + at;
-        let row = json!({ "id": place.to_string(), "title": title, "artist": by(item),
+        let row = json!({ "id": row_of(place, uri), "title": title, "artist": by(item),
             "explicit": item["explicit"] == true });
         (item["is_playable"] != false).then(|| (row, (place, uri.to_string())))
     };
