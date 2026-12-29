@@ -99,7 +99,7 @@ Where your internet provider uses addresses from 100.64.x.x to 100.127.x.x on yo
 Select the display under [Screens](studio:screens) to find both:
 
 - **Full screen on first tap** hides the browser's bars with the first tap after the page has loaded. If you leave full screen, it stays that way until the page loads again. Browsers on iPhone can't do it.
-- **Keep device awake** keeps the screen on while the page is visible. It doesn't work at an address that starts with `http://`, which is what a tablet uses here: browsers allow it only at `localhost` on this PC, or at an `https://` address. On a tablet, set the screen timeout in its own settings to never or the longest time. That does the same.
+- **Keep device awake** keeps the screen on while the page is visible. On a tablet that opens an `http://` address, a black picture without sound plays behind the display for that. It is made for Chrome, Edge and Firefox. An iPhone or iPad does this only at an `https://` address. It isn't known whether Fire tablets do it. If the screen still goes dark, set the screen timeout in the device's own settings to never or the longest time.
 
 If the browser can't do what you turned on, the display says so for 15 seconds.
 

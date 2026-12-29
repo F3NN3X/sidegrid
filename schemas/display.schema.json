@@ -151,7 +151,7 @@
     },
     "awake": {
       "type": "boolean",
-      "description": "With page: asks the browser to keep the device's screen on while the page is seen. A browser does so only at an https address, or on this PC. Left out: false."
+      "description": "With page: asks the browser to keep the device's screen on while the page is seen. At an address without https, where a browser has no way for it, a silent dark clip behind the page keeps it on, if the browser lets it. Left out: false."
     },
     "full": {
       "type": "boolean",
