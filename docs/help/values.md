@@ -114,6 +114,10 @@ When you remove the connection, or paste another link, InfoPanel still lists the
 
 How full a mouse, a keyboard or a headset is comes only from Rust Panel, with its Battery plugin.
 
+### Connection health on a VPN
+
+On a VPN, Connection health checks only whether the internet answers through it. Some VPN programs look like an ordinary network card to Windows. Then it calls the VPN your router, and what it says of the router and the provider is about the VPN.
+
 ### From your own scripts
 
 A script or program on this PC can send values to Rust Panel, and Sidegrid reads them from there. Turn on the Data API in Rust Panel's settings, and choose Rust Panel or **Auto-detect** as [sensor source](#sensor-source). For example, in PowerShell:
@@ -124,6 +128,18 @@ A script or program on this PC can send values to Rust Panel, and Sidegrid reads
 - **A number or a text** is enough instead of name, value and unit: `"myscript.state": "Open"`.
 - **The last value stays** when your script stops, until Rust Panel closes. To remove values that a script no longer sends, send all the others with `"replace": true`.
 - **Only from the same PC.** Rust Panel refuses values from another one.
+
+## What energy costs
+
+**Energy used** counts the energy of your PC today, yesterday and this month. It counts while Sidegrid and your sensor app run, also when no display shows it.
+
+1. Open [Data sources](studio:sources) and select **Energy price**.
+2. Enter the price of one kWh and your currency.
+3. If your power supply has a power sensor, choose it as **Power sensor of the whole PC**.
+
+Sensors of the processor or graphics card alone aren't offered there. Without one for the whole PC, only the processor and graphics card are counted, or the one of them that has a power reading. Graphics inside the processor count as part of it. The screen, drives, fans and what the power supply itself uses are missing, so the PC takes more from the socket. The widget says what was measured.
+
+Time without a reading, such as sleep, isn't counted or estimated. The widget shows for how long it was measured. The price applies to all days shown, also those before you changed it.
 
 ## When an appointment is near
 

@@ -1,0 +1,80 @@
+{
+  "format": 1,
+  "title": "Energy used",
+  "about": "Energy and cost today, yesterday and this month, counted from the power readings.",
+  "keep": 30,
+  "values": {
+    "energy.today": { "label": "Energy used today", "short": "Today", "icon": "bolt", "unit": "Wh", "min": 0 },
+    "energy.today.cost": { "label": "Energy cost today", "short": "Today", "icon": "bolt", "min": 0, "format": "2" },
+    "energy.today.time": { "label": "Time measured today", "short": "Today", "icon": "bolt", "unit": "s", "min": 0 },
+    "energy.yesterday": {
+      "label": "Energy used yesterday",
+      "short": "Yesterday",
+      "icon": "bolt",
+      "unit": "Wh",
+      "min": 0
+    },
+    "energy.yesterday.cost": {
+      "label": "Energy cost yesterday",
+      "short": "Yesterday",
+      "icon": "bolt",
+      "min": 0,
+      "format": "2"
+    },
+    "energy.yesterday.time": {
+      "label": "Time measured yesterday",
+      "short": "Yesterday",
+      "icon": "bolt",
+      "unit": "s",
+      "min": 0
+    },
+    "energy.month": {
+      "label": "Energy used this month",
+      "short": "This month",
+      "icon": "bolt",
+      "unit": "Wh",
+      "min": 0
+    },
+    "energy.month.cost": {
+      "label": "Energy cost this month",
+      "short": "This month",
+      "icon": "bolt",
+      "min": 0,
+      "format": "2"
+    },
+    "energy.month.time": {
+      "label": "Time measured this month",
+      "short": "This month",
+      "icon": "bolt",
+      "unit": "s",
+      "min": 0
+    },
+    "energy.of": {
+      "label": "What the energy is measured by",
+      "short": "Measured",
+      "icon": "bolt",
+      "type": "word",
+      "map": {
+        "cpu": "Only the processor, not the whole PC",
+        "gpu": "Only the graphics card, not the whole PC",
+        "parts": "Only processor and graphics card, not the whole PC",
+        "whole": "The whole PC",
+        "mixed": "Not always the same parts of the PC"
+      }
+    },
+    "energy.month.of": {
+      "label": "What the energy this month is measured by",
+      "short": "Measured",
+      "icon": "bolt",
+      "type": "word",
+      "map": {
+        "cpu": "Only the processor, not the whole PC",
+        "gpu": "Only the graphics card, not the whole PC",
+        "parts": "Only processor and graphics card, not the whole PC",
+        "whole": "The whole PC",
+        "mixed": "Not always the same parts of the PC"
+      }
+    },
+    "energy.currency": { "label": "Currency of the energy cost", "short": "Currency", "icon": "bolt", "type": "text" }
+  }
+}

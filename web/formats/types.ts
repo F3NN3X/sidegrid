@@ -4140,6 +4140,10 @@ export interface Web {
    * After so many minutes the card goes back by itself: a number or a setting. A touch on the page itself can't be seen, so it doesn't count. 0 or left out: never.
    */
   fullMinutes?: number | ValueName;
+  /**
+   * Keeps the user signed in to the site: true, or a setting that says so. Only Sidegrid's own Web page widget may have it, and only for sites in settings.json under safety.sites. It is shown in a display window of the app on this PC and nowhere else. Left out: false.
+   */
+  keep?: boolean | ValueName;
 }
 /**
  * A slider that sends a command.
@@ -8005,6 +8009,7 @@ export interface Settings {
   games?: GamesSettings;
   notices?: NoticeSettings;
   pc?: PcSettings;
+  energy?: EnergySettings;
   calendar?: CalendarSettings;
   /**
    * Writes more down, for finding a fault. Left out: false.
@@ -8475,6 +8480,12 @@ export interface SafetySettings {
    * The scripts of widgets and of themes' effects may run on displays. Left out: true.
    */
   scripts?: boolean;
+  /**
+   * The sites a Web page widget may keep you signed in to, each as https://example.com. Anyone at such a display can use them as you. An http address must also be in network.pages. Left out: none.
+   *
+   * @maxItems 40
+   */
+  sites?: string[];
 }
 export interface Program {
   id: Id;
@@ -8551,6 +8562,23 @@ export interface PcSettings {
    * The network card, by the name Sidegrid shows. Left out: the one that moves the most.
    */
   adapter?: string;
+}
+/**
+ * What the energy costs, and by which reading it is counted.
+ */
+export interface EnergySettings {
+  /**
+   * The price of one kWh, in the currency below. Left out: no cost is shown.
+   */
+  price?: number;
+  /**
+   * What stands before a cost, such as € or kr. Left out: nothing.
+   */
+  currency?: string;
+  /**
+   * The sensor that measures the whole PC, by its id in pc.sensors. Left out: processor and graphics card are counted.
+   */
+  sensor?: string;
 }
 /**
  * What counts as soon in the calendar.
@@ -13840,6 +13868,33 @@ export interface WireSignIn {
    * What to do, in a sentence.
    */
   say: string;
+}
+/**
+ * GET /api/displays/{id}/sites: which cards of this display may keep the user signed in, for the app alone.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireSites".
+ */
+export interface WireSites {
+  sites: WireSite[];
+  /**
+   * The origins on the user's own network that web pages may be from, as in network.pages. Never Sidegrid's own.
+   */
+  pages: string[];
+}
+export interface WireSite {
+  /**
+   * The page it is on. Left out: it is pinned, and on every page.
+   */
+  page?: string;
+  /**
+   * The id of the card.
+   */
+  card: string;
+  /**
+   * What it shows.
+   */
+  address: string;
 }
 /**
  * GET /api/starts: what keys started on this PC, and which programs of the list can't be started now.

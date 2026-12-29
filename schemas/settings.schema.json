@@ -352,6 +352,16 @@
         "scripts": {
           "type": "boolean",
           "description": "The scripts of widgets and of themes' effects may run on displays. Left out: true."
+        },
+        "sites": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^https?://[^/\\\\\\s?#@]+$",
+            "maxLength": 300
+          },
+          "maxItems": 40,
+          "description": "The sites a Web page widget may keep you signed in to, each as https://example.com. Anyone at such a display can use them as you. An http address must also be in network.pages. Left out: none."
         }
       },
       "additionalProperties": false,
@@ -454,6 +464,32 @@
           "minLength": 1,
           "maxLength": 200,
           "description": "The network card, by the name Sidegrid shows. Left out: the one that moves the most."
+        }
+      },
+      "additionalProperties": false
+    },
+    "energy": {
+      "type": "object",
+      "title": "EnergySettings",
+      "description": "What the energy costs, and by which reading it is counted.",
+      "properties": {
+        "price": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100000,
+          "description": "The price of one kWh, in the currency below. Left out: no cost is shown."
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 6,
+          "description": "What stands before a cost, such as € or kr. Left out: nothing."
+        },
+        "sensor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "The sensor that measures the whole PC, by its id in pc.sensors. Left out: processor and graphics card are counted."
         }
       },
       "additionalProperties": false

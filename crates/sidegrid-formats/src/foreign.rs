@@ -20,6 +20,10 @@ pub const RUN_SCENE: &str = "scenes.run";
 /// The command that ends one that runs.
 pub const STOP_SCENE: &str = "scenes.stop";
 
+/// The widget that can keep its user signed in, and its setting for that.
+const WEB_PAGE: &str = "sidegrid/web-page";
+const KEEP: &str = "keep";
+
 /// The value that has the user's scenes.
 const SCENES: &str = "scenes.list";
 
@@ -83,6 +87,9 @@ struct Whose<'a> {
 /// Takes what this package may not send out of one of its widgets, with its settings and presets. A script sends only what its widget's
 /// file has.
 pub(crate) fn of_widget(package: &str, widget: &mut Value) {
+    if package != "sidegrid" {
+        keeps_nobody(widget);
+    }
     if is_ours(package) {
         return;
     }
@@ -92,6 +99,20 @@ pub(crate) fn of_widget(package: &str, widget: &mut Value) {
         known: &[],
     };
     whose.take(widget, This::Of(source.as_deref()), false);
+}
+
+/// Takes out that a web page keeps the user signed in: only the Web page widget that comes with Sidegrid does, and no copy of it.
+pub(crate) fn keeps_nobody(widget: &mut Value) {
+    match widget {
+        Value::Array(all) => all.iter_mut().for_each(keeps_nobody),
+        Value::Object(all) => {
+            if all.contains_key("web") {
+                all.remove("keep");
+            }
+            all.values_mut().for_each(keeps_nobody);
+        }
+        _ => {}
+    }
 }
 
 /// The same for one of its screens. `known`: whose widgets can be on it.
@@ -147,8 +168,12 @@ impl<'a> Whose<'a> {
         found.map_or(This::Any, |widget| This::Of(widget["source"].as_str()))
     }
 
-    /// Takes the scenes that were picked out of a card's settings: they are somebody else's, and the user can have some with the same ids.
+    /// Takes out of a card's settings what only its user chooses: the scenes, which are somebody else's, and the user can have some with the
+    /// same ids; and that a web page keeps its user signed in.
     fn unpick(&self, widget: &str, settings: &mut Value) {
+        if widget == WEB_PAGE {
+            settings.as_object_mut().map(|own| own.remove(KEEP));
+        }
         let known = self.widget(widget).and_then(|w| w["settings"].as_array());
         let of_scenes = known.into_iter().flatten().filter(|s| s["from"] == SCENES);
         for id in of_scenes.filter_map(|setting| setting["id"].as_str()) {
@@ -203,6 +228,18 @@ impl<'a> Whose<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_web_page_of_sidegrid_keeps_somebody_signed_in() {
+        let page = json!({ "row": [{ "web": "https://example.com", "keep": true, "full": true }, { "text": "a" }] });
+        let left =
+            json!({ "row": [{ "web": "https://example.com", "full": true }, { "text": "a" }] });
+        for (package, view) in [("sidegrid", &page), ("mine", &left), ("acme.lights", &left)] {
+            let mut doc = json!({ "view": page });
+            of_widget(package, &mut doc);
+            assert_eq!(doc["view"], *view, "{package}");
+        }
+    }
 
     #[test]
     fn nothing_of_a_package_starts_a_game_and_the_rest_stays() {
@@ -276,6 +313,25 @@ mod tests {
             { "widget": "sidegrid/scenes", "settings": { "columns": 2 } }, { "widget": "sidegrid/value" }
         ] }] });
         assert_eq!(screen, left);
+    }
+
+    #[test]
+    fn a_screen_of_a_package_keeps_nobody_signed_in() {
+        let page = |settings: Value| {
+            let card = json!({ "widget": WEB_PAGE, "settings": settings });
+            let other = json!({ "widget": "acme.lights/one", "settings": { "keep": true } });
+            json!({ "pages": [{ "cards": [card, other] }], "pinned": [card, { "rail": [card, other] }] })
+        };
+        let url = "https://example.com";
+        let was = page(json!({ "url": url, "keep": true }));
+        for (package, left) in [
+            ("mine", was.clone()),
+            ("acme.desk", page(json!({ "url": url }))),
+        ] {
+            let mut screen = was.clone();
+            of_screen(package, &mut screen, &[]);
+            assert_eq!(screen, left, "{package}");
+        }
     }
 
     #[test]

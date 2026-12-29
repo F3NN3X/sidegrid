@@ -3,6 +3,7 @@
 #![allow(unsafe_code)]
 pub mod audio;
 mod capture;
+pub mod echo;
 mod endpoints;
 pub mod front;
 pub mod icons;

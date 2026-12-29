@@ -1,8 +1,8 @@
 {
   "identifier": "display",
-  "description": "The one thing that the page of a display does in a window of ours: it hands on what fingers do on a web page in it. Only with the key of that display, which no page in a frame has.",
+  "description": "What the page of a display does in a window of ours: it hands on what fingers do on a web page in it, and says where the sites are that keep the user signed in. Only with the key of that display, which no page in a frame has.",
   "windows": ["display-*"],
   "local": false,
   "remote": { "urls": ["http://localhost:*"] },
-  "permissions": ["touch-frame"]
+  "permissions": ["touch-frame", "sites"]
 }

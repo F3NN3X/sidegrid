@@ -22,12 +22,12 @@ export const OWN = "Your own";
 const [ANY, REST] = ["Any value", "Buttons, pictures and pages"];
 /** What is read, by the ids of the sources. A package is a kind of its own, after these. */
 const KINDS: readonly [string, readonly string[]][] = [
-  ["This PC", ["pc", "batteries", "heart", "sensors", "openrgb", ...Object.values(OWN_NAMES)]],
+  ["This PC", ["pc", "energy", "batteries", "heart", "sensors", "openrgb", ...Object.values(OWN_NAMES)]],
   ["Music and sound", ["media", "audio", "wavelink", "spotify", "discord"]],
   ["Games", ["game", "games", "steam"]],
   ["Time and weather", ["clock", "calendar", "timer", "weather"]],
   ["Streaming", ["onair", "obs", "meld", "twitch", "youtube", "chat", "deck"]],
-  ["Agents, alerts and services", ["agents", "alerts", "ping", "services"]],
+  ["Agents, alerts and services", ["agents", "alerts", "internet", "ping", "services"]],
 ];
 
 const has = (setting: Setting | undefined, ...types: Setting["type"][]): boolean =>

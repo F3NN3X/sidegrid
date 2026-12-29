@@ -14,6 +14,7 @@ mod zones;
 use crate::explain::join;
 use crate::finding::{Level, Rule, Sink};
 use crate::names::{PLUGIN, Scope, nearest};
+use crate::package::embedded_known;
 use crate::screen::Scene;
 use crate::used::Used;
 pub(crate) use actions::RUN;
@@ -146,6 +147,12 @@ impl Check<'_> {
     }
 }
 
+/// Whether this is Sidegrid's own Web page widget, and nothing that only looks like it.
+fn is_web_page(doc: &Value) -> bool {
+    let own = || embedded_known().widgets.get("web-page");
+    doc.pointer("/view/keep").is_some() && own() == Some(doc)
+}
+
 fn strings(value: Option<&Value>) -> Vec<String> {
     value
         .and_then(Value::as_array)
@@ -210,6 +217,8 @@ struct Check<'a> {
     widget: Option<String>,
     /// The settings of it that can hold any text.
     open: HashSet<String>,
+    /// It is the one widget that may keep the user signed in to a site.
+    keeps: bool,
 }
 
 impl<'a> Check<'a> {
@@ -253,6 +262,7 @@ impl<'a> Check<'a> {
             whole: HashSet::new(),
             widget: None,
             open: HashSet::new(),
+            keeps: is_web_page(doc),
         }
     }
 }

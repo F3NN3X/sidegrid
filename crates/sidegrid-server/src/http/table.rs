@@ -5,7 +5,7 @@ use super::{
     display, displays, drafts, export, files, first_start, fonts, history, library, live, logs,
     market, monitors, network, outside_picture, own, packages, pages, pair, panel, parts,
     plugin_picture, programs, report, reset, rules, rust_panel, secure, send, sensors, setup,
-    shown_by, shown_twice, starts, status, ticket, uses, values,
+    shown_by, shown_twice, sites, starts, status, ticket, uses, values,
 };
 use crate::connections::{BACK, DONE};
 use crate::displays::keys::same;
@@ -126,6 +126,7 @@ const DISPLAY_ADDRESS: &str = "/api/displays/{id}/address";
 const SHOW_HERE: &str = "/api/shown-by/sidegrid";
 const DISPLAY_SETUP: &str = "/api/displays/{id}/setup";
 const DISPLAY_SCREEN: &str = "/api/displays/{id}/screen";
+const DISPLAY_SITES: &str = "/api/displays/{id}/sites";
 const REMOTE: &str = "/api/remotes/{id}";
 const CONNECTIONS: &str = "/api/connections";
 const CONNECTION: &str = "/api/connections/{id}";
@@ -244,6 +245,7 @@ pub fn table() -> Vec<Route> {
         route(Method::GET, "/api/rules", ThisPc, rules::all),
         route(Method::POST, "/api/rules/try", ThisPc, rules::try_out),
         route(Method::PUT, DISPLAY_SCREEN, ThisPc, displays::give).and_editors(),
+        route(Method::GET, DISPLAY_SITES, ThisPc, sites::of_display),
         route(Method::POST, "/api/displays/name", ThisPc, displays::name),
         route(Method::POST, "/api/displays/pair", ThisPc, pair::display),
         route(Method::DELETE, DISPLAY_KEY, ThisPc, pair::send_away),
