@@ -35,6 +35,7 @@ Most settings apply immediately. Press `Ctrl+Z` to undo. **Let other devices con
 - **Server.** Displays reconnect automatically after a restart. This takes a few seconds.
 - **Restart the server automatically if it stops.** When off, open Sidegrid from the system tray to reconnect your displays.
 - **Let other devices connect.** Allow displays on your local network or VPN, such as Tailscale. When off, only this PC can connect.
+- **Secure connection (https).** Encrypts what goes to other devices, and lets a tablet stay awake. Each device needs Sidegrid's certificate once. Addresses with http:// go on working.
 - **Allow editing from other PCs.** Pair a PC in Screens to let it edit screens, widgets, themes and your library in a browser. Turning this off disconnects all remote editors immediately.
 - **Port.** Change this only if another app uses the same port.
 - **Addresses for other programs.** For a script or an app that controls your displays or reads values. Each program needs its own key.

@@ -2,6 +2,7 @@
 
 ## Next
 
+- **Secure connection (https)** in Settings › Network encrypts what goes to other devices. Sidegrid makes a certificate, and you install it once on each device. Displays then go to the secure address by themselves, and an iPhone or iPad there can stay awake. It is off until you turn it on. Read Help › Displays › A secure connection first: it says which devices can do it, and what to watch out for.
 - The lights of your PC can be controlled through [OpenRGB](https://openrgb.org): add it in Data sources. The new widget **PC lights** sets colors and brightness for one light or all of them, turns them off, loads your OpenRGB profiles, and gives the lights back as they were. Buttons can do it too.
 - Scenes: several actions with one name, such as **Start streaming**. Make them under Rules › Scenes, with a wait before a step and what happens when one fails. Run them from any button, or with the new **Scenes** widget.
 - Web pages on a card respond to touchscreens that Sidegrid reads over USB: tap, scroll and use two fingers. This works on displays that are windows of the Sidegrid app, not in a browser or Rust Panel. As with a mouse, a touch on the web page no longer runs the card's own tap, hold or swipe action.
