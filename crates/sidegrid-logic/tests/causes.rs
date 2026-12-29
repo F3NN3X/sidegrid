@@ -148,6 +148,30 @@ fn an_open_alert_says_what_is_wrong_now_and_is_still_the_same_one() {
     );
 }
 
+#[test]
+fn an_open_alert_that_something_is_off_keeps_its_cause_while_that_is_not_known() {
+    for off in [
+        json!("!game.running"),
+        json!({ "value": "game.running", "is": false }),
+    ] {
+        let file = json!({ "format": 1, "alerts": [{
+            "id": "system", "title": "System", "severity": "danger",
+            "when": { "any": [off, { "value": "cpu.temp", "above": 90 }] }
+        }] });
+        let mut m = Machine::new(serde_json::from_value(file).unwrap());
+        let mut world = World::of(&json!({ "cpu.temp": 10 }), &cases()["called"]);
+        let mut says = |world: &World, second: u64| {
+            m.look(Clock::new(second * S, 720), world);
+            m.showing()[0].brief.template.clone()
+        };
+        world.set("game.running", false);
+        assert_eq!(says(&world, 0), "A game isn't running");
+        world.set("game.running", Value::Null);
+        assert_eq!(says(&world, 5), "A game isn't running", "{off}");
+        assert_eq!(says(&world, 10), "A game isn't running", "{off}");
+    }
+}
+
 /// `for` is 10 s and `again` 60 s.
 #[test]
 fn one_that_was_seen_comes_again_for_something_else_and_only_once() {

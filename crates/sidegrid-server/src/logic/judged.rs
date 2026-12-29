@@ -41,17 +41,17 @@ pub fn when_of<T: Waits>(one: &Value) -> Option<Vec<Condition>> {
 }
 
 /// `never`: `page`, it asks for what only a page knows, or `unread`, it is of another version. `lacks`: the values that nobody knows
-/// now.
+/// now. `own`: what only this screen has.
 pub fn judged(
     all: &[Value],
     values: &Values,
+    own: BTreeMap<&'static str, Value>,
     when_of: impl Fn(&Value) -> Option<Vec<Condition>>,
 ) -> Vec<Value> {
     let read: Vec<_> = all.iter().map(when_of).collect();
     let names = read.iter().flatten().filter_map(|asks| asks.first());
     let names: BTreeSet<String> = names.flat_map(names_in).collect();
     let known = Known::once(names.into_iter().collect(), values);
-    let own = BTreeMap::new();
     let view = View { known: &known, own };
     let one = |asks: &Option<Vec<Condition>>| {
         let Some(asks) = asks else {
@@ -63,7 +63,10 @@ pub fn judged(
         let Some(when) = asks.first() else {
             return json!({ "holds": false });
         };
-        let isnt = |name: &String| known.get(name).is_none_or(Value::is_null);
+        // A countdown that isn't there is no reading that is missing: nothing counts down.
+        let isnt = |name: &String| {
+            !view.own.contains_key(name.as_str()) && known.get(name).is_none_or(Value::is_null)
+        };
         let lacks: Vec<String> = names_in(when).into_iter().filter(isnt).collect();
         json!({ "holds": holds(when, &view, None), "lacks": lacks })
     };
@@ -76,7 +79,7 @@ pub fn judged_alerts(
     values: &Values,
     when_of: impl Fn(&Value) -> Option<Vec<Condition>>,
 ) -> Vec<Value> {
-    let mut told = judged(all, values, &when_of);
+    let mut told = judged(all, values, BTreeMap::new(), &when_of);
     for (one, told) in all.iter().zip(&mut told) {
         let counts = when_of(one).is_some_and(|asks| asks.iter().any(counts_down));
         if counts && told["never"].is_null() {

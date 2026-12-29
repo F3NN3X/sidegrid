@@ -195,6 +195,7 @@ Display status and available controls.
 | --- | --- | --- |
 | `screen.page` | Current page | id |
 | `screen.locked` | Page lock | bool |
+| `screen.muted` | Alerts muted | bool |
 | `screen.paused` | Rules paused after touch | bool |
 | `screen.saved` | Screen last saved | time |
 | `countdown.next` | Next countdown on the screen | text |

@@ -133,6 +133,8 @@ pub fn make_new(root: &Path, file: &Path, bytes: &[u8]) -> io::Result<PathBuf> {
     }
     let new = new_name(file);
     let written = File::create_new(&new).and_then(|mut out| {
+        #[cfg(test)]
+        full::check(&mut out, bytes)?;
         out.write_all(bytes)?;
         out.sync_all()
     });
@@ -302,5 +304,26 @@ pub fn sweep(root: &Path, folder: &Path, deep: usize) {
         } else if deep > 0 && path.is_dir() {
             sweep(root, &path, deep - 1);
         }
+    }
+}
+
+/// For the tests: a disk that takes a part of a file and is full then, as long as that is wanted in this thread.
+#[cfg(test)]
+pub mod full {
+    use std::cell::Cell;
+    use std::io::{self, ErrorKind, Write};
+
+    thread_local!(static IS_FULL: Cell<bool> = const { Cell::new(false) });
+
+    pub fn now(is_full: bool) {
+        IS_FULL.set(is_full);
+    }
+
+    pub fn check(out: &mut impl Write, bytes: &[u8]) -> io::Result<()> {
+        if IS_FULL.get() {
+            out.write_all(&bytes[..bytes.len() / 2])?;
+            return Err(ErrorKind::StorageFull.into());
+        }
+        Ok(())
     }
 }

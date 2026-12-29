@@ -534,7 +534,7 @@
       "use": "short"
     },
     {
-      "below": { "width": 420, "height": 140 },
+      "below": { "width": 420, "height": 160 },
       "if": {
         "any": [
           { "value": "set.look", "is": ["card", "tall"] },
@@ -544,13 +544,13 @@
       "use": "low"
     },
     {
-      "below": { "width": 420, "height": 140 },
+      "below": { "width": 420, "height": 160 },
       "if": { "value": "set.look", "is": ["record", "vinyl"] },
       "use": "low-record"
     },
-    { "below": { "width": 420, "height": 140 }, "if": { "value": "set.look", "is": "cover" }, "use": "low-cover" },
+    { "below": { "width": 420, "height": 160 }, "if": { "value": "set.look", "is": "cover" }, "use": "low-cover" },
     {
-      "below": { "height": 140 },
+      "below": { "height": 160 },
       "if": {
         "any": [
           { "value": "set.look", "is": ["card", "record", "tall", "vinyl", "cover"] },

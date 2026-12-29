@@ -31,6 +31,23 @@
   isolation: auto;
   --under: 0;
 }
+/* What it blurs keeps it one piece too, so that is a layer of its own then: over all that lies behind the cards, and under them. */
+.stage[data-on-cards] > :is(.back, .frame),
+.stage[data-on-cards] > .effects > [data-layer="behind"] {
+  z-index: -2;
+}
+.stage.stage.stage[data-on-cards] .card:not([data-floats], [data-drawn]) {
+  backdrop-filter: none;
+}
+.stage[data-on-cards] .card:not([data-floats], [data-drawn])::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  backdrop-filter: var(--own-glass, none);
+  pointer-events: none;
+}
 .stage[data-on-cards] .card > :is(.body, .trouble) {
   position: relative;
   z-index: 3;

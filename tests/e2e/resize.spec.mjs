@@ -62,7 +62,13 @@ test("a screen gets another size, its display goes on showing it, and it can be 
   // Upright, from Edit: every widget is there still.
   await studio.goto(server.studio("edit/strip/one"));
   await studio.getByRole("button", { name: "Preview another size" }).click();
-  await studio.getByRole("menuitem", { name: "Resize screen…" }).click();
+  // A window can still get its size after it opened: the menu goes along, and closes for nobody.
+  const item = studio.getByRole("menuitem", { name: "Resize screen…" });
+  await expect(item).toBeVisible();
+  const { width, height } = studio.viewportSize();
+  await studio.setViewportSize({ width: width - 40, height: height - 30 });
+  await studio.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await item.click();
   await question.getByRole("radio", { name: /^Custom size/ }).check();
   await question.getByLabel("Width (px)").fill("800");
   await question.getByLabel("Height (px)").fill("1280");

@@ -222,6 +222,13 @@
   width: calc(var(--bars) + var(--letters) * 2);
   height: auto;
   min-height: 28px;
+  container-type: size;
+}
+/* So narrow that the numbers leave nothing of the bars: those are what it is there for. */
+@container (max-width: 40px) {
+  .meter[data-upright] .numbers {
+    display: none;
+  }
 }
 .meter[data-scaled][data-upright] .numbers {
   width: calc(var(--letters) * 1.8);

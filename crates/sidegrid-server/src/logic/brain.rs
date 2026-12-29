@@ -429,6 +429,7 @@ impl Brain {
         let most = &self.most;
         let mut told = Vec::new();
         for desk in &mut self.desks {
+            desk.is_muted = muted.is_some();
             let look = desk.look(known, (showing, &open, most), self.decides, time);
             next = next.into_iter().chain(look.next).min();
             told.push((desk.id.clone(), look.told));

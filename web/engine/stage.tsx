@@ -58,6 +58,7 @@ import { useScene } from "./theme/worn";
 import { together } from "./values/past";
 import { Readers } from "./values/readers";
 import { Stats } from "./values/stats";
+import { withSums } from "./values/sums";
 
 /** The root everything is drawn in, and how large it is. */
 function useRoot() {
@@ -110,7 +111,7 @@ function useShared(
 ): Shared | undefined {
   return useMemo(() => {
     if (!readers) return undefined;
-    const history = together((...asked) => source.history(...asked));
+    const history = withSums(together((...asked) => source.history(...asked)));
     const stats = new Stats(history, (key) => readers.changed(key));
     const dress: Dress = {};
     return { source, history, stats, readers, fitter, loads, lit, scripts, dress, fingers, opened, wide, sent };

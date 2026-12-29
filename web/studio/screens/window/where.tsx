@@ -27,11 +27,23 @@ interface Props {
   /** The monitor that may be there in place of its own. */
   instead?: Instead;
   onNotInstead: () => void;
+  onInsteadOver: () => void;
   onMoved: (moved: Moved) => void;
 }
 
 /** Where a display is: a window of the app on one of the monitors, or a page. */
-export function Where({ own, isPaired, isOpen, file, seen, takeover, instead, onNotInstead, onMoved }: Props) {
+export function Where({
+  own,
+  isPaired,
+  isOpen,
+  file,
+  seen,
+  takeover,
+  instead,
+  onNotInstead,
+  onInsteadOver,
+  onMoved,
+}: Props) {
   const [changes, setChanges] = useState<"monitor" | "program">();
   const close = () => setChanges(undefined);
   const isWindow = own.kind === "window";
@@ -56,8 +68,14 @@ export function Where({ own, isPaired, isOpen, file, seen, takeover, instead, on
       {isGoing && !panel && <Note kind="status">Opening display window…</Note>}
       {!isGoing && isWindow && (
         <>
-          <OnWhich own={own} all={file.state().doc?.displays ?? []} isAsked={instead !== undefined} />
-          {instead && <InsteadNote instead={instead} file={file} onNo={onNotInstead} onMoved={onMoved} />}
+          <OnWhich
+            own={own}
+            all={file.state().doc?.displays ?? []}
+            isAsked={instead !== undefined && !instead.isOver}
+          />
+          {instead && (
+            <InsteadNote instead={instead} file={file} onNo={onNotInstead} onOver={onInsteadOver} onMoved={onMoved} />
+          )}
         </>
       )}
       {!isGoing && !isWindow && !panel && (
