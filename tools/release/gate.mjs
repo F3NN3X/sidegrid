@@ -1,7 +1,8 @@
 // The first step of a release (.github/workflows/release.yml): whether the commit may be released under this tag.
 //   node tools/release/gate.mjs <tag> <commit>
 // The tag fits the version everywhere, the changelog has a part about it, and `check` passed on main for this very commit.
-// One that is no beta also needs the last night to have been green (nightly.yml).
+// One that is no beta also needs the last five nights to have been green (nightly.yml). Those of the plugins and the themes are counted
+// by `npm run release`: the key of this run can't read their repositories.
 import { execFileSync } from "node:child_process";
 import { globSync, readFileSync } from "node:fs";
 import { isBeta, newsOf, REPO, versionOf } from "./names.mjs";
@@ -34,27 +35,41 @@ export function wrongWithCheck(commit) {
 /** Sidegrid's first day with a night. Before it the file of that name was InfoPanel Studio's. */
 const FIRST_NIGHT = "2026-12-23";
 
-/** Whether the last night that ran was green. One that skipped itself ran nothing, so it says nothing. */
-export function wrongWithNight(api = (path) => JSON.parse(gh("api", path))) {
-  const runs = `repos/${REPO}/actions/workflows/nightly.yml/runs?branch=main&created=%3E%3D${FIRST_NIGHT}&per_page=100`;
-  for (const run of api(runs).workflow_runs) {
+/** So many nights in a row are green before a finished version. */
+export const NIGHTS = 5;
+/** The packages have nights of their own. Both are private, so only somebody who may read them can count there. */
+export const PACKAGES = ["F3NN3X/sidegrid-plugins", "F3NN3X/sidegrid-themes"];
+
+const dayOf = (run) => run.created_at.slice(0, 10);
+const nightsOf = (count) => `${count} green ${count === 1 ? "night" : "nights"}`;
+
+/**
+ * Whether the last nights were green, one after the other. Of a day with several runs the last one counts: a red night can be run again. One
+ * that skipped itself is green too, as it does that only when nothing is other than on the green one before it.
+ */
+export function wrongWithNights(repo = REPO, api = (path) => JSON.parse(gh("api", path))) {
+  const path = `repos/${repo}/actions/workflows/nightly.yml/runs?branch=main&created=%3E%3D${FIRST_NIGHT}&per_page=100`;
+  const green = new Set();
+  const has = (why) => [`${repo} has ${nightsOf(green.size)} in a row, and a finished version needs ${NIGHTS}: ${why}`];
+  for (const run of api(path).workflow_runs) {
+    if (green.has(dayOf(run))) continue;
     if (run.status !== "completed") {
       // Run again after it was red, it isn't green yet. A new one hasn't said anything so far.
-      if (run.run_attempt > 1) return [`the last night is being run again: ${run.html_url}`];
+      if (run.run_attempt > 1) return has(`the one of ${dayOf(run)} is being run again, ${run.html_url}`);
       continue;
     }
-    if (run.conclusion !== "success") return [`the last night says "${run.conclusion}": ${run.html_url}`];
-    const { jobs } = api(`repos/${REPO}/actions/runs/${run.id}/jobs?per_page=100`);
-    if (jobs.some((job) => job.name === "check" && job.conclusion === "success")) return [];
+    if (run.conclusion !== "success") return has(`the one of ${dayOf(run)} says "${run.conclusion}", ${run.html_url}`);
+    green.add(dayOf(run));
+    if (green.size === NIGHTS) return [];
   }
-  return ["no night has run on main"];
+  return has("there are no more");
 }
 
 if (import.meta.main) {
   const [tag, commit] = process.argv.slice(2);
   const version = versionOf(tag);
   // A beta goes out after a red night too.
-  const wrong = [...wrongInFiles(version), ...wrongWithCheck(commit), ...(isBeta(version) ? [] : wrongWithNight())];
+  const wrong = [...wrongInFiles(version), ...wrongWithCheck(commit), ...(isBeta(version) ? [] : wrongWithNights())];
   for (const why of wrong) console.error(`::error::${why}`);
   if (wrong.length > 0) process.exit(1);
   console.log(`${tag} may be released`);

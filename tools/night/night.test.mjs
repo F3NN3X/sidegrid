@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { wrongWithNight } from "../release/gate.mjs";
+import { wrongWithNights } from "../release/gate.mjs";
 import { isDue } from "./due.mjs";
 import { failedLines, tell } from "./issue.mjs";
 
@@ -22,35 +22,41 @@ test("a night is skipped only when the last one was green and of this commit", (
   expect(isDue({ ...env, GITHUB_EVENT_NAME: "workflow_dispatch" }, last("new", "success"))).toBe(true);
 });
 
-/** GitHub with these runs, the newest first, each with whether its check ran. */
+/** GitHub with these runs, the newest first, one each night unless it says another day. */
 const nights =
   (...runs) =>
   (path) => {
-    const id = /runs\/(\d+)\/jobs/.exec(path)?.[1];
-    if (id) return { jobs: [{ name: "check", conclusion: runs[id].ran ? "success" : "skipped" }] };
     const since = /created=%3E%3D([\d-]+)/.exec(path)?.[1] ?? "";
-    const all = runs.map((run, id) => ({
-      id,
+    const all = runs.map((run, at) => ({
       status: "completed",
       conclusion: "success",
-      created_at: "2026-12-30T00:23:00Z",
+      html_url: `u${at}`,
+      created_at: `2026-12-${30 - at}T00:23:00Z`,
       ...run,
     }));
     return { workflow_runs: all.filter((run) => run.created_at >= since) };
   };
+const wrong = (...runs) => wrongWithNights("o/r", nights(...runs));
 
-test("a release asks the last night that ran, and neither a skipped one nor InfoPanel Studio's is one", () => {
-  const none = ["no night has run on main"];
-  const old = { ran: true, created_at: "2026-12-20T23:35:27Z" };
-  expect(wrongWithNight(nights())).toEqual(none);
-  expect(wrongWithNight(nights({ ran: false }))).toEqual(none);
-  expect(wrongWithNight(nights(old))).toEqual(none);
-  expect(wrongWithNight(nights({ ran: false }, { ran: true }))).toEqual([]);
-  expect(wrongWithNight(nights({ ran: false }, { ran: true, conclusion: "failure" }))[0]).toMatch(/"failure"/);
-  // A red one that runs again doesn't let the green one before it speak.
+test("a finished version needs five green nights in a row, and hears how many there are", () => {
+  expect(wrong({}, {}, {}, {}, {})).toEqual([]);
+  expect(wrong({}, {}, {}, {}, {}, { conclusion: "failure" })).toEqual([]);
+  expect(wrong({}, {}, {}, {})).toEqual([
+    "o/r has 4 green nights in a row, and a finished version needs 5: there are no more",
+  ]);
+  expect(wrong({}, { conclusion: "failure" }, {}, {}, {}, {}, {})).toEqual([
+    'o/r has 1 green night in a row, and a finished version needs 5: the one of 2026-12-29 says "failure", u1',
+  ]);
+  // Two of one day are one night, and the last one counts.
+  const same = { created_at: "2026-12-30T00:20:00Z" };
+  expect(wrong({}, same, same, same, same)[0]).toMatch(/has 1 green night /);
+  expect(wrong({}, { ...same, conclusion: "failure" }, {}, {}, {}, {})).toEqual([]);
+  // InfoPanel Studio's nights had the same name.
+  expect(wrong({}, {}, {}, {}, { created_at: "2026-12-20T23:35:27Z" })[0]).toMatch(/has 4 /);
+  // A red one that runs again doesn't let the green ones before it speak, and a new one says nothing yet.
   const now = { status: "in_progress", conclusion: null };
-  expect(wrongWithNight(nights({ ...now, run_attempt: 2 }, { ran: true }))[0]).toMatch(/run again/);
-  expect(wrongWithNight(nights({ ...now, run_attempt: 1 }, { ran: true }))).toEqual([]);
+  expect(wrong({ ...now, run_attempt: 2 }, {}, {}, {}, {}, {})[0]).toMatch(/run again/);
+  expect(wrong({ ...now, run_attempt: 1 }, {}, {}, {}, {}, {})).toEqual([]);
 });
 
 /** What is written to GitHub for these jobs, with this issue open. */
