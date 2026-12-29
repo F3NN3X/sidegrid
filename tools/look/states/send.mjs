@@ -94,7 +94,22 @@ const choices = [
     goes: false,
     from: "/api/library/holiday.png",
   },
+  {
+    id: "picture themes mine/night images/wall-brick.png",
+    kind: "picture",
+    say: "wall-brick.png",
+    more: "the theme “Night”, where it keeps its name wall-brick.png",
+    goes: false,
+    from: "/api/library/holiday.png",
+  },
   { id: "touch media.play", kind: "touch", say: "Play or pause", more: "Main › Now playing", goes: false },
+  {
+    id: 'touch openrgb.brightness {"value":30}',
+    kind: "touch",
+    say: "Set the brightness of lights: value 30",
+    more: "the widget “Load tile”",
+    goes: false,
+  },
   {
     id: "web a",
     kind: "web",
@@ -103,7 +118,12 @@ const choices = [
     goes: false,
   },
 ];
-const texts = [{ say: "Emma's room", more: "Main › Picture" }, { say: LONG, more: "Main" }, { say: "Main" }];
+const texts = [
+  { say: "Emma's room", more: "Main › Picture" },
+  { say: LONG, more: "Main" },
+  { say: "Main" },
+  { say: "#4711", more: "the widget “Load tile”" },
+];
 const screen = {
   format: 1,
   title: "Desk",
@@ -127,7 +147,13 @@ const screenLooked = (name, more, act) =>
     name,
     {
       ...{ choices, texts, others: true, may: [], left: [{ say: "Addresses", more: "On Main › Web page." }] },
-      inside: [{ say: "The screen “Desk” with 2 widgets" }, { say: "Your widget “Load tile”" }],
+      inside: [
+        { say: "The screen “Desk” with 2 widgets", more: "Everybody sees it is called desk in the file." },
+        {
+          say: "Your widget “Load tile”, with its script",
+          more: "Everybody sees it is called load-tile in the file. Read its script yourself: Sidegrid doesn't list the texts in it.",
+        },
+      ],
       drawn: {
         ...look.drawn,
         widgets: [{ name: "acme.desk/load", doc: widget }],

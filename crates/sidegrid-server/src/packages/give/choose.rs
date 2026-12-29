@@ -2,8 +2,9 @@
 //! with the PC. To begin with none of it goes.
 use super::{Made, Making};
 use crate::packages::Not;
-use crate::store::Kind;
+use crate::store::{Kind, disk};
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use sidegrid_formats::private::Open;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -26,6 +27,8 @@ struct Choice {
 #[derive(Default)]
 pub struct Choices(BTreeMap<String, Choice>);
 
+/// The studio can say no longer id than about this.
+const LONGEST_ID: usize = 1000;
 /// So many places of a text are named.
 const MOST_PLACES: usize = 3;
 
@@ -46,8 +49,18 @@ fn is_video(file: &str) -> bool {
 }
 
 impl Choices {
+    /// These too. What is in both was found in more places.
     pub fn append(&mut self, more: &mut Self) {
-        self.0.append(&mut more.0);
+        for (id, mut other) in std::mem::take(&mut more.0) {
+            match self.0.get_mut(&id) {
+                Some(own) => {
+                    own.places.append(&mut other.places);
+                    own.from = own.from.take().or(other.from);
+                    own.file = own.file.take().or(other.file);
+                }
+                None => _ = self.0.insert(id, other),
+            }
+        }
     }
 
     /// Notes it, and says whether it goes.
@@ -82,7 +95,11 @@ impl Choices {
             Open::Web => "web",
             Open::Touch => "touch",
         };
-        self.add(chosen, format!("{kind} {name}"), (kind, title), at)
+        let id = match name.len() > LONGEST_ID {
+            true => disk::hex(&Sha256::digest(name)),
+            false => name.to_string(),
+        };
+        self.add(chosen, format!("{kind} {id}"), (kind, title), at)
             .goes
     }
 
@@ -91,13 +108,13 @@ impl Choices {
             .goes
     }
 
-    /// The name of who made it, when it goes. `new`: what it is called in the package.
+    /// The name of who made it, when it goes. `new`: what it is called in the package, and `at`: where it is, when that isn't the screen.
     pub fn picture<'a>(
         &mut self,
         chosen: &'a Chosen,
         (kind, of): (Kind, &str),
         name: &str,
-        new: &str,
+        (new, at): (&str, &str),
     ) -> Option<&'a str> {
         let library = name.strip_prefix("mine/");
         let id = match library {
@@ -106,10 +123,11 @@ impl Choices {
         };
         let say = name.rsplit('/').next().unwrap_or(name);
         let what = if is_video(new) { "video" } else { "picture" };
-        let own = self.add(chosen, id.clone(), (what, say), "");
+        let own = self.add(chosen, id.clone(), (what, say), at);
         own.from = match library {
             Some(own) => Some(format!("/api/library/{own}")),
             None if kind == Kind::Screens => Some(format!("/api/screens/{of}/{name}")),
+            None if kind == Kind::Themes => Some(format!("/api/themes/{of}/{name}")),
             None => None,
         };
         own.file = own

@@ -11790,7 +11790,7 @@ export interface WireLookAtSend {
    */
   next?: boolean;
   /**
-   * Of a screen: the choices its author says yes to, by their ids. What isn't here is left out.
+   * Of a screen or a theme: the choices its author says yes to, by their ids. What isn't here is left out.
    *
    * @maxItems 500
    */
@@ -13314,7 +13314,7 @@ export interface WireSent {
   edit?: string;
 }
 /**
- * Something on a screen that goes to everybody only when its author says yes to it.
+ * Something on a screen, or a picture in a theme, that goes to everybody only when its author says yes to it.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "WireSendChoice".
@@ -13326,7 +13326,7 @@ export interface WireSendChoice {
   id: string;
   kind: "picture" | "video" | "web" | "touch" | "alert";
   /**
-   * What it is: the name of the file, the address, what the touch does, or the title of the alert.
+   * What it is: the name of the file, the address, what the touch does and with what, or the title of the alert.
    */
   say: string;
   /**

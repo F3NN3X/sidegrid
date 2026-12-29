@@ -122,7 +122,8 @@ export function Look({ look, isMine, onMine, chosen, isOld, onChoose }: Props) {
         <section className={styles.list} aria-label="Your texts">
           <h3>Your texts</h3>
           <p className={styles.dim}>
-            Read all of them. Sidegrid can't know that a name or a room is private. To change one, change the screen.
+            Read all of them. Sidegrid can't know that a name, a room or a number is private. To change one, change it
+            where you typed it.
           </p>
           <div className={styles.texts}>
             <MayList may={texts} />

@@ -77,7 +77,7 @@
         ],
         "additionalProperties": false
       },
-      "description": "Of a screen: the choices its author says yes to, by their ids. What isn't here is left out."
+      "description": "Of a screen or a theme: the choices its author says yes to, by their ids. What isn't here is left out."
     }
   },
   "required": [

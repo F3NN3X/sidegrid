@@ -42,7 +42,7 @@ You need an account on Themely that is an author, and a publisher name there, su
 2. Select **Get a code**, and enter it on Themely's page. This sign-in is only for sending. Sidegrid forgets it when it closes, and after a day at the latest.
 3. Fill in what the package says of itself. It says that it is by your publisher name, not by the name of your account. **Name on Themely** can't be changed later. If a package has that name already and Sidegrid doesn't know it as this one, for example because you deleted what it was made from, you are asked whether this is its next version. Under **Made by others**, name each font and picture that somebody else made, with its licence.
 4. Look at what is **In the file** and what is **Left out**, at what it may do, and at your titles, texts and pictures. Everybody can see them. Sidegrid warns you when a text you typed has an address, a key or a name of yours in it.
-   Of a screen, some things stay out until you tick them: see [A screen for everybody](#a-screen-for-everybody).
+   Of a screen, and the pictures of a theme, some things stay out until you tick them: see [A screen for everybody](#a-screen-for-everybody).
 5. Read what happens then, and select **Send** or **Send and publish**.
 
 What happens then:
@@ -70,12 +70,14 @@ Good to know:
 A screen goes with the widgets and themes of yours that are on it. What is on it can say more about you than you think, so Sidegrid leaves these out until you tick them:
 
 - **Pictures and videos** from your library. Each is shown large. Tick one only if you made it or may share it, and say who made it when somebody else did. What a camera wrote in a picture is taken out.
-- **Web pages and pictures from the internet**, each with its address. Addresses in your own network, and those with a name or a key of yours in them, can't be ticked and always stay out.
-- **Touches that do something on the PC**, such as playing or pausing music. What is chosen from things of your PC, such as a program, a game or a scene, always stays out.
+- **Web pages and pictures from the internet**, each with its address. Addresses in your own network, those that lead on to one, and those with a name or a key of yours in them, can't be ticked and always stay out.
+- **Touches that do something on the PC**, such as playing or pausing music, each with all that it sends. What is chosen from things of your PC, such as a program, a game or a scene, always stays out.
 - **Alerts** of this screen, one by one. An alert that shows notifications is off until its new user has chosen the programs.
 
-After a tick, select **Look again**: the file is put together anew. **Your texts** lists every text that you typed on the screen. Read all of them, because Sidegrid can't know that the name of a room or a person is private.
+After a tick, select **Look again**: the file is put together anew. **Your texts** lists every text that you typed on the screen and in the widgets and themes that go with it, a time zone you chose too. Read all of them, because Sidegrid can't know that the name of a room or a person is private. It doesn't list what is written in a script, so read that yourself: the list **In the file** says which widget or theme has one.
 
-Pictures in a theme of your own go with that theme. A widget or a theme that somebody gave you in a file is theirs to send, so take it out of the screen first. A data source that the screen needs has to be on Themely, and whoever uses the screen chooses a connection of their own.
+**In the file** also says what each widget and theme is called there, which everybody can see. It is made from its title, unless something of yours is in that.
+
+Pictures in a theme of your own are asked about one by one too, also when you send the theme alone. They get other names, except where an option or an effect of the theme uses the name. Pictures that the theme doesn't use stay out. A widget or a theme that somebody gave you in a file is theirs to send, so take it out of the screen first. A data source that the screen needs has to be on Themely, and whoever uses the screen chooses a connection of their own.
 
 [The package file](https://github.com/F3NN3X/sidegrid/blob/main/docs/formats/package.md) says how to make a package by hand, from a file you exported. The **sidegrid** command checks it, draws its pictures and packs it. Switch it on in [Settings](settings:start).

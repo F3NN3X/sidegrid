@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "WireSendChoice",
-  "description": "Something on a screen that goes to everybody only when its author says yes to it.",
+  "description": "Something on a screen, or a picture in a theme, that goes to everybody only when its author says yes to it.",
   "type": "object",
   "properties": {
     "id": {
@@ -20,7 +20,7 @@
     },
     "say": {
       "type": "string",
-      "description": "What it is: the name of the file, the address, what the touch does, or the title of the alert."
+      "description": "What it is: the name of the file, the address, what the touch does and with what, or the title of the alert."
     },
     "more": {
       "type": "string",

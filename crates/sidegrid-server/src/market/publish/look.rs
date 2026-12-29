@@ -11,7 +11,7 @@ pub struct ToLook {
     pub changes: String,
     /// The user said that it is the next version of what is there by this name.
     pub is_next: bool,
-    /// What of a screen goes that only the user can say yes to.
+    /// What of a screen or a theme goes that only the user can say yes to.
     pub chosen: Chosen,
 }
 
@@ -151,6 +151,7 @@ impl Shop {
         cover.author = publisher;
         let (own_packages, own_thing) = (Arc::clone(packages), thing.clone());
         let (own_cover, own_pc) = (cover.clone(), pc.clone());
+        let makers: Vec<String> = chosen.values().cloned().collect();
         let ready = tokio::task::spawn_blocking(move || match own_thing.kind {
             None => own_packages.ready_installed(&own_thing.name, &own_pc),
             Some(kind) => {
@@ -161,7 +162,7 @@ impl Shop {
                     alerts: (kind == Kind::Screens).then_some(Which::Own),
                     title: Some(own_cover.title.clone()),
                     author: Some(own_cover.author.clone()),
-                    chosen: (kind == Kind::Screens).then_some(chosen),
+                    chosen: matches!(kind, Kind::Screens | Kind::Themes).then_some(chosen),
                 };
                 own_packages.ready(&wanted, own_cover, &own_pc)
             }
@@ -193,6 +194,7 @@ impl Shop {
                 let credits = own_cover.credits.iter();
                 all.extend(credits.map(|line| ("Made by others", line.as_str())));
             }
+            all.extend(makers.iter().map(|by| ("Who made a picture", by.as_str())));
             own_packages.search(&pc).map(|own| own.texts(&all))
         };
         let typed = tokio::task::spawn_blocking(look);

@@ -607,7 +607,7 @@ fn a_screen_takes_along_only_what_its_author_says_yes_to() {
         .iter()
         .filter_map(|own| own["say"].as_str())
         .collect();
-    assert_eq!(texts, ["Desk", "Emma's room", "Home", "Main"]);
+    assert_eq!(texts, ["Desk", "Emma's room", "Home", "Load", "Main"]);
     assert_eq!(none["others"], false);
     let drawn = none["drawn"].to_string();
     assert!(drawn.contains("cpu.load") && !drawn.contains("piece") && !drawn.contains("tile"));
@@ -677,5 +677,254 @@ fn a_screen_takes_along_only_what_its_author_says_yes_to() {
     assert!(
         status == 422 && say(&told).contains("“Theirs” that somebody else gave you"),
         "{told}"
+    );
+}
+
+fn put(maker: &Maker, file: &str, bytes: &[u8]) {
+    let file = maker.studio.server.root.join(file);
+    fs::create_dir_all(file.parent().expect("a folder")).expect("made");
+    fs::write(file, bytes).expect("written");
+}
+
+fn says<'a>(look: &'a Value, list: &str, key: &str) -> Vec<&'a str> {
+    let all = look[list].as_array().map_or(&[][..], Vec::as_slice);
+    all.iter().filter_map(|own| own[key].as_str()).collect()
+}
+
+impl Maker {
+    /// Sends what was looked at, and gives what everybody has then: the names of the files, and all that is written in them.
+    fn published(&self, look: &Value, id: &str) -> (Vec<String>, String) {
+        let path = format!("/api/send/{}", look["look"].as_str().expect("a name"));
+        let (status, told) = self.studio.ask("POST", &path, &json!({ "mine": true }));
+        assert_eq!(status, 200, "{told}");
+        self.becomes("person");
+        self.themely.press("accept", "");
+        self.becomes("accepted");
+        self.themely.press("publish", id);
+        self.becomes("live");
+        let file = format!("/api/v1/packages/{id}/1.0.0.zip");
+        let file = self.themely.get(&file).body;
+        let package = sidegrid_formats::unpack_in(&file, &self.made.folder).expect("a package");
+        let (mut names, mut all) = (Vec::new(), String::new());
+        let mut folders = vec![package.path().to_path_buf()];
+        while let Some(folder) = folders.pop() {
+            for one in fs::read_dir(folder).expect("a folder") {
+                let path = one.expect("one").path();
+                let name = path.strip_prefix(package.path()).expect("in it");
+                let name = name.to_string_lossy().replace('\\', "/");
+                if path.is_dir() {
+                    folders.push(path);
+                    continue;
+                }
+                all.push_str(&String::from_utf8_lossy(&fs::read(&path).expect("read")));
+                names.push(name);
+            }
+        }
+        names.sort();
+        (names, all)
+    }
+}
+
+/// A theme with a picture that it uses, one that an option can choose, and one that nothing uses.
+fn wears_pictures(maker: &Maker, title: &str) {
+    let picture = include_bytes!(
+        "../../../crates/sidegrid-formats/tests/fixtures/frozen/f3nn3x.everything/themes/all/images/paper.png"
+    );
+    let colors =
+        json!({ "screen": "#101214", "card": "#1a1d21", "text": "#f0f2f5", "accent": "#5aa9ff" });
+    let theme = json!({
+        "format": 1, "title": title, "about": "From cradle 47", "colors": colors,
+        "background": { "fill": [{ "image": "emma-holiday.png", "size": "cover" }, "screen"] },
+        "styles": { "card": { "box": { "fill": [{ "image": "wall-{wall}.png", "size": "cover" }, "card"] } } },
+        "options": [{ "id": "wall", "title": "Wall", "default": "brick", "choices": [
+            { "value": "brick", "title": "Brick" }, { "value": "stone", "title": "Stone" }] }],
+    });
+    put(
+        maker,
+        "mine/themes/night/theme.json",
+        theme.to_string().as_bytes(),
+    );
+    for name in ["emma-holiday", "wall-brick", "wall-stone", "secret-party"] {
+        let file = format!("mine/themes/night/images/{name}.png");
+        put(maker, &file, picture);
+    }
+}
+
+const WORN: [&str; 3] = [
+    "picture themes mine/night images/emma-holiday.png",
+    "picture themes mine/night images/wall-brick.png",
+    "picture themes mine/night images/wall-stone.png",
+];
+
+#[test]
+fn what_goes_with_a_screen_is_asked_about_and_told_too() {
+    let maker = Maker::open("sending-private");
+    let names = json!({ "format": 1, "names": { "cpu.temp": "Anna" } });
+    put(&maker, "state/settings.json", names.to_string().as_bytes());
+    let play = |to: &str| json!({ "button": to, "tap": { "do": "openrgb.brightness", "with": { "value": 47 } } });
+    let widget = json!({
+        "format": 1, "title": "Anna NAS", "icon": "cpu",
+        "settings": [{ "type": "text", "id": "code", "title": "Code", "hint": "Under the cradle", "default": "#4711" }],
+        "layouts": { "small": { "text": "home/emma-bedroom" } },
+        "view": { "col": [{ "number": "cpu.load" }, { "text": "+47 900 00 000" }, play("Louder"),
+            { "button": "Play", "tap": { "do": "media.play" } }] },
+    });
+    put(
+        &maker,
+        "mine/widgets/nas/widget.json",
+        widget.to_string().as_bytes(),
+    );
+    wears_pictures(&maker, "Anna by night");
+    let web = |id: &str, x: u32, url: &str| json!({ "id": id, "widget": "sidegrid/web-page", "at": [x, 0, 1, 1], "settings": { "url": url } });
+    let screen = json!({
+        "format": 1, "title": "Desk", "size": { "width": 1920, "height": 480 },
+        "grid": { "columns": 4, "rows": 2, "gap": 8, "pad": 8 }, "theme": "mine/night",
+        "pages": [{ "id": "one", "title": "Main", "cards": [
+            { "id": "a", "widget": "mine/nas", "at": [0, 0, 1, 1] },
+            { "id": "b", "widget": "sidegrid/clock", "at": [1, 0, 1, 1], "settings": { "zone": "Europe/Oslo" },
+              "tap": { "do": "openrgb.brightness", "with": { "value": 30 } } },
+            web("c", 2, "https://example.com/?host=192.168.1.20"),
+            web("d", 3, "https://example.com/?to=http%3A%2F%2Fnas.lan"),
+        ] }],
+    });
+    put(
+        &maker,
+        "mine/screens/desk/screen.json",
+        screen.to_string().as_bytes(),
+    );
+    maker.signs_in();
+    let look = |chosen: Value| {
+        let more = json!({ "kind": "screen", "title": "Desk", "chosen": chosen });
+        let (status, told) = maker.look_with("mine/desk", "desk", "1.0.0", &more);
+        assert_eq!(status, 201, "{told}");
+        told
+    };
+    let mut ids = WORN.to_vec();
+    ids.extend([
+        "touch media.play",
+        "touch openrgb.brightness {\"value\":30}",
+        "touch openrgb.brightness {\"value\":47}",
+    ]);
+    let none = look(json!([]));
+    assert_eq!(
+        choices(&none),
+        ids.iter().map(|id| (*id, false)).collect::<Vec<_>>()
+    );
+    let told = says(&none, "choices", "say");
+    assert!(
+        told[4].ends_with(": value 30") && told[5].ends_with(": value 47"),
+        "{told:?}"
+    );
+    let drawn = none["drawn"].to_string();
+    for gone in [
+        "openrgb.",
+        "media.play",
+        "192.168",
+        "nas.lan",
+        "Anna",
+        "anna",
+        "holiday",
+        "secret",
+    ] {
+        assert!(!drawn.contains(gone), "{gone} in {drawn}");
+    }
+    let from = none["choices"][0]["from"]
+        .as_str()
+        .expect("where it is seen");
+    assert_eq!(
+        maker.studio.server.as_app("GET", from, &[], b"").status,
+        200
+    );
+
+    let mut all: Vec<Value> = ids.iter().map(|id| json!({ "id": id })).collect();
+    all[0]["by"] = "Anna".into();
+    let whole = look(all.into());
+    assert_eq!(
+        choices(&whole),
+        ids.iter().map(|id| (*id, true)).collect::<Vec<_>>()
+    );
+    // Every text is there to be read, whatever it is made of and wherever it is.
+    let texts = says(&whole, "texts", "say");
+    for text in [
+        "#4711",
+        "+47 900 00 000",
+        "Europe/Oslo",
+        "From cradle 47",
+        "Under the cradle",
+        "home/emma-bedroom",
+    ] {
+        assert!(texts.contains(&text), "{text} not in {texts:?}");
+    }
+    assert!(
+        says(&whole, "own", "more").contains(&"Who made a picture"),
+        "{}",
+        whole["own"]
+    );
+    let inside = whole["inside"].to_string();
+    assert!(
+        inside.contains("called widget in") && inside.contains("called theme in"),
+        "{inside}"
+    );
+
+    let look = look(Value::Array(
+        ids.iter().map(|id| json!({ "id": id })).collect(),
+    ));
+    let (files, all) = maker.published(&look, "acme.desk");
+    for file in [
+        "screens/desk/screen.json",
+        "themes/theme/images/wall-brick.png",
+        "themes/theme/images/picture-1.png",
+        "themes/theme/images/wall-stone.png",
+        "widgets/widget/widget.json",
+    ] {
+        assert!(
+            files.iter().any(|own| own == file),
+            "{file} not in {files:?}"
+        );
+    }
+    for gone in ["anna", "holiday", "secret", "192.168", "nas.lan"] {
+        let is_there = files.iter().any(|file| file.contains(gone));
+        assert!(
+            !is_there && !all.to_lowercase().contains(gone),
+            "{gone} in {files:?}"
+        );
+    }
+}
+
+#[test]
+fn a_theme_alone_goes_with_the_pictures_its_author_says_yes_to() {
+    let maker = Maker::open("sending-theme");
+    wears_pictures(&maker, "Night");
+    maker.signs_in();
+    let look = |chosen: &[&str]| {
+        let chosen: Vec<Value> = chosen.iter().map(|id| json!({ "id": id })).collect();
+        let more = json!({ "kind": "theme", "title": "Night", "chosen": chosen });
+        let (status, told) = maker.look_with("mine/night", "night", "1.0.0", &more);
+        assert_eq!(status, 201, "{told}");
+        told
+    };
+    let none = look(&[]);
+    assert_eq!(choices(&none), WORN.map(|id| (id, false)));
+    assert!(
+        !none["drawn"].to_string().contains(".png"),
+        "{}",
+        none["drawn"]
+    );
+    assert!(
+        none["left"].to_string().contains("1 picture in the folder"),
+        "{}",
+        none["left"]
+    );
+    let one = look(&WORN[..1]);
+    assert_eq!(one["findings"], json!([]));
+    let (files, all) = maker.published(&one, "acme.night");
+    let pictures: Vec<_> = files
+        .iter()
+        .filter(|file| file.contains("images/"))
+        .collect();
+    assert_eq!(pictures, ["themes/night/images/picture-1.png"]);
+    assert!(
+        all.contains("picture-1.png") && !all.contains("emma"),
+        "{files:?}"
     );
 }

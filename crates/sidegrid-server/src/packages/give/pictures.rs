@@ -17,6 +17,8 @@ pub struct Pictures<'a> {
     folder: String,
     /// How much there is of others already.
     had: usize,
+    /// Where they are, when that isn't the screen.
+    pub at: String,
     known: BTreeMap<String, Option<String>>,
     /// By their places in the package.
     pub files: BTreeMap<String, Vec<u8>>,
@@ -34,6 +36,7 @@ impl<'a> Pictures<'a> {
             of,
             folder: folder.to_string(),
             had,
+            at: String::new(),
             known: BTreeMap::new(),
             files: BTreeMap::new(),
             left: Vec::new(),
@@ -80,7 +83,9 @@ impl<'a> Pictures<'a> {
                 let goes = match &self.making.wanted.chosen {
                     None => true,
                     Some(chosen) => {
-                        let by = self.choices.picture(chosen, self.of, name, &new);
+                        let by = self
+                            .choices
+                            .picture(chosen, self.of, name, (&new, &self.at));
                         let credit = |by: &&str| !by.trim().is_empty();
                         let credit = by.filter(credit).map(|by| format!("{new}: {}", by.trim()));
                         self.credits.extend(credit);

@@ -94,6 +94,17 @@ impl Parts {
         (is_expected && self.first.contains(*first)).then(|| self.others(&parts[1..]))
     }
 
+    /// Whether this is the name of a value or a command, or begins as one does.
+    pub fn is_name(&self, text: &str) -> bool {
+        let first = text.trim_start_matches('-').split('.').next();
+        first.is_some_and(|first| self.first.contains(first))
+    }
+
+    /// Whether all of a text is the name of a value or a command that there is.
+    pub fn is_whole_name(&self, text: &str) -> bool {
+        self.made_up(text, false).is_some()
+    }
+
     fn others<'t>(&self, parts: &[&'t str]) -> Vec<&'t str> {
         let others = parts.iter().filter(|part| **part != "*" && !self.has(part));
         others.copied().collect()

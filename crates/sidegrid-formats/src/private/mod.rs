@@ -66,6 +66,9 @@ const COMES: [&str; 3] = ["when", "until", "notice"];
 /// What is only so when that is so.
 const ONLY_THEN: [&str; 2] = ["if", "when"];
 
+/// The keys in these are parts of a theme, its options, and what a command takes.
+const NAMED_BY_THE_APP: [&str; 3] = ["styles", "values", "with"];
+
 /// Whether a script says something that is only the user's.
 pub fn is_private_script(code: &str, own: &Own, parts: &Parts) -> bool {
     script::is_private(code, own, parts)
@@ -95,6 +98,8 @@ pub struct Cleaner<'a> {
     place: Vec<String>,
     /// The settings of the widget that this is.
     settings: Vec<Value>,
+    /// This is what a command is told, and all of that is the user's.
+    is_told: bool,
 }
 
 /// What stands in the place of a name that can't be missing.
@@ -157,6 +162,7 @@ impl<'a> Cleaner<'a> {
             ids: BTreeSet::new(),
             place: Vec::new(),
             settings: Vec::new(),
+            is_told: false,
         }
     }
 
@@ -220,7 +226,10 @@ impl<'a> Cleaner<'a> {
             // Rules of the pages have none.
             self.place.extend(text(map, "title"));
         }
+        let was_told = self.is_told;
+        self.is_told |= at == "with";
         let mut stays = self.inside(&way, map, at, widget.as_deref());
+        self.is_told = was_told;
         if way.is("Pinned") && !map.contains_key("widget") && !map.contains_key("rail") {
             stays = false;
         }
@@ -254,14 +263,11 @@ impl<'a> Cleaner<'a> {
                 gone.extend(map.remove(key).map(|_| key.to_string()));
             }
         }
-        if let Some(command) = map.get("do").and_then(Value::as_str)
-            && let Some((_, title)) = shared::acts(command)
+        if let Some((name, title)) = shared::acts(map)
+            && !self.is_open(Open::Touch, &name, &title)
         {
-            let (command, title) = (command.to_string(), title.to_string());
-            if !self.is_open(Open::Touch, &command, &title) {
-                for key in ["do", "with"] {
-                    gone.extend(map.remove(key).map(|_| key.to_string()));
-                }
+            for key in ["do", "with"] {
+                gone.extend(map.remove(key).map(|_| key.to_string()));
             }
         }
         for key in ["connection", "connections"] {
@@ -288,6 +294,9 @@ impl<'a> Cleaner<'a> {
             let (shape, is_listed) = way.at(&key);
             if !is_listed && !way.is_keyed_by("ValueName") {
                 self.id(&key);
+                if !way.has_named_keys() && !NAMED_BY_THE_APP.contains(&at) {
+                    self.reads(&Shape::default(), "", &key);
+                }
             }
             let stays = match (key.as_str(), &mut value) {
                 ("values", Value::Object(values)) if widget.is_some() => self.changes(values),
@@ -465,6 +474,10 @@ impl<'a> Cleaner<'a> {
             };
             let all = value.as_array().map(|all| all.iter().all(is_one));
             if all.unwrap_or_else(|| is_one(value)) {
+                // Anybody has the choice, and which one it is says where the user lives.
+                if let Some(zone) = value.as_str().filter(|text| shared::is_zone(text)) {
+                    self.reads(&Shape::default(), "", zone);
+                }
                 return true;
             }
         }

@@ -1,4 +1,4 @@
-// What of a screen goes to everybody only when its author says yes to it. None of it is ticked to begin with.
+// What of a screen or a theme goes to everybody only when its author says yes to it. None of it is ticked to begin with.
 import { useState } from "react";
 import type { WireLookAtSend, WireSendChoice } from "../../../../formats/types.ts";
 import { Text } from "../../../../ui/field.tsx";
@@ -37,7 +37,8 @@ const GROUPS: { title: string; about: string; kinds: readonly Kind[] }[] = [
   },
   {
     title: "Touches that do something on the PC",
-    about: "They would do it on the PC of whoever uses your screen. Its page on Themely says so.",
+    about:
+      "They would do it with exactly what is said here, on the PC of whoever uses your screen. Its page on Themely says so.",
     kinds: ["touch"],
   },
   { title: "Alerts", about: "They come up on the displays of whoever uses your screen.", kinds: ["alert"] },

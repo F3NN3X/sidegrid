@@ -51,7 +51,7 @@ export default function SendToThemely({ thing, onClose }: { thing: Thing; onClos
   const [filled, setFilled] = useState<Filled>();
   const [look, setLook] = useState<WireSendLook>();
   const [isMine, setMine] = useState(false);
-  /** What of a screen goes that only its author can say yes to: as it is ticked now, and as it was looked at. */
+  /** What of a screen or a theme goes that only its author can say yes to: as it is ticked now, and as it was looked at. */
   const [chosen, setChosen] = useState<Chosen>(NOTHING);
   const [seen, setSeen] = useState<Chosen>(NOTHING);
   const [sent, setSent] = useState<WireSent>();
@@ -129,7 +129,7 @@ export default function SendToThemely({ thing, onClose }: { thing: Thing; onClos
     const { credits, ...rest } = filled;
     const lines = credits.split("\n").map((line) => line.trim());
     const short = rest.short.trim();
-    const own = kind === "screen" && { chosen: asAsked(chosen) };
+    const own = (kind === "screen" || kind === "theme") && { chosen: asAsked(chosen) };
     const asked = { kind, name, ...rest, short, credits: lines.filter(Boolean), next: next === short, ...own };
     setNext(next);
     setMine(false);
