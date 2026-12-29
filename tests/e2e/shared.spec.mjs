@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { crc32, deflateSync } from "node:zlib";
 import { expect, test } from "@playwright/test";
-import { giveToken, ownServer } from "./server.mjs";
+import { giveToken, ownServer, savedDoc } from "./server.mjs";
 
 /** The one who gives a screen away, and the one who gets it. */
 let from;
@@ -160,7 +160,7 @@ test("what can't go stays here and is said, and what somebody got can be passed 
 
   // Two cards on each other: that is said of an export, with what is wrong.
   const file = "mine/screens/tower/screen.json";
-  const tower = JSON.parse(readFileSync(join(to.folder, file), "utf8"));
+  const tower = savedDoc(to.folder, file);
   tower.pages[0].cards[1].at = tower.pages[0].cards[0].at;
   await to.kill();
   has(to, file, tower);
@@ -218,7 +218,7 @@ test("a screen goes to somebody else, and asks for a connection of theirs", asyn
   await page.getByRole("button", { name: "Use the screens of Desk" }).click();
   await page.getByRole("button", { name: "Add Desk to my screens" }).click();
   await expect(page).toHaveURL(/#edit\/desk-2/);
-  const read = (id) => JSON.parse(readFileSync(join(to.folder, `mine/screens/${id}/screen.json`), "utf8"));
+  const read = (id) => savedDoc(to.folder, `mine/screens/${id}/screen.json`);
   expect(read("desk")).toEqual(other);
   const [card] = read("desk-2").pages[0].cards;
   expect(card.widget).toBe("sidegrid/forecast");

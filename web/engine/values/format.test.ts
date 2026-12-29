@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { beforeAll, expect, it } from "vitest";
 import { cases, levels, now, scales, units } from "../../../tests/cases/formats.json";
 import type { ValueChange, ValueFormat, WireUnits } from "../../formats/types";
 import { chosen, format, joined, measureOf, typedOf, type Units, unchosen, untypedOf, type Way } from "./format";
@@ -13,6 +13,9 @@ interface Case {
   now?: string;
   is: string;
 }
+
+/** The names of days and months are loaded with the first date, which took GitHub's machine longer than a test may take. */
+beforeAll(() => void new Intl.DateTimeFormat("en-GB", { month: "short" }).format(0), 60_000);
 
 const moment = (value: number | string) => (typeof value === "string" ? new Date(value).getTime() : value);
 
