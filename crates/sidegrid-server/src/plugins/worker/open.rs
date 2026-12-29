@@ -92,6 +92,8 @@ pub(super) struct Open {
     stilled: Instant,
     /// The ask in `refresh` is to be done again, and when it was the last time.
     is_stale: bool,
+    /// Nobody was there the last time, so nothing but time stands in the way of the next.
+    is_lost: bool,
     refreshed: Option<Instant>,
     tries: usize,
     refused: Duration,
@@ -136,6 +138,7 @@ pub(super) fn all(plugin: &Value, kind: &str, now: Instant) -> Vec<Open> {
             names: BTreeSet::new(),
             stilled: now,
             is_stale: false,
+            is_lost: false,
             refreshed: None,
             tries: 0,
             refused: REFUSED,
@@ -568,6 +571,7 @@ impl Worker {
         } else {
             open.wait(&why, now)
         };
+        self.opens[at].is_lost = matches!(why, Why::End(End::Lost | End::No(_)));
         self.opens[at].not_before = now + wait;
         self.close(at, now, Stage::Closed(now + wait));
         let (down, line) = match why {
@@ -593,6 +597,20 @@ impl Worker {
             self.write(line);
         }
         self.say();
+    }
+
+    /// The PC woke up. The other side let go of what was open long ago, and that isn't always heard here: some would wait for it without an
+    /// end. So each is opened again, but for those that wait because of a key or their own mistake.
+    pub(super) fn open_again(&mut self, now: Instant) {
+        for at in 0..self.opens.len() {
+            let open = &mut self.opens[at];
+            let is_on = matches!(open.stage, Stage::On(..));
+            if !is_on && !(open.is_lost && matches!(open.stage, Stage::Closed(_))) {
+                continue;
+            }
+            (open.tries, open.not_before) = (0, now);
+            self.close(at, now, Stage::Closed(now));
+        }
     }
 
     /// The helper did something by itself: what the script had of any of them can't be trusted.

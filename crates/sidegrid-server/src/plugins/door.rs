@@ -9,7 +9,7 @@ use super::waits::KEY_REFUSED;
 use crate::connections::origin;
 use serde_json::{Map, Value};
 use sidegrid_formats::{braces, fill_path, percent_decode};
-use sidegrid_sources::asking::{Ask, Events, Fail, Live, Reach, Said, Stream, basic};
+use sidegrid_sources::asking::{Ask, Events, Fail, Live, Reach, Said, Stream, Wanted, basic};
 use sidegrid_sources::{Connection, Net, Secret};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -561,10 +561,17 @@ impl Door {
         }
     }
 
-    /// A picture or a stream of the connection's own, with the sign-in.
-    pub async fn stream(&self, url: Url) -> Result<Stream, No> {
-        self.begun(url, &self.whose, async |net, ask| net.stream(ask).await)
-            .await
+    /// A picture or a stream of the connection's own, with the sign-in. Of a clip it can be a part, and the server says whether it is.
+    pub async fn stream(&self, url: Url, wanted: Option<Wanted>) -> Result<Stream, No> {
+        let go = async move |net: &Net, ask: &Ask<'_>| {
+            let ask = Ask {
+                url: ask.url.clone(),
+                part: wanted,
+                ..*ask
+            };
+            net.stream(&ask).await
+        };
+        self.begun(url, &self.whose, go).await
     }
 
     /// A connection that stays open. What its server says to that, also that it is to be left alone, is nothing to the asks.
@@ -646,8 +653,9 @@ impl Door {
     }
 
     /// One from somewhere else that the plugin lists, and nothing of the sign-in goes there.
-    pub async fn stream_of_others(&self, url: Url) -> Result<Stream, No> {
+    pub async fn stream_of_others(&self, url: Url, wanted: Option<Wanted>) -> Result<Stream, No> {
         let ask = Ask {
+            part: wanted,
             whose: Some(&self.whose),
             aside: true,
             ..Ask::of(url)
@@ -833,7 +841,7 @@ mod tests {
         let gone = timeout(Duration::from_millis(500), asks(&door, "now")).await;
         assert!(gone.is_err(), "whoever asked is gone before the answer");
         let url = door.url("cover", &Map::new()).expect("an address");
-        assert_eq!(door.stream(url).await.err(), Some(No::Unanswered));
+        assert_eq!(door.stream(url, None).await.err(), Some(No::Unanswered));
         assert_eq!(asks(&door, "now").await, Err(No::Unanswered));
         assert_eq!(logins.load(Ordering::SeqCst), 1);
     }

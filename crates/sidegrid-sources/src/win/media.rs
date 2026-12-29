@@ -6,6 +6,7 @@ use crate::media::cover::{self, Change};
 use crate::media::tint;
 use crate::media::{Act, Link, Machine, Track};
 use crate::reading::Stop;
+use crate::wake;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, mpsc};
@@ -226,6 +227,66 @@ fn small(bytes: &[u8], busy: &super::Busy) -> Option<Vec<u8>> {
     Some(pixels.to_vec())
 }
 
+/// Apple Music puts the album behind the artist and leaves the field for it empty. Another player's artist can really have a dash in the
+/// name, so only what Apple Music says is parted, and only where it can be parted in one way.
+fn parted(id: &str, artist: String, album: String) -> (String, String) {
+    if !id.starts_with("AppleInc.AppleMusicWin_") || !album.is_empty() {
+        return (artist, album);
+    }
+    let mut parts = artist.split(" — ");
+    match (parts.next(), parts.next(), parts.next()) {
+        (Some(by), Some(on), None) if !by.trim().is_empty() && !on.trim().is_empty() => {
+            (by.trim().into(), on.trim().into())
+        }
+        _ => (artist, album),
+    }
+}
+
+/// The system's media controls can stop telling of a player, and then say for good that there is none. Asked for again they know it, so
+/// they are after a while with nothing to read, later each time, and at once when the PC woke up.
+struct Renewal {
+    /// Since when there is nothing, and how long it may stay so.
+    empty: Option<Instant>,
+    wait: Duration,
+    wakes: u64,
+}
+
+impl Renewal {
+    const FIRST: Duration = Duration::from_secs(30);
+    const LONGEST: Duration = Duration::from_secs(120);
+
+    fn new(wakes: u64) -> Self {
+        Self {
+            empty: None,
+            wait: Self::FIRST,
+            wakes,
+        }
+    }
+
+    /// How the last read went.
+    fn read(&mut self, is_there: bool, now: Instant) {
+        if is_there {
+            (self.empty, self.wait) = (None, Self::FIRST);
+        } else {
+            self.empty.get_or_insert(now);
+        }
+    }
+
+    /// Whether they are to be asked for again now.
+    fn is_due(&mut self, now: Instant, wakes: u64) -> bool {
+        if std::mem::replace(&mut self.wakes, wakes) != wakes {
+            (self.empty, self.wait) = (None, Self::FIRST);
+            return true;
+        }
+        let is_due = self.empty.is_some_and(|since| now - since >= self.wait);
+        if is_due {
+            self.empty = Some(now);
+            self.wait = (self.wait * 2).min(Self::LONGEST);
+        }
+        is_due
+    }
+}
+
 /// What the thread keeps between reads of the cover.
 #[derive(Default)]
 struct Covers {
@@ -244,6 +305,7 @@ fn read(session: &Session, id: &str, covers: &mut Covers, busy: &super::Busy) ->
         text(props.Artist()),
         text(props.AlbumTitle()),
     );
+    let (artist, album) = parted(id, artist, album);
     let playing = session
         .GetPlaybackInfo()
         .and_then(|i| i.PlaybackStatus())
@@ -355,7 +417,7 @@ fn run(
     }
     // The system's media controls can be slow to answer, or not up yet at sign-in: asked again after a growing wait.
     let mut tries = 0u32;
-    let manager = loop {
+    let mut manager = loop {
         if let Some(manager) =
             busy.call(|| wait(Manager::RequestAsync(), CALL_LIMIT * 2, Some(busy)))
         {
@@ -371,10 +433,11 @@ fn run(
             std::thread::sleep(IDLE);
         }
     };
-    let manager_token = manager.CurrentSessionChanged(&waker(wake)).ok();
+    let mut manager_token = manager.CurrentSessionChanged(&waker(wake)).ok();
     let mut followed: Option<Followed> = None;
     let mut covers = Covers::default();
     let mut failed = false;
+    let mut renewal = Renewal::new(wake::count());
     let mut acts = Vec::new();
     let _ = wake.send(Wake::Changed);
     while !stop.load(Ordering::SeqCst) {
@@ -391,7 +454,16 @@ fn run(
                 }
             }
             Err(mpsc::RecvTimeoutError::Timeout) => {
-                if !(failed || covers.track.pending()) {
+                if renewal.is_due(Instant::now(), wake::count()) {
+                    let new =
+                        busy.call(|| wait(Manager::RequestAsync(), CALL_LIMIT * 2, Some(busy)));
+                    let Some(new) = new else { continue };
+                    if let Some(token) = manager_token.take() {
+                        let _ = manager.RemoveCurrentSessionChanged(token);
+                    }
+                    manager_token = new.CurrentSessionChanged(&waker(wake)).ok();
+                    manager = new;
+                } else if !(failed || covers.track.pending()) {
                     continue;
                 }
             }
@@ -423,6 +495,7 @@ fn run(
             .and_then(|f| busy.call(|| read(&f.session, &f.id, &mut covers, busy)));
         // A session that is there but cannot be followed or read keeps what was shown, and is tried again after a second.
         failed = present && read.is_none();
+        renewal.read(read.is_some(), Instant::now());
         if !present {
             covers = Covers::default();
         }
@@ -445,6 +518,48 @@ fn run(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_apple_music_has_the_album_behind_the_artist() {
+        const APPLE: &str = "AppleInc.AppleMusicWin_nzyj5cx40ttqa!App";
+        let of = |id: &str, artist: &str, album: &str| parted(id, artist.into(), album.into());
+        let is = |artist: &str, album: &str| (artist.to_string(), album.to_string());
+        let both = of(APPLE, "Low Tide — Harbour Lights - EP", "");
+        assert_eq!(both, is("Low Tide", "Harbour Lights - EP"));
+        for (id, artist, album) in [
+            ("Spotify.exe", "Low — Tide", ""),
+            (APPLE, "Low — Tide", "Harbour Lights"),
+            (APPLE, "Low-Tide", ""),
+            (APPLE, "Low — Tide — Harbour Lights", ""),
+            (APPLE, "Low Tide — ", ""),
+        ] {
+            assert_eq!(of(id, artist, album), is(artist, album), "{id} {artist}");
+        }
+    }
+
+    #[test]
+    fn media_controls_that_know_of_nothing_are_asked_for_again_later_each_time() {
+        let start = Instant::now();
+        let at = |seconds| start + Duration::from_secs(seconds);
+        // Looked at each second with nothing there: at which seconds they are asked for again.
+        let asked = |renewal: &mut Renewal, from: u64, to: u64| {
+            let is_due = |second: &u64| {
+                let is_due = renewal.is_due(at(*second), 0);
+                renewal.read(false, at(*second));
+                is_due
+            };
+            (from..to).filter(is_due).collect::<Vec<_>>()
+        };
+        let mut renewal = Renewal::new(0);
+        renewal.read(true, at(0));
+        assert!(!renewal.is_due(at(1000), 0), "a player is there");
+        renewal.read(false, at(1000));
+        assert_eq!(asked(&mut renewal, 1000, 1400), [1030, 1090, 1210, 1330]);
+        renewal.read(true, at(1400));
+        assert_eq!(asked(&mut renewal, 1401, 1440), [1431]);
+        assert!(renewal.is_due(at(1441), 1), "the PC woke up");
+        assert!(!renewal.is_due(at(1442), 1));
+    }
 
     #[test]
     fn windows_takes_a_picture_apart_for_its_colour() {

@@ -75,6 +75,11 @@ fn steam_has_its_games_in_several_folders_and_a_damaged_one_is_one_less() {
     );
     own("5", "\u{0}\u{1}{{{{");
     own("228980", &manifest(228_980, "What others need", ""));
+    own("1493710", &manifest(1_493_710, "Proton Experimental", ""));
+    own(
+        "1628350",
+        &manifest(1_628_350, "Steam Linux Runtime 3.0", ""),
+    );
     folder.write(
         "second drive/steamapps/appmanifest_7.acf",
         &manifest(7, "Low Orbit", ""),

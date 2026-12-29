@@ -3,8 +3,8 @@
 use std::io;
 use windows_sys::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_MORE_DATA, ERROR_SUCCESS};
 use windows_sys::Win32::System::Registry::{
-    HKEY_CURRENT_USER, REG_EXPAND_SZ, REG_SZ, RRF_NOEXPAND, RRF_RT_REG_EXPAND_SZ, RRF_RT_REG_SZ,
-    RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW,
+    HKEY_CURRENT_USER, REG_EXPAND_SZ, REG_SZ, RRF_NOEXPAND, RRF_RT_REG_BINARY,
+    RRF_RT_REG_EXPAND_SZ, RRF_RT_REG_SZ, RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW,
 };
 
 /// Text, and whether Windows puts in what stands between two `%`.
@@ -69,6 +69,31 @@ pub fn read(key: &str, name: &str) -> io::Result<Option<Text>> {
             }
         }
     }
+}
+
+/// The bytes of a small value that is no text, such as one that Windows keeps for itself. None when there is no such value.
+pub fn read_bytes(key: &str, name: &str) -> io::Result<Option<Vec<u8>>> {
+    let (key, name) = (wide(key), wide(name));
+    let mut bytes = vec![0u8; 256];
+    let mut length = u32::try_from(bytes.len()).map_err(io::Error::other)?;
+    // SAFETY: the texts end with a zero, and `length` is how much `bytes` holds.
+    let code = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            key.as_ptr(),
+            name.as_ptr(),
+            RRF_RT_REG_BINARY,
+            std::ptr::null_mut(),
+            bytes.as_mut_ptr().cast(),
+            &raw mut length,
+        )
+    };
+    if code == ERROR_FILE_NOT_FOUND {
+        return Ok(None);
+    }
+    checked(code)?;
+    bytes.truncate(length as usize);
+    Ok(Some(bytes))
 }
 
 /// None takes it out.

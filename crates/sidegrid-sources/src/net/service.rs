@@ -1,6 +1,7 @@
 //! What a service with an account is asked, with a key in the address, a header or a form. Such a request follows no redirect, so
 //! what is in it goes nowhere else. An answer of 400 to 499 is no failure here: who asked knows what it means.
 use super::plain::{ELSEWHERE, NOT_VALID};
+use super::range::Wanted;
 use super::{
     Fail, Held, Left, Net, Pace, Reach, TIMEOUT, TOO_LARGE, Turn, asked_to_wait, not_allowed,
     not_sent, read,
@@ -57,6 +58,8 @@ pub struct Ask<'a> {
     /// Whatever the server says is an answer, also a redirect, which is not followed, and one of which the end is missing. For a request
     /// that must not be sent again only because it was answered in an unusual way.
     pub takes_any: bool,
+    /// Only this part of it. A server may give all of it instead.
+    pub part: Option<Wanted>,
 }
 
 impl Ask<'_> {
@@ -75,6 +78,7 @@ impl Ask<'_> {
             by: None,
             longest: None,
             takes_any: false,
+            part: None,
         }
     }
 
@@ -120,6 +124,10 @@ impl Said {
 /// An answer that is read bit by bit, and may have no end.
 pub struct Stream {
     pub media_type: String,
+    /// How long it is, when the server says so.
+    pub length: Option<u64>,
+    /// Which part it is, as the server says it, when it is only one.
+    pub part: Option<String>,
     response: reqwest::Response,
 }
 
@@ -176,8 +184,12 @@ impl Net {
             let media_type = response.headers().get("content-type");
             let media_type = media_type.and_then(|v| v.to_str().ok());
             let media_type = media_type.unwrap_or_default().to_string();
+            let part = response.headers().get("content-range");
+            let part = part.and_then(|v| v.to_str().ok()).unwrap_or_default();
             Ok(Stream {
                 media_type,
+                length: response.content_length(),
+                part: (status == 206).then(|| part.to_string()),
                 response,
             })
         };
@@ -221,6 +233,9 @@ impl Net {
         if let Some(meant) = ask.url.host_str().filter(|_| self.instead.is_some()) {
             // The stand-in is asked for every host, and hears which one was meant.
             request = request.header("X-Meant", meant);
+        }
+        if let Some(part) = ask.part {
+            request = request.header("Range", part.header());
         }
         let request = with_headers(request, ask.headers)
             .ok_or_else(|| failed("the request failed".into()))?;

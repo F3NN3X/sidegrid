@@ -4,6 +4,7 @@ mod met_norway;
 mod open_meteo;
 
 use crate::net::{Answer, Reach, Validators};
+use crate::wake::Wakes;
 use crate::{Connection, Context, Net, Reading, Run, Source, State, Stop};
 use forecast::{Forecast, Place, Sun, named};
 use jiff::{Timestamp, tz::TimeZone};
@@ -435,6 +436,7 @@ impl Source for Weather {
             let mut cache = HashMap::<String, Cached>::new();
             let mut last = BTreeMap::<String, Value>::new();
             let mut is_start = true;
+            let mut wakes = Wakes::default();
             // What is in the file. None until it could be read, and nothing is written over it before.
             let mut kept: Option<Value> = None;
             'places: loop {
@@ -514,6 +516,11 @@ impl Source for Weather {
                 tokio::select! {
                     () = ctx.changed() => {},
                     () = tokio::time::sleep_until(due) => {},
+                    () = wakes.next() => {
+                        let now = Instant::now();
+                        let failed = cache.values_mut().filter(|item| item.failed);
+                        failed.for_each(|item| item.next = now);
+                    }
                     () = ctx.stopped() => return Ok(())
                 }
             }

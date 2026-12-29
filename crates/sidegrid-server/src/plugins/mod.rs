@@ -21,7 +21,7 @@ mod worker;
 
 pub use packages::container;
 pub use passed::Of;
-pub use pictures::{Media, SILENT};
+pub use pictures::{LARGEST_CLIP, Media, SILENT};
 
 use crate::log;
 use crate::store::Store;

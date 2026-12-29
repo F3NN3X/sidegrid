@@ -12,6 +12,7 @@ use crate::values::plugins::Watched;
 use open::Open;
 use serde_json::{Map, Value};
 use sidegrid_scripts::{Failures, Helper, Outcome};
+use sidegrid_sources::wake::Wakes;
 use sidegrid_sources::{Reading, State};
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -126,6 +127,7 @@ pub struct Worker {
     /// The lines it wrote in the log.
     said: BTreeSet<String>,
     left_out: bool,
+    wakes: Wakes,
 }
 
 impl Worker {
@@ -141,6 +143,7 @@ impl Worker {
             room: Room::default(),
             said: BTreeSet::new(),
             left_out: false,
+            wakes: Wakes::default(),
         }
     }
 
@@ -157,6 +160,9 @@ impl Worker {
         while !one.is_over() {
             let again = one.take_again();
             let now = Instant::now();
+            if self.wakes.is_new() {
+                self.woke(now);
+            }
             for due in self.due.iter_mut().filter(|d| again.contains(&d.name)) {
                 due.next = now;
             }
@@ -175,12 +181,25 @@ impl Worker {
                         next.map(|(_, next)| if next > now { next } else { now + open::HELD });
                     let next = next.into_iter().chain(soon).min();
                     let next = next.unwrap_or(now + LOOK);
+                    let until = next.min(now + LOOK);
                     runs.net
-                        .block_on(wait(&one, &mut pages, next.min(now + LOOK)));
+                        .block_on(wait(&one, &mut pages, &mut self.wakes, until));
                     self.look(&mut runs);
                 }
             }
         }
+    }
+
+    /// The PC woke up. What found nobody is done now, and what waits because of a key or its own mistake goes on waiting.
+    fn woke(&mut self, now: Instant) {
+        let was_away = |due: &&mut Due| {
+            let wrong = due.went.as_ref().and_then(|went| went.as_ref().err());
+            wrong.is_some_and(|wrong| wrong.is_away() && !wrong.is_refused)
+        };
+        for due in self.due.iter_mut().filter(was_away) {
+            due.next = now;
+        }
+        self.open_again(now);
     }
 
     /// Has what watches the pages be done soon when they show something that it wasn't told of. One that failed waits its time.
@@ -445,8 +464,13 @@ fn is_told(one: &One, watches: &[String], watched: &Watched) -> bool {
     one.watched(watches).iter().all(is_known)
 }
 
-/// Waits until then, unless the connection is over or something is to be done at once.
-async fn wait(one: &One, pages: &mut Option<watch::Receiver<()>>, until: Instant) {
+/// Waits until then, unless the connection is over, something is to be done at once or the PC woke up.
+async fn wait(
+    one: &One,
+    pages: &mut Option<watch::Receiver<()>>,
+    wakes: &mut Wakes,
+    until: Instant,
+) {
     let change = async {
         let is_told = match pages {
             Some(pages) => pages.changed().await.is_ok(),
@@ -460,6 +484,7 @@ async fn wait(one: &One, pages: &mut Option<watch::Receiver<()>>, until: Instant
         () = change => {}
         () = one.ends() => {}
         () = one.hurry.notified() => {}
+        () = wakes.seen() => {}
         () = sleep(until.saturating_duration_since(Instant::now())) => {}
     }
 }

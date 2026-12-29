@@ -338,6 +338,27 @@ async fn what_an_error_says_holds_no_address() {
 }
 
 #[tokio::test]
+async fn after_a_wake_only_a_wait_that_the_host_asked_for_stays() {
+    let net = Net::relaxed();
+    let gone = reply("500 Oops", "", "");
+    let (url, seen) = serve(vec![gone, reply("429 Wait", "Retry-After: 600\r\n", "")]).await;
+    let ask = async || {
+        let got = net.get(&url, Reach::Typed, "*/*", None, 100).await;
+        got.unwrap_err()
+    };
+    assert!(!matches!(ask().await, Fail::Wait(_)));
+    assert!(matches!(ask().await, Fail::Wait(_)));
+    net.woke();
+    assert!(!matches!(ask().await, Fail::Wait(_)), "it is asked at once");
+    net.woke();
+    assert!(
+        matches!(ask().await, Fail::Wait(_)),
+        "not as long as it was asked to wait"
+    );
+    assert_eq!(seen.lock().unwrap().len(), 2);
+}
+
+#[tokio::test]
 async fn a_person_waits_only_for_what_the_host_asked_for() {
     let net = Net::relaxed();
     let (url, seen) = serve(vec![

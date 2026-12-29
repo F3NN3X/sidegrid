@@ -44,6 +44,11 @@ description = "Whether the sidegrid command is in the terminal, and puts it ther
 commands.allow = ["terminal", "set_terminal"]
 
 [[permission]]
+identifier = "login"
+description = "Whether Windows' own switch keeps Sidegrid from starting with it, and opens the page of Windows with that switch."
+commands.allow = ["login_is_off", "open_startup_apps"]
+
+[[permission]]
 identifier = "updates"
 description = "Says whether there is another version, looks for one, fetches it, and installs it when the user said so."
 commands.allow = ["update_state", "update_look", "update_later", "update_seen", "update_install"]

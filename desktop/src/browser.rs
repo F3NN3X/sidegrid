@@ -46,6 +46,16 @@ pub fn open(url: &Url) {
     }
 }
 
+/// Shows Windows' own list of the programs that start with it. Which page of Windows it is, no page of ours can say.
+#[tauri::command]
+pub fn open_startup_apps() {
+    show(
+        "open",
+        "ms-settings:startupapps".as_ref(),
+        "the settings of Windows",
+    );
+}
+
 /// Shows the folder of one of the user's own widgets. A page only says which: no path, and nothing that Windows would start.
 #[tauri::command]
 pub fn open_widget(keeper: State<'_, Keeper>, id: &str) {
