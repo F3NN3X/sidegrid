@@ -55,9 +55,11 @@
       "icon": "bolt",
       "type": "word",
       "map": {
+        "cpu": "Only the processor, not the whole PC",
+        "gpu": "Only the graphics card, not the whole PC",
         "parts": "Only processor and graphics card, not the whole PC",
         "whole": "The whole PC",
-        "both": "Partly the whole PC, partly only processor and graphics card"
+        "mixed": "Not always the same parts of the PC"
       }
     },
     "energy.month.of": {
@@ -66,9 +68,11 @@
       "icon": "bolt",
       "type": "word",
       "map": {
+        "cpu": "Only the processor, not the whole PC",
+        "gpu": "Only the graphics card, not the whole PC",
         "parts": "Only processor and graphics card, not the whole PC",
         "whole": "The whole PC",
-        "both": "Partly the whole PC, partly only processor and graphics card"
+        "mixed": "Not always the same parts of the PC"
       }
     },
     "energy.currency": { "label": "Currency of the energy cost", "short": "Currency", "icon": "bolt", "type": "text" }

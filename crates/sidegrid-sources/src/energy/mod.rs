@@ -5,7 +5,7 @@ mod days;
 use crate::host::{Context, Run, Source};
 use crate::reading::{Reading, State, Stop};
 use crate::sensors::Share;
-use days::{Days, GAP, Taken, Used};
+use days::{Days, GAP, Of, Taken, Used};
 use serde_json::{Value, json};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -19,11 +19,17 @@ const LAST: Duration = Duration::from_secs(2);
 
 pub struct Energy {
     share: Arc<Share>,
+    /// The time here. A test has one of its own.
+    clock: Box<dyn Fn() -> OffsetDateTime + Send + Sync>,
 }
 
 impl Energy {
     pub fn new(share: Arc<Share>) -> Self {
-        Self { share }
+        let clock = || OffsetDateTime::now_local().unwrap_or_else(|_| OffsetDateTime::now_utc());
+        Self {
+            share,
+            clock: Box::new(clock),
+        }
     }
 }
 
@@ -78,7 +84,7 @@ fn readings(days: &Days, set: &Set, today: time::Date) -> Vec<Reading> {
         let cost = used?.wh / 1000.0 * set.price?;
         Some((cost * 100.0).round() / 100.0)
     };
-    let time = |used: Option<Used>| used.map(|used| used.seconds.round());
+    let time = |used: Option<Used>| used.map(|used| used.seconds().round());
     // What today is measured by, and until something was, what the days before were.
     let of = day.or(month).or(before).map(|used| used.of());
     vec![
@@ -101,15 +107,14 @@ impl Energy {
     /// The power now, of the sensor that was chosen and otherwise of the parts, and when that was so.
     fn taken(&self, set: &Set) -> Option<(Instant, Taken)> {
         let watts = self.share.watts()?;
-        let (watts_now, is_whole) = match &set.sensor {
+        let (now, of) = match (&set.sensor, watts.cpu, watts.gpu) {
             // While the one that was chosen says nothing, the parts aren't taken for it.
-            Some(id) => (watts.of(id)?, true),
-            None => (watts.parts?, false),
+            (Some(id), ..) => (watts.of(id)?, Of::Whole),
+            (None, Some(cpu), Some(gpu)) => (cpu + gpu, Of::Parts),
+            (None, Some(cpu), None) => (cpu, Of::Cpu),
+            (None, None, gpu) => (gpu?, Of::Gpu),
         };
-        let taken = Taken {
-            watts: watts_now,
-            is_whole,
-        };
+        let taken = Taken { watts: now, of };
         Some((watts.at, taken))
     }
 
@@ -127,8 +132,7 @@ impl Energy {
             }
             if let Some(days) = &mut days {
                 let set = Set::of(context);
-                let today =
-                    OffsetDateTime::now_local().unwrap_or_else(|_| OffsetDateTime::now_utc());
+                let today = (self.clock)();
                 let now = self.taken(&set);
                 if let (Some((before, from)), Some((at, to))) = (last, now)
                     && at > before
@@ -160,67 +164,126 @@ impl Energy {
 mod tests {
     use super::*;
     use crate::host::Host;
-    use crate::{Recorder, start};
+    use crate::{Recorder, Running, start};
+    use std::sync::Mutex;
+    use time::{Date, Month, Time};
+
+    /// A sensor program that says what it is told to, once a second, to a source with a clock of its own.
+    struct Made {
+        share: Arc<Share>,
+        host: Arc<Recorder>,
+        now: Arc<Mutex<OffsetDateTime>>,
+        at: Instant,
+    }
+
+    impl Made {
+        /// Late in the evening of the last day of a month.
+        fn new() -> Self {
+            let date = Date::from_calendar_date(2026, Month::September, 30).expect("a day");
+            let time = Time::from_hms(22, 0, 0).expect("a time");
+            Self {
+                share: Arc::default(),
+                host: Arc::new(Recorder::new()),
+                now: Arc::new(Mutex::new(date.with_time(time).assume_utc())),
+                at: Instant::now(),
+            }
+        }
+
+        fn begin(&self) -> Running {
+            let now = Arc::clone(&self.now);
+            let source = Energy {
+                share: Arc::clone(&self.share),
+                clock: Box::new(move || *now.lock().expect("held")),
+            };
+            start(Arc::new(source), self.host.clone())
+        }
+
+        async fn tick(&mut self, times: u32, parts: &Value, whole: &Value) {
+            for _ in 0..times {
+                self.at += EVERY;
+                *self.now.lock().expect("held") += EVERY;
+                let rows = json!([{ "id": "psu", "power": whole }, { "id": "cpu", "part": "cpu", "power": 100 }]);
+                let all = [
+                    Reading::new("power.parts", parts.clone()),
+                    Reading::new("pc.sensors", rows),
+                ];
+                self.share.measured(&all, self.at);
+                tokio::time::sleep(EVERY).await;
+            }
+        }
+
+        fn of(&self, name: &str) -> Value {
+            self.host.values()[name].clone()
+        }
+
+        fn kept(&self) -> Value {
+            let kept = self.host.kept("energy");
+            kept.ok().flatten().expect("kept")
+        }
+    }
+
+    /// The file is written in real time, and made-up time would run out before that.
+    async fn stop(running: Running) {
+        tokio::time::resume();
+        running.stop().await;
+        tokio::time::pause();
+    }
+
+    fn both() -> Value {
+        json!([{ "kind": "cpu", "power": 160 }, { "kind": "gpu", "power": 200 }])
+    }
 
     #[tokio::test(start_paused = true)]
-    async fn it_counts_goes_on_after_a_restart_and_takes_no_part_for_the_whole() {
-        let share = Arc::new(Share::default());
-        let host = Arc::new(Recorder::new());
-        host.set_setting("energy.price", json!(0.5));
-        let mut at = Instant::now();
-        let mut say = |power: Value| {
-            at += Duration::from_secs(1);
-            let rows = json!([{ "id": "psu", "power": power }]);
-            let all = [
-                Reading::new("power.total", 360.0),
-                Reading::new("pc.sensors", rows),
-            ];
-            share.measured(&all, at);
-        };
-        let begin = || start(Arc::new(Energy::new(Arc::clone(&share))), host.clone());
-        let wait = async || tokio::time::sleep(EVERY).await;
-        let of = |name: &str| host.values()[name].clone();
-        let running = begin();
-        wait().await;
-        assert_eq!(
-            (of("energy.today"), of("energy.month.cost")),
-            (Value::Null, Value::Null)
-        );
-        for _ in 0..101 {
-            say(json!(720.0));
-            wait().await;
-        }
-        // The file is written in real time, and made-up time would run out before that.
-        tokio::time::resume();
-        running.stop().await;
-        tokio::time::pause();
+    async fn it_counts_goes_on_after_a_restart_and_names_what_it_counted() {
+        let mut made = Made::new();
+        made.host.set_setting("energy.price", json!(0.5));
+        let running = made.begin();
+        tokio::time::sleep(EVERY).await;
+        let empty = (made.of("energy.today"), made.of("energy.month.cost"));
+        assert_eq!(empty, (Value::Null, Value::Null));
+        made.tick(101, &both(), &json!(720)).await;
+        stop(running).await;
         // 100 seconds of 360 W are 10 Wh. The time while it was stopped isn't counted.
-        let running = begin();
-        wait().await;
-        assert_eq!(
-            (of("energy.today"), of("energy.today.time")),
-            (json!(10.0), json!(100.0))
-        );
-        assert_eq!(
-            (of("energy.today.cost"), of("energy.of")),
-            (json!(0.01), json!("parts"))
-        );
+        let running = made.begin();
+        tokio::time::sleep(EVERY).await;
+        let used = (made.of("energy.today"), made.of("energy.today.time"));
+        assert_eq!(used, (json!(10.0), json!(100.0)));
+        let cost = (made.of("energy.today.cost"), made.of("energy.currency"));
+        assert_eq!(cost, (json!(0.01), Value::Null));
+        assert_eq!(made.of("energy.of"), "parts");
+        // The graphics card says nothing more.
+        let only = json!([{ "kind": "cpu", "power": 160 }]);
+        made.tick(12, &only, &Value::Null).await;
+        assert_eq!(made.of("energy.of"), "mixed");
         // The sensor of the whole PC is chosen, and then says nothing.
-        host.set_setting("energy.sensor", json!("psu"));
-        for _ in 0..52 {
-            say(json!(720.0));
-            wait().await;
-        }
-        for _ in 0..20 {
-            say(Value::Null);
-            wait().await;
-        }
-        // The file is written in real time, and made-up time would run out before that.
-        tokio::time::resume();
-        running.stop().await;
-        tokio::time::pause();
-        let kept = host.kept("energy").ok().flatten().expect("kept");
-        assert_eq!(kept["days"][0][3], json!(51.0), "{kept}");
-        assert_eq!(kept["days"][0][2], json!(151.0), "{kept}");
+        made.host.set_setting("energy.sensor", json!("psu"));
+        made.tick(52, &both(), &json!(720)).await;
+        made.tick(20, &both(), &Value::Null).await;
+        // One of a known part is none of the whole PC, whatever the settings say.
+        made.host.set_setting("energy.sensor", json!("cpu"));
+        made.tick(20, &both(), &json!(720)).await;
+        stop(running).await;
+        assert_eq!(made.kept()["days"][0][2], json!([11.0, 0.0, 100.0, 51.0]));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn at_midnight_another_day_begins_and_at_the_end_of_a_month_another_month() {
+        let mut made = Made::new();
+        let running = made.begin();
+        made.tick(2 * 3600 - 10, &both(), &Value::Null).await;
+        let before = made.of("energy.today").as_f64().expect("counted");
+        assert!((before - 720.0).abs() < 3.0, "{before}");
+        assert_eq!(
+            (made.of("energy.yesterday"), made.of("energy.month")),
+            (Value::Null, json!(before))
+        );
+        made.tick(1010, &both(), &Value::Null).await;
+        let whole = made.of("energy.yesterday").as_f64().expect("counted");
+        assert!((whole - 720.0).abs() < 1.5, "{whole}");
+        let today = made.of("energy.today").as_f64().expect("counted");
+        assert!((today - 100.0).abs() < 1.5, "{today}");
+        assert_eq!(made.of("energy.month"), json!(today));
+        stop(running).await;
+        assert_eq!(made.kept()["days"].as_array().map(Vec::len), Some(2));
     }
 }

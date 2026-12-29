@@ -43,9 +43,10 @@ fn lock<T>(of: &Mutex<T>) -> MutexGuard<'_, T> {
 #[derive(Clone)]
 pub struct Watts {
     pub at: Instant,
-    /// Of the processors and graphics cards together.
-    pub parts: Option<f64>,
-    /// Every sensor of power, by its id in `pc.sensors`.
+    /// Of the processors, and of the graphics cards that aren't in one.
+    pub cpu: Option<f64>,
+    pub gpu: Option<f64>,
+    /// Every other sensor of power, by its id in `pc.sensors`.
     all: Vec<(String, f64)>,
 }
 
@@ -74,10 +75,23 @@ impl Share {
     pub(crate) fn measured(&self, readings: &[Reading], at: Instant) {
         let of = |name: &str| readings.iter().find(|r| r.name == name).map(|r| &r.value);
         let rows = of("pc.sensors").and_then(Value::as_array);
-        let one = |row: &Value| Some((row["id"].as_str()?.to_string(), row["power"].as_f64()?));
+        let one = |row: &Value| {
+            let power = row["power"].as_f64().filter(|_| row["part"].is_null())?;
+            Some((row["id"].as_str()?.to_string(), power))
+        };
+        let parts = of("power.parts").and_then(Value::as_array);
+        let sum = |kind: &str| {
+            let own = parts
+                .into_iter()
+                .flatten()
+                .filter(|row| row["kind"] == kind);
+            own.filter_map(|row| row["power"].as_f64())
+                .reduce(|a, b| a + b)
+        };
         *lock(&self.watts) = Some(Watts {
             at,
-            parts: of("power.total").and_then(Value::as_f64),
+            cpu: sum("cpu"),
+            gpu: sum("gpu"),
             all: rows.into_iter().flatten().filter_map(one).collect(),
         });
     }

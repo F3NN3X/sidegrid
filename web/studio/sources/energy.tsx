@@ -17,14 +17,14 @@ interface Sensor {
   title: string;
 }
 
-/** Every sensor of this PC that says a power. */
+/** Every sensor of this PC that says a power, but for those of a processor or a graphics card: they are counted already, and no whole PC. */
 function useSensors(): readonly Sensor[] {
   const [sensors, setSensors] = useState<readonly Sensor[]>([]);
   useEffect(
     () =>
       theLive().listen("pc.sensors", (_, rows) => {
         const next = (Array.isArray(rows) ? rows : []).flatMap((row) =>
-          isItem(row) && row.kind === "power" && typeof row.id === "string"
+          isItem(row) && row.kind === "power" && !row.part && typeof row.id === "string"
             ? [{ value: row.id, title: typeof row.name === "string" ? row.name : row.id }]
             : [],
         );
@@ -43,7 +43,7 @@ export function EnergyPrice() {
   const trouble = troubleOf(settings);
   const isGone = sensor !== undefined && !sensors.some(({ value }) => value === sensor);
   const options = [
-    { value: "", title: "Processor and graphics card only" },
+    { value: "", title: "None: count processor and graphics card" },
     ...(isGone ? [{ value: sensor, title: "Chosen sensor, unavailable" }] : []),
     ...sensors,
   ];
@@ -73,7 +73,7 @@ export function EnergyPrice() {
         </Line>
         <Line
           label="Power sensor of the whole PC"
-          hint="Some power supplies have one. Without it, only the processor and graphics card are counted, which is less than the PC takes from the socket."
+          hint="Some power supplies have one. Without it, only what the processor and graphics card say is counted, which is less than the PC takes from the socket."
           isWide
         >
           <Choice

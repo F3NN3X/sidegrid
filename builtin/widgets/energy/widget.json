@@ -32,7 +32,16 @@
               {
                 "col": [
                   { "text": "{energy.today}" },
-                  { "text": "{energy.currency} {energy.today.cost}", "style": "label", "if": "energy.today.cost" }
+                  {
+                    "text": "{energy.currency} {energy.today.cost}",
+                    "style": "label",
+                    "if": { "all": ["energy.today.cost", "energy.currency"] }
+                  },
+                  {
+                    "text": "Cost {energy.today.cost}",
+                    "style": "label",
+                    "if": { "all": ["energy.today.cost", "!energy.currency"] }
+                  }
                 ],
                 "align": "end"
               }
@@ -62,7 +71,12 @@
                   {
                     "text": "{energy.currency} {energy.yesterday.cost}",
                     "style": "label",
-                    "if": "energy.yesterday.cost"
+                    "if": { "all": ["energy.yesterday.cost", "energy.currency"] }
+                  },
+                  {
+                    "text": "Cost {energy.yesterday.cost}",
+                    "style": "label",
+                    "if": { "all": ["energy.yesterday.cost", "!energy.currency"] }
                   }
                 ],
                 "align": "end"
@@ -90,7 +104,16 @@
               {
                 "col": [
                   { "text": "{energy.month}" },
-                  { "text": "{energy.currency} {energy.month.cost}", "style": "label", "if": "energy.month.cost" }
+                  {
+                    "text": "{energy.currency} {energy.month.cost}",
+                    "style": "label",
+                    "if": { "all": ["energy.month.cost", "energy.currency"] }
+                  },
+                  {
+                    "text": "Cost {energy.month.cost}",
+                    "style": "label",
+                    "if": { "all": ["energy.month.cost", "!energy.currency"] }
+                  }
                 ],
                 "align": "end"
               }
@@ -117,6 +140,18 @@
     "small": {
       "col": [
         {
+          "text": "Today, only the processor",
+          "style": "label",
+          "lines": 2,
+          "if": { "value": "energy.of", "is": "cpu" }
+        },
+        {
+          "text": "Today, only the graphics card",
+          "style": "label",
+          "lines": 2,
+          "if": { "value": "energy.of", "is": "gpu" }
+        },
+        {
           "text": "Today, only processor and graphics",
           "style": "label",
           "lines": 2,
@@ -124,18 +159,24 @@
         },
         { "text": "Today, whole PC", "style": "label", "lines": 2, "if": { "value": "energy.of", "is": "whole" } },
         {
-          "text": "Today, partly the whole PC",
+          "text": "Today, not always the same parts",
           "style": "label",
           "lines": 2,
-          "if": { "value": "energy.of", "is": "both" }
+          "if": { "value": "energy.of", "is": "mixed" }
         },
         { "number": "energy.today", "size": "L", "grow": 1 },
         {
-          "text": "{energy.currency} {energy.today.cost}",
-          "if": "energy.today.cost",
+          "col": [
+            {
+              "text": "{energy.currency} {energy.today.cost}",
+              "if": { "all": ["energy.today.cost", "energy.currency"] }
+            },
+            { "text": "Cost {energy.today.cost}", "if": { "all": ["energy.today.cost", "!energy.currency"] } }
+          ],
           "id": "cost",
           "optional": "Cost",
-          "drop": 1
+          "drop": 1,
+          "if": "energy.today.cost"
         }
       ]
     }

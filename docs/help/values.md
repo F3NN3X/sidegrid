@@ -133,7 +133,7 @@ A script or program on this PC can send values to Rust Panel, and Sidegrid reads
 2. Enter the price of one kWh and your currency.
 3. If your power supply has a power sensor, choose it as **Power sensor of the whole PC**.
 
-Without such a sensor, only the processor and graphics card are counted. The screen, drives, fans and what the power supply itself uses are missing, so the PC takes more from the socket. The widget says which of the two you see.
+Sensors of the processor or graphics card alone aren't offered there. Without one for the whole PC, only the processor and graphics card are counted, or the one of them that has a power reading. Graphics inside the processor count as part of it. The screen, drives, fans and what the power supply itself uses are missing, so the PC takes more from the socket. The widget says what was measured.
 
 Time without a reading, such as sleep, isn't counted or estimated. The widget shows for how long it was measured. The price applies to all days shown, also those before you changed it.
 

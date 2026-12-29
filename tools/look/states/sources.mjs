@@ -56,7 +56,10 @@ const parts = doing(
       { id: "wire", name: "Ethernet" },
       { id: "air", name: "Wi-Fi 7" },
     ],
-    "pc.sensors": [{ id: "psu", name: "Power supply", kind: "power", power: 312 }],
+    "pc.sensors": [
+      { id: "psu", name: "Power supply", kind: "power", power: 312 },
+      { id: "package", name: "CPU Package", kind: "power", part: "cpu", power: 88 },
+    ],
   },
 );
 /** What was kept of the last minute. */

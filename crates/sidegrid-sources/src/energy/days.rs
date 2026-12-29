@@ -9,31 +9,50 @@ pub(super) const GAP: f64 = 10.0;
 /// No PC takes more than this, in W. What says so is wrong.
 const MOST: f64 = 20_000.0;
 
+/// What a reading is of.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Of {
+    Cpu,
+    Gpu,
+    Parts,
+    Whole,
+}
+
+/// Their words in `energy.of`, in the order of [`Of`].
+const WORDS: [&str; 4] = ["cpu", "gpu", "parts", "whole"];
+/// It was not always the same.
+const MIXED: &str = "mixed";
+
 /// What was measured in some time.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub(super) struct Used {
     pub wh: f64,
-    /// For how long it was measured, in seconds, and for how much of that the whole PC was.
-    pub seconds: f64,
-    pub whole: f64,
+    /// For how long each of [`Of`] was measured, in seconds.
+    by: [f64; WORDS.len()],
 }
 
 impl Used {
     fn add(&mut self, other: Self) {
         self.wh += other.wh;
-        self.seconds += other.seconds;
-        self.whole += other.whole;
+        for (own, more) in self.by.iter_mut().zip(other.by) {
+            *own += more;
+        }
+    }
+
+    /// For how long it was measured, in seconds.
+    pub fn seconds(&self) -> f64 {
+        self.by.iter().sum()
     }
 
     /// What was measured: a word of `energy.of`.
     pub fn of(&self) -> &'static str {
-        // Rounding is no other reading.
-        if self.whole < 1.0 {
-            "parts"
-        } else if self.seconds - self.whole < 1.0 {
-            "whole"
-        } else {
-            "both"
+        let mut all = WORDS
+            .iter()
+            .zip(self.by)
+            .filter(|(_, seconds)| *seconds > 0.0);
+        match (all.next(), all.next()) {
+            (Some((word, _)), None) => word,
+            _ => MIXED,
         }
     }
 }
@@ -42,7 +61,7 @@ impl Used {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) struct Taken {
     pub watts: f64,
-    pub is_whole: bool,
+    pub of: Of,
 }
 
 #[derive(Debug, Default, PartialEq)]
@@ -52,16 +71,19 @@ impl Days {
     /// What isn't a day with good numbers is left out.
     pub fn read(kept: Option<&Value>) -> Self {
         let one = |of: &Value| {
-            let number = |i: usize| of[i].as_f64().filter(|n| n.is_finite() && *n >= 0.0);
+            let number = |of: &Value| of.as_f64().filter(|n| n.is_finite() && *n >= 0.0);
             let mut day = of[0].as_str()?.splitn(3, '-');
             let mut part = || day.next()?.parse::<u16>().ok();
             let (year, month, day) = (part()?, part()?, part()?);
             let month = Month::try_from(u8::try_from(month).ok()?).ok()?;
             let date =
                 Date::from_calendar_date(year.into(), month, u8::try_from(day).ok()?).ok()?;
-            let (wh, seconds) = (number(1)?, number(2)?);
-            let whole = number(3)?.min(seconds);
-            Some((date, Used { wh, seconds, whole }))
+            let mut by = [0.0; WORDS.len()];
+            for (i, seconds) in by.iter_mut().enumerate() {
+                *seconds = number(&of[2][i])?;
+            }
+            let wh = number(&of[1])?;
+            Some((date, Used { wh, by }))
         };
         let all = kept.and_then(|kept| kept["days"].as_array());
         let mut days: Vec<_> = all.into_iter().flatten().filter_map(one).collect();
@@ -79,12 +101,7 @@ impl Days {
                 date.day()
             );
             let tenth = |n: f64| (n * 10.0).round() / 10.0;
-            json!([
-                day,
-                (used.wh * 1000.0).round() / 1000.0,
-                tenth(used.seconds),
-                tenth(used.whole)
-            ])
+            json!([day, (used.wh * 1000.0).round() / 1000.0, used.by.map(tenth)])
         };
         json!({ "format": 1, "days": self.0.iter().map(one).collect::<Vec<_>>() })
     }
@@ -93,17 +110,17 @@ impl Days {
     pub fn count(&mut self, today: Date, from: Taken, to: Taken, seconds: f64) {
         let is_good = |taken: Taken| (0.0..=MOST).contains(&taken.watts);
         // Another sensor is another curve: nothing is known of what is between them.
-        if !(is_good(from) && is_good(to) && from.is_whole == to.is_whole) {
+        if !(is_good(from) && is_good(to) && from.of == to.of) {
             return;
         }
         if !(seconds > 0.0 && seconds <= GAP) {
             return;
         }
-        let used = Used {
+        let mut used = Used {
             wh: (from.watts + to.watts) / 2.0 * seconds / 3600.0,
-            seconds,
-            whole: if to.is_whole { seconds } else { 0.0 },
+            ..Used::default()
         };
+        used.by[to.of as usize] = seconds;
         match self.0.iter_mut().find(|(date, _)| *date == today) {
             Some((_, day)) => day.add(used),
             None => {
@@ -142,11 +159,11 @@ mod tests {
         let (last, first) = (day(Month::September, 30), day(Month::October, 1));
         let parts = |watts| Taken {
             watts,
-            is_whole: false,
+            of: Of::Parts,
         };
         let whole = |watts| Taken {
             watts,
-            is_whole: true,
+            of: Of::Whole,
         };
         let mut days = Days::default();
         assert_eq!((days.on(Some(first)), days.month(first)), (None, None));
@@ -161,7 +178,7 @@ mod tests {
         days.count(last, parts(100.0), whole(400.0), 1.0);
         let used = days.on(Some(last)).unwrap();
         assert!(
-            (used.wh - 200.0).abs() < 1e-6 && used.seconds == 3600.0,
+            (used.wh - 200.0).abs() < 1e-6 && used.seconds() == 3600.0,
             "{used:?}"
         );
         assert_eq!((used.of(), days.month(first)), ("parts", None));
@@ -172,10 +189,17 @@ mod tests {
         assert_eq!(days.on(Some(first)).unwrap().of(), "whole");
         assert_eq!(days.on(first.previous_day()), Some(used));
         days.count(first, parts(100.0), parts(100.0), 10.0);
-        assert_eq!(days.month(first).unwrap().of(), "both");
+        assert_eq!(days.month(first).unwrap().of(), "mixed");
+        // The graphics card stops saying its power: what is counted then is another thing, by another name.
+        let only = |watts| Taken { watts, of: Of::Cpu };
+        let (mut one, before) = (Days::default(), Days::default());
+        one.count(first, parts(300.0), only(100.0), 1.0);
+        assert_eq!(one, before);
+        one.count(first, only(100.0), only(100.0), 1.0);
+        assert_eq!(one.on(Some(first)).unwrap().of(), "cpu");
         let kept = days.told();
         assert_eq!(Days::read(Some(&kept)).told(), kept);
-        let odd = json!({ "days": [["2026-13-01", 1, 1, 0], ["x"], 7, ["2026-10-01", -5, 1, 0]] });
+        let odd = json!({ "days": [["2026-13-01", 1, [1, 0, 0, 0]], ["x"], 7, ["2026-10-01", -5, [1, 0, 0, 0]], ["2026-10-01", 5, [1]]] });
         assert_eq!(Days::read(Some(&odd)), Days::default());
     }
 
@@ -184,7 +208,7 @@ mod tests {
         let (mut days, mut day) = (Days::default(), Date::from_ordinal_date(2026, 1).unwrap());
         let one = Taken {
             watts: 123.456,
-            is_whole: false,
+            of: Of::Parts,
         };
         for _ in 0..400 {
             days.count(day, one, one, 1.0);
