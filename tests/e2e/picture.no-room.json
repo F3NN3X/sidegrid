@@ -221,7 +221,7 @@
   "cyberspec gpu 440x300 dropped: largest, long, trouble, usual",
   "cyberspec held-back 360x240 dropped: long",
   "cyberspec history 420x160 dropped: largest, long, missing, trouble, usual",
-  "cyberspec internet 200x90 dropped: trouble",
+  "cyberspec internet 200x90 dropped: long, trouble",
   "cyberspec levels 340x100 cut: long",
   "cyberspec levels 340x100 dropped: largest, long, trouble, usual",
   "cyberspec levels 420x200 cut: long",
