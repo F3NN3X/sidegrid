@@ -28,6 +28,8 @@ pub struct Wrong {
     pub shows: Option<String>,
     /// For the log, when it is the plugin's own mistake.
     pub log: Option<String>,
+    /// The server doesn't take the key.
+    pub is_refused: bool,
 }
 
 impl Wrong {
@@ -45,6 +47,7 @@ impl Wrong {
             },
             shows: no.certificate().map(str::to_string),
             log,
+            is_refused: no.is_refused(),
         }
     }
 
@@ -58,6 +61,7 @@ impl Wrong {
             code,
             shows: None,
             log: Some(why.to_string()),
+            is_refused: false,
         }
     }
 
@@ -75,6 +79,8 @@ pub struct Runs<'a> {
     pub script: Option<Script>,
     /// An answer was held back since this was looked at last, because it had a key in it.
     pub repeats: Cell<bool>,
+    /// A request got a yes since this was looked at last.
+    pub yes: Cell<bool>,
 }
 
 fn too_much(why: Trouble) -> No {
@@ -92,6 +98,7 @@ impl<'a> Runs<'a> {
             net,
             script: None,
             repeats: Cell::default(),
+            yes: Cell::default(),
         }
     }
 
@@ -109,6 +116,7 @@ impl<'a> Runs<'a> {
             () = self.one.ends() => return Err(No::Over),
             bytes = door.send(url, sends) => bytes?,
         };
+        self.yes.set(true);
         let read = self.read(&bytes, as_text, load);
         if read == Err(No::Key) {
             self.repeats.set(true);

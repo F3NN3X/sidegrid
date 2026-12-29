@@ -494,6 +494,58 @@ fn a_key_that_may_be_wrong_is_not_sent_again_and_again() {
     studio.stops();
 }
 
+/// With one ask and four that stay open a wrong key goes out twice: the ask says no, and then the first of the four. A good one opens all.
+#[test]
+fn a_wrong_key_does_not_go_out_with_each_connection_at_once() {
+    let made = Made::new("live-once");
+    let tries = Arc::<Mutex<Vec<String>>>::default();
+    let (is_good, kept) = (Arc::new(AtomicBool::new(false)), Arc::clone(&tries));
+    let good = Arc::clone(&is_good);
+    let at = serve(move |path, _, stream| {
+        kept.lock().expect("kept").push(path.to_string());
+        if !good.load(Ordering::SeqCst) {
+            return says(stream, "401 Unauthorized", "");
+        }
+        if path == "/api/now" {
+            return says(stream, "200 OK", "{}");
+        }
+        let mut socket = tungstenite::accept(stream).expect("a websocket");
+        while tell(&mut socket, &json!({ "n": 1 })) {
+            std::thread::sleep(Duration::from_millis(200));
+        }
+    });
+    let studio = Studio::start("plugin-live-once", at, "clock");
+    let live = |n: usize| json!({ "kind": "websocket", "path": format!("api/live{n}") });
+    let brings = with_live(
+        json!({ "now": { "every": 3600, "get": { "now": "api/now" } } }),
+        json!({ "one": live(1), "two": live(2), "three": live(3), "four": live(4) }),
+        json!({ "seen": {} }),
+    );
+    let script = "
+        export const now = () => ({});
+        export const one = () => ({ seen: 1 });
+        export const two = one, three = one, four = one;";
+    let id = begin(&studio, &made, "acme.box", (&brings, script), at);
+    let _page = support::Page::open(&studio.server, &format!("pkg.acme.box.{id}.seen"));
+    studio.until(&id, "wrong");
+    std::thread::sleep(Duration::from_secs(3));
+    let tried = tries.lock().expect("kept").clone();
+    assert_eq!(tried.len(), 2, "{tried:?}");
+    assert_eq!(tried[0], "/api/now");
+
+    is_good.store(true, Ordering::SeqCst);
+    let home = json!({ "title": "Home", "for": "acme.box/box", "address": format!("http://{at}"), "secrets": { "key": KEY } });
+    let path = format!("/api/connections/{id}");
+    assert_eq!(studio.ask("PUT", &path, &home).0, 204);
+    studio.wait("all are open", || {
+        let tried = tries.lock().expect("kept");
+        let is_open = |n: usize| tried[2..].contains(&format!("/api/live{n}"));
+        (1..=4).all(is_open).then_some(())
+    });
+    studio.until(&id, "ok");
+    studio.stops();
+}
+
 /// What a message brings that isn't what plugin.json says can't be shown. What was there before is old then, and goes.
 #[test]
 fn a_value_that_no_longer_fits_is_not_shown_as_live() {
