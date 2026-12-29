@@ -256,7 +256,7 @@ impl<M: Machine> Audio<M> {
                 muted: command.on().unwrap_or(!channel.muted),
             }]),
             "audio.use" if channel.kind != Kind::App => Ok(vec![Act::Use { id }]),
-            "audio.use" => Err("an app can't be the output or microphone in use".into()),
+            "audio.use" => Err("an app cannot be the output in use".into()),
             _ => Err("it is not a command of the sound source".into()),
         }
     }
