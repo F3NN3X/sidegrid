@@ -108,12 +108,18 @@ export class Fingers {
   /** Does what several fingers are for on this display. False: nothing. */
   does: ((gesture: Gesture) => boolean) | undefined;
   readonly #heard = new Set<(path: EventTarget[]) => void>();
+  /** What is dragged to now, by the places of the values: `placeOf` in names.ts. */
+  readonly dragged = new Map<string, number>();
   /** Where what a key has to say is written: over everything on the page. */
   layer: HTMLElement | null = null;
   /** How they are read on this display. */
   tuning = USUAL;
   /** For the finger that comes down now: what is to be done when it was there for a while. */
   after = byPage;
+  /** When the finger came that comes down now, by the clock of its events. */
+  came = Number.NEGATIVE_INFINITY;
+  /** When the last one was let go, by the same clock. */
+  went = Number.NEGATIVE_INFINITY;
   /** When it was touched last, by the page's own clock. */
   last = Number.NEGATIVE_INFINITY;
   /** Nobody can press anything now. A finger that comes down does nothing at all, also when that is over before it goes. */
@@ -222,6 +228,7 @@ export class Fingers {
   #start(id: number, event: Event, from: Point, isTyped: boolean) {
     const path = event.composedPath();
     this.last = performance.now();
+    this.came = event.timeStamp;
     this.after = clocks.get(event) ?? byPage;
     this.#used.delete(id);
     if (this.isShut) return void this.#used.add(id);
@@ -262,6 +269,7 @@ export class Fingers {
       window,
       "pointerup",
       (event) => {
+        this.went = event.timeStamp;
         this.#move(event.pointerId, of(event));
         const held = this.#held?.id === event.pointerId ? this.#held : undefined;
         if (held) this.#leave();
@@ -291,6 +299,7 @@ export class Fingers {
       (event) => {
         if (!isKey(event) || !this.#down.has(TYPED)) return;
         event.preventDefault();
+        this.went = event.timeStamp;
         this.#end(TYPED, "up");
       },
       true,
@@ -304,6 +313,7 @@ export class Fingers {
       const at = this.#at(event.composedPath());
       this.last = performance.now();
       this.after = byPage;
+      [this.came, this.went] = [event.timeStamp, event.timeStamp];
       at?.[1].start({ x: 0, y: 0 }, true)?.end("up");
     });
     // A finger that is held would open the browser's own menu, and be taken away.

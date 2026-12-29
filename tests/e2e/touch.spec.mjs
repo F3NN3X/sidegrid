@@ -17,6 +17,7 @@ const keys = widget({
         { title: "Deeper", tap: { keys: [{ title: "Deepest", tap: { do: "made.good" } }] } },
       ],
     }),
+    key("Open", { do: "programs.start", with: { program: "one" } }),
     key("Long", undefined, { hold: { do: "made.good", with: { how: "long" } } }),
   ],
 });
@@ -25,6 +26,7 @@ const slides = widget({
     { fader: "made.level", do: "made.set", with: { of: "one" }, grow: 1 },
     { toggle: "made.on", do: "made.turn" },
     { bar: "made.level", do: "made.set", with: { of: "{made.word}" }, grow: 3 },
+    { number: "made.loud", live: true, dragged: "made.level", size: "S" },
   ],
 });
 const rows = widget(
@@ -83,11 +85,12 @@ const commands = {
   "made.twice": { title: "Twice", confirm: "twice" },
   "made.set": { title: "Set", with: { of: "text", value: "number" } },
   "made.turn": { title: "Turn" },
+  "programs.start": { title: "Open", with: { program: "text" } },
 };
 
 /** Nothing here is anybody's: the server is made up too, and only writes down what it is sent. */
 async function opened(page, { scripts = {}, ...of } = {}) {
-  let wait = 0;
+  let wait;
   const display = await madeUpDisplay({
     screen: of.screen ?? screen,
     widgets: of.widgets ?? { "mine/keys": keys, "mine/slides": slides, "mine/rows": rows, "mine/many": many },
@@ -95,6 +98,7 @@ async function opened(page, { scripts = {}, ...of } = {}) {
     known: {
       "made.word": { type: "text" },
       "made.level": { unit: "%", min: 0, max: 100, format: "int" },
+      "made.loud": { unit: "dB", min: -60, max: 0 },
       "made.on": { type: "bool" },
       "made.rows": LIST,
       "made.many": LIST,
@@ -102,13 +106,14 @@ async function opened(page, { scripts = {}, ...of } = {}) {
     values: {
       "made.word": "word",
       "made.level": 20,
+      "made.loud": -18,
       "made.on": false,
       "made.rows": [row("Cold", 20), row("Hot", 90)],
       "made.many": Array.from({ length: 40 }, (_, i) => row(`Row ${i}`, i)),
     },
     more: { commands, display: { dots: true, ...of.display } },
     said: async (_, { do: command }) => {
-      if (command === "made.set") await pause(wait);
+      await wait;
       return command === "made.bad" ? [502, { error: { code: "failed", say: "The box said no." } }] : [202];
     },
   });
@@ -130,10 +135,14 @@ async function opened(page, { scripts = {}, ...of } = {}) {
     tap: async (locator) => {
       await touch("touchStart", await at(locator));
       await touch("touchEnd");
+      // Nobody taps faster, and a touch that comes sooner is taken for a finger that bounces.
+      await pause(90);
     },
-    /** The server takes so long for what is dragged. */
-    slow: (ms) => {
-      wait = ms;
+    /** The server doesn't answer to what is dragged until then. Gives what has it answer. */
+    waits: () => {
+      const { promise, resolve } = Promise.withResolvers();
+      wait = promise;
+      return resolve;
     },
     /** The pages a finger turned to. */
     turned: () => display.sent.flatMap(([, { page }]) => page ?? []),
@@ -235,6 +244,131 @@ test("a key is down at once, does what its command asks for, and says how it wen
     await touch("touchCancel");
     await expect(down).toHaveCount(0);
     expect(done()).toHaveLength(8);
+  } finally {
+    await display.remove();
+  }
+});
+
+test("a double tap counts twice, also while the first command is on its way, and nothing else does", async ({
+  page,
+}) => {
+  const { display, at, button, done, waits, words } = await opened(page);
+  const client = await page.context().newCDPSession(page);
+  const began = Date.now();
+  let lasts = 30;
+  /** Taps so many ms after the start by their own clock, however slow this PC is. */
+  const taps = async (name, ...times) => {
+    const point = await at(button(name));
+    for (const time of times) {
+      const timestamp = (began + time) / 1000;
+      await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point], timestamp });
+      await client.send("Input.dispatchTouchEvent", {
+        type: "touchEnd",
+        touchPoints: [],
+        timestamp: timestamp + lasts / 1000,
+      });
+    }
+  };
+  /** How many commands these come to when the first has no answer until all were there. */
+  const come = async (name, ...times) => {
+    const before = done().length;
+    const answers = waits();
+    await taps(name, ...times);
+    await expect.poll(() => done().length).toBe(before + 1);
+    await expect(button(name)).toHaveAttribute("data-doing", "running");
+    answers();
+    await expect(button(name)).not.toHaveAttribute("data-doing", "running");
+    await pause(200);
+    return done().length - before;
+  };
+  try {
+    expect(await come("Good", 0, 200)).toBe(2);
+    // One waits at most, and so long after the first it is impatience.
+    expect(await come("Good", 2000, 2400, 2800, 3200)).toBe(2);
+    expect(await come("Good", 5000, 5600)).toBe(1);
+    // A finger that bounces, and a program that would be there twice.
+    expect(await come("Good", 7000, 7050)).toBe(1);
+    expect(await come("Open", 9000, 9200)).toBe(1);
+    // One that bounces as it is lifted, however long it was down, and one that taps as fast as somebody can.
+    lasts = 100;
+    expect(await come("Good", 9500, 9620)).toBe(1);
+    expect(await come("Good", 10_000, 10_160)).toBe(2);
+    lasts = 30;
+
+    // A second finger doesn't take away what says that the first command is running.
+    const answers = waits();
+    await taps("Good", 11_000);
+    await expect(button("Good")).toHaveAttribute("data-doing", "running");
+    await taps("Good", 11_300);
+    await expect(button("Good")).toHaveAttribute("data-doing", "running");
+    answers();
+    await expect(button("Good")).not.toHaveAttribute("data-doing", "running");
+
+    // A screen reader clicks without a finger, as often as somebody wants.
+    for (let i = 0; i < 2; i++) {
+      const sent = done().length;
+      await pause(100);
+      await button("Good").evaluate((node) => node.click());
+      await expect.poll(() => done().length).toBe(sent + 1);
+      await expect(button("Good")).not.toHaveAttribute("data-doing", "running");
+    }
+
+    // What came to nothing takes the second one with it.
+    const before = done().length;
+    const says = waits();
+    await taps("Bad", 13_000, 13_200);
+    says();
+    await expect(words).toHaveText("The box said no. Remaining actions skipped.");
+    await pause(300);
+    expect(done()).toHaveLength(before + 1);
+  } finally {
+    await display.remove();
+  }
+});
+
+test("a tap counts when what it is on is drawn again under the finger", async ({ page }) => {
+  const { display, touch, at, button, done, down } = await opened(page);
+  try {
+    await touch("touchStart", await at(button("Good")));
+    await expect(down).toHaveCount(1);
+    // The same key with other words in it, and everything around it.
+    display.set({
+      "made.level": 77,
+      "made.on": true,
+      "made.word": "word",
+      "made.rows": [row("Cold", 21), row("Hot", 95)],
+    });
+    await pause(200);
+    await touch("touchEnd");
+    await expect.poll(done).toEqual([{ do: "made.good", with: { how: "word" } }]);
+
+    // A card, while the display's brightness, its page's rules and a value on it change.
+    await touch("touchStart", await at(page.locator('[data-card="rows"]'), 0.95));
+    await expect(down).toHaveCount(1);
+    display.say("power", { brightness: 60, idle: false });
+    display.set({ "made.rows": [row("Cold", 1), row("Hot", 2), row("New", 3)] });
+    await pause(200);
+    await touch("touchEnd");
+    await expect.poll(() => done().slice(1)).toEqual([{ do: "made.good", with: { how: "card" } }]);
+    display.say("power", { brightness: 100, idle: false });
+
+    // A switch that somebody else turns meanwhile.
+    const turn = page.getByRole("switch");
+    await touch("touchStart", await at(turn));
+    await pause(50);
+    display.set({ "made.on": false });
+    await pause(200);
+    await touch("touchEnd");
+    await expect.poll(() => done().slice(2)).toEqual([{ do: "made.turn" }]);
+
+    display.show("two");
+    const one = page.getByText("Row 1", { exact: true });
+    await touch("touchStart", await at(one));
+    await expect(down).toHaveCount(1);
+    display.set({ "made.many": Array.from({ length: 40 }, (_, i) => row(`Row ${i}`, i + 50)) });
+    await pause(200);
+    await touch("touchEnd");
+    await expect.poll(() => done().length).toBe(4);
   } finally {
     await display.remove();
   }
@@ -487,25 +621,32 @@ test("nothing stays down without a link, and what was pressed then never happens
 });
 
 test("a fader follows the finger, not the server, and its last value arrives", async ({ page }) => {
-  const { display, touch, at, done, slow, turned } = await opened(page);
+  const { display, touch, at, done, waits, turned } = await opened(page);
   try {
     const [fader, input] = [page.locator(".fader"), page.locator(".fader input")];
+    const loud = page.locator('[data-card="slides"] .number [data-part="number"]');
+    await expect(loud).toHaveText("-18");
     const [low, high] = [await at(fader, 0.7), await at(fader, 0.2)];
+    const began = performance.now();
     await touch("touchStart", low);
     for (let i = 1; i <= 30; i++) await touch("touchMove", { ...low, y: low.y + ((high.y - low.y) * i) / 30 });
     // The browser hands a page its moves once a frame.
     await pause(100);
     const shown = Number(await input.inputValue());
     expect(shown).toBeGreaterThan(60);
+    // A number that says how loud it is says meanwhile what is set.
+    await expect(loud).toHaveText(String(shown));
     display.set({ "made.level": 5 });
     await pause(200);
     await expect(input).toHaveValue(String(shown));
     await touch("touchEnd");
     await expect.poll(() => done().at(-1)).toEqual({ do: "made.set", with: { of: "one", value: shown } });
-    expect(done().length).toBeLessThan(15);
+    // Ten a second at the most, however long the moves took, with the first and the last.
+    expect(done().length).toBeLessThan((performance.now() - began) / 100 + 3);
     await expect(input).toHaveValue(String(shown));
     // Once it is over, the server says what it is.
     await expect(input).toHaveValue("5");
+    await expect(loud).toHaveText("-18");
 
     const toggle = page.getByRole("switch");
     await toggle.click();
@@ -529,17 +670,18 @@ test("a fader follows the finger, not the server, and its last value arrives", a
     expect(turned()).toEqual([]);
 
     // The page goes while an answer is waited for: where the finger let go is sent, and where it only was is not.
-    slow(400);
     for (const isLetGo of [true, false]) {
+      const answers = waits();
       await drag(0.2, 0.8);
       if (isLetGo) await touch("touchEnd");
       // What waits is still for whom it was when it was dragged there.
       display.set({ "made.word": "other" });
       display.show("two");
       await expect(others).toHaveCount(1);
+      answers();
       if (isLetGo) await expect.poll(() => done().at(-1).with).toEqual({ of: "word", value: 80 });
       else {
-        await pause(600);
+        await pause(300);
         expect(last()).not.toBe(80);
         await touch("touchEnd");
       }

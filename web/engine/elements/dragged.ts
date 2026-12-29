@@ -29,6 +29,8 @@ function scrolls(node: HTMLElement): boolean {
 }
 
 let last = 0;
+/** What a reader of what is dragged to waits for. */
+export const draggedTo = (place: string) => `dragged to ${place}`;
 
 /** `ends`: the px its lowest and its highest stand at. The whole of the node, when nobody says. */
 export function dragged(
@@ -40,6 +42,16 @@ export function dragged(
   const key = `dragged ${++last}`;
   const input = node.querySelector<HTMLInputElement>(":scope > input") as HTMLInputElement;
   let shown: Shown | undefined;
+  let place: string | undefined;
+  /** Tells the others on the card. */
+  const tell = (value: number | undefined) => {
+    const now = shown && scope.names.placeOf(shown.name);
+    const places = [place, now].filter((one) => one !== undefined);
+    if (place !== undefined) scope.fingers.dragged.delete(place);
+    place = value === undefined ? undefined : now;
+    if (place !== undefined && value !== undefined) scope.fingers.dragged.set(place, value);
+    return places.map(draggedTo);
+  };
   const scale = () => {
     const { low = 0, high } = shown?.ends ?? {};
     if (!shown || shown.state === "missing" || high === undefined || high <= low) return undefined;
@@ -56,7 +68,7 @@ export function dragged(
     scale,
     ends: ends ?? whole,
     ready: (value) => ready(command, given, scope, { value }),
-    changed: () => scope.changed([key]),
+    changed: () => scope.changed([key, ...tell(drag.mine)]),
   });
   /** With one of these the key is for the browser or for Windows, such as Alt and the left arrow for the page before. */
   let isTheirs = false;
@@ -124,6 +136,7 @@ export function dragged(
       node.removeEventListener("wheel", wheeled);
       leave();
       drag.close();
+      tell(undefined);
     },
   };
 }

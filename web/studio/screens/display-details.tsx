@@ -52,6 +52,7 @@ interface Props {
   /** The monitor that may be there in place of its own. */
   instead?: Instead;
   onNotInstead: () => void;
+  onInsteadOver: () => void;
   onMoved: (moved: Moved) => void;
   onShow: (screen: string | undefined) => void;
   /** Opens the screen it shows. Left out: that isn't one of the user's. */
@@ -143,6 +144,7 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
         takeover={more.takeover}
         instead={more.instead}
         onNotInstead={more.onNotInstead}
+        onInsteadOver={more.onInsteadOver}
         onMoved={more.onMoved}
       />
       <Touch

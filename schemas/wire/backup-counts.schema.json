@@ -43,6 +43,10 @@
     },
     "settings": {
       "type": "boolean"
+    },
+    "others": {
+      "type": "boolean",
+      "description": "By its settings other devices can connect."
     }
   },
   "required": [
