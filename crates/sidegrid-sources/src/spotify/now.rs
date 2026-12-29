@@ -91,17 +91,21 @@ fn seconds(ms: &Value) -> Option<f64> {
 
 /// `spotify:track:<id>` and nothing else: it goes in an address, and to Windows.
 pub fn is_uri(uri: &str) -> bool {
+    is_of(uri, &["track", "episode"])
+}
+
+/// The same for what is one of these kinds.
+pub fn is_of(uri: &str, kinds: &[&str]) -> bool {
     let parts: Vec<_> = uri.split(':').collect();
-    let [_, "track" | "episode", id] = parts[..] else {
-        return false;
-    };
-    parts[0] == "spotify"
-        && (1..=64).contains(&id.len())
-        && id.bytes().all(|b| b.is_ascii_alphanumeric())
+    matches!(parts[..], ["spotify", kind, id] if kinds.contains(&kind) && is_id(id))
+}
+
+pub fn is_id(id: &str) -> bool {
+    (1..=64).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric())
 }
 
 /// Who made it: the artists of a song, or the show of an episode.
-fn by(item: &Value) -> Option<String> {
+pub fn by(item: &Value) -> Option<String> {
     let all = item["artists"].as_array().into_iter().flatten();
     let all: Vec<_> = all.filter_map(|one| words(&one["name"], NAME)).collect();
     if all.is_empty() {

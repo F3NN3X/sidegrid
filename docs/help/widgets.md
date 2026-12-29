@@ -245,6 +245,12 @@ Track details, cover art, playback progress and touch controls.
 
 You choose: Preset, Cover, Artist, Album, Playback progress, Background, Cover background, Picture, Blur, Covered, Colour intensity, Crop position, Slow movement, Colours, Progress, Visualiser style, Visualiser colours, Progress below visualiser, Times, Time remaining, Buttons, Player name, Animated bars beside title, Bar shape, Smooth line, Glow, Outputs, Microphone, Bars, Peak markers, Sensitivity, Amplify quiet sounds, Bar minimum, Bar maximum, Boost high frequencies, Rise time, Fall time.
 
+### Playlists from Spotify
+
+Your Spotify playlists and Liked Songs. Touch one to look into it, and a song to play from there.
+
+You choose: Number of songs.
+
 ### Single volume control
 
 Large fader and mute or solo control for one output, microphone, app or Wave Link source.

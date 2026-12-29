@@ -178,6 +178,94 @@
         }
       },
       "private": true
+    },
+    "spotify.lists.*.rows": {
+      "label": "Your Spotify playlists",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "title": {
+          "type": "text",
+          "label": "Title"
+        },
+        "count": {
+          "label": "Songs",
+          "format": "int",
+          "min": 0
+        }
+      },
+      "private": true
+    },
+    "spotify.lists.*.place": {
+      "label": "Which of them are on this page",
+      "type": "text",
+      "private": true
+    },
+    "spotify.lists.*.before": {
+      "label": "The page before",
+      "type": "id",
+      "private": true
+    },
+    "spotify.lists.*.after": {
+      "label": "The page after",
+      "type": "id",
+      "private": true
+    },
+    "spotify.lists.*.says": {
+      "label": "Why this page is missing",
+      "type": "text",
+      "private": true
+    },
+    "spotify.songs.*.title": {
+      "label": "Title of a Spotify playlist",
+      "type": "text",
+      "private": true
+    },
+    "spotify.songs.*.rows": {
+      "label": "Songs in a Spotify playlist",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "title": {
+          "type": "text",
+          "label": "Title"
+        },
+        "artist": {
+          "type": "text",
+          "label": "Artist"
+        },
+        "explicit": {
+          "type": "bool",
+          "label": "Explicit"
+        }
+      },
+      "private": true
+    },
+    "spotify.songs.*.place": {
+      "label": "Which of them are on this page",
+      "type": "text",
+      "private": true
+    },
+    "spotify.songs.*.before": {
+      "label": "The page before",
+      "type": "id",
+      "private": true
+    },
+    "spotify.songs.*.after": {
+      "label": "The page after",
+      "type": "id",
+      "private": true
+    },
+    "spotify.songs.*.says": {
+      "label": "Why this page is missing",
+      "type": "text",
+      "private": true
     }
   },
   "commands": {
@@ -240,8 +328,28 @@
     "spotify.look": {
       "title": "Look for devices with Spotify"
     },
+    "spotify.start": {
+      "title": "Play a Spotify playlist",
+      "with": {
+        "from": {
+          "type": "text",
+          "required": true,
+          "about": "The page of the playlist, or liked for Liked Songs."
+        },
+        "song": {
+          "type": "text",
+          "about": "The song to begin with, by its id on that page."
+        }
+      }
+    },
     "spotify.open": {
-      "title": "Open Spotify on this PC"
+      "title": "Open Spotify on this PC",
+      "with": {
+        "from": {
+          "type": "text",
+          "about": "The page of a playlist to open there."
+        }
+      }
     }
   }
 }

@@ -2,7 +2,7 @@
 //!
 //! One read is for everybody, and there is none while nothing shows it. While Spotify wants a break, the four plain buttons go through
 //! Windows, if Spotify plays on this PC. Everything is kept in memory only, and goes with the connection.
-use crate::accounts::spotify::{CLIENT, DAY, LASTS, SAID};
+use crate::accounts::spotify::{CLIENT, DAY, LASTS, PLAYLISTS as ALLOWED, SAID};
 use crate::accounts::{Not, while_same};
 use crate::connection::Connection;
 use crate::host::{Context, Run, Source};
@@ -11,15 +11,18 @@ use crate::media::beside::Beside;
 use crate::reading::{Asked, Command, Reading, State, Stop, Went, finite};
 use crate::ticker::every;
 use serde_json::{Value, json};
-use std::sync::Arc;
+use std::collections::HashSet;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 use tokio::time::{Instant, sleep_until};
 
 mod api;
+mod lists;
 mod now;
 mod open;
 
-use api::{Api, Break, How, NOWHERE, cover};
+use api::{Api, Break, How, NOWHERE, PLAYLISTS, cover};
+use lists::{Held, LISTS, Of, PAGE, Page, SONGS, Shelf};
 use now::{Now, Repeat, devices, is_device, queue};
 
 /// How often it is read while it plays, and while it doesn't.
@@ -38,12 +41,24 @@ const TOLD: Duration = Duration::from_secs(4);
 /// An episode is moved in by so many seconds.
 const SKIP: f64 = 15.0;
 
+/// How often it is looked which pages are open: whoever opens one waits for it.
+const LOOKS: Duration = Duration::from_millis(300);
+/// A page that stays open is read again after this. And one that says what is missing, when that costs no call.
+const STAYS: Duration = Duration::from_secs(300);
+const LACKS: Duration = Duration::from_secs(2);
+/// So many of Liked Songs are started at once.
+const STARTS: usize = 50;
+
 const ADD: &str = "Add Spotify in Data sources first.";
+const NOT_ALLOWED: &str = "To see your playlists, sign in to Spotify again under Data sources. This sign-in is from before Sidegrid had them, and the rest works without.";
+const CHANGED: &str = "This list has changed. Go back and open it again.";
 const SIGN_IN: &str = "Sign in to Spotify under Data sources first.";
 
 pub struct Spotify {
     beside: Arc<Beside>,
     rest: Break,
+    /// The pages that something was told of.
+    told: Mutex<HashSet<Page>>,
 }
 
 impl Spotify {
@@ -51,7 +66,19 @@ impl Spotify {
         Self {
             beside,
             rest: Break::default(),
+            told: Mutex::default(),
         }
+    }
+
+    fn told(&self) -> std::sync::MutexGuard<'_, HashSet<Page>> {
+        self.told.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Nothing is known, and nothing that was read is kept.
+    fn nothing(&self, ctx: &Context) {
+        nothing(ctx);
+        let pages = std::mem::take(&mut *self.told());
+        ctx.publish(pages.iter().flat_map(Page::empty).collect());
     }
 }
 
@@ -70,7 +97,7 @@ impl Source for Spotify {
             ctx.state(State::Ok { note: None });
             while !ctx.stopping() {
                 let saved = ctx.connections().into_iter().next();
-                nothing(ctx);
+                self.nothing(ctx);
                 let work = async {
                     match &saved {
                         Some(saved) => Card::of(self, ctx, saved).go().await,
@@ -79,13 +106,13 @@ impl Source for Spotify {
                 };
                 while_same(ctx, &["spotify"], std::slice::from_ref(&saved), work).await;
             }
-            nothing(ctx);
+            self.nothing(ctx);
             Ok::<(), Stop>(())
         })
     }
 }
 
-/// Nothing is known, and nothing that was read is kept.
+/// All but the pages.
 fn nothing(ctx: &Context) {
     let mut all = Now::readings(None);
     all.retain(|one| one.name != "spotify.on");
@@ -145,6 +172,7 @@ struct Card<'a> {
     looked: Option<Instant>,
     has_queue: bool,
     has_devices: bool,
+    shelf: Shelf,
 }
 
 impl<'a> Card<'a> {
@@ -170,6 +198,7 @@ impl<'a> Card<'a> {
             looked: None,
             has_queue: false,
             has_devices: false,
+            shelf: Shelf::default(),
         }
     }
 
@@ -178,6 +207,7 @@ impl<'a> Card<'a> {
         let mut beside = self.source.beside.seen();
         let mut changes = ctx.changes();
         let mut beat = every(Duration::from_secs(1));
+        let mut looks = every(LOOKS);
         let mut seen = Instant::now();
         // Once at the start, also when nothing shows it: whoever has just signed in wants to see that it works.
         let mut is_first = true;
@@ -204,12 +234,13 @@ impl<'a> Card<'a> {
                 }
                 _ = beat.tick() => {
                     ctx.fresh();
-                    if seen.elapsed() > FORGET && self.read.is_some() {
+                    if seen.elapsed() > FORGET && (self.read.is_some() || !self.shelf.pages.is_empty()) {
                         self.forget();
                         self.next = Instant::now();
                     }
                     self.beat();
                 }
+                _ = looks.tick(), if is_shown => self.pages().await,
             }
         }
     }
@@ -219,7 +250,8 @@ impl<'a> Card<'a> {
         (self.now, self.anchor, self.read) = (None, None, None);
         (self.cover, self.liked) = (None, None);
         (self.has_queue, self.has_devices) = (false, false);
-        nothing(self.ctx);
+        self.shelf = Shelf::default();
+        self.source.nothing(self.ctx);
     }
 
     fn position(&self) -> Option<f64> {
@@ -406,8 +438,12 @@ impl<'a> Card<'a> {
     async fn does(&mut self, command: &Command) -> Went {
         let name = command.name.strip_prefix("spotify.").unwrap_or_default();
         if name == "open" {
-            let uri = self.now.as_ref().and_then(|now| now.uri.as_deref());
-            open::open(uri);
+            let page = command.with["from"].as_str().and_then(Page::of_songs);
+            let list = page.and_then(|page| Some(self.shelf.known(&page.of)?.id.clone()));
+            let list = list.map(|id| format!("spotify:playlist:{id}"));
+            let now = self.now.as_ref().and_then(|now| now.uri.clone());
+            let is_list = command.with["from"].is_string();
+            open::open(if is_list { list } else { now }.as_deref());
             return Ok(());
         }
         if self.api.rest.left(self.api.client).is_some()
@@ -496,6 +532,7 @@ impl<'a> Card<'a> {
                 self.is_now(|now| now.repeat = new);
             }
             "like" => self.like(command.on()).await?,
+            "start" => self.start(command).await?,
             "move" => {
                 let to = command.with["device"].as_str().unwrap_or_default();
                 if !is_device(to) {
@@ -517,6 +554,145 @@ impl<'a> Card<'a> {
         Ok(())
     }
 
+    /// Reads a page that somebody opened, and lets go of those that nobody looks at any more. One at a time: a press may come between.
+    async fn pages(&mut self) {
+        let now = Instant::now();
+        let asked = lists::asked(&self.ctx.named(LISTS), &self.ctx.named(SONGS));
+        for page in &asked {
+            if let Some(held) = self.shelf.pages.get_mut(page) {
+                held.seen = now;
+            }
+        }
+        let is_old = |held: &Held| held.seen.elapsed() > FORGET;
+        let old: Vec<_> = self
+            .shelf
+            .pages
+            .extract_if(|_, held| is_old(held))
+            .collect();
+        for (page, _) in old {
+            self.source.told().remove(&page);
+            self.ctx.publish(page.empty());
+        }
+        let is_due = |page: &Page| {
+            self.shelf
+                .pages
+                .get(page)
+                .is_none_or(|held| held.next <= now)
+        };
+        if let Some(page) = asked.into_iter().find(is_due) {
+            self.source.told().insert(page.clone());
+            self.read_page(page).await;
+        }
+    }
+
+    async fn read_page(&mut self, page: Page) {
+        let old = self.shelf.pages.remove(&page);
+        let mut songs = old.map(|held| held.songs).unwrap_or_default();
+        let came = match self.ask_page(&page).await {
+            Ok(said) => {
+                let said = said.unwrap_or_default();
+                let (mut all, title) = match &page.of {
+                    Of::Lists => {
+                        let (all, known) = lists::lists(&page, &said);
+                        let known = known.into_iter();
+                        let known = known.map(|one| (one.id.to_ascii_lowercase(), one));
+                        self.shelf.known.extend(known);
+                        (all, None)
+                    }
+                    of => {
+                        let (all, new) = lists::songs(&page, &said);
+                        songs = new;
+                        let known = self.shelf.known(of).map(|known| known.title.clone());
+                        (all, Some(known.unwrap_or_else(|| "Liked Songs".into())))
+                    }
+                };
+                all.extend(title.map(|title| page.title(&title)));
+                self.ctx.publish(all);
+                STAYS
+            }
+            Err((say, wait)) => {
+                self.ctx.publish(vec![page.says(&say)]);
+                wait
+            }
+        };
+        let now = Instant::now();
+        let held = Held {
+            next: now + came,
+            seen: now,
+            songs,
+        };
+        self.shelf.pages.insert(page, held);
+    }
+
+    /// What Spotify says of a page. Else why there is nothing, and how long until it is tried again.
+    async fn ask_page(&self, page: &Page) -> Result<Option<Value>, (String, Duration)> {
+        let (limit, offset) = (PAGE.to_string(), page.offset().to_string());
+        let at = [("limit", limit.as_str()), ("offset", offset.as_str())];
+        let said = match &page.of {
+            Of::Lists => {
+                let rights = self.ctx.rights(self.api.id).unwrap_or_default();
+                // Without it there could be only some of them, and nobody would know.
+                if self.ctx.signed_in(self.api.id).is_some()
+                    && !rights.split(' ').any(|right| right == ALLOWED)
+                {
+                    return Err((NOT_ALLOWED.into(), LACKS));
+                }
+                self.api.call(How::Get, "playlists", &at).await
+            }
+            Of::Liked => self.api.call(How::Get, "tracks", &at).await,
+            of => {
+                let known = self.shelf.known(of);
+                let known = known.ok_or_else(|| (CHANGED.to_string(), LACKS))?;
+                // What to call it is known also when Spotify doesn't show what is in it.
+                self.ctx.publish(vec![page.title(&known.title)]);
+                let path = format!("{PLAYLISTS}{}/items", known.id);
+                let with = [at[0], at[1], ("additional_types", "track,episode")];
+                self.api.call(How::Get, &path, &with).await
+            }
+        };
+        said.map_err(|why| {
+            let say = match why {
+                Not::SignedOut => SIGN_IN.into(),
+                Not::Said(say) => say,
+                _ => "Spotify can't be reached. Retrying automatically.".into(),
+            };
+            let left = self.api.rest.left(self.api.client);
+            (say, left.unwrap_or(RESTS))
+        })
+    }
+
+    /// Plays a playlist or Liked Songs, from the song that was touched.
+    async fn start(&mut self, command: &Command) -> Result<(), Not> {
+        let changed = || Not::Said(CHANGED.into());
+        let page = command.with["from"].as_str().and_then(Page::of_songs);
+        let page = page.ok_or_else(changed)?;
+        let song = match command.with["song"].as_str() {
+            Some(place) => Some(self.shelf.song(&page, place).ok_or_else(changed)?),
+            None => None,
+        };
+        let body = if page.of == Of::Liked {
+            let offset = song.map_or(0, |(at, _)| at).to_string();
+            let at = [("limit", &*STARTS.to_string()), ("offset", &*offset)];
+            let said = self.api.call(How::Get, "tracks", &at).await?;
+            let uris = lists::from_here(&said.unwrap_or_default(), song.map(|(_, uri)| uri));
+            if uris.is_empty() {
+                return Err(Not::Said("There is nothing in Liked Songs yet.".into()));
+            }
+            json!({ "uris": uris })
+        } else {
+            let id = &self.shelf.known(&page.of).ok_or_else(changed)?.id;
+            let mut body = json!({ "context_uri": format!("spotify:playlist:{id}") });
+            if let Some((_, uri)) = song {
+                body["offset"] = json!({ "uri": uri });
+            }
+            body
+        };
+        let how = How::Do("PUT", Some(&body));
+        self.api.call(how, "player/play", &[]).await?;
+        self.has_queue = false;
+        Ok(())
+    }
+
     /// Spotify took it, so it is so before the next read says it.
     fn is_now(&mut self, change: impl FnOnce(&mut Now)) {
         let position = self.position();
@@ -534,6 +710,14 @@ impl<'a> Card<'a> {
         let how = How::Do(if on { "PUT" } else { "DELETE" }, None);
         self.api.call(how, "library", &[("uris", &uri)]).await?;
         self.liked = Some(on);
+        for (_, held) in self
+            .shelf
+            .pages
+            .iter_mut()
+            .filter(|(page, _)| page.of == Of::Liked)
+        {
+            held.next = Instant::now() + AFTER;
+        }
         self.ctx.publish(vec![Reading::new("spotify.liked", on)]);
         self.tell(if on {
             "Added to Liked Songs"

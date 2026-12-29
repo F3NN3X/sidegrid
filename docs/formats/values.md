@@ -736,6 +736,17 @@ What plays in your Spotify on any device, with buttons for it.
 | `spotify.told` | What a press did in Spotify | text |
 | `spotify.devices` | Devices with Spotify | list of items with id, name, active |
 | `spotify.queue` | Next in Spotify | list of items with id, title, artist |
+| `spotify.lists.*.rows` | Your Spotify playlists | list of items with id, title, count |
+| `spotify.lists.*.place` | Which of them are on this page | text |
+| `spotify.lists.*.before` | The page before | id |
+| `spotify.lists.*.after` | The page after | id |
+| `spotify.lists.*.says` | Why this page is missing | text |
+| `spotify.songs.*.title` | Title of a Spotify playlist | text |
+| `spotify.songs.*.rows` | Songs in a Spotify playlist | list of items with id, title, artist, explicit |
+| `spotify.songs.*.place` | Which of them are on this page | text |
+| `spotify.songs.*.before` | The page before | id |
+| `spotify.songs.*.after` | The page after | id |
+| `spotify.songs.*.says` | Why this page is missing | text |
 
 | Command | What it does | Needs |
 | --- | --- | --- |
@@ -748,7 +759,8 @@ What plays in your Spotify on any device, with buttons for it.
 | `spotify.like` | Add to or remove from Liked Songs | on (bool) |
 | `spotify.move` | Play on another device | device (text) |
 | `spotify.look` | Look for devices with Spotify | nothing |
-| `spotify.open` | Open Spotify on this PC | nothing |
+| `spotify.start` | Play a Spotify playlist | from (text), song (text) |
+| `spotify.open` | Open Spotify on this PC | from (text) |
 
 ### Steam
 
