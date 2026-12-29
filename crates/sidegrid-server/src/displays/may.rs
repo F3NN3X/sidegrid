@@ -6,7 +6,7 @@ use crate::values::about::{fits, named};
 use crate::values::known::row_of;
 use crate::values::pattern::Pattern;
 use serde_json::{Map, Value};
-use sidegrid_formats::foreign::is_ours_only;
+use sidegrid_formats::foreign::{TWITCH, is_ours_only};
 use sidegrid_formats::screen::{Shown, Uses};
 use sidegrid_formats::used::{Follow, Given, Next, Sent};
 use std::collections::{BTreeSet, HashSet};
@@ -221,9 +221,12 @@ pub fn is_sent(
         }
         let is_it = |(key, given): (&String, &Given)| match (given, with.get(key)) {
             (_, None) => false,
-            // A program or a scene runs only when the screen itself says which: not a row, a value or a script. A game can be the one of a
+            // A program or a scene runs, and an audience is told something, only when the screen itself says which or what: not a row, a
+            // value or a script. A game can be the one of a
             // row, as on a wall of them, but nothing of a package has one here: see `foreign` in sidegrid-formats.
-            (Given::Any, Some(_)) => ![START, RUN, STOP].contains(&command),
+            (Given::Any, Some(_)) => {
+                ![START, RUN, STOP].contains(&command) && !command.starts_with(TWITCH)
+            }
             (Given::This(wanted), Some(value)) => same(wanted, value),
         };
         fits(&sent.command, command) && sent.with.len() == with.len() && sent.with.iter().all(is_it)

@@ -263,13 +263,51 @@ impl<'a> Check<'a> {
         }
     }
 
-    /// The command as it is sent from here, once for each `{item}` it can be sent with. What else is filled in while it runs can be anything.
+    /// The rows that `{item.…}` can be of here, when they are those of a setting of the card.
+    fn chosen_rows(&self) -> &[Value] {
+        let Some(Frame::Rows(_, Some(id))) = self.frames.last() else {
+            return &[];
+        };
+        let rows = self.chosen.as_ref().and_then(|chosen| chosen.get(id));
+        rows.and_then(Value::as_array).map_or(&[], Vec::as_slice)
+    }
+
+    /// The command as it is sent from here, once for each `{item}` or row it can be sent with. What else is filled in while it runs can be
+    /// anything.
     fn sent(
         &self,
         command: &str,
         with: Option<&Map<String, Value>>,
         adds_value: bool,
     ) -> Vec<Sent> {
+        let field = |value: &Value| {
+            Some(
+                value
+                    .as_str()?
+                    .strip_prefix("{item.")?
+                    .strip_suffix('}')?
+                    .to_string(),
+            )
+        };
+        let with_fields = with.into_iter().flatten();
+        let fields: Vec<_> = with_fields
+            .filter_map(|(key, value)| Some((key, field(value)?)))
+            .collect();
+        let rows = self.chosen_rows();
+        if !fields.is_empty() && !rows.is_empty() {
+            let any = self.sent_with(command, with, adds_value, None);
+            let of = |row: &Value| {
+                let mut sent = any.clone();
+                for (key, field) in &fields {
+                    // What a row doesn't have stays open.
+                    if let Some(own) = row.get(field) {
+                        sent.with.insert((*key).clone(), Given::This(own.clone()));
+                    }
+                }
+                sent
+            };
+            return rows.iter().map(of).collect();
+        }
         let has_item = |value: &Value| value.as_str() == Some("{item}");
         let of_items = with.is_some_and(|with| with.values().any(has_item));
         let items = self.picked_items();

@@ -13,7 +13,7 @@ use sidegrid_sources::accounts::NoToken;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use studio::{STAND_IN, Studio};
-use support::Page;
+use support::{Page, told};
 
 /// Not a test: the server itself, in a process that asks the stand-in instead of the internet. The tests start it.
 #[test]
@@ -292,6 +292,49 @@ fn a_button_for_streamers_needs_the_switch_the_rights_and_two_taps_and_is_for_on
         shouts[0].contains("from_broadcaster_id=42&to_broadcaster_id=77"),
         "{shouts:?}"
     );
+    drop(state);
+
+    // A display sends only what stands in the rows of its own card.
+    let rows = json!({ "ads": false, "plans": [{ "name": "Boats", "title": "Boats {tonight}", "category": "" }],
+        "friends": [{ "channel": "friend" }, { "channel": "other" }] });
+    let screen = json!({
+        "format": 1, "title": "Desk", "size": { "width": 800, "height": 480 }, "grid": { "columns": 4, "rows": 2 },
+        "theme": "sidegrid/classic", "pages": [{ "id": "one", "title": "One", "cards": [
+            { "id": "a", "widget": "sidegrid/twitch-buttons", "at": [0, 0, 4, 1], "settings": rows },
+            { "id": "b", "widget": "sidegrid/clock", "at": [0, 1, 4, 1] }] }]
+    });
+    let (server, new) = (&studio.server, [("If-None-Match", "*")]);
+    let path = "/api/files/screens/desk";
+    let done = server.as_app("PUT", path, &new, screen.to_string().as_bytes());
+    assert_eq!(done.status, 201, "{}", String::from_utf8_lossy(&done.body));
+    let (typed, secret) = server.wait();
+    let more = json!({ "title": "Desk", "screen": "mine/desk" });
+    assert_eq!(server.let_in("displays", &typed, &more).status, 201);
+    let paired = told(&server.fetch(&secret));
+    let key = format!("Bearer {}", paired["key"].as_str().expect("a key"));
+    let tap = |card: &str, command: &str, with: Value| {
+        let body = json!({ "do": command, "with": with, "confirmed": true, "card": card });
+        let own = [("Authorization", key.as_str())];
+        let body = body.to_string();
+        server.ask("POST", "/api/do", &own, body.as_bytes()).status
+    };
+    let shout = |card, channel| tap(card, "twitch.shoutout", json!({ "channel": channel }));
+    let title = |title| {
+        tap(
+            "a",
+            "twitch.info",
+            json!({ "title": title, "category": "" }),
+        )
+    };
+    assert_eq!((shout("a", "other"), title("Boats {tonight}")), (202, 202));
+    let refused = (
+        shout("a", "stranger"),
+        shout("b", "friend"),
+        title("Mine now"),
+    );
+    assert_eq!(refused, (403, 403, 403));
+    let ad = tap("a", "twitch.ad", json!({ "seconds": 60 }));
+    assert_eq!(ad, 403, "it has no such button");
 }
 
 #[test]

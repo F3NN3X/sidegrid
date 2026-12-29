@@ -20,7 +20,7 @@ pub const RUN_SCENE: &str = "scenes.run";
 pub const STOP_SCENE: &str = "scenes.stop";
 
 /// What the commands for streamers begin with: they act before the audience of the user's channel.
-const TWITCH: &str = "twitch.";
+pub const TWITCH: &str = "twitch.";
 
 /// The widget that can keep its user signed in, and its setting for that.
 const WEB_PAGE: &str = "sidegrid/web-page";

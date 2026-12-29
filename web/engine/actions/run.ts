@@ -15,8 +15,9 @@ const not = (why: string): Went => ({ isDone: false, why });
 type Word = string | number | boolean;
 type Kind = "text" | "number" | "bool";
 const [START_GAME, RUN_SCENE] = ["games.start", "scenes.run"];
-/** The server holds these to the card they come from. */
+/** The server holds these to the card they come from (`is_ours_only` in sidegrid-formats), and all of Twitch and Discord. */
 const OF_CARD = [START_GAME, RUN_SCENE, "scenes.stop"];
+const isOfCard = (name: string) => OF_CARD.includes(name) || name.startsWith("twitch.") || isPersonal(name);
 /** What opens something of its own each time, or can. */
 const STARTS = [START_GAME, "programs.start", RUN_SCENE];
 /** The longest text a widget remembers or sends, as template.schema.json has it: one made of itself would be longer with every touch. */
@@ -94,7 +95,7 @@ export function ready(
   }
   if (value !== undefined && (!known || (kinds && own(kinds, "value"))))
     all.value = valued(value, kinds && own(kinds, "value"));
-  const card = OF_CARD.includes(name) || isPersonal(name) ? scope.card.id : undefined;
+  const card = isOfCard(name) ? scope.card.id : undefined;
   const hasAny = Object.keys(all).length > 0;
   return () =>
     scope.source.run({

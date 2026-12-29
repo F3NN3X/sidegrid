@@ -5,6 +5,7 @@ use super::resolve::Frame;
 use crate::bundle;
 use crate::explain::join;
 use crate::finding::Rule;
+use crate::foreign::TWITCH;
 use crate::levels;
 use crate::limit::is_over;
 use crate::names::{Slot, slots};
@@ -144,8 +145,15 @@ impl Check<'_> {
             self.state(object, at);
         }
         if kind != "table" {
+            // A button for the audience of a stream that the card has switched off isn't one that a display may press. Others are told
+            // of all the same: who installs a package is to know what it can do once it is switched on.
+            let is_off = object.get("if").is_some_and(|c| self.is_switched_off(c));
+            let is_left = |action: &Value| {
+                let command = action["do"].as_str().unwrap_or_default();
+                is_off && command.starts_with(TWITCH)
+            };
             for key in ["tap", "hold"] {
-                if let Some(action) = object.get(key) {
+                if let Some(action) = object.get(key).filter(|action| !is_left(action)) {
                     self.action(action, &join(at, key));
                 }
             }

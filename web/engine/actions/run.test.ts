@@ -70,6 +70,7 @@ test("a value comes to a command as the command takes it", async () => {
 test("what only some cards may send says which card it comes from", async () => {
   const { sent, scope } = card({ "made.word": "one" });
   const own = { ...scope, card: { id: "call" } } as unknown as Scope;
-  for (const command of ["discord.mute", "scenes.run", "media.next"]) await deedOf([go(command)], own)?.run(false);
-  expect(sent.map((one) => one.card)).toEqual(["call", "call", undefined]);
+  for (const command of ["discord.mute", "scenes.run", "twitch.clip", "media.next"])
+    await deedOf([go(command)], own)?.run(false);
+  expect(sent.map((one) => one.card)).toEqual(["call", "call", "call", undefined]);
 });
