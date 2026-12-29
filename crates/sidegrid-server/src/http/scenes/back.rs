@@ -75,6 +75,17 @@ enum Went {
     NotNow(String),
 }
 
+/// "audio.use" for a microphone: a scene can choose an output too, and they are two things.
+const MICROPHONE: &str = "audio.use.input";
+
+/// The command that a thing is changed by.
+fn sent_as(command: &str) -> &str {
+    match command {
+        MICROPHONE => "audio.use",
+        _ => command,
+    }
+}
+
 /// Where a value is read that a command changes: the lists it can be in and the field there, or no field when it is a value by itself. Then
 /// what people call it, with the name of the row after it.
 fn place(command: &str) -> Option<(&'static [&'static str], &'static str, &'static str)> {
@@ -83,6 +94,7 @@ fn place(command: &str) -> Option<(&'static [&'static str], &'static str, &'stat
         "audio.level" => (&["audio.channels"], "level", "Volume of"),
         "audio.mute" => (&["audio.channels"], "muted", "Mute of"),
         "audio.use" => (&["audio.id"], "", "Sound output"),
+        MICROPHONE => (&["audio.input.id"], "", "Microphone"),
         "wavelink.level" => (LINK, "level", "Volume in Wave Link of"),
         "wavelink.mute" => (LINK, "muted", "Mute in Wave Link of"),
         "wavelink.input.gain" => (&["wavelink.inputs"], "gain", "Gain in Wave Link of"),
@@ -100,7 +112,7 @@ fn place(command: &str) -> Option<(&'static [&'static str], &'static str, &'stat
 /// What a command is given that says what it makes of it, and not which one it is for.
 fn made_by(command: &str) -> &'static str {
     match command {
-        "audio.use" => "channel",
+        "audio.use" | MICROPHONE => "channel",
         _ if command.ends_with(".level") || command.ends_with(".gain") => "value",
         _ => "on",
     }
@@ -166,11 +178,14 @@ impl One {
         let made_by = made_by(command);
         let mut of = with.clone();
         let made = of.remove(made_by);
-        // Which microphone Windows uses isn't read.
-        if command == "audio.use" && !is_output(values, made.as_ref()?) {
-            return None;
+        let is_microphone = command == "audio.use" && is_in(values, "audio.inputs", made.as_ref()?);
+        let command = if is_microphone { MICROPHONE } else { command };
+        let (mut before, row) = now(values, command, &of);
+        // Choosing one is for calls too, so one command can't bring back two.
+        if is_microphone && !is_for_calls(values, &before) {
+            before = Value::Null;
         }
-        let (before, row) = now(values, command, &of);
+        let called = if is_microphone { "Microphone" } else { called };
         let left = match made {
             Some(Value::Number(level)) => {
                 let level = level.as_f64().unwrap_or_default();
@@ -285,11 +300,17 @@ fn turned(before: &Value) -> Value {
     before.as_bool().map_or(Value::Null, |is| (!is).into())
 }
 
-fn is_output(values: &Values, id: &Value) -> bool {
-    const OUTPUTS: &str = "audio.outputs";
-    let known = Known::once(vec![OUTPUTS.into()], values);
-    let rows = known.get(OUTPUTS).and_then(Value::as_array);
+/// Whether a row of this list has this id.
+fn is_in(values: &Values, list: &str, id: &Value) -> bool {
+    let known = Known::once(vec![list.into()], values);
+    let rows = known.get(list).and_then(Value::as_array);
     rows.is_some_and(|rows| rows.iter().any(|row| row["id"] == *id))
+}
+
+/// Whether Windows uses this microphone for calls too.
+fn is_for_calls(values: &Values, id: &Value) -> bool {
+    const CALLS: &str = "audio.input.calls.id";
+    Known::once(vec![CALLS.into()], values).get(CALLS) == Some(id)
 }
 
 /// What there was of one thing before it was taken over, by the scenes that had it.
@@ -414,6 +435,9 @@ pub async fn go(shared: &Arc<Shared>, by: &By, scene: &str, all: &Kept) -> (usiz
         let is_still = || shared.scenes.still(scene, one).is_some();
         let went = match &one.thing {
             _ if !is_still() => Went::Never(SINCE.into()),
+            Thing::Sent(command, _) if one.before.is_null() && command == MICROPHONE => {
+                Went::Never("Windows used none before, or another one for calls".into())
+            }
             _ if one.before.is_null() => Went::Never("nobody could say how it was".into()),
             _ if !one.can() => Went::Never("Sidegrid was restarted, so it stays muted".into()),
             Thing::Sent(command, of) => match may(command) {
@@ -494,9 +518,9 @@ async fn sent(
     let mut with = of.clone();
     with.insert(made_by(command).into(), one.before.clone());
     let source = command.split('.').next().unwrap_or_default();
-    let done = check(command, &with, true).map(drop);
+    let done = check(sent_as(command), &with, true).map(drop);
     let done = match done {
-        Ok(()) => values.ask(source, command, with).await,
+        Ok(()) => values.ask(source, sent_as(command), with).await,
         no => no,
     };
     if let Err(why) = done {

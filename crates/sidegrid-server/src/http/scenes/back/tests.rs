@@ -7,15 +7,25 @@ use sidegrid_sources::{Command, Context, Reading, Run, Source, State};
 use std::sync::Mutex;
 
 /// Two outputs. It says how they are, and does what it is told.
-struct Sound(Arc<Mutex<Vec<(u64, bool)>>>);
+struct Sound(Arc<Mutex<Vec<(u64, bool)>>>, Arc<Mutex<Uses>>);
 
-fn readings(all: &[(u64, bool)]) -> Vec<Reading> {
+/// The output that is used, the microphone, and the one for calls.
+type Uses = [&'static str; 3];
+const USES: Uses = ["output:0", "input:0", "input:0"];
+
+fn readings(all: &[(u64, bool)], uses: Uses) -> Vec<Reading> {
     let one = |(at, (level, muted)): (usize, &(u64, bool))| json!({ "id": format!("output:{at}"), "name": format!("Out {at}"), "level": level, "muted": muted });
     let rows: Vec<_> = all.iter().enumerate().map(one).collect();
     vec![
         Reading::new("audio.channels", rows.clone()),
         Reading::new("audio.outputs", rows),
-        Reading::new("audio.id", "output:0"),
+        Reading::new("audio.id", uses[0]),
+        Reading::new(
+            "audio.inputs",
+            json!([{ "id": "input:0" }, { "id": "input:1" }]),
+        ),
+        Reading::new("audio.input.id", uses[1]),
+        Reading::new("audio.input.calls.id", uses[2]),
     ]
 }
 
@@ -34,7 +44,8 @@ impl Source for Sound {
 
     fn run<'a>(&'a self, context: &'a Context) -> Run<'a> {
         Box::pin(async move {
-            context.publish(readings(&self.0.lock().expect("sound")));
+            let uses = || *self.1.lock().expect("sound");
+            context.publish(readings(&self.0.lock().expect("sound"), uses()));
             context.state(State::Ok { note: None });
             while let Some(asked) = context.asked().await {
                 let Command { name, with } = asked.command.clone();
@@ -42,6 +53,15 @@ impl Source for Sound {
                     let mut all = self.0.lock().expect("sound");
                     let at = usize::from(with["channel"] == "output:1");
                     match name.as_str() {
+                        "audio.use" => {
+                            let mut uses = self.1.lock().expect("sound");
+                            match with["channel"].as_str().expect("one") {
+                                "output:1" => uses[0] = "output:1",
+                                "output:0" => uses[0] = "output:0",
+                                "input:1" => uses[1..].fill("input:1"),
+                                _ => uses[1..].fill("input:0"),
+                            }
+                        }
                         "audio.level" => {
                             all[at].0 = with["value"].as_f64().expect("a level") as u64
                         }
@@ -52,7 +72,7 @@ impl Source for Sound {
                 asked.answer(Ok(()));
                 // As Windows, it says so a moment later.
                 tokio::time::sleep(Duration::from_millis(100)).await;
-                context.publish(readings(&now));
+                context.publish(readings(&now, uses()));
             }
             Ok(())
         })
@@ -69,6 +89,7 @@ type All = HashMap<String, Kept>;
 struct Desk<'a> {
     values: &'a Values,
     sound: &'a Mutex<Vec<(u64, bool)>>,
+    uses: &'a Mutex<Uses>,
     all: All,
 }
 
@@ -138,7 +159,8 @@ fn mute(on: bool) -> Value {
 fn with_sound(name: &str, is: &[(u64, bool)], work: impl AsyncFnOnce(Desk<'_>, &Store)) {
     let root = std::env::temp_dir().join(format!("sidegrid-back-{name}-{}", std::process::id()));
     let sound = Arc::new(Mutex::new(is.to_vec()));
-    let sources: [Arc<dyn Source>; 1] = [Arc::new(Sound(Arc::clone(&sound)))];
+    let uses = Arc::new(Mutex::new(USES));
+    let sources: [Arc<dyn Source>; 1] = [Arc::new(Sound(Arc::clone(&sound), Arc::clone(&uses)))];
     let store = Arc::new(Store::open(&root, "2.0.0"));
     let history = Arc::new(History::open(Arc::clone(&store)));
     let values = Values::new(Arc::clone(&store), Arc::clone(&history), &sources);
@@ -152,7 +174,7 @@ fn with_sound(name: &str, is: &[(u64, bool)], work: impl AsyncFnOnce(Desk<'_>, &
     waits.block_on(async {
         let is_ok = || values.look(|held, _, _| held.is_ok("audio"));
         let is_there = async {
-            while !is_output(&values, &json!("output:0")) || !is_ok() {
+            while !is_in(&values, "audio.outputs", &json!("output:0")) || !is_ok() {
                 tokio::time::sleep(LOOKS).await;
             }
         };
@@ -161,6 +183,7 @@ fn with_sound(name: &str, is: &[(u64, bool)], work: impl AsyncFnOnce(Desk<'_>, &
         let desk = Desk {
             values: &values,
             sound: &sound,
+            uses: &uses,
             all: All::new(),
         };
         work(desk, &store).await;
@@ -242,6 +265,42 @@ fn a_scene_takes_over_what_another_one_left() {
         let were = take(&mut desk.all, "b", one.clone());
         give(&mut desk.all, "b", &one, were);
         assert!(desk.all["b"].is_empty() && desk.all["a"][0].before == 80);
+    });
+}
+
+#[test]
+fn a_microphone_and_an_output_are_two_things() {
+    with_sound("uses", &[(80, false)], async |mut desk, _| {
+        let uses = |id: &str| json!({ "channel": id });
+        desk.step("film", "audio.use", uses("output:1")).await;
+        desk.step("film", "audio.use", uses("input:1")).await;
+        let names: Vec<_> = desk.all["film"].iter().map(|one| &*one.name).collect();
+        assert_eq!(names, ["Sound output", "Microphone"]);
+        let is = |desk: &Desk| *desk.uses.lock().expect("sound");
+        assert_eq!(is(&desk), ["output:1", "input:1", "input:1"]);
+        assert_eq!(desk.back("film").await, [None, None]);
+        assert_eq!(is(&desk), USES);
+    });
+}
+
+#[test]
+fn a_microphone_beside_another_one_for_calls_does_not_go_back() {
+    with_sound("calls", &[(80, false)], async |desk, _| {
+        *desk.uses.lock().expect("sound") = ["output:0", "input:0", "input:1"];
+        // It is said with the next thing it does.
+        let done = desk.values.ask("audio", "audio.level", map(level(70)));
+        assert_eq!(done.await, Ok(()));
+        let of = map(json!({ "channel": "output:0" }));
+        settled(
+            desk.values,
+            ("audio.level", &of),
+            &json!(70),
+            Some(PATIENCE),
+        )
+        .await;
+        let with = map(json!({ "channel": "input:1" }));
+        let one = One::sent(desk.values, "audio.use", &with).expect("it is known");
+        assert!(one.before.is_null() && !one.can());
     });
 }
 

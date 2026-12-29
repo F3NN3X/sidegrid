@@ -23,13 +23,14 @@ After a scene has run, **Back** puts things as they were before it. You find it 
 
 Each step says whether it can go back.
 
-- **Can go back**: volume, mute and output of Windows, volume, gain and mute in Wave Link, your microphone in OBS, Meld Studio and Discord, the page and the screen of the display that ran the scene, lights in OpenRGB, and the wallpaper.
+- **Can go back**: volume, mute, output and microphone of Windows, volume, gain and mute in Wave Link, your microphone in OBS, Meld Studio and Discord, the page and the screen of the display that ran the scene, lights in OpenRGB, and the wallpaper.
 - **Can't go back**: programs and games it started, OBS and Meld Studio scenes, recordings and streams, music, Twitch, Streamer.bot and Stream Deck keys. The same goes for everything from packages, such as lamps in Home Assistant: a package can't tell Sidegrid how things were.
 
 Only what is still as the scene left it goes back. If you turned the volume up since, it stays there, and the scene says so. If you run a scene twice, Back still goes to how it was before the first time.
 
 - **Two scenes change the same thing**: it belongs to the scene you ran last. Going back from the first leaves it alone. Going back from the last brings what there was before both.
 - **Something can't go back now**, for example because OBS isn't running: the scene says so and keeps it. Press **Back** again later.
+- **Windows uses another microphone for calls**: the scene's one is for calls too, and Back can't bring two. The microphone then stays as the scene chose it.
 - **After Sidegrid was restarted**: lights no longer go back, and a muted microphone stays muted.
 - **On a display**: Back turns only that display's own page. If the scene ran on another display and only turned its page, Back says there is nothing to go back to here. In Studio it turns the pages of all displays.
 
