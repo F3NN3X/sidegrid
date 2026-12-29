@@ -114,6 +114,10 @@ When you remove the connection, or paste another link, InfoPanel still lists the
 
 How full a mouse, a keyboard or a headset is comes only from Rust Panel, with its Battery plugin.
 
+### Connection health on a VPN
+
+On a VPN, Connection health checks only whether the internet answers through it. Some VPN programs look like an ordinary network card to Windows. Then it calls the VPN your router, and what it says of the router and the provider is about the VPN.
+
 ### From your own scripts
 
 A script or program on this PC can send values to Rust Panel, and Sidegrid reads them from there. Turn on the Data API in Rust Panel's settings, and choose Rust Panel or **Auto-detect** as [sensor source](#sensor-source). For example, in PowerShell:

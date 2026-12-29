@@ -6,6 +6,7 @@ use windows::Win32::NetworkManagement::IpHelper::{
     IP_TTL_EXPIRED_TRANSIT, IcmpCloseHandle, IcmpCreateFile, IcmpSendEcho, MIB_IF_ROW2,
     MIB_IPFORWARD_ROW2,
 };
+use windows::Win32::NetworkManagement::Rras::{RASCONNW, RasEnumConnectionsW};
 use windows::Win32::Networking::WinSock::{AF_INET, AF_INET6, SOCKADDR_INET};
 
 /// What is sent. Nothing of the user's.
@@ -52,15 +53,50 @@ pub fn is_vpn(adapter: u64) -> bool {
     if unsafe { GetIfEntry2(&mut own) }.is_err() {
         return false;
     }
-    let end = own.Description.iter().position(|c| *c == 0);
-    let called = &own.Description[..end.unwrap_or(own.Description.len())];
-    is_vpn_kind(own.Type, &String::from_utf16_lossy(called))
+    if own.Type == DIALED {
+        return is_vpn_dialed(&text(&own.Alias), &dialed());
+    }
+    is_vpn_kind(own.Type, &text(&own.Description))
 }
 
-/// By the numbers of ifType: 23 is Windows' own VPNs (PPP), 53 a virtual one such as WireGuard's, 131 a tunnel. OpenVPN's older adapter says
-/// that it is a network card, so it is known by its name.
+fn text(all: &[u16]) -> String {
+    let end = all.iter().position(|c| *c == 0);
+    String::from_utf16_lossy(&all[..end.unwrap_or(all.len())])
+}
+
+/// The ifType (PPP) of what Windows dials itself: its own VPNs, and the line to a provider by PPPoE or a modem.
+const DIALED: u32 = 23;
+
+/// By the other numbers of ifType: 53 is a virtual one such as WireGuard's, 131 a tunnel. OpenVPN's older adapter says that it is a network
+/// card, so it is known by its name.
 fn is_vpn_kind(kind: u32, called: &str) -> bool {
-    matches!(kind, 23 | 53 | 131) || (kind == 6 && called.starts_with("TAP-"))
+    matches!(kind, 53 | 131) || (kind == 6 && called.starts_with("TAP-"))
+}
+
+/// Whether what was dialed under this name is a VPN, by the name and the kind of all that are dialed now. An adapter is called as its entry
+/// is. When none is, they have to be VPNs all of them: only what is sure is called one.
+fn is_vpn_dialed(called: &str, all: &[(String, String)]) -> bool {
+    let is_vpn = |(_, kind): &&(String, String)| kind.eq_ignore_ascii_case("vpn");
+    match all.iter().find(|(name, _)| name == called) {
+        Some(own) => is_vpn(&own),
+        None => !all.is_empty() && all.iter().all(|one| is_vpn(&one)),
+    }
+}
+
+/// The name and the kind of everything that Windows has dialed. Empty: nothing, or Windows doesn't say.
+fn dialed() -> Vec<(String, String)> {
+    const EACH: u32 = size_of::<RASCONNW>() as u32;
+    let mut all = [RASCONNW::default(); 8];
+    all[0].dwSize = EACH;
+    let (mut size, mut count) = (size_of_val(&all) as u32, 0);
+    // SAFETY: the buffer is as long as is said, and all three are there until it comes back.
+    let failed = unsafe { RasEnumConnectionsW(Some(all.as_mut_ptr()), &mut size, &mut count) };
+    let count = if failed == 0 { count as usize } else { 0 };
+    let of = |one: &RASCONNW| {
+        let (name, kind) = (one.szEntryName, one.szDeviceType);
+        (text(&name), text(&kind))
+    };
+    all.iter().take(count).map(of).collect()
 }
 
 /// Sends one echo and waits for it. Who answered, whether that is who it was sent to, and after how many ms.
@@ -110,10 +146,32 @@ mod tests {
 
     #[test]
     fn an_adapter_of_a_vpn_is_no_network_card() {
-        assert!(is_vpn_kind(53, "WireGuard Tunnel") && is_vpn_kind(23, "WAN Miniport (IKEv2)"));
+        assert!(is_vpn_kind(53, "WireGuard Tunnel"));
         assert!(is_vpn_kind(6, "TAP-Windows Adapter V9"));
         for card in ["Acme 2.5G Ethernet", "Hyper-V Virtual Ethernet Adapter"] {
             assert!(!is_vpn_kind(6, card) && !is_vpn_kind(71, card));
         }
+    }
+
+    #[test]
+    fn a_line_that_is_dialed_to_a_provider_is_no_vpn() {
+        let of = |called: &str, all: &[(&str, &str)]| {
+            let own = all
+                .iter()
+                .map(|(name, kind)| (name.to_string(), kind.to_string()));
+            is_vpn_dialed(called, &own.collect::<Vec<_>>())
+        };
+        let (line, work) = (("Broadband", "PPPoE"), ("Work", "vpn"));
+        assert!(!of("Broadband", &[line]) && of("Work", &[work]));
+        assert!(!of("Broadband", &[work, line]) && of("Work", &[line, work]));
+        assert!(!of("Mobile", &[("Mobile", "modem")]));
+        // It isn't known which one it is, or nothing is known.
+        assert!(!of("Other", &[line, work]) && !of("Other", &[]) && of("Other", &[work]));
+        // Windows is asked for real: whatever is dialed has a name and a kind.
+        assert!(
+            dialed()
+                .iter()
+                .all(|(name, kind)| !name.is_empty() && !kind.is_empty())
+        );
     }
 }
