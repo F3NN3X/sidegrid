@@ -35,3 +35,26 @@
   padding: 6px;
   overflow-wrap: anywhere;
 }
+/* A site that keeps the user signed in is behind the page, and is seen where this is: see web/screen/sites. */
+.web > .site {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+/* What is said beside a page that is there: below it, on the card's own. */
+.web:has(> .low) {
+  display: flex;
+  flex-direction: column;
+}
+.web > .said.low {
+  position: relative;
+  inset: auto;
+  order: 1;
+  margin-top: auto;
+}
+.web:has(> .low) > iframe {
+  position: relative;
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}

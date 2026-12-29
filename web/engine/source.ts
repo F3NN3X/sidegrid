@@ -68,6 +68,20 @@ export interface Playable {
   kind?: "clip" | "pictures";
 }
 
+/**
+ * How a site is that keeps the user signed in. no: that isn't allowed for it. silent: it can't be reached, and is tried again. ended: what
+ * drew it is gone. failed: this PC can't show one.
+ */
+export type SiteIs = "no" | "waits" | "there" | "silent" | "ended" | "failed";
+/** What a site wanted and doesn't get on a display. */
+export type SiteRefused = "window" | "download" | "program" | "address";
+
+/** Shows sites that keep the user signed in, where there is a way to. */
+export interface Sites {
+  /** Shows the one of the card that this node is in, in the place of the node. Returns how to end that. */
+  keep(node: HTMLElement, told: (is: SiteIs, refused?: SiteRefused) => void): () => void;
+}
+
 /** What stays the same as long as the stage is there. */
 export interface Source {
   values: Values;
@@ -89,6 +103,8 @@ export interface Source {
   stream(name: string, stop: AbortSignal): Promise<Playable | undefined>;
   /** What a frame loads for a web page at this address, or why it may not be shown. Undefined where no page is ever loaded. */
   frame(address: string): { src: string } | { why: string } | undefined;
+  /** Left out: a site never keeps anybody signed in here. */
+  sites?: Sites;
   /** Tells when that can be another answer. Left out: it stays for as long as there is this source. */
   onFrames?(listener: () => void): () => void;
   /** A theme whole, or why nobody can wear it. Undefined when it isn't there. It fails when it can be tried again. */

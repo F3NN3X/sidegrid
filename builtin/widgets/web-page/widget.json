@@ -88,6 +88,13 @@
         }
       ],
       "default": 0
+    },
+    {
+      "type": "switch",
+      "id": "keep",
+      "title": "Keep me signed in",
+      "hint": "Only for sites allowed on this PC. Anyone at this display can use the site as you.",
+      "default": false
     }
   ],
   "needs": "set.url",
@@ -98,6 +105,7 @@
     "minutes": "set.minutes",
     "grow": 1,
     "full": "set.full",
-    "fullMinutes": "set.stays"
+    "fullMinutes": "set.stays",
+    "keep": "set.keep"
   }
 }
