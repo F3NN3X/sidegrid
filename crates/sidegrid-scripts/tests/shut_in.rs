@@ -38,6 +38,11 @@ export async function passes(args, { ask, last }) {
   if (JSON.stringify(asked) !== JSON.stringify(last.a)) throw new Error("they differ");
   return args;
 }
+export function keeps({ add }, { kept, notes }) {
+  if (!kept) return { kept: typeof kept };
+  kept.text = (kept.text ?? "") + "x".repeat(add);
+  return { long: kept.text.length, noted: "text" in notes };
+}
 "#;
 
 fn helper() -> Helper {
@@ -157,6 +162,31 @@ fn an_async_function_asks_and_keeps_notes() {
             vec![(1.7e12, 1.0), (1.70000006e12, 2.0)]
         );
     }
+}
+
+/// What is kept of a live connection comes from the host and goes back to it: the script holds none of it, and it can't grow.
+#[test]
+fn what_it_keeps_goes_along_is_bounded_and_is_not_in_the_notes() {
+    let mut script = script();
+    let mut asker = |_: &str, _: &Value| Err(Trouble::Refused("no".into()));
+    let mut call = |add: usize, kept: Value| {
+        let extras = Extras {
+            kept,
+            ..Extras::default()
+        };
+        script.call("keeps", &json!({ "add": add }), &extras, &mut asker)
+    };
+    let first = call(3, json!({})).expect("it runs");
+    let second = call(2, first.kept).expect("it runs");
+    assert_eq!(second.value, json!({ "long": 5, "noted": false }));
+    assert_eq!(second.kept, json!({ "text": "xxxxx" }));
+    let large = call(1024 * 1024, json!({}));
+    assert!(matches!(large, Err(Trouble::Kept(_))), "{large:?}");
+    let other = call(1, Value::Null).expect("it runs");
+    assert_eq!(
+        (&other.value["kept"], other.kept),
+        (&json!("undefined"), Value::Null)
+    );
 }
 
 /// A failed ask tells the script what kind of failure it was, and nothing the host wrote.

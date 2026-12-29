@@ -3,14 +3,14 @@
 //! error, and a link in an answer is only text.
 use super::keys::Keys;
 use super::limit::Limit;
-use super::sending::{Sends, texts};
+use super::sending::{Sends, body, texts};
 use super::session::{Session, Signed, is_refusal};
 use crate::connections::origin;
 use serde_json::{Map, Value};
 use sidegrid_formats::{braces, fill_path, percent_decode};
-use sidegrid_sources::asking::{Ask, Fail, Reach, Said, Stream, basic};
+use sidegrid_sources::asking::{Ask, Events, Fail, Live, Reach, Said, Stream, basic};
 use sidegrid_sources::{Connection, Net, Secret};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::{Semaphore, SemaphorePermit};
@@ -109,6 +109,13 @@ impl From<Fail> for No {
     }
 }
 
+/// What is sent when a connection that stays open was opened. No `Debug`: there is a key in it.
+pub struct Opens {
+    /// None: it needs none, or its secret was left empty.
+    pub sign_in: Option<Value>,
+    pub start: Vec<Value>,
+}
+
 /// No `Debug`: there are keys in it.
 pub struct Door {
     net: Arc<Net>,
@@ -123,6 +130,8 @@ pub struct Door {
     session: Option<Session>,
     /// What was filled in, without the secrets, and with the usual in the place of what wasn't.
     pub fields: Map<String, Value>,
+    /// By the names under `live` in plugin.json.
+    pub opens: BTreeMap<String, Opens>,
     limit: Option<Arc<Limit>>,
     keys: Keys,
     pictures: Semaphore,
@@ -203,15 +212,31 @@ impl SignIn<'_> {
         secrets.any(|name| self.part(name).is_none_or(|part| part.is_empty()))
     }
 
+    /// What was filled in, with the secrets. Only for what signs in.
+    fn everything(&self) -> Map<String, Value> {
+        let mut from = self.fields.clone();
+        let secrets = self.secrets.iter();
+        from.extend(secrets.filter_map(|id| Some((id.to_string(), self.part(id)?.into()))));
+        from
+    }
+
+    fn opens(&self, live: &Value) -> Opens {
+        let send = &live["signIn"]["send"];
+        let is_sent = send.is_object() && !texts(send).iter().any(|text| self.is_empty(text));
+        let start = live["start"].as_array().into_iter().flatten();
+        Opens {
+            sign_in: is_sent.then(|| body(send, &self.everything())),
+            start: start.map(|message| body(message, self.fields)).collect(),
+        }
+    }
+
     /// The sign-in by a session, unless its secret was left empty.
     fn session(&self, says: &Value, base: &Url) -> Result<Option<Session>, String> {
         let mut sent = [&says["form"], &says["body"]].into_iter().flat_map(texts);
         if !says.is_object() || sent.any(|text| self.is_empty(text)) {
             return Ok(None);
         }
-        let mut from = self.fields.clone();
-        let secrets = self.secrets.iter();
-        from.extend(secrets.filter_map(|id| Some((id.to_string(), self.part(id)?.into()))));
+        let from = self.everything();
         let path = says["path"].as_str().unwrap_or_default();
         let to = fill_path(path, &Value::Object(self.fields.clone()), base);
         let (_, url) = to.map_err(|_| "Complete the missing sign-in fields.")?;
@@ -250,7 +275,7 @@ impl SignIn<'_> {
         self.all(&auth["headers"])
     }
 
-    fn keys(&self, auth: &Value) -> Keys {
+    fn keys(&self, auth: &Value, live: &Value) -> Keys {
         let part = |name: &Value| name.as_str().and_then(|name| self.part(name));
         let basic = match auth["basic"].as_array().map(Vec::as_slice) {
             Some([name, password]) => part(name).zip(part(password)),
@@ -267,6 +292,9 @@ impl SignIn<'_> {
             }
         }
         self.pairs_in(&auth["session"]["body"], &mut pairs);
+        for live in live.as_object().into_iter().flatten().map(|(_, live)| live) {
+            self.pairs_in(&live["signIn"]["send"], &mut pairs);
+        }
         Keys::new(secrets.map(Secret::expose), basic, pairs)
     }
 
@@ -300,9 +328,10 @@ impl SignIn<'_> {
 
 impl Door {
     /// `kind` is what plugin.json says of this kind of connection. One that was opened for another address than this one goes to isn't
-    /// taken: another plugin.json can have come in between, and the key was given for what the last one said.
+    /// taken: another plugin.json can have come in between, and the key was given for what the last one said. `live`: what plugin.json has
+    /// under that name.
     pub fn new(
-        kind: &Value,
+        (kind, live): (&Value, &Value),
         connection: &Connection,
         limit: Option<Arc<Limit>>,
     ) -> Result<Self, String> {
@@ -329,7 +358,13 @@ impl Door {
         let auth = &kind["auth"];
         let (headers, query) = (sign_in.headers(auth), sign_in.all(&auth["query"]));
         let session = sign_in.session(&auth["session"], &base)?;
-        let keys = sign_in.keys(auth);
+        let keys = sign_in.keys(auth, live);
+        let all = live.as_object().into_iter().flatten();
+        let is_its =
+            |live: &Value| live["connection"].is_null() || live["connection"] == kind["id"];
+        let all = all.filter(|(_, live)| is_its(live));
+        let opens = all.map(|(name, live)| (name.clone(), sign_in.opens(live)));
+        let opens = opens.collect();
         Ok(Self {
             net: Net::shared()?,
             whose: connection.id.clone(),
@@ -344,6 +379,7 @@ impl Door {
             query,
             session,
             fields,
+            opens,
             limit,
             keys,
             pictures: Semaphore::new(PICTURES),
@@ -484,10 +520,45 @@ impl Door {
 
     /// A picture or a stream of the connection's own, with the sign-in.
     pub async fn stream(&self, url: Url) -> Result<Stream, No> {
-        let Some(session) = &self.session else {
-            return self.passed(url, None).await;
+        self.begun(url, &self.whose, async |net, ask| net.stream(ask).await)
+            .await
+    }
+
+    /// A connection that stays open. What its server says to that, also that it is to be left alone, is nothing to the asks.
+    pub async fn live(&self, url: Url) -> Result<Live, No> {
+        let whose = format!("{} live", self.whose);
+        self.begun(url, &whose, async |net, ask| net.live(ask).await)
+            .await
+    }
+
+    pub async fn events(&self, url: Url) -> Result<Events, No> {
+        let whose = format!("{} live", self.whose);
+        self.begun(url, &whose, async |net, ask| net.events(ask).await)
+            .await
+    }
+
+    /// Something that goes on once it has begun. When the server doesn't know the session any more, there is a new one, once.
+    async fn begun<T>(
+        &self,
+        url: Url,
+        whose: &str,
+        go: impl AsyncFn(&Net, &Ask<'_>) -> Result<T, Fail>,
+    ) -> Result<T, No> {
+        let begin = async |url: Url, signed: Option<&Signed>| {
+            let go = async |net: &Net, ask: &Ask<'_>| {
+                let ask = Ask {
+                    url: ask.url.clone(),
+                    whose: Some(whose),
+                    ..*ask
+                };
+                go(net, &ask).await
+            };
+            self.ask(url, None, (true, false), signed, go).await
         };
-        let is_no = |begun: &Result<Stream, No>| match begun {
+        let Some(session) = &self.session else {
+            return begin(url, None).await;
+        };
+        let is_no = |begun: &Result<T, No>| match begun {
             Err(No::Net(Fail::Error(why))) if why.starts_with("HTTP ") => {
                 why[5..].parse().is_ok_and(is_refusal)
             }
@@ -495,24 +566,17 @@ impl Door {
             Ok(_) => false,
         };
         let signed = session.get(self).await?;
-        let mut begun = self.passed(url.clone(), Some(&signed)).await;
+        let mut begun = begin(url.clone(), Some(&signed)).await;
         if is_no(&begun)
             && let Some(signed) = session.renew(&signed, &url, self).await?
         {
-            begun = self.passed(url.clone(), Some(&signed)).await;
+            begun = begin(url.clone(), Some(&signed)).await;
             session.renewed(is_no(&begun), &url).await;
         }
         if begun.is_ok() {
             session.has_worked(&url);
         }
         begun
-    }
-
-    async fn passed(&self, url: Url, signed: Option<&Signed>) -> Result<Stream, No> {
-        self.ask(url, None, (true, false), signed, async |net, ask| {
-            net.stream(ask).await
-        })
-        .await
     }
 
     /// Whether an address is one that a path of the plugin's with a `*` stands for: each star for one whole part below the connection's
@@ -563,7 +627,7 @@ mod tests {
         let mut connection = connection.clone();
         let address = connection.address.as_ref().map(Secret::expose);
         connection.origin = address.and_then(origin);
-        Door::new(kind, &connection, None).expect("a door")
+        Door::new((kind, &Value::Null), &connection, None).expect("a door")
     }
 
     #[test]
@@ -571,7 +635,7 @@ mod tests {
         let to = |address: &str| json!({ "address": address, "auth": { "bearer": "key" } });
         let mut connection = Connection::new("a", "A").with_secret("key", "s3cret");
         let open = |connection: &Connection, address: &str| {
-            Door::new(&to(address), connection, None).is_ok()
+            Door::new((&to(address), &Value::Null), connection, None).is_ok()
         };
         assert!(!open(&connection, "https://api.good.example"));
         connection.origin = origin("https://api.good.example/v1");

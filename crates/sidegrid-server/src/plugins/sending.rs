@@ -1,6 +1,7 @@
 //! What is sent along with a request, filled in from what plugin.json says of it, and how a field of an answer is held against it. The
 //! script has no part in either.
 use serde_json::{Map, Value};
+pub use sidegrid_formats::{at, holds};
 use sidegrid_sources::asking::Sent;
 
 /// No `Debug`: for a sign-in there is a password in it.
@@ -67,7 +68,7 @@ fn fill(text: &str, from: &Map<String, Value>) -> Value {
 }
 
 /// The body to send. A part whose name wasn't given is left out.
-fn body(part: &Value, from: &Map<String, Value>) -> Value {
+pub fn body(part: &Value, from: &Map<String, Value>) -> Value {
     match part {
         Value::String(text) if text.contains('{') => fill(text, from),
         Value::Array(all) => all.iter().map(|part| body(part, from)).collect(),
@@ -89,32 +90,6 @@ pub fn texts(part: &Value) -> Vec<&str> {
         Value::Array(all) => all.iter().flat_map(texts).collect(),
         Value::Object(all) => all.values().flat_map(texts).collect(),
         _ => Vec::new(),
-    }
-}
-
-/// What stands at a place such as `error.code` in an answer.
-pub fn at<'a>(answer: &'a Value, place: &str) -> Option<&'a Value> {
-    place
-        .split('.')
-        .try_fold(answer, |value, part| match value {
-            Value::Array(all) => all.get(part.parse::<usize>().ok()?),
-            value => value.get(part),
-        })
-}
-
-/// Whether the field that `test` names in its `at` is what its `is` says, or one of those.
-pub fn holds(test: &Value, answer: &Value) -> bool {
-    let place = test["at"].as_str().unwrap_or_default();
-    let Some(found) = at(answer, place) else {
-        return false;
-    };
-    let is = |wanted: &Value| match (wanted.as_f64(), found.as_f64()) {
-        (Some(wanted), Some(found)) => wanted == found,
-        _ => wanted == found,
-    };
-    match &test["is"] {
-        Value::Array(all) => all.iter().any(is),
-        one => is(one),
     }
 }
 

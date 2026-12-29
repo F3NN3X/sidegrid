@@ -59,6 +59,8 @@ Then Windows handles the touchscreen, and only has the wrong monitor for it. It 
 
 Sidegrid can read USB touch directly if Windows misses taps or shifts focus away from a game. This experimental option has been tested with one manufacturer. Connect the touchscreen to this PC with a USB cable as well as its video cable.
 
+Touches read this way don't get into [web pages on a card](own-widgets.md#full-screen). Leave the touchscreen to Windows if you want to scroll or press something there.
+
 For that the touchscreen needs the driver **WinUSB**. Sidegrid installs no driver. You do it once for each touchscreen, with the free program Zadig:
 
 1. Get Zadig from [zadig.akeo.ie](https://zadig.akeo.ie/), and start it. Windows asks whether it may make changes: answer **Yes**.

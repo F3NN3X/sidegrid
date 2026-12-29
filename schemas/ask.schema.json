@@ -21,6 +21,11 @@
       "pattern": "^[a-z][A-Za-z0-9]{0,47}$",
       "description": "The ask that has to be done before this one, by its name."
     },
+    "whenDown": {
+      "type": "string",
+      "pattern": "^[a-z][A-Za-z0-9]{0,47}$",
+      "description": "The connection under `live` that this ask stands in for, by its name. It rests while that one works."
+    },
     "connection": {
       "$ref": "id.schema.json",
       "description": "Which kind of connection this is for, when there are several kinds."

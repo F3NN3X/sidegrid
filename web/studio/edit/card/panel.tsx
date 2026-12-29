@@ -100,7 +100,7 @@ export function CardPanel({ edit, card }: { edit: Editing; card: Card }) {
       </Details>
     );
   return (
-    <FormProvider card={card} widget={widget} drawn={drawn} pages={screen.pages}>
+    <FormProvider card={card} widget={widget} drawn={drawn} pages={screen.pages} isCard>
       <Details title={titleOf(card, edit)} help={`widget:${card.widget}`} about={about} onClose={close}>
         {wrong.length > 0 && (
           <div className={styles.wrong}>

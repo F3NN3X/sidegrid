@@ -11,7 +11,7 @@ const schemasDir = join(root, "schemas");
 const DOCS = "docs/formats";
 const GUIDES = "crates/sidegrid-formats/src/generated/guides";
 const BANNER = "<!-- Generated from schemas/ by tools/docs.mjs. Generated, never edited. -->";
-const MAX_GUIDE = 76000;
+const MAX_GUIDE = 84000;
 const BIG_ENUM = 6;
 // Choices between plain things that are explained once, in the index, instead of at every field.
 const EXPLAINED = ["tunable", "corner", "any-icon", "minutes", "switch-or-name"];
@@ -225,7 +225,18 @@ const PAGES = [
     title: "The plugin file",
     intro:
       "`plugin/plugin.json` says what a plugin asks for and which values it brings, so what it may do can be read without running it.",
-    roots: ["plugin", "connection", "connection-field", "ask", "request", "auth", "plugin-command", "answer"],
+    roots: [
+      "plugin",
+      "connection",
+      "connection-field",
+      "ask",
+      "request",
+      "live",
+      "live-match",
+      "auth",
+      "plugin-command",
+      "answer",
+    ],
     example: {
       file: "crates/sidegrid-formats/tests/fixtures/packages/f3nn3x.everything/plugin/plugin.json",
       cut: (p) => ({
@@ -569,7 +580,7 @@ function phrase(node, key, href) {
     case "null":
       return "`null`";
     case "array":
-      return `list of ${phrase(node.items, key, href)}`;
+      return node.items ? `list of ${phrase(node.items, key, href)}` : "list";
     case "object":
       return node.additionalProperties && typeof node.additionalProperties === "object"
         ? `object of ${phrase(node.additionalProperties, key, href)}, by name`

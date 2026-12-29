@@ -18,6 +18,7 @@
 //!
 //! What is asked for is never in what an error says: an address can hold a key.
 pub mod certificate;
+pub mod live;
 pub mod pace;
 mod plain;
 pub mod service;
@@ -103,7 +104,7 @@ pub enum Answer {
 /// What is left of a wait.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Left {
-    time: Duration,
+    pub time: Duration,
     /// The host asked for it (429, 503).
     pub asked: bool,
 }

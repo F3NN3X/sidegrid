@@ -468,6 +468,6 @@ You choose: Picture, Image fit, Position, Caption.
 
 Embed a website or an allowed local page.
 
-You choose: Address, Reload interval.
+You choose: Address, Reload interval, Full screen button, Close full screen.
 
 <!-- end -->

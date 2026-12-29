@@ -660,6 +660,8 @@ It starts with the word `web`.
 | --- | --- | --- | --- |
 | `web` | [Template](README.md#template) | The address, such as https://example.com or {set.address}. | yes |
 | `minutes` | number (0 to 1440) or [ValueName](README.md#valuename) | Loads the page again after so many minutes: a number or a setting. 0 or left out: never. | no |
+| `full` | `true` or `false` or [ValueName](README.md#valuename) | A button on it that has the card fill the display, or a setting that says so. The page isn't loaded again for it, and gets no more rights. Left out: false. | no |
+| `fullMinutes` | number (0 to 1440) or [ValueName](README.md#valuename) | After so many minutes the card goes back by itself: a number or a setting. A touch on the page itself can't be seen, so it doesn't count. 0 or left out: never. | no |
 
 It also takes everything in [ElementCommon](#elementcommon).
 

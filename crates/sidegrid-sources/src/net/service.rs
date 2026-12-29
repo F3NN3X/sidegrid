@@ -22,6 +22,8 @@ const REST: Duration = Duration::from_secs(5);
 
 /// The header that says what whoever asks has already. With it an answer of 304 is one.
 pub const KNOWN: &str = "If-None-Match";
+/// The header that asks for another protocol on the same connection.
+pub(super) const UPGRADE: &str = "Upgrade";
 
 /// What is sent, when something is.
 #[derive(Clone, Copy)]
@@ -78,7 +80,7 @@ impl Ask<'_> {
 
     /// A service gets one request at a time. Whoever asks for itself waits only for itself: one that is slow, or that a service asked to
     /// wait, holds nobody else.
-    fn turn(&self) -> Turn {
+    pub(super) fn turn(&self) -> Turn {
         let turn = Turn {
             aside: self.aside,
             ..Turn::of(&self.url)
@@ -183,7 +185,7 @@ impl Net {
     }
 
     /// Sends it, and gives what came back once it has a status that who asked can use.
-    async fn send(
+    pub(super) async fn send(
         &self,
         ask: &Ask<'_>,
         longest: Option<Duration>,
@@ -240,6 +242,8 @@ impl Net {
         let after = after.and_then(|v| v.to_str().ok());
         match status {
             _ if ask.takes_any => Ok(response),
+            // Asked to become a live connection.
+            101 if ask.headers.iter().any(|(name, _)| *name == UPGRADE) => Ok(response),
             200..=299 | 400..=428 | 430..=499 => Ok(response),
             // What whoever asks has already is still right.
             304 if ask.headers.iter().any(|(name, _)| *name == KNOWN) => Ok(response),

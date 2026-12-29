@@ -153,6 +153,10 @@ impl Made {
         let mut doc: Value = serde_json::from_slice(&text).expect("JSON");
         doc["author"] = author.into();
         doc["version"] = version.into();
+        if brings.0.get("live").is_some() {
+            let least = sidegrid_formats::VERSION.split('-').next();
+            doc["needs"] = json!({ "sidegrid": least });
+        }
         fs::write(manifest, doc.to_string()).expect("written");
         fs::write(folder.join("plugin/plugin.json"), brings.0.to_string()).expect("written");
         fs::write(folder.join("plugin/plugin.js"), brings.1).expect("written");

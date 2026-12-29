@@ -141,6 +141,7 @@ async function step(action: Action, scope: Scope, isSure: boolean, isOnly: boole
     scope.opened.show({ keys: action.keys, scope, title });
     return DONE;
   }
+  if ("full" in action) return scope.wide.turn(scope.card.id, action.full);
   if ("do" in action) return send(action.do, action.with, scope, { isSure });
   const to = fill("page" in action ? action.page : action.screen, scope);
   if (typeof to !== "string" || to === "") return not("Destination unavailable. Check the action in Studio.");

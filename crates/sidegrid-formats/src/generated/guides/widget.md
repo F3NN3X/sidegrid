@@ -633,6 +633,7 @@ What happens on a touch, or when a rule says so.
 - `remember`: Remember. Changes what the widget remembers.
 - `do`: Action Command. Sends a command.
 - `keys`: MoreKeys. Shows more keys to choose from.
+- `full`: FillDisplay. Has this card fill the display, or go back when it does.
 
 ## OpenPage
 
@@ -670,6 +671,12 @@ Shows more keys to choose from.
 - `title` (Template): The text on the key.
 - `icon` (IconName or text): The icon on the key.
 - `tap` (Actions, needed): What the key does.
+
+## FillDisplay
+
+Has this card fill the display, or go back when it does. A button on it and Escape close it, and so does another page or a display that dims.
+
+- `full` (whole number (0 to 1440), needed): After so many minutes without a touch it goes back by itself. 0: it stays until somebody closes it.
 
 ## Swipe
 
@@ -1210,6 +1217,8 @@ It starts with the word `web`.
 
 - `web` (Template, needed): The address, such as https://example.com or {set.address}.
 - `minutes` (number (0 to 1440) or ValueName): Loads the page again after so many minutes: a number or a setting. 0 or left out: never.
+- `full` (`true` or `false` or ValueName): A button on it that has the card fill the display, or a setting that says so. The page isn't loaded again for it, and gets no more rights. Left out: false.
+- `fullMinutes` (number (0 to 1440) or ValueName): After so many minutes the card goes back by itself: a number or a setting. A touch on the page itself can't be seen, so it doesn't count. 0 or left out: never.
 
 It also takes everything in ElementCommon.
 
@@ -1319,7 +1328,7 @@ The words: `screen`, `card`, `line`, `title`, `label`, `text`, `accent`, `lit`, 
 
 The icons that come with Sidegrid. A theme may redraw any of them.
 
-The words: `alert`, `back`, `battery`, `bell`, `bluetooth`, `bolt`, `box`, `calendar`, `camera`, `chart`, `chat`, `check`, `clear`, `clock`, `close`, `cloud`, `coin`, `cpu`, `database`, `disk`, `down`, `download`, `drizzle`, `drop`, `eye`, `fan`, `file`, `fog`, `folder`, `game`, `gear`, `globe`, `gpu`, `headphones`, `headset`, `heart`, `heat`, `home`, `key`, `keyboard`, `laptop`, `light`, `link`, `list`, `lock`, `memory`, `mic`, `monitor`, `moon`, `mouse`, `music`, `mute`, `network`, `news`, `next`, `pause`, `phone`, `picture`, `play`, `plus`, `power`, `prev`, `rain`, `record`, `refresh`, `robot`, `scene`, `search`, `server`, `shield`, `sliders`, `snow`, `speaker`, `star`, `storm`, `sun`, `terminal`, `timer`, `train`, `trophy`, `unlock`, `up`, `upload`, `usb`, `user`, `users`, `video`, `volume`, `weather`, `wifi`, `wind`.
+The words: `alert`, `back`, `battery`, `bell`, `bluetooth`, `bolt`, `box`, `calendar`, `camera`, `chart`, `chat`, `check`, `clear`, `clock`, `close`, `cloud`, `coin`, `cpu`, `database`, `disk`, `down`, `download`, `drizzle`, `drop`, `eye`, `fan`, `file`, `fog`, `folder`, `full-screen`, `game`, `gear`, `globe`, `gpu`, `headphones`, `headset`, `heart`, `heat`, `home`, `key`, `keyboard`, `laptop`, `light`, `link`, `list`, `lock`, `memory`, `mic`, `monitor`, `moon`, `mouse`, `music`, `mute`, `network`, `news`, `next`, `pause`, `phone`, `picture`, `play`, `plus`, `power`, `prev`, `rain`, `record`, `refresh`, `robot`, `scene`, `search`, `server`, `shield`, `sliders`, `snow`, `speaker`, `star`, `storm`, `sun`, `terminal`, `timer`, `train`, `trophy`, `unlock`, `up`, `upload`, `usb`, `user`, `users`, `video`, `volume`, `weather`, `wifi`, `wind`.
 
 ### Id
 

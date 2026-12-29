@@ -9,7 +9,7 @@ use crate::displays::may::May;
 use serde_json::{Map, Value, json};
 use sidegrid_formats::installed::Brought;
 
-use sidegrid_sources::{Connection, Reading, State};
+use sidegrid_sources::{Connection, Host, Reading, State};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -128,6 +128,24 @@ impl Values {
 
     pub fn publish_for(&self, source: &str, readings: Vec<Reading>, keep: Duration) {
         self.change(|held, now| held.publish_for(source, readings, Some(keep), now));
+    }
+
+    /// These values of a source, by their names there, are still what they were.
+    pub fn still(&self, source: &str, names: &BTreeSet<String>) {
+        self.change(|held, now| held.still(source, names, now));
+    }
+
+    /// Whether these are still so isn't known from now on. `keep`: how long they are shown yet.
+    pub fn lose(&self, source: &str, names: &BTreeSet<String>, keep: Duration) {
+        self.change(|held, now| {
+            held.lose(source, names, keep, now);
+            Told::default()
+        });
+    }
+
+    /// Whether anybody reads a value of this source. A page that only lists all there are doesn't.
+    pub fn is_looked_at(&self, source: &str) -> bool {
+        self.wanted(source, &format!("{source}.*"))
     }
 
     /// What stands for the `*` of each of these names of a source's values in the names that pages show now. A display can only ask for
@@ -259,7 +277,6 @@ impl Values {
 
     /// How a connection of a plugin is doing: for the pages, and for the studio's list.
     pub fn say_of_plugin(&self, belongs: &str, connection: &str, source: &str, state: State) {
-        use sidegrid_sources::Host;
         self.saved.say(belongs, connection, state.clone());
         self.state(source, state);
     }

@@ -48,7 +48,7 @@ mod pause;
 mod serve;
 mod wire;
 
-pub use count::{Load, held};
+pub use count::{Load, MOST_OF_CALL, Size, held};
 pub use helper::Helper;
 #[cfg(all(windows, feature = "probe"))]
 pub use launch::probe;
@@ -69,6 +69,9 @@ pub(crate) const LARGEST_JSON: usize = 8 * 1024 * 1024;
 pub(crate) const MOST_ASKS: usize = 200;
 /// What `notes` may hold between calls.
 pub const MOST_NOTES: usize = 64 * 1024;
+
+/// What `kept` may hold between the messages of a live connection.
+pub const MOST_KEPT: usize = 1024 * 1024;
 
 /// The letters a value may be called by, and an export.
 pub(crate) const LONGEST_NAME: usize = 200;
@@ -125,6 +128,8 @@ pub enum Trouble {
     Value(String),
     /// Its notes grew past what is kept.
     Notes(usize),
+    /// What it keeps of a live connection grew past what it may.
+    Kept(usize),
     /// What it returned, or asked with, is larger than is read.
     Big,
     /// It asked more often than one call may.
@@ -148,6 +153,7 @@ impl Trouble {
             Self::Missing(_) => "missing",
             Self::Value(_) => "value",
             Self::Notes(_) => "notes",
+            Self::Kept(_) => "kept",
             Self::Big => "big",
             Self::Asks => "asks",
             Self::Refused(_) => "refused",
@@ -188,6 +194,10 @@ impl fmt::Display for Trouble {
                 f,
                 "the notes are {bytes} bytes, and at most {MOST_NOTES} are kept"
             ),
+            Self::Kept(bytes) => write!(
+                f,
+                "what the script keeps of its live connection is {bytes} bytes, and at most {MOST_KEPT} are kept"
+            ),
             Self::Big => write!(
                 f,
                 "the script returned or asked with more than 8 MB, or more than {} parts",
@@ -212,6 +222,8 @@ pub struct Extras {
     pub fields: Map<String, Json>,
     /// What pages show now of each name the ask watches.
     pub watched: BTreeMap<String, Vec<String>>,
+    /// What it keeps from one message of a live connection to the next. Null: this call is for none.
+    pub kept: Json,
 }
 
 /// What a call gave back.
@@ -222,6 +234,8 @@ pub struct Outcome {
     pub log: Vec<String>,
     /// Older readings of a value, by its name: `[time, value]`.
     pub earlier: BTreeMap<String, Vec<(f64, f64)>>,
+    /// What it keeps now, when the call was for a live connection. Null else.
+    pub kept: Json,
 }
 
 /// The host's answer to an ask: `(name, params)`.

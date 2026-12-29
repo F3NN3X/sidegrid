@@ -50,6 +50,19 @@
       "maxProperties": 24,
       "description": "What to ask, by name."
     },
+    "live": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][A-Za-z0-9]{0,47}$"
+      },
+      "additionalProperties": {
+        "$ref": "live.schema.json"
+      },
+      "minProperties": 1,
+      "maxProperties": 4,
+      "description": "Connections that stay open, by name. No name can also be one of asks."
+    },
     "values": {
       "type": "object",
       "propertyNames": {

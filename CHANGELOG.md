@@ -28,9 +28,14 @@
 - Give drives your own names in the **Drives** widget, under **Your drives**.
 - Settings › Network lists the addresses that a script or another app can use.
 - Widget authors can count the items of a list with `counts`, show how long a number was above a threshold with `above`, have a number typed in the unit of a value with `of`, and set `step` on a bar or fader for arrow keys and the wheel. They can also read `pc.sensors`, `gpu.engine.*`, `wavelink.sends` and `wavelink.mix`.
+- Packages can keep a live connection open, so a change shows at once and not at the next reading. If the connection is lost, Sidegrid opens it again by itself and, where the package can, reads every few seconds until then. You are told of the connection when you install or update the package. See Help › What you can connect.
+- Plugin authors can add `live` to `plugin.json` for a WebSocket or server-sent events, with a sign-in the script never sees, and `whenDown` to an ask that stands in while the connection is lost. Such a package has to say in `needs` which Sidegrid it needs. `sidegrid check` runs the function on messages saved in `dev/answer.json`.
 - Sidegrid can back up on a schedule: daily or weekly, under Settings › Backups. A time missed while the PC was off or asleep is made up once. Choose how many scheduled backups to keep. Other backups are never deleted by the schedule. If one fails, Studio says why.
 - A flick on a touchpad over a fader moves it a few steps at most. A notch of a mouse wheel is one step, as before.
 - In a list under a widget's settings, an entry stays open when you choose another value for it, and a value that is already in the list isn't offered again.
+- A card can fill the display. The Web page widget has a **Full screen button**, which is on for new cards. For any other card, choose **Full screen** under **Tap, hold and swipe**. Close it with the button or Escape, or have it close by itself after a while. A web page or video keeps going.
+- Choosing **Change what the widget remembers** for a tap no longer breaks the panel.
+- Widget authors can use the action `full`, and `full` and `fullMinutes` on a `web` element.
 - Two quick taps on a key now count as two, also while the first command is still running. The second one used to get lost.
 - While you drag a fader, the number beside it shows the volume you are setting.
 - Meters keep their bars on small cards: the numbers make room. **Now playing** keeps its progress bar on low cards.
