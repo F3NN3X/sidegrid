@@ -4286,6 +4286,10 @@ export interface Parameter {
    */
   required?: boolean;
   /**
+   * What the text holds. color: one color, such as #ff8800. It stays when a layout is shared, where other text is taken out.
+   */
+  is?: "color";
+  /**
    * What it is.
    */
   about?: string;

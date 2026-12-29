@@ -9,8 +9,11 @@ pub const NEWEST: u32 = 5;
 /// The oldest: before it nobody says whether a device can be dimmed.
 pub const OLDEST: u32 = 3;
 pub const HEADER: usize = 16;
-/// The largest packet that is taken.
+/// All that is taken of one look at everything.
 pub const LARGEST: usize = 16 << 20;
+/// The longest name that is taken, in characters, and the most profiles.
+const LONGEST: usize = 200;
+const MOST_PROFILES: usize = 200;
 const MAGIC: &[u8; 4] = b"ORGB";
 /// Sent by the server when its list of devices is another one.
 pub const CHANGED: u32 = 100;
@@ -55,8 +58,8 @@ pub fn packet(id: u32, device: u32, body: &[u8]) -> Vec<u8> {
 #[derive(Debug, PartialEq)]
 pub struct Strange;
 
-/// The first packet in these bytes, taken out of them. None: it isn't whole yet.
-pub fn first(bytes: &mut Vec<u8>) -> Result<Option<Packet>, Strange> {
+/// The first packet in these bytes, taken out of them. None: it isn't whole yet. `most`: how large it may be.
+pub fn first(bytes: &mut Vec<u8>, most: usize) -> Result<Option<Packet>, Strange> {
     let begin = bytes.len().min(MAGIC.len());
     if bytes[..begin] != MAGIC[..begin] {
         return Err(Strange);
@@ -66,7 +69,7 @@ pub fn first(bytes: &mut Vec<u8>) -> Result<Option<Packet>, Strange> {
         return Ok(None);
     };
     let size = size as usize;
-    if size > LARGEST {
+    if size > most {
         return Err(Strange);
     }
     if bytes.len() < HEADER + size {
@@ -301,7 +304,12 @@ pub fn profiles(body: &[u8]) -> Option<Vec<String>> {
     let mut from = Reader(body);
     from.u32()?;
     let count = from.u16()?;
-    (0..count).map(|_| from.text()).collect()
+    let all = (0..count).map(|_| from.whole_text());
+    let mut all = all.collect::<Option<Vec<_>>>()?;
+    // One is loaded by its whole name.
+    all.retain(|name| name.chars().count() <= LONGEST);
+    all.truncate(MOST_PROFILES);
+    Some(all)
 }
 
 pub fn number(body: &[u8]) -> Option<u32> {
@@ -328,6 +336,10 @@ impl<'a> Reader<'a> {
         self.take(count as usize)
     }
     fn text(&mut self) -> Option<String> {
+        let whole = self.whole_text()?;
+        Some(whole.chars().take(LONGEST).collect())
+    }
+    fn whole_text(&mut self) -> Option<String> {
         let bytes = self.bytes()?;
         let end = bytes.iter().position(|byte| *byte == 0);
         let own = &bytes[..end.unwrap_or(bytes.len())];

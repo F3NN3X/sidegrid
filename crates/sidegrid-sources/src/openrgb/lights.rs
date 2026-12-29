@@ -39,6 +39,10 @@ pub enum Look {
     Back,
 }
 
+/// Why a light isn't given back: what is remembered isn't of what is there now.
+pub const CHANGED: &str = "This light has changed in OpenRGB. Load a profile.";
+const UNKNOWN: &str = "OpenRGB didn't say how this light was before. Load a profile.";
+
 /// What somebody wants of a device. What is asked later is put on top of what still waits.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Want {
@@ -49,6 +53,10 @@ pub struct Want {
 
 impl Want {
     pub fn then(self, later: Self) -> Self {
+        // These say all of it: a brightness from before would light it again.
+        if matches!(later.look, Some(Look::Off | Look::Back)) {
+            return later;
+        }
         Self {
             look: later.look.or(self.look),
             level: later.level.or(self.level),
@@ -65,16 +73,39 @@ pub struct Kept {
     level: Option<f64>,
     /// The colors it had after the last change from here. With others somebody else has changed it.
     left: Vec<u32>,
+    /// How many there were that nobody can tell from it. With another number since then, this can be of another one of them.
+    twins: usize,
+    is_unsure: bool,
 }
 
 impl Kept {
-    pub fn new(device: &Device) -> Self {
+    pub fn new(device: &Device, twins: usize) -> Self {
         Self {
+            twins,
+            is_unsure: false,
             before: device.clone(),
             full: None,
             level: None,
             left: device.shown().to_vec(),
         }
+    }
+
+    /// There are so many now that nobody can tell from it. None at all is a line that was cut, or all of them unplugged.
+    pub fn count(&mut self, twins: usize) {
+        self.is_unsure |= twins > 0 && twins != self.twins;
+    }
+
+    /// Whether this device can be made what is remembered.
+    pub fn fits(&self, device: &Device) -> bool {
+        let is_same = |at: usize| {
+            let both = self.before.modes.get(at).zip(device.modes.get(at));
+            both.is_some_and(|(before, now)| {
+                (&before.name, before.value, before.flags) == (&now.name, now.value, now.flags)
+            })
+        };
+        !self.is_unsure
+            && self.before.colors.len() == device.colors.len()
+            && self.before.active.is_some_and(is_same)
     }
 
     /// Something else changed all of it, such as a profile. What it was before the first change stays.
@@ -184,8 +215,12 @@ impl Device {
         }
         match want.look {
             Some(Look::Back) => {
-                next.active = kept.before.active;
-                next.modes.clone_from(&kept.before.modes);
+                let at = kept.before.active.ok_or(UNKNOWN)?;
+                if !kept.fits(self) {
+                    return Err(CHANGED);
+                }
+                next.active = Some(at);
+                next.modes[at].clone_from(&kept.before.modes[at]);
                 next.colors.clone_from(&kept.before.colors);
                 kept.forget(&next);
             }
@@ -199,6 +234,7 @@ impl Device {
                     kept.full = Some(vec![color; lights]);
                     let level = kept.level.filter(|level| *level > 0.0).unwrap_or(100.0);
                     next.show(dimmed(&vec![color; lights], level));
+                    kept.level = Some(level);
                 } else {
                     let is_same = full.len() == lights && next.active == self.active;
                     kept.full = is_same.then_some(full);
@@ -208,7 +244,11 @@ impl Device {
             None => {}
         }
         if let Some(level) = want.level {
-            next.dim(level, kept)?;
+            let went = next.dim(level, kept);
+            // It is given back also when what it did before can't be dimmed.
+            if want.look != Some(Look::Back) {
+                went?;
+            }
         }
         kept.left = next.shown().to_vec();
         Ok(next)

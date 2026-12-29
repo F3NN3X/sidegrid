@@ -176,6 +176,157 @@ async fn a_light_that_writes_each_change_to_its_own_memory_is_changed_only_now_a
 }
 
 #[tokio::test]
+async fn give_back_and_turn_off_are_not_undone_by_a_brightness_that_waited() {
+    let desk = Desk::open(5, vec![strip()]).await;
+    let before = desk.server.room().devices.clone();
+    let level = |value: u32| json!({ "value": value });
+    let light = |desk: &Desk| desk.server.room().devices[0].modes[0].clone();
+    for value in [40, 20] {
+        assert_eq!(desk.ask("brightness", level(value)).await, Ok(()));
+    }
+    assert_eq!(desk.ask("back", json!({})).await, Ok(()));
+    desk.until(|desk| desk.row("Strip")["changed"] == false)
+        .await;
+    assert_eq!(desk.server.room().devices, before);
+    sleep(SAVES).await;
+
+    assert_eq!(
+        desk.ask("color", json!({ "color": "#00ff00" })).await,
+        Ok(())
+    );
+    assert_eq!(desk.ask("brightness", level(20)).await, Ok(()));
+    assert_eq!(desk.ask("off", json!({})).await, Ok(()));
+    desk.until(|desk| light(desk).colors == [0]).await;
+    sleep(SAVES * 2).await;
+    assert_eq!(light(&desk).colors, [0], "it stays off");
+
+    // The other way round it is dimmed, and can still be given back.
+    assert_eq!(
+        desk.ask("color", json!({ "color": "#00ff00" })).await,
+        Ok(())
+    );
+    assert_eq!(desk.ask("back", json!({})).await, Ok(()));
+    assert_eq!(desk.ask("brightness", level(50)).await, Ok(()));
+    desk.until(|desk| light(desk).brightness == 100).await;
+    assert_eq!(light(&desk).colors, [RED]);
+    sleep(SAVES).await;
+    assert_eq!(desk.ask("back", json!({})).await, Ok(()));
+    assert_eq!(desk.server.room().devices, before);
+    desk.running.stop().await;
+}
+
+#[tokio::test]
+async fn a_light_that_is_another_one_by_now_is_not_given_back() {
+    let desk = Desk::open(5, vec![keyboard()]).await;
+    let blue = json!({ "color": "#0000ff" });
+    assert_eq!(desk.ask("color", blue.clone()).await, Ok(()));
+    let changed = Err(lights::CHANGED.to_string());
+    // OpenRGB starts again, and has more lights for it, or another mode in the place of the one it was in.
+    let mut longer = keyboard();
+    longer.colors = vec![RED; 5];
+    let mut other = keyboard();
+    other.modes[0] = mode("Wave", 1, 0, &[]);
+    for (lines, now) in [(2, longer), (3, other)] {
+        desk.server.room().devices = vec![now.clone()];
+        desk.server.room().is_cut = true;
+        assert!(
+            desk.ask("brightness", json!({ "value": 100 }))
+                .await
+                .is_err()
+        );
+        desk.until(|desk| {
+            let room = desk.server.room();
+            room.ids.iter().filter(|id| **id == 40).count() == lines
+        })
+        .await;
+        desk.until(|desk| desk.recorder.values()["openrgb.connected"] == true)
+            .await;
+        desk.sent();
+        assert_eq!(desk.ask("back", json!({})).await, changed);
+        assert_eq!(desk.sent(), []);
+        assert_eq!(desk.server.room().devices, [now]);
+    }
+    // With one of two that are the same unplugged, nobody knows which of them is left.
+    desk.running.stop().await;
+    let desk = Desk::open(5, vec![keyboard(), keyboard()]).await;
+    assert_eq!(desk.ask("color", blue).await, Ok(()));
+    desk.server.room().turns = Some((1, vec![keyboard()]));
+    let why = desk.ask("back", json!({})).await.expect_err("not sure");
+    assert!(why.ends_with(lights::CHANGED), "{why}");
+    assert_eq!(desk.sent().len(), 4, "only the color");
+    desk.running.stop().await;
+}
+
+#[tokio::test]
+async fn two_profiles_in_a_row_wait_for_a_light_that_saves_each_change() {
+    let desk = Desk::open(5, vec![strip()]).await;
+    let since = Instant::now();
+    for color in [0x0000_ff00, 0x00ff_0000] {
+        let mut lit = strip();
+        lit.modes[0].colors = vec![color];
+        desk.server.room().profile = vec![lit];
+        let with = json!({ "profile": "Evening" });
+        assert_eq!(desk.ask("profile", with).await, Ok(()));
+    }
+    assert!(since.elapsed() >= SAVES);
+    assert_eq!(desk.sent(), [(152, 0), (1101, 0), (152, 0), (1101, 0)]);
+    // Whoever asks for something while it waits, and gives up, was told that it wasn't done.
+    let ask = |name: &str, with: Value| {
+        let name = format!("openrgb.{name}");
+        let hears = desk.running.asks().ask(Command { name, with });
+        hears.expect("it runs").expect("it answers")
+    };
+    let hears = ask("profile", json!({ "profile": "Evening" }));
+    drop(ask("off", json!({})));
+    assert_eq!(hears.await.expect("an answer"), Ok(()));
+    sleep(SAVES * 2).await;
+    let now = desk.server.room().devices[0].modes[0].colors.clone();
+    assert_eq!(now, [0x00ff_0000]);
+    desk.running.stop().await;
+}
+
+#[tokio::test]
+async fn all_lights_says_how_many_were_not_changed_and_gives_hidden_ones_back() {
+    let effect = device("Effect", 2, vec![mode("Rainbow", 1, 0, &[])]);
+    let mut hidden = keyboard();
+    (hidden.name, hidden.is_hidden) = ("Hidden".into(), true);
+    let before = vec![keyboard(), effect, hidden];
+    let desk = Desk::open(5, before.clone()).await;
+    let went = desk.ask("color", json!({ "color": "#0000ff" })).await;
+    let why = "1 of 2 lights not changed. This light can't be set to one color.";
+    assert_eq!(went, Err(why.into()));
+
+    let mut lit = before.clone();
+    lit[2].active = Some(1);
+    desk.server.room().profile = lit;
+    let with = json!({ "profile": "Evening" });
+    assert_eq!(desk.ask("profile", with).await, Ok(()));
+    assert_eq!(desk.ask("back", json!({})).await, Ok(()));
+    let now = desk.server.room().devices.clone();
+    assert!(
+        now.iter()
+            .zip(&before)
+            .all(|(now, was)| now.active == was.active)
+    );
+
+    // Black by its brightness, and then a color: that is as bright as can be.
+    let id = desk.row("Keyboard")["id"].clone();
+    for (name, with) in [
+        ("color", json!({ "device": id, "color": "#0000ff" })),
+        ("brightness", json!({ "device": id, "value": 0 })),
+        ("color", json!({ "device": id, "color": "#0000ff" })),
+    ] {
+        assert_eq!(desk.ask(name, with).await, Ok(()));
+    }
+    assert_eq!(desk.row("Keyboard")["brightness"], 100);
+
+    // What names the very thing somebody owns is told to nobody.
+    let said = format!("{:?}", desk.recorder.values());
+    assert!(said.contains("Keyboard") && !said.contains("Keyboard-1") && !said.contains("place-7"));
+    desk.running.stop().await;
+}
+
+#[tokio::test]
 async fn what_is_sent_reaches_its_light_also_when_the_list_is_another_one_by_then() {
     let desk = Desk::open(3, vec![keyboard(), strip()]).await;
     let id = desk.row("Strip")["id"].clone();
@@ -255,8 +406,13 @@ async fn without_openrgb_it_says_why_and_nothing_is_done_later() {
     }
     let mut huge = b"ORGB".to_vec();
     huge.extend([0, 0, 0, 0, 1, 0, 0, 0, 0xff, 0xff, 0xff, 0x7f]);
-    assert_eq!(wire::first(&mut huge), Err(wire::Strange));
-    assert_eq!(wire::first(&mut b"HTTP/1.1".to_vec()), Err(wire::Strange));
+    assert_eq!(wire::first(&mut huge, wire::LARGEST), Err(wire::Strange));
+    let mut large = wire::packet(1, 0, &[0; 5]);
+    assert_eq!(wire::first(&mut large, 4), Err(wire::Strange));
+    assert_eq!(
+        wire::first(&mut b"HTTP/1.1".to_vec(), wire::LARGEST),
+        Err(wire::Strange)
+    );
     // Nobody is there.
     let gone = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = gone.local_addr().unwrap().port();

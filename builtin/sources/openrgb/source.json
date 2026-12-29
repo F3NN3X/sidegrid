@@ -88,7 +88,7 @@
     "openrgb.color": {
       "title": "Set lights to a color",
       "with": {
-        "color": { "type": "text", "required": true, "about": "Such as #ff8800." },
+        "color": { "type": "text", "is": "color", "required": true, "about": "Such as #ff8800." },
         "device": { "type": "text", "about": "Left out, it's for all lights." }
       }
     },

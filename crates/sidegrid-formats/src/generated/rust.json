@@ -2417,6 +2417,13 @@
               "type": "boolean",
               "description": "true: the command isn't sent without it. false: it does without. Left out: the same as false, and the checker asks about it when send uses it."
             },
+            "is": {
+              "type": "string",
+              "enum": [
+                "color"
+              ],
+              "description": "What the text holds. color: one color, such as #ff8800. It stays when a layout is shared, where other text is taken out."
+            },
             "about": {
               "type": "string",
               "description": "What it is.",

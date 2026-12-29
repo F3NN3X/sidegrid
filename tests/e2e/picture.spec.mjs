@@ -56,6 +56,15 @@ test("every widget has room for what it shows, from its least size on", async ({
   expect(failed).toEqual([]);
 });
 
+test("the dot with a light's color stays round where there is little room", async ({ page }) => {
+  await drawn(page, "pc-lights", "widget=sidegrid/pc-lights");
+  const dots = await page
+    .locator(".swatch")
+    .evaluateAll((all) => all.map((dot) => [dot.offsetWidth, dot.offsetHeight]));
+  expect(dots.length).toBeGreaterThan(5);
+  expect(dots.filter(([width, height]) => Math.abs(width - height) > 1)).toEqual([]);
+});
+
 test("a key of a deck is as the theme has it until something is chosen for it", async ({ page }) => {
   const tiles = async (settings) => {
     const chosen = encodeURIComponent(JSON.stringify(settings));

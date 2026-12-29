@@ -1,5 +1,7 @@
 //! One line to OpenRGB's SDK server on this PC.
-use super::wire::{Ask, CHANGED, Device, NEWEST, OLDEST, Packet, Put, first, number, profiles};
+use super::wire::{
+    Ask, CHANGED, Device, LARGEST, NEWEST, OLDEST, Packet, Put, first, number, profiles,
+};
 use std::net::Ipv4Addr;
 use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -43,6 +45,8 @@ pub struct Link {
     /// What has come and isn't a whole packet yet.
     came: Vec<u8>,
     version: u32,
+    /// So much can still come before it is too much for what is being read.
+    room: usize,
     /// The list of devices is another one since this was last set back, so a device's place in it may be another device's.
     pub is_changed: bool,
 }
@@ -57,6 +61,7 @@ impl Link {
             stream,
             came: Vec::new(),
             version: NEWEST,
+            room: LARGEST,
             is_changed: false,
         };
         let ours = NEWEST.to_le_bytes();
@@ -73,11 +78,17 @@ impl Link {
         Ok(link)
     }
 
-    /// The next packet. What has come of it stays here when nobody waits any longer.
-    pub async fn next(&mut self) -> Result<Packet, Fail> {
+    /// The next packet that nobody asked for. What has come of it stays here when nobody waits any longer.
+    pub async fn hear(&mut self) -> Result<Packet, Fail> {
+        self.room = LARGEST;
+        self.next().await
+    }
+
+    async fn next(&mut self) -> Result<Packet, Fail> {
         loop {
-            if let Some(packet) = first(&mut self.came).map_err(|_| Fail::Strange)? {
+            if let Some(packet) = first(&mut self.came, self.room).map_err(|_| Fail::Strange)? {
                 self.is_changed |= packet.id == CHANGED;
+                self.room -= packet.body.len();
                 return Ok(packet);
             }
             let read = self.stream.read_buf(&mut self.came).await;
@@ -110,8 +121,13 @@ impl Link {
         self.send(&what.packet(device as u32)).await
     }
 
-    /// The device with this place in the list.
+    /// The device with this place in the list, by itself.
     pub async fn device(&mut self, at: usize) -> Result<Device, Fail> {
+        self.room = LARGEST;
+        self.read(at).await
+    }
+
+    async fn read(&mut self, at: usize) -> Result<Device, Fail> {
         let version = self.version;
         let body = self
             .ask(Ask::Device, at as u32, &version.to_le_bytes())
@@ -129,12 +145,13 @@ impl Link {
         // While OpenRGB looks for devices, the list is another one again and again.
         for _ in 0..20 {
             self.is_changed = false;
+            self.room = LARGEST;
             let count = self.ask(Ask::Count, 0, &[]).await?;
             let count = number(&count).filter(|count| *count <= MOST_DEVICES);
             let mut devices = Vec::new();
             for at in 0..count.ok_or(Fail::Strange)? as usize {
                 // One that is gone by now is never answered for.
-                match self.device(at).await {
+                match self.read(at).await {
                     Ok(device) => devices.push(device),
                     Err(Fail::Lost) if self.is_changed => break,
                     Err(why) => return Err(why),

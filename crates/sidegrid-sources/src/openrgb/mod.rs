@@ -7,7 +7,7 @@ use crate::reading::{Asked, Command, NOT_RUNNING, State, Stop, Went};
 use crate::ticker::every;
 use std::collections::{BTreeMap, HashMap};
 use std::time::Duration;
-use tokio::time::{Instant, sleep};
+use tokio::time::{Instant, sleep, sleep_until};
 
 mod lights;
 mod link;
@@ -206,6 +206,11 @@ fn keys(devices: &[Device]) -> Vec<(String, usize)> {
     devices.iter().map(one).collect()
 }
 
+/// How many devices have this id.
+fn twins(devices: &[Device], id: &str) -> usize {
+    devices.iter().filter(|device| device.id() == id).count()
+}
+
 impl<'a> Session<'a> {
     fn new(ctx: &'a Context, link: Link, memory: &'a mut Memory) -> Self {
         Self {
@@ -227,14 +232,14 @@ impl<'a> Session<'a> {
             let went = tokio::select! {
                 biased;
                 _ = tick.tick() => self.beat().await,
-                said = self.link.next() => {
+                Some(asked) = self.ctx.asked() => self.answer(asked).await,
+                said = self.link.hear() => {
                     // The list is another one. More of these come while OpenRGB still looks for devices.
                     if self.link.is_changed {
                         self.looks = self.looks.min(Instant::now() + Duration::from_millis(250));
                     }
                     said.map(|_| ())
                 }
-                Some(asked) = self.ctx.asked() => self.answer(asked).await,
             };
             if let Err(why) = went {
                 return why;
@@ -267,6 +272,9 @@ impl<'a> Session<'a> {
         (self.devices, self.profiles) = self.link.all().await?;
         let is_wanted = self.ctx.wanted("openrgb.devices") || self.ctx.wanted("openrgb.profiles");
         self.looks = Instant::now() + LOOKS[usize::from(!is_wanted)];
+        for ((id, _), kept) in self.memory.iter_mut() {
+            kept.count(twins(&self.devices, id));
+        }
         self.publish();
         Ok(())
     }
@@ -287,6 +295,10 @@ impl<'a> Session<'a> {
     }
 
     async fn answer(&mut self, asked: Asked) -> Result<(), Fail> {
+        // They were told that it wasn't done.
+        if asked.is_gone() {
+            return Ok(());
+        }
         let went = match asked.command.name.as_str() {
             "openrgb.profile" => {
                 let name = asked.command.with["profile"].as_str();
@@ -317,10 +329,12 @@ impl<'a> Session<'a> {
         if self.link.is_changed || self.devices.is_empty() {
             self.look().await?;
         }
+        let is_back = want.look == Some(Look::Back);
         let found = keys(&self.devices).into_iter().zip(&self.devices);
-        let found = found.filter(|((own, _), device)| match id == ALL {
-            true => !device.is_hidden,
-            false => *own == id,
+        let found = found.filter(|(key, device)| match id == ALL {
+            // A profile changes the hidden ones too.
+            true => !device.is_hidden || (is_back && self.memory.contains_key(key)),
+            false => key.0 == id,
         });
         let found: Vec<_> = found.map(|(key, _)| key).collect();
         if found.is_empty() {
@@ -329,23 +343,22 @@ impl<'a> Session<'a> {
                 false => "OpenRGB doesn't have this light now.".into(),
             }));
         }
-        let (mut done, mut first) = (0, None);
+        let (all, mut failed, mut first) = (found.len(), 0, None);
         for key in found {
             let want = self.waits.remove(&key).unwrap_or_default().then(want);
             if !self.may(&key) {
                 self.waits.insert(key, want);
-                done += 1;
                 continue;
             }
-            match self.change(&key, want).await? {
-                Ok(()) => done += 1,
-                Err(why) => first = first.or(Some(why)),
+            if let Err(why) = self.change(&key, want).await? {
+                failed += 1;
+                first = first.or(Some(why));
             }
         }
         Ok(match first {
-            // Of several, those that can have done it.
-            Some(why) if done == 0 => Err(why),
-            _ => Ok(()),
+            None => Ok(()),
+            Some(why) if all == 1 => Err(why),
+            Some(why) => Err(format!("{failed} of {all} lights not changed. {why}")),
         })
     }
 
@@ -374,36 +387,43 @@ impl<'a> Session<'a> {
         Ok(None)
     }
 
-    async fn change(&mut self, key: &(String, usize), want: Want) -> Result<Went, Fail> {
+    async fn change(&mut self, key: &(String, usize), mut want: Want) -> Result<Went, Fail> {
         let Some(at) = self.find(key).await? else {
             return Ok(Err("OpenRGB doesn't have this light now.".into()));
         };
         let device = &self.devices[at];
-        let is_back = want.look == Some(Look::Back);
         // What was never changed from here is as it was.
-        if is_back && !self.memory.contains_key(key) {
-            return Ok(Ok(()));
+        if want.look == Some(Look::Back) && !self.memory.contains_key(key) {
+            want.look = None;
+            if want.level.is_none() {
+                return Ok(Ok(()));
+            }
         }
+        // One that is dimmed after that is changed from here again.
+        let is_back = want.look == Some(Look::Back) && want.level.is_none();
         let mut kept = self
             .memory
             .get(key)
             .cloned()
-            .unwrap_or_else(|| Kept::new(device));
+            .unwrap_or_else(|| Kept::new(device, twins(&self.devices, &key.0)));
         let next = match device.with(want, &mut kept) {
             Ok(next) => next,
             Err(why) => return Ok(Err(why.into())),
         };
         let puts = next.puts(Some(device));
+        // Before anything is sent: the line can be cut in the middle of it.
+        if !is_back {
+            self.memory.insert(key.clone(), kept);
+        }
         for put in &puts {
             self.link.put(at, put).await?;
         }
         if !puts.is_empty() && next.saves_itself() {
             self.saved.insert(key.clone(), Instant::now());
         }
-        match is_back {
-            true => self.memory.remove(key),
-            false => self.memory.insert(key.clone(), kept),
-        };
+        if is_back {
+            self.memory.remove(key);
+        }
         self.devices[at] = next;
         Ok(Ok(()))
     }
@@ -416,13 +436,22 @@ impl<'a> Session<'a> {
         }
         let was = std::mem::take(&mut self.devices);
         for (key, device) in keys(&was).into_iter().zip(&was) {
-            self.memory.entry(key).or_insert_with(|| Kept::new(device));
+            let new = || Kept::new(device, twins(&was, &key.0));
+            let kept = self.memory.entry(key.clone()).or_insert_with(new);
+            // What is remembered can't come back any more, so from here on it is this.
+            if !kept.fits(device) {
+                *kept = new();
+            }
         }
         self.waits.clear();
         self.link.put(0, &Put::LoadProfile(name)).await?;
         self.look().await?;
         let was: HashMap<_, _> = keys(&was).into_iter().zip(was).collect();
-        for key in keys(&self.devices) {
+        for (at, key) in keys(&self.devices).into_iter().enumerate() {
+            let saves = self.devices.get(at).is_some_and(Device::saves_itself);
+            if let Some(last) = self.saved.get(&key).filter(|_| saves) {
+                sleep_until(*last + SAVES).await;
+            }
             let Some(at) = self.find(&key).await? else {
                 continue;
             };

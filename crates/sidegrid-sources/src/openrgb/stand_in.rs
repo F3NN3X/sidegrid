@@ -1,6 +1,6 @@
 //! OpenRGB's SDK server as its published description has it, for the tests. It shows that both sides here read that in the same way, and
 //! not that OpenRGB does.
-use super::wire::{self, CHANGED, Device, HEADER, Mode, Packet, first, packet, sized};
+use super::wire::{self, CHANGED, Device, HEADER, LARGEST, Mode, Packet, first, packet, sized};
 use std::sync::{Arc, Mutex, MutexGuard};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
@@ -17,6 +17,8 @@ pub struct Room {
     pub ids: Vec<u32>,
     /// Another list, from the moment a device was read so many times. The server says so right after its answer.
     pub turns: Option<(usize, Vec<Device>)>,
+    /// The line is cut at the next thing that comes.
+    pub is_cut: bool,
     /// It sends this in the place of a device.
     pub broken: Option<Vec<u8>>,
 }
@@ -58,7 +60,7 @@ pub fn device(name: &str, lights: usize, modes: Vec<Mode>) -> Device {
         name: name.into(),
         vendor: "Example".into(),
         serial: format!("{name}-1"),
-        location: "here".into(),
+        location: "HID: place-7".into(),
         active: Some(0),
         modes,
         colors: vec![0x0000_00ff; lights],
@@ -187,7 +189,10 @@ impl StandIn {
                 tokio::spawn(async move {
                     let mut came = Vec::with_capacity(HEADER);
                     loop {
-                        while let Some(asked) = first(&mut came).expect("a packet") {
+                        while let Some(asked) = first(&mut came, LARGEST).expect("a packet") {
+                            if std::mem::take(&mut own.room().is_cut) {
+                                return;
+                            }
                             let said = own.room().answer(&asked);
                             // In two parts, as a line can cut it.
                             for part in said.chunks(said.len().div_ceil(2).max(1)) {

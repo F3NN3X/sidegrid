@@ -367,6 +367,7 @@ It is one of:
 | --- | --- | --- | --- |
 | `type` | `text`, `number` or `bool` | What it takes. | yes |
 | `required` | `true` or `false` | true: the command isn't sent without it. false: it does without. Left out: the same as false, and the checker asks about it when send uses it. | no |
+| `is` | `color` | What the text holds. color: one color, such as #ff8800. It stays when a layout is shared, where other text is taken out. | no |
 | `about` | text | What it is. | no |
 
 ## SendRequest

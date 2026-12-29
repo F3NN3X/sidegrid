@@ -21,11 +21,11 @@ Sidegrid asks [OpenRGB](connections.md#openrgb), a free program for lights of ma
 
 The widget **PC lights** sets one light or all of them to a color, dims them, and turns them off. Turn on **Profiles** in its settings for a button for each profile of OpenRGB. A button of your own can do the same: choose **Run action**, then one of those for lights.
 
-- **Give back** has the lights as they were before Sidegrid first changed them. It works until Sidegrid quits. After that, load a profile.
+- **Give back** has the lights as they were before Sidegrid first changed them. It works until Sidegrid quits. After that, or when the light has changed in OpenRGB, load a profile.
 - A light that can't be dimmed gets a darker color.
 - OpenRGB doesn't say whether a light did what it was told. Sidegrid shows what OpenRGB believes.
 - The last one to change a light is right. The programs of the makers, Windows' Dynamic Lighting, a game or an effect in OpenRGB can change it again, and Sidegrid doesn't win it back.
-- Some lights write every change to their own memory, which wears out in time. Where OpenRGB says so, Sidegrid changes such a light at most every 2 seconds. It never saves to a light itself, and never changes your profiles.
+- Some lights write every change to their own memory, which wears out in time. Where OpenRGB says so, Sidegrid changes such a light at most every 2 seconds. This hasn't been tried with a real light yet, and an older OpenRGB may not say it. It never saves to a light itself, and never changes your profiles.
 
 ## Make a button
 
