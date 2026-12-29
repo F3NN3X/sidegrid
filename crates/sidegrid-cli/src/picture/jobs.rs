@@ -17,6 +17,8 @@ const USUAL: (u32, u32) = (420, 240);
 /// The page with every element, for a theme.
 const BOARD: (u32, u32) = (1520, 1170);
 const CLASSIC: &str = "sidegrid/classic";
+/// The connections of a card that shows all of them, as web/picture has them too.
+const MADE_UP: [&str; 3] = ["sidegrid-1", "sidegrid-2", "sidegrid-3"];
 const SAMPLES: [&str; 5] = ["usual", "trouble", "missing", "long", "largest"];
 /// So large is a page on which the details of a widget open over it at their largest.
 const DETAILS: (u32, u32) = (840, 520);
@@ -586,6 +588,10 @@ impl<'a> Package<'a> {
         let cards = pages().flat_map(|p| p["cards"].as_array().into_iter().flatten());
         for card in cards.chain(doc["pinned"].as_array().into_iter().flatten()) {
             used.extend(card["widget"].as_str());
+            // "all" is whatever the user has: three of them stand for that.
+            if card["connections"] == "all" {
+                connections.extend(MADE_UP.map(str::to_string));
+            }
             let several = card["connections"].as_array().into_iter().flatten();
             let named = several
                 .chain([&card["connection"]])
