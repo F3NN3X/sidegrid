@@ -6,7 +6,7 @@
   "size": { "min": { "width": 200, "height": 100 }, "usual": { "width": 400, "height": 300 } },
   "needs": "news.list",
   "idle": "No news yet",
-  "hint": "Add a news feed in Data sources",
+  "hint": "Add or check your news feeds in Data sources",
   "settings": [
     {
       "type": "choice",
