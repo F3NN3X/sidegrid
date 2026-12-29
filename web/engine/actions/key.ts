@@ -10,8 +10,9 @@ import { pressKey } from "./press";
 const SURE = 400;
 /** How long the second touch, or the hold that was asked for, is waited for. */
 const AGAIN = 4000;
-/** So many ms after a tap another one is meant as well, also when the command of the first has no answer yet. Later it is impatience. */
-const DOUBLE = 500;
+/** So many ms after a tap another one is meant as well, also when the command of the first has no answer yet. Later it is impatience. A
+ * calm double tap on a real touchscreen takes a little over 500. */
+const DOUBLE = 550;
 /** Two touches that come so soon after each other, in ms, are one: a finger that bounces, and nobody taps as fast. */
 const BOUNCE = 80;
 /** The same from when the first was let go: a finger that is lifted bounces as well, however long it was down. */
