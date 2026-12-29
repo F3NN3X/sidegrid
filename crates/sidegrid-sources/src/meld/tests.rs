@@ -207,3 +207,80 @@ fn a_track_that_is_no_track_any_more_is_left_alone() {
     live.gain(&json!([MIC, 0.5, true]), Some(MIC));
     assert_eq!(live.level, Some(50.0));
 }
+
+#[test]
+fn what_was_asked_is_kept_until_it_is_said_or_asked_for_anew() {
+    let ago = |seconds| {
+        let at = Instant::now() - Duration::from_secs(seconds);
+        Turned(HashMap::from([(STREAM, (true, at))]))
+    };
+    // Slow to go live: one more would end it again.
+    let late = ago(10);
+    assert!(late.turns(STREAM, Some(false), Some(true)).is_err());
+    assert!(!late.is_late() && ago(31).is_late());
+}
+
+#[tokio::test]
+async fn what_this_meld_studio_does_not_have_is_never_taken_for_done() {
+    timeout(Duration::from_secs(20), async {
+        let (listener, recorder, running) = begin().await;
+        let (tcp, _) = listener.accept().await.unwrap();
+        let mut socket = tokio_tungstenite::accept_async(tcp).await.unwrap();
+        receive(&mut socket).await.unwrap();
+        let mut object = object(false);
+        object["methods"] = json!([]);
+        let said = json!({ "type": 10, "id": 1, "data": { "meld": object } });
+        send(&mut socket, said).await.unwrap();
+        until(&recorder, "meld.connected", |v| *v == true).await;
+        for _ in 0..2 {
+            let command = Command {
+                name: "meld.mic".into(),
+                with: json!({ "on": true }),
+            };
+            let hears = running.asks().ask(command).unwrap().unwrap();
+            assert!(hears.await.unwrap().is_err());
+        }
+        running.stop().await;
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn told_to_be_on_it_is_turned_over_once_and_never_when_nobody_knows_what_it_is() {
+    timeout(Duration::from_secs(20), async {
+        let (listener, recorder, running) = begin().await;
+        let mut socket = greet(&listener, false).await;
+        until(&recorder, "meld.connected", |v| *v == true).await;
+        let ask = |name: &str, on: bool| {
+            let (name, with) = (name.to_string(), json!({ "on": on }));
+            running.asks().ask(Command { name, with }).unwrap().unwrap()
+        };
+        // Twice before Meld Studio has said that it is muted now. The second would unmute it.
+        assert_eq!(ask("meld.mic", true).await.unwrap(), Ok(()));
+        assert_eq!(ask("meld.mic", true).await.unwrap(), Ok(()));
+        assert_eq!(ask("meld.stream", false).await.unwrap(), Ok(()));
+        assert_eq!(called(&mut socket).await, (json!(11), json!([MIC])));
+
+        change(&mut socket, json!({ "2": "yes" })).await;
+        until(&recorder, "meld.streaming", Value::is_null).await;
+        assert!(ask("meld.stream", true).await.unwrap().is_err());
+        // Nothing of the three went out: this is what comes next.
+        ask("meld.record", true).await.unwrap().unwrap();
+        assert_eq!(called(&mut socket).await.0, 12);
+        // Until it says that it records, nobody knows what one more would do.
+        assert!(ask("meld.record", true).await.unwrap().is_err());
+        assert!(ask("meld.record", false).await.unwrap().is_err());
+        change(&mut socket, json!({ "3": true })).await;
+        until(&recorder, "meld.recording", |v| *v == true).await;
+        assert_eq!(ask("meld.record", true).await.unwrap(), Ok(()));
+        // Somebody ends it in Meld Studio itself: what was asked before says nothing any more.
+        change(&mut socket, json!({ "3": false })).await;
+        until(&recorder, "meld.recording", |v| *v == false).await;
+        ask("meld.record", true).await.unwrap().unwrap();
+        assert_eq!(called(&mut socket).await.0, 12);
+        running.stop().await;
+    })
+    .await
+    .unwrap();
+}

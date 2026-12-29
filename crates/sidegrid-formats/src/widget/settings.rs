@@ -58,6 +58,13 @@ impl Check<'_> {
         }
         if let Some(auto) = setting.get("auto").and_then(Value::as_str) {
             self.auto_row(setting, auto, &join(at, "auto"));
+        } else if setting.get("stays") == Some(&Value::Bool(true)) {
+            self.sink.error(
+                Rule::Meaning,
+                &join(at, "stays"),
+                "\"stays\" is only for a choice whose Auto is a row of a list",
+                "take it out, or name a value with the key of a row under \"auto\"",
+            );
         }
         let kind = setting
             .get("type")

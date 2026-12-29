@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "title": "Games",
+  "about": "Games installed on this PC from Steam, Epic and Xbox, and those you add. Read from files on this PC. Nothing is sent.",
+  "values": {
+    "games": {
+      "label": "Games on this PC",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": { "type": "id" },
+        "name": { "type": "text", "label": "Name" },
+        "shop": {
+          "type": "word",
+          "label": "Store",
+          "map": { "steam": "Steam", "epic": "Epic", "xbox": "Xbox", "own": "Your own" }
+        },
+        "cover": { "type": "picture", "label": "Cover" },
+        "wide": { "type": "picture", "label": "Wide picture" },
+        "color": { "type": "color", "label": "Colour made from the name" },
+        "played": { "type": "time", "label": "Last played", "format": "date" },
+        "time": { "label": "Total playtime", "unit": "s", "format": "hours" },
+        "size": { "label": "Size", "unit": "B" },
+        "running": { "type": "bool", "label": "Running now" }
+      }
+    },
+    "games.last": { "label": "Last played game", "type": "id" },
+    "games.pick": { "label": "Last played game, or the first by name if unknown", "type": "id" },
+    "games.shops": {
+      "label": "Stores with games on this PC",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": { "type": "id" },
+        "name": { "type": "text" },
+        "count": { "label": "Games" }
+      }
+    }
+  },
+  "commands": {
+    "games.start": {
+      "title": "Start a game",
+      "about": "Start an installed game. Turn on Start games from a display in Settings › Safety first.",
+      "with": {
+        "game": { "type": "text", "required": true, "about": "Its id in the list games, such as steam-10." }
+      }
+    }
+  }
+}

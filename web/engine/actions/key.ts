@@ -12,6 +12,8 @@ const SURE = 400;
 const AGAIN = 4000;
 /** So many ms after a tap another one is meant as well, also when the command of the first has no answer yet. Later it is impatience. */
 const DOUBLE = 500;
+/** Two touches that come so soon after each other, in ms, are one: a finger that bounces, and nobody taps as fast. */
+const BOUNCE = 80;
 /** After this long a command that has no answer yet says that it is running: most have one before. */
 const SOON = 200;
 /** A key of a deck goes down this much after the finger: one that swipes has moved by then. */
@@ -20,6 +22,8 @@ const RESTS = 80;
 const RESTS_IN_SWIPE = 120;
 /** How long a word stays that only says how. */
 const HINT = 2500;
+/** The same of why something failed whose key is gone. */
+const LATE = 5000;
 
 /** What a touch does. */
 export interface Deed {
@@ -27,6 +31,8 @@ export interface Deed {
   of?: string;
   /** What it takes first, as its commands say. */
   needs?: "hold" | "twice";
+  /** It starts a program or a game: a second one while the first is on its way isn't meant. */
+  isOnce?: boolean;
   /** It sends something, and how that went is worth a mark. */
   isSent?: boolean;
   /** The key of a deck that all of it is. */
@@ -52,8 +58,11 @@ export class Key implements Touched {
   readonly #node: Element;
   readonly #fingers: Fingers;
   readonly #marks: Marks;
-  /** What was touched last and is on its way. Says whether it was done. */
+  /** What is on its way, or waits for that. Says whether it was done. */
   #runs: Promise<boolean> | undefined;
+  /** When the tap came that is on its way, and whether another one waits for it. */
+  #tapped = Number.NEGATIVE_INFINITY;
+  #isNext = false;
   /** When it was touched last. */
   #touched = Number.NEGATIVE_INFINITY;
   /** What waits for the second touch, or for a hold. */
@@ -81,6 +90,7 @@ export class Key implements Touched {
       // What it waited for, and how the last one goes, is of the key that was here.
       this.close();
       this.#runs = undefined;
+      this.#isNext = false;
       this.#turn++;
     }
     [this.does, this.#of, this.#isOver] = [does, of, false];
@@ -93,17 +103,20 @@ export class Key implements Touched {
 
   start(): Press | undefined {
     const { came } = this.#fingers;
-    if ((this.#runs && came - this.#touched > DOUBLE) || this.#node.matches(":disabled")) return undefined;
+    const since = came - this.#touched;
+    const isBounce = since >= 0 && since < BOUNCE;
+    this.#touched = came;
+    if (isBounce || this.#node.matches(":disabled")) return undefined;
+    if (this.#runs && (this.#isNext || came - this.#tapped > DOUBLE)) return undefined;
     const now = [this.does.tap?.(), this.does.hold?.()];
     // A script can have written something else on it since it was touched. Then this is the first touch of that.
     const waits = now.some((one) => one && one.of === this.#waits?.deed.of) ? this.#waits : undefined;
     const [tap, hold] = waits ? [waits.deed, undefined] : now;
     if (!tap && !hold) return undefined;
     // What has to be sure is never done on top of something else.
-    if (this.#runs && (tap?.needs || tap?.deck || hold?.needs)) return undefined;
-    this.#touched = came;
+    if (this.#runs && [tap, hold].some((one) => one?.needs || one?.deck || one?.isOnce)) return undefined;
     this.#forget();
-    this.#marks.clear();
+    this.#unmark();
     pressed(this.#node, true);
     const press =
       !waits && tap?.deck && !hold ? this.#deck(tap.deck) : this.#press(waits?.how ?? tap?.needs, { tap, hold }, waits);
@@ -116,7 +129,13 @@ export class Key implements Touched {
     };
   }
 
+  /** Not what says that a command is running, as long as it is. */
+  #unmark() {
+    if (!this.#runs) this.#marks.clear();
+  }
+
   #press(needs: Deed["needs"], { tap, hold }: { tap?: Deed; hold?: Deed }, waits: unknown): Press {
+    const { came } = this.#fingers;
     let isDone = false;
     const held = this.#fingers.isHoldTaken ? undefined : (hold ?? (needs === "hold" ? tap : undefined));
     const isAsked = held !== undefined && (hold ? hold.needs === "hold" : true);
@@ -126,23 +145,23 @@ export class Key implements Touched {
       held &&
       this.#fingers.after(lasts, () => {
         isDone = true;
-        this.#marks.clear();
+        this.#unmark();
         if (hold?.needs === "twice") this.#wait(hold, "twice");
-        else void this.#run(held, isAsked);
+        else void this.#run(held, isAsked, came);
       });
     return {
       isUsed: () => isDone,
       end: (how: End, say?: string) => {
         leave?.();
         if (isDone) return;
-        this.#marks.clear();
+        this.#unmark();
         // Whoever has the finger there still hears that it came to nothing.
         if (how === "lost" && say) return this.#marks.show("failed", { say });
         if (how !== "up" || !tap) return;
         if (needs === "twice" && !waits) return this.#wait(tap, "twice");
         // With a hold of its own, the next one is for what the tap does.
         if (needs === "hold") return hold ? this.#wait(tap, "hold") : this.#marks.say(HOW.hold, false, HINT);
-        void this.#run(tap, needs === "twice");
+        void this.#run(tap, needs === "twice", came);
       },
     };
   }
@@ -153,8 +172,23 @@ export class Key implements Touched {
     this.#timer = setTimeout(() => this.#forget(), AGAIN);
   }
 
-  async #run(deed: Deed, isSure: boolean) {
-    const mine = this.#one(deed, isSure, this.#runs);
+  /** `came`: when the touch came that it is for. */
+  async #run(deed: Deed, isSure: boolean, came: number) {
+    const before = this.#runs;
+    if (before && this.#isNext) return;
+    const turn = this.#turn;
+    this.#isNext = before !== undefined;
+    if (!before) this.#tapped = came;
+    const mine = this.#one(
+      deed,
+      isSure,
+      before &&
+        (async () => {
+          const isDone = await before;
+          if (turn === this.#turn) [this.#isNext, this.#tapped] = [false, came];
+          return isDone;
+        })(),
+    );
     this.#runs = mine;
     await mine;
     if (this.#runs === mine) this.#runs = undefined;
@@ -174,12 +208,25 @@ export class Key implements Touched {
       went = { isDone: false, why: "Action unavailable. Check its settings in Studio." };
     }
     clearTimeout(soon);
-    if (isGone()) return false;
+    if (isGone()) {
+      this.#late(went);
+      return false;
+    }
+    // It goes on with the one that waits, and says so until that is over too.
+    if (this.#isNext && went.isDone && !went.asks) return true;
     this.#marks.clear();
     if (went.asks) this.#wait({ ...deed, run: went.again ?? deed.run }, went.asks);
     else if (!went.isDone) this.#marks.show("failed", { say: went.why ?? "Action failed. Check the connection." });
     else if (deed.isSent) this.#marks.show("done");
     return went.isDone && !went.asks;
+  }
+
+  /** The key isn't there any more, as after another screen: what came to nothing is said on the page. */
+  #late({ isDone, asks, why }: Went) {
+    const { layer } = this.#fingers;
+    if (isDone || !layer) return;
+    const unsure = "This action needs confirmation, so it was skipped. Use a button of its own.";
+    new Marks(layer, this.#fingers).say(asks ? unsure : (why ?? "Action failed. Check the connection."), true, LATE);
   }
 
   /** Down once the finger rests, and up with it. A short tap is a down and an up. */

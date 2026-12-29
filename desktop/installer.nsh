@@ -68,7 +68,7 @@ AllowSkipFiles off
 Var SidegridAside
 
 !macro NSIS_HOOK_PREINSTALL
-  !insertmacro SIDEGRID_QUIT
+  ; Before the app is closed: what it does last could go on with it.
   StrCpy $SidegridAside ""
   ${If} $UpdateMode <> 1
   ${AndIf} ${FileExists} "${SIDEGRID_UPDATES}\update.json"
@@ -80,6 +80,7 @@ Var SidegridAside
       StrCpy $SidegridAside ""
     ${EndIf}
   ${EndIf}
+  !insertmacro SIDEGRID_QUIT
 !macroend
 
 !macro NSIS_HOOK_POSTINSTALL
@@ -91,12 +92,18 @@ Var SidegridAside
 
 ; A driver isn't Sidegrid's: it stays, and only the app can take it back. So the user hears it while the app is still there.
 !define SIDEGRID_DISPLAYS "$LOCALAPPDATA\${BUNDLEID}\v2\state\displays.json"
-!define SIDEGRID_DRIVER_STAYS "A touchscreen that Sidegrid reads keeps its WinUSB driver after uninstalling, so Windows won't receive its touches.$\r$\n$\r$\nTo use it in Windows, choose Cancel. In Sidegrid, open Settings, Touch and select Restore Windows driver. Then uninstall Sidegrid.$\r$\n$\r$\nOK uninstalls Sidegrid now."
+; There as long as a touchscreen has the driver, also one that no display has any more (displays/known.rs).
+!define SIDEGRID_DRIVERS "$LOCALAPPDATA\${BUNDLEID}\v2\cache\touch-drivers.json"
+!define SIDEGRID_DRIVER_STAYS "A touchscreen that was set up in Sidegrid keeps its WinUSB driver after uninstalling, so Windows won't receive its touches.$\r$\n$\r$\nTo use it in Windows, choose Cancel. In Sidegrid, open Settings › Touch and select Restore Windows driver. Then uninstall Sidegrid.$\r$\n$\r$\nOK uninstalls Sidegrid now."
 !macro SIDEGRID_TOUCH
   ${If} $UpdateMode <> 1
-  ${AndIf} ${FileExists} "${SIDEGRID_DISPLAYS}"
-    nsExec::Exec '"$SYSDIR\findstr.exe" /m /c:"\"panel\":" "${SIDEGRID_DISPLAYS}"'
-    Pop $0
+    StrCpy $0 1
+    ${If} ${FileExists} "${SIDEGRID_DRIVERS}"
+      StrCpy $0 0
+    ${ElseIf} ${FileExists} "${SIDEGRID_DISPLAYS}"
+      nsExec::Exec '"$SYSDIR\findstr.exe" /m /c:"\"panel\":" "${SIDEGRID_DISPLAYS}"'
+      Pop $0
+    ${EndIf}
     ${If} $0 == 0
       MessageBox MB_OKCANCEL|MB_ICONINFORMATION "${SIDEGRID_DRIVER_STAYS}" /SD IDOK IDOK +2
       Quit

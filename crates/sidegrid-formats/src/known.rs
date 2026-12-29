@@ -1,4 +1,5 @@
 //! What a package holds that a screen can name: its widgets, themes and screens, and the values of its plugin.
+use crate::foreign;
 use crate::installed;
 use crate::names::Catalog;
 use crate::package::{as_source, embedded_known, embedded_sources, entries};
@@ -57,17 +58,28 @@ impl Known {
             (None, false) => Some(format!("{id} has no plugin/plugin.json")),
             (None, true) => Some(format!("the plugin/plugin.json of {id} cannot be read")),
         };
-        Self {
+        // What a package may not do is out of its files before anybody has them: the studio, a display, or whoever makes a copy.
+        let mut widgets = kind("widgets", "widget.json");
+        widgets
+            .values_mut()
+            .for_each(|widget| foreign::of_widget(id, widget));
+        let mut found = Self {
             id: id.to_string(),
-            widgets: kind("widgets", "widget.json"),
+            widgets,
             themes: kind("themes", "theme.json"),
-            screens: kind("screens", "screen.json"),
+            screens: BTreeMap::new(),
             values,
             plugin_problem,
             plugin,
             whole: OnceLock::new(),
             shown: OnceLock::new(),
-        }
+        };
+        let mut screens = kind("screens", "screen.json");
+        screens
+            .values_mut()
+            .for_each(|screen| foreign::of_screen(id, screen, &[&found]));
+        found.screens = screens;
+        found
     }
 
     /// What comes with Sidegrid.

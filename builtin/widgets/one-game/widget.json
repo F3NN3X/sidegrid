@@ -1,0 +1,311 @@
+{
+  "format": 1,
+  "title": "One game",
+  "about": "One installed game with large artwork and a Play button.",
+  "icon": "play",
+  "size": {
+    "min": {
+      "width": 220,
+      "height": 140
+    },
+    "usual": {
+      "width": 480,
+      "height": 300
+    }
+  },
+  "needs": {
+    "any": [
+      "games.{set.game}.name",
+      {
+        "all": [
+          "games",
+          "!set.game.auto"
+        ]
+      }
+    ]
+  },
+  "idle": "No game to show",
+  "hint": "Choose an installed game, or add your own in Settings › Safety",
+  "alarms": false,
+  "settings": [
+    {
+      "type": "choice",
+      "id": "game",
+      "title": "Game",
+      "from": "games",
+      "auto": "games.pick",
+      "stays": true,
+      "default": "auto",
+      "hint": "Auto shows the last played game, or the first by name if that is unknown. To start games, turn on Start games from a display in Settings › Safety."
+    },
+    {
+      "type": "choice",
+      "id": "picture",
+      "title": "Picture",
+      "default": "wide",
+      "options": [
+        {
+          "value": "wide",
+          "title": "Wide"
+        },
+        {
+          "value": "cover",
+          "title": "Cover"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "id": "cover",
+      "title": "With cover",
+      "settings": {
+        "picture": "cover"
+      }
+    }
+  ],
+  "pick": [
+    {
+      "below": {
+        "width": 300,
+        "height": 170
+      },
+      "use": "view"
+    },
+    {
+      "if": {
+        "value": "set.picture",
+        "is": "cover"
+      },
+      "use": "cover"
+    }
+  ],
+  "view": {
+    "col": [
+      {
+        "image": "games.{set.game}.wide",
+        "fit": "cover",
+        "grow": 1,
+        "if": "games.{set.game}.wide",
+        "drop": 1
+      },
+      {
+        "image": "games.{set.game}.cover",
+        "style": "cover",
+        "ratio": "2/3",
+        "letters": "{games.{set.game}.name}",
+        "whole": true,
+        "tint": "games.{set.game}.color",
+        "grow": 1,
+        "drop": 1,
+        "if": {
+          "all": [
+            "games.{set.game}.name",
+            "!games.{set.game}.wide"
+          ]
+        }
+      },
+      {
+        "row": [
+          {
+            "col": [
+              {
+                "text": "{games.{set.game}.name}",
+                "style": "title",
+                "size": "L",
+                "lines": 2
+              },
+              {
+                "text": "Running",
+                "style": "label",
+                "if": "games.{set.game}.running",
+                "drop": 2
+              },
+              {
+                "text": "Played {games.{set.game}.time}",
+                "style": "label",
+                "if": {
+                  "all": [
+                    "games.{set.game}.time",
+                    "!games.{set.game}.running"
+                  ]
+                },
+                "id": "time",
+                "optional": "Playtime",
+                "drop": 2
+              },
+              {
+                "text": "First by name. Last played game unknown.",
+                "style": "label",
+                "lines": 2,
+                "if": {
+                  "all": [
+                    "set.game.auto",
+                    "!games.last",
+                    "!games.{set.game}.running",
+                    "!games.{set.game}.time"
+                  ]
+                },
+                "drop": 2
+              }
+            ],
+            "gap": 2,
+            "grow": 1,
+            "justify": "center"
+          },
+          {
+            "button": "Play",
+            "icon": "play",
+            "size": "L",
+            "tap": {
+              "do": "games.start",
+              "with": {
+                "game": "{games.{set.game}.id}"
+              }
+            }
+          }
+        ],
+        "gap": 12,
+        "align": "center",
+        "if": "games.{set.game}.name"
+      },
+      {
+        "text": "Game not found on this PC",
+        "size": "M",
+        "lines": 3,
+        "align": "center",
+        "if": {
+          "value": "games.{set.game}.name",
+          "missing": true
+        }
+      },
+      {
+        "text": "Install it again, or choose another in the settings of this widget",
+        "style": "label",
+        "lines": 3,
+        "align": "center",
+        "if": {
+          "value": "games.{set.game}.name",
+          "missing": true
+        },
+        "drop": 1
+      }
+    ],
+    "gap": 6,
+    "justify": "center"
+  },
+  "layouts": {
+    "cover": {
+      "row": [
+        {
+          "image": "games.{set.game}.cover",
+          "style": "cover",
+          "ratio": "2/3",
+          "letters": "{games.{set.game}.name}",
+          "whole": true,
+          "tint": "games.{set.game}.color",
+          "if": "games.{set.game}.name"
+        },
+        {
+          "col": [
+            {
+              "text": "{games.{set.game}.name}",
+              "style": "title",
+              "size": "L",
+              "lines": 3
+            },
+            {
+              "row": [
+                {
+                  "text": "Running",
+                  "style": "chip"
+                }
+              ],
+              "if": "games.{set.game}.running",
+              "drop": 2
+            },
+            {
+              "text": "First by name. Last played game unknown.",
+              "style": "label",
+              "lines": 2,
+              "if": {
+                "all": [
+                  "set.game.auto",
+                  "!games.last",
+                  "!games.{set.game}.running"
+                ]
+              },
+              "drop": 2
+            },
+            {
+              "row": [
+                {
+                  "stat": "games.{set.game}.time",
+                  "label": "Played",
+                  "over": true,
+                  "size": "M",
+                  "if": "games.{set.game}.time",
+                  "drop": 3
+                },
+                {
+                  "stat": "games.{set.game}.played",
+                  "label": "Last played",
+                  "over": true,
+                  "size": "M",
+                  "if": "games.{set.game}.played",
+                  "drop": 4
+                }
+              ],
+              "gap": 16,
+              "drop": 3
+            },
+            {
+              "row": [
+                {
+                  "button": "Play",
+                  "icon": "play",
+                  "size": "L",
+                  "tap": {
+                    "do": "games.start",
+                    "with": {
+                      "game": "{games.{set.game}.id}"
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "gap": 10,
+          "grow": 1,
+          "justify": "center",
+          "if": "games.{set.game}.name"
+        },
+        {
+          "col": [
+            {
+              "text": "Game not found on this PC",
+              "size": "M",
+              "lines": 3,
+              "align": "center"
+            },
+            {
+              "text": "Install it again, or choose another in the settings of this widget",
+              "style": "label",
+              "lines": 3,
+              "align": "center",
+              "drop": 1
+            }
+          ],
+          "gap": 6,
+          "grow": 1,
+          "justify": "center",
+          "if": {
+            "value": "games.{set.game}.name",
+            "missing": true
+          }
+        }
+      ],
+      "gap": 14
+    }
+  }
+}

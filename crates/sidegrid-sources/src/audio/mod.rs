@@ -201,7 +201,8 @@ impl<M: Machine> Audio<M> {
     }
 
     /// What a command does: the acts, or why it does nothing. `channels` are as `effective` says.
-    fn acts(&self, name: &str, with: &Value, channels: &[Channel]) -> Result<Vec<Act>, String> {
+    fn acts(&self, command: &Command, channels: &[Channel]) -> Result<Vec<Act>, String> {
+        let (name, with) = (command.name.as_str(), &command.with);
         let id = with
             .get("channel")
             .and_then(Value::as_str)
@@ -210,7 +211,14 @@ impl<M: Machine> Audio<M> {
         // A solo that is on can be turned off whether or not its channel is still there.
         if name == "audio.solo" || name == "audio.solo-all" {
             let everything = name == "audio.solo-all";
-            let acts = solo::press(channels, &id, everything, &mut self.solos());
+            let mut solos = self.solos();
+            let is = solo::is_on(&id, &solos);
+            let acts = match command.on() {
+                Some(true) if is == Some(everything) => return Ok(Vec::new()),
+                Some(true) => solo::begin(channels, &id, everything, &mut solos),
+                Some(false) if is.is_none() => return Ok(Vec::new()),
+                _ => solo::press(channels, &id, everything, &mut solos),
+            };
             return if acts.is_empty() && !channels.iter().any(|c| c.id == id) {
                 Err("that channel is gone".into())
             } else {
@@ -236,7 +244,7 @@ impl<M: Machine> Audio<M> {
             }
             "audio.mute" => Ok(vec![Act::Mute {
                 id,
-                muted: !channel.muted,
+                muted: command.on().unwrap_or(!channel.muted),
             }]),
             "audio.use" if channel.kind != Kind::App => Ok(vec![Act::Use { id }]),
             "audio.use" => Err("an app cannot be the output in use".into()),
@@ -252,6 +260,10 @@ impl<M: Machine> Source for Audio<M> {
 
     fn declares(&self) -> &'static [&'static str] {
         &["audio"]
+    }
+
+    fn answers(&self) -> bool {
+        true
     }
 
     /// Windows' own page is there too when its sound can't be read, and somebody may want it just then.
@@ -305,14 +317,18 @@ impl<M: Machine> Source for Audio<M> {
                             context.state(state_of(waiting, refused));
                         }
                     }
-                    command = context.command() => match command {
-                        Some(command) => match self.acts(&command.name, &command.with, &self.effective(&channels)) {
+                    asked = context.asked() => match asked {
+                        Some(asked) => match self.acts(&asked.command, &self.effective(&channels)) {
                             Ok(acts) => {
                                 self.remember(&acts);
                                 acts.into_iter().for_each(&link.send);
                                 context.publish(self.solo_readings(&channels));
+                                asked.answer(Ok(()));
                             }
-                            Err(why) => context.log(&format!("{}: {why}", command.name)),
+                            Err(why) => {
+                                context.log(&format!("{}: {why}", asked.command.name));
+                                asked.answer(Err(format!("Windows' sound can't do this: {why}.")));
+                            }
                         },
                         None => return Ok(()),
                     },

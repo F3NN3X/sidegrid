@@ -55,13 +55,29 @@ export function summed(all: readonly WireHistory[], name: string, how: Value["to
   return { name, from, to, step, points, min: of(1, "min"), mean: of(2, "mean"), max: of(3, "max") };
 }
 
+/**
+ * For how many seconds all of them together were above this, not each of them added up. As finely as the points say it: each is the mean of
+ * its step.
+ */
+function secondsAbove({ points, to }: WireHistory, limit: number): number | undefined {
+  const known = points.flatMap(([at, , mean], i) =>
+    mean === null ? [] : [{ mean: Number(mean), lasts: Math.max(Number(points[i + 1]?.[0] ?? to) - Number(at), 0) }],
+  );
+  if (known.length === 0) return undefined;
+  const over = known.filter(({ mean }) => mean > limit);
+  return Math.round(over.reduce((sum, { lasts }) => sum + lasts, 0) / 1000);
+}
+
 /** Asks for each of them. One that has none is left out, as it is of the value now. */
 export const withSums =
   (ask: Ask): Ask =>
-  async (name, minutes) => {
+  async (name, minutes, above) => {
     const [how, names] = name.split(HOW);
-    if (names === undefined) return ask(name, minutes);
+    if (names === undefined) return ask(name, minutes, above);
     const all = await Promise.all(names.split(AND).map((one) => ask(one, minutes)));
     const own = all.filter((one) => one !== undefined);
-    return own.length > 0 ? summed(own, name, how as Value["together"]) : undefined;
+    if (own.length === 0) return undefined;
+    const sum = summed(own, name, how as Value["together"]);
+    const seconds = above === undefined ? undefined : secondsAbove(sum, above);
+    return seconds === undefined ? sum : { ...sum, above: seconds };
   };

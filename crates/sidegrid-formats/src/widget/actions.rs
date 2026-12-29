@@ -4,8 +4,9 @@ use super::Scene;
 use super::info::Kind;
 use crate::explain::join;
 use crate::finding::{Level, Rule};
+use crate::foreign::START_GAME;
 use crate::names::{Slot, list, nearest, slots};
-use crate::used::{Given, Sent, Typed};
+use crate::used::{Follow, Given, Next, Sent, Typed};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
@@ -31,8 +32,26 @@ impl<'a> Check<'a> {
                 }
             }
             Value::Array(steps) => {
+                let mut done = Vec::new();
                 for (i, step) in steps.iter().enumerate() {
+                    let before = self.reach.sent.len();
                     self.action(step, &format!("{at}[{i}]"));
+                    done.extend(match step.get("screen").and_then(Value::as_str) {
+                        Some(text) => self.screen_named(text).map(Next::Screen),
+                        // More keys are touched by themselves.
+                        None if step.get("do").is_none() => None,
+                        None => Some(Next::Sent(self.reach.sent[before..].to_vec())),
+                    });
+                }
+                for (i, next) in done.iter().enumerate() {
+                    if let Next::Screen(screen) = next
+                        && i + 1 < done.len()
+                    {
+                        self.reach.follows.push(Follow {
+                            screen: screen.clone(),
+                            then: done[i + 1..].to_vec(),
+                        });
+                    }
                 }
             }
             Value::Object(parts) => self.step(parts, at),
@@ -72,8 +91,7 @@ impl<'a> Check<'a> {
                     );
                 }
                 self.typed_in(text, Typed::Screen);
-                let whole = self.whole_setting(text).map(super::plain);
-                let known = whole.or_else(|| (!text.contains('{')).then(|| text.to_string()));
+                let known = self.screen_named(text);
                 let setting = text.strip_prefix("{set.").and_then(|t| t.strip_suffix('}'));
                 match setting.filter(|_| self.chosen.is_none()) {
                     // What it is unless the user chooses another.
@@ -183,6 +201,12 @@ impl<'a> Check<'a> {
         }
     }
 
+    /// The screen that is shown, when that is known before it runs.
+    fn screen_named(&self, text: &str) -> Option<String> {
+        let whole = self.whole_setting(text).map(super::plain);
+        whole.or_else(|| (!text.contains('{')).then(|| text.to_string()))
+    }
+
     /// The setting that a text is as a whole, when the card's settings are known. Which row Auto is, only shows while it runs, and a chosen
     /// row that is gone is Auto too.
     fn whole_setting(&self, text: &str) -> Option<&Value> {
@@ -213,6 +237,17 @@ impl<'a> Check<'a> {
         words.next().is_none().then(|| word.as_str().into())
     }
 
+    /// The game that a card was set to, where a widget names it by its setting: {games.{set.game}.id}. On Auto it can be any. When
+    /// the chosen one is gone, a page whose setting doesn't stay shows another, and that one isn't started: nobody chose it.
+    fn chosen_game(&self, text: &str) -> Option<Value> {
+        let id = text
+            .strip_prefix("{games.{set.")?
+            .strip_suffix("}.id}")
+            .filter(|id| !id.contains(['{', '}']))?;
+        let chosen = self.chosen.as_ref()?.get(id)?.as_str()?;
+        (!["", "auto"].contains(&chosen)).then(|| chosen.into())
+    }
+
     /// The command as it is sent from here. What is filled in while it runs can be anything.
     fn sent(&self, command: &str, with: Option<&Map<String, Value>>, adds_value: bool) -> Sent {
         let given = |value: &Value| match value.as_str().filter(|t| t.contains('{')) {
@@ -220,6 +255,7 @@ impl<'a> Check<'a> {
                 .whole_setting(text)
                 .cloned()
                 .or_else(|| self.only_word(text))
+                .or_else(|| self.chosen_game(text).filter(|_| command == START_GAME))
                 .map_or(Given::Any, Given::This),
             None => Given::This(value.clone()),
         };
@@ -233,6 +269,7 @@ impl<'a> Check<'a> {
         Sent {
             command: command.to_string(),
             with,
+            card: None,
             of_row: self.several && self.of_one > 0 && command.starts_with("this."),
         }
     }

@@ -6,6 +6,8 @@ use std::collections::HashSet;
 /// What a solo found, so that it can give it back.
 pub struct Memory {
     id: String,
+    /// It is about everything, and not only about its own kind.
+    everything: bool,
     /// The kinds that it mutes.
     kinds: Vec<Kind>,
     /// The mute of each channel it is about, before the solo.
@@ -29,6 +31,16 @@ pub fn press(
     if let Some(at) = memories.iter().position(|m| m.id == id) {
         return memories.remove(at).was;
     }
+    begin(channels, id, everything, memories)
+}
+
+/// The mutes to set for a solo that begins now. The other one of the same channel is given back first, like any that shares some with it.
+pub fn begin(
+    channels: &[Channel],
+    id: &str,
+    everything: bool,
+    memories: &mut Memories,
+) -> Vec<(String, bool)> {
     let Some(me) = channels.iter().find(|c| c.id == id) else {
         return Vec::new();
     };
@@ -59,6 +71,7 @@ pub fn press(
     let is_own = |(id, _): &&(String, bool)| own.contains(id.as_str());
     memories.push(Memory {
         id: id.to_string(),
+        everything,
         kinds,
         was: target.iter().filter(is_own).cloned().collect(),
         gone: HashSet::new(),
@@ -69,6 +82,11 @@ pub fn press(
         }
     }
     changes(channels, target)
+}
+
+/// Whether a solo of this channel is on, and then whether it is one of everything.
+pub fn is_on(id: &str, memories: &Memories) -> Option<bool> {
+    memories.iter().find(|m| m.id == id).map(|m| m.everything)
 }
 
 /// The channel that sounds alone now, by the newest solo there is, and how many others are muted by it.
@@ -239,6 +257,16 @@ mod tests {
         assert_eq!(muted(&channels), [false, true, true, false, true]);
         assert_eq!(alone(&channels, &memories), Some(("app:a", 3)));
         let changes = press(&channels, "app:a", false, &mut memories);
+        apply(&mut channels, changes);
+        assert_eq!((&channels, memories.len()), (&before, 0));
+        // Told to be one of everything while its own kind alone is muted for it: the microphone too, and all of it comes back.
+        let changes = begin(&channels, "app:a", false, &mut memories);
+        apply(&mut channels, changes);
+        assert_eq!(is_on("app:a", &memories), Some(false));
+        let changes = begin(&channels, "app:a", true, &mut memories);
+        apply(&mut channels, changes);
+        assert_eq!(muted(&channels), [false, true, true, false, true]);
+        let changes = press(&channels, "app:a", true, &mut memories);
         apply(&mut channels, changes);
         assert_eq!((&channels, memories.len()), (&before, 0));
         let changes = press(&channels, "output:x", true, &mut memories);

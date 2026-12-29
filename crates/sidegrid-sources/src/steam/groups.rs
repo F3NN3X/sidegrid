@@ -48,6 +48,7 @@ impl Group {
             Self::Level => &["steam.level"],
             Self::Friends => &[
                 "steam.friends",
+                "steam.faces",
                 "steam.online",
                 "steam.total",
                 "steam.playing",

@@ -634,6 +634,7 @@ A widget reads these by name.
 - **Clock**: `now`, `clock.minute`, `clock.day`, `clock.week`, `clock.year`, `calendar.days`, `calendar.weekdays`, `calendar.date`, `calendar.month`, `calendar.week`.
 - **Stream Deck**: `deck.connected`, `deck.decks`, `deck.*.name`, `deck.*.columns`, `deck.*.page`, `deck.*.pages`, `deck.*.keys`. Commands: `deck.press`, `deck.page`.
 - **Game**: `game.running`, `game.name`, `game.since`, `game.fps`, `game.fps.mean`, `game.fps.min`, `game.fps.max`, `game.low`, `game.worst`, `game.frametime`, `game.latency`, `game.api`, `game.resolution`, `game.limit`, `game.why`, `game.every`, `game.frames`, `game.spread`, `game.spread.10s`, `game.spread.1m`, `game.spread.5m`.
+- **Games**: `games`, `games.last`, `games.pick`, `games.shops`. Commands: `games.start`.
 - **Heart rate**: `heart.rate`, `heart.lowest`, `heart.average`, `heart.highest`, `heart.connected`.
 - **Music**: `media.title`, `media.artist`, `media.album`, `media.app`, `media.cover`, `media.tint`, `media.playing`, `media.length`, `media.position`. Commands: `media.play`, `media.next`, `media.back`, `media.seek`.
 - **Meld Studio**: `meld.connected`, `meld.streaming`, `meld.recording`, `meld.state`, `meld.since`, `meld.recording-since`, `meld.muted`, `meld.level`, `meld.scenes`. Commands: `meld.scene`, `meld.mic`, `meld.replay`, `meld.screenshot`, `meld.record`, `meld.stream`.
@@ -644,7 +645,7 @@ A widget reads these by name.
 - **Programs**: . Commands: `programs.start`.
 - **Sensors**: `sensors.*.*`.
 - **Services**: `services`, `services.ok`.
-- **Steam**: `steam.name`, `steam.picture`, `steam.level`, `steam.state`, `steam.friends`, `steam.online`, `steam.total`, `steam.playing`, `steam.friend`, `steam.friend.game`, `steam.game`, `steam.status`, `steam.session`, `steam.played`, `steam.started`, `steam.average`, `steam.banner`, `steam.logo`, `steam.poster`, `steam.icon`, `steam.unlocked`, `steam.all`, `steam.achievements`, `steam.latest`, `steam.latest.picture`, `steam.today`, `steam.most`, `steam.news`, `steam.recent`, `steam.recent.time`, `steam.recent.sessions`, `steam.games`, `steam.lifetime`.
+- **Steam**: `steam.name`, `steam.picture`, `steam.level`, `steam.state`, `steam.friends`, `steam.faces`, `steam.online`, `steam.total`, `steam.playing`, `steam.friend`, `steam.friend.game`, `steam.game`, `steam.status`, `steam.session`, `steam.played`, `steam.started`, `steam.average`, `steam.banner`, `steam.logo`, `steam.poster`, `steam.icon`, `steam.unlocked`, `steam.all`, `steam.achievements`, `steam.latest`, `steam.latest.picture`, `steam.today`, `steam.most`, `steam.news`, `steam.recent`, `steam.recent.time`, `steam.recent.sessions`, `steam.games`, `steam.lifetime`.
 - **Timer**: `timer.length`, `timer.left`, `timer.state`, `timer.ends`, `timer.round`, `timer.round.kind`. Commands: `timer.start`, `timer.focus`, `timer.pause`, `timer.stop`.
 - **Twitch**: `twitch.channel`, `twitch.live`, `twitch.viewers`.
 - **Wave Link**: `wavelink.connected`, `wavelink.channels`, `wavelink.mixes`, `wavelink.inputs`, `wavelink.sends`, `wavelink.mix`, `wavelink.soloed`, `wavelink.silenced`, `wavelink.muted`. Commands: `wavelink.level`, `wavelink.mute`, `wavelink.input.mute`, `wavelink.input.gain`, `wavelink.send.level`, `wavelink.send.mute`, `wavelink.solo`.
@@ -681,6 +682,7 @@ The least size is in px. The settings are those a card can give.
 | `sidegrid/friends` | Friends: Steam friends, current games and last online times. | 180 x 100 | `view`, `badges`, `playing`, `online`, `seen`, `counts`, `order` |
 | `sidegrid/game` | Game: Your current or last Steam game, playtime and achievements. | 220 x 120 | `picture`, `art`, `also` |
 | `sidegrid/game-news` | Game news: The latest headlines about the games you play. | 200 x 100 | none |
+| `sidegrid/games` | Games: Games installed on this PC as a wall of covers. | 280 x 220 | `order`, `shops`, `wide`, `names`, `touch` |
 | `sidegrid/glance` | At a glance: Separate tiles for load, temperature and network speed. | 280 x 72 | none |
 | `sidegrid/gpu` | GPU: GPU load, memory, temperatures, power, speed and fan readings. | 220 x 130 | `view`, `device`, `outer`, `inner`, `warm`, `hot` |
 | `sidegrid/heart-rate` | Heart rate: Your heart rate from a Bluetooth strap or watch, as a number, a gauge and a graph. | 160 x 100 | `gauge`, `graph`, `minutes`, `stats` |
@@ -694,6 +696,7 @@ The least size is in px. The settings are those a card can give.
 | `sidegrid/now-playing` | Now playing: Track details, cover art, playback progress and touch controls. | 240 x 100 | `look`, `art`, `artist`, `album`, `track`, `ground`, `behind`, `picture`, `blur`, `soft`, `covered`, `strength`, `part`, `drift`, `colors`, `progress`, `style`, `coloring`, `timeline`, `times`, `left`, `keys`, `player`, `beat`, `ends`, `smooth`, `glow`, `devices`, `microphone`, `bands`, `marks`, `gain`, `boost`, `floor`, `top`, `tilt`, `rise`, `fall` |
 | `sidegrid/numbers` | Lowest and highest: Current readings with lows, averages and highs over the last 24 hours where available. | 220 x 100 | `values`, `view`, `over`, `thresholds` |
 | `sidegrid/on-air` | On air: Large OBS or Meld Studio live and recording indicators with elapsed time. | 120 x 56 | `program`, `elapsed`, `show-seconds`, `light` |
+| `sidegrid/one-game` | One game: One installed game with large artwork and a Play button. | 220 x 140 | `game`, `picture` |
 | `sidegrid/one-mix` | Channels in a mix: How loud each Wave Link channel is in one mix. | 220 x 110 | `view`, `mix`, `channels`, `value`, `mute`, `step` |
 | `sidegrid/one-sound` | Single volume control: Large fader and mute or solo control for one output, microphone, app or Wave Link source. | 170 x 120 | `view`, `of`, `does`, `link`, `count`, `pc`, `channels`, `mixes`, `outputs`, `name`, `icon`, `value`, `says`, `knob`, `hollow`, `numbers`, `blocks`, `step` |
 | `sidegrid/page-keys` | Page buttons: One button per page with the current page highlighted. | 120 x 72 | `pages`, `names`, `columns` |

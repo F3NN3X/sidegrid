@@ -175,13 +175,15 @@
     "wavelink.mute": {
       "title": "Mute or unmute in Wave Link",
       "with": {
-        "channel": { "type": "text", "required": true }
+        "channel": { "type": "text", "required": true },
+        "on": { "type": "bool", "about": "On mutes it, off unmutes it." }
       }
     },
     "wavelink.input.mute": {
       "title": "Mute or unmute a Wave Link microphone",
       "with": {
-        "channel": { "type": "text", "required": true, "about": "The id of a microphone." }
+        "channel": { "type": "text", "required": true, "about": "The id of a microphone." },
+        "on": { "type": "bool", "about": "On mutes it, off unmutes it." }
       }
     },
     "wavelink.input.gain": {
@@ -203,13 +205,15 @@
       "title": "Mute or unmute a channel in one Wave Link mix",
       "with": {
         "channel": { "type": "text", "required": true },
-        "mix": { "type": "text", "required": true }
+        "mix": { "type": "text", "required": true },
+        "on": { "type": "bool", "about": "On mutes it, off unmutes it." }
       }
     },
     "wavelink.solo": {
       "title": "Mute every other Wave Link channel",
       "with": {
-        "channel": { "type": "text", "required": true, "about": "Channel ID. Repeat the action to restore the previous mix." }
+        "channel": { "type": "text", "required": true, "about": "Channel ID. Repeat the action to restore the previous mix." },
+        "on": { "type": "bool", "about": "On mutes the others, off restores them." }
       }
     }
   }

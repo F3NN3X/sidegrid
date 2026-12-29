@@ -95,7 +95,7 @@ With two touchscreens of the same kind, unplug the other one first: Windows has 
 
 ### Before you uninstall Sidegrid
 
-Restore the Windows driver first. Uninstalling Sidegrid leaves the driver as it is, and Windows won't receive touches from that touchscreen. The uninstaller reminds you while a touchscreen is set up.
+Restore the Windows driver first. Uninstalling Sidegrid leaves the driver as it is, and Windows won't receive touches from that touchscreen. The uninstaller reminds you as long as a touchscreen that Sidegrid knows has it.
 
 If Sidegrid is already gone:
 

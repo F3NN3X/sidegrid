@@ -140,20 +140,32 @@
       }
     },
     "obs.mic": {
-      "title": "Mute the microphone in OBS"
+      "title": "Mute the microphone in OBS",
+      "with": {
+        "on": { "type": "bool", "about": "On mutes it, off unmutes it." }
+      }
     },
     "obs.replay": {
       "title": "Save the replay"
     },
     "obs.record": {
-      "title": "Start or stop recording"
+      "title": "Start or stop recording",
+      "with": {
+        "on": { "type": "bool", "about": "On starts recording, off stops it." }
+      }
     },
     "obs.pause": {
-      "title": "Pause or resume recording"
+      "title": "Pause or resume recording",
+      "with": {
+        "on": { "type": "bool", "about": "On pauses the recording, off resumes it." }
+      }
     },
     "obs.stream": {
       "title": "Start or stop the stream",
-      "confirm": "hold"
+      "confirm": "hold",
+      "with": {
+        "on": { "type": "bool", "about": "On starts the stream, off stops it." }
+      }
     }
   }
 }

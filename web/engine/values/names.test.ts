@@ -204,8 +204,9 @@ it("has the past of a sum over several connections, a gap only where none of the
       [3000, null, null, null],
     ],
   };
-  const ask = withSums(async (name) => ({
+  const ask = withSums(async (name, _, above) => ({
     name,
+    ...(above !== undefined && { above: above + 1 }),
     from: 0,
     to: 4000,
     step: 1000,
@@ -224,10 +225,41 @@ it("has the past of a sum over several connections, a gap only where none of the
     ],
     ...{ min: 1, max: 36 },
   });
+  // How long above: one connection as the server says it, and of a sum the sum, 25 and then 20 for a second each.
+  expect((await ask("pkg.a.b.home.speed", 5, 80))?.above).toBe(81);
+  const sum = names.kept("this.speed") as string;
+  expect((await Promise.all([19, 20, 25].map((limit) => ask(sum, 5, limit)))).map((one) => one?.above)).toEqual([
+    2, 1, 0,
+  ]);
 });
 
 it("shows the connections of what a copied widget reads, and not of the folder it is in", () => {
   const all = [{ id: "home", name: "Home", of: "pkg.a.b" }] as WireShownConnection[];
   const card = { id: "a", widget: "mine/w", connections: "all" } as const;
   expect(shownOn(card, all, "pkg.a.b")?.map((one) => one.source)).toEqual(["pkg.a.b.home"]);
+});
+
+it("says whether a choice is on Auto, also because the chosen row is gone", () => {
+  const settings = [{ type: "choice", id: "device", from: "gpus", auto: "gpu.id", default: "auto" }];
+  const known = new Known(new Map(Object.entries(pc.values as Record<string, Info>)), ["gpus", "gpu.id"]);
+  const look = {
+    live: (name: string) => (name === "gpus" ? [{ id: "one" }, { id: "two" }] : "one"),
+    own: () => {},
+    isOld: () => false,
+    state: () => undefined,
+    now: () => 0,
+  };
+  const isAuto = (device?: string, stays?: boolean) => {
+    const card = { id: "a", widget: "mine/a", settings: device ? { device } : {} };
+    const own = settings.map((one) => ({ ...one, stays }));
+    return Names.of(card, { settings: own } as unknown as Widget, known, new Map()).get("set.device.auto", look);
+  };
+  expect([undefined, "auto", "one", "two", "gone"].map((device) => isAuto(device))).toEqual([
+    true,
+    true,
+    false,
+    false,
+    true,
+  ]);
+  expect(["auto", "one", "gone"].map((device) => isAuto(device, true))).toEqual([true, false, false]);
 });

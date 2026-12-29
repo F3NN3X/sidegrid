@@ -17,6 +17,7 @@ const keys = widget({
         { title: "Deeper", tap: { keys: [{ title: "Deepest", tap: { do: "made.good" } }] } },
       ],
     }),
+    key("Open", { do: "programs.start", with: { program: "one" } }),
     key("Long", undefined, { hold: { do: "made.good", with: { how: "long" } } }),
   ],
 });
@@ -84,6 +85,7 @@ const commands = {
   "made.twice": { title: "Twice", confirm: "twice" },
   "made.set": { title: "Set", with: { of: "text", value: "number" } },
   "made.turn": { title: "Turn" },
+  "programs.start": { title: "Open", with: { program: "text" } },
 };
 
 /** Nothing here is anybody's: the server is made up too, and only writes down what it is sent. */
@@ -133,6 +135,8 @@ async function opened(page, { scripts = {}, ...of } = {}) {
     tap: async (locator) => {
       await touch("touchStart", await at(locator));
       await touch("touchEnd");
+      // Nobody taps faster, and a touch that comes sooner is taken for a finger that bounces.
+      await pause(90);
     },
     /** The server doesn't answer to what is dragged until then. Gives what has it answer. */
     waits: () => {
@@ -245,41 +249,59 @@ test("a key is down at once, does what its command asks for, and says how it wen
   }
 });
 
-test("a double tap counts twice, also while the first command is on its way, and a third one later doesn't", async ({
+test("a double tap counts twice, also while the first command is on its way, and nothing else does", async ({
   page,
 }) => {
   const { display, at, button, done, waits, words } = await opened(page);
   const client = await page.context().newCDPSession(page);
-  /** Two taps, or one, 200 ms apart by their own clock, however slow this PC is. */
-  const taps = async (point, from, count = 2) => {
-    for (let i = 0; i < count; i++) {
-      const timestamp = (from + i * 200) / 1000;
+  const began = Date.now();
+  /** Taps so many ms after the start by their own clock, however slow this PC is. */
+  const taps = async (name, ...times) => {
+    const point = await at(button(name));
+    for (const time of times) {
+      const timestamp = (began + time) / 1000;
       await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point], timestamp });
-      await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [], timestamp: timestamp + 0.05 });
+      await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [], timestamp: timestamp + 0.03 });
     }
   };
-  try {
-    const [good, bad] = [await at(button("Good")), await at(button("Bad"))];
-    const began = Date.now();
+  /** How many commands these come to when the first has no answer until all were there. */
+  const come = async (name, ...times) => {
+    const before = done().length;
     const answers = waits();
-    await taps(good, began);
-    await expect.poll(() => done().length).toBe(1);
-    // It has been running for a while by now, and says so.
-    await expect(button("Good")).toHaveAttribute("data-doing", "running");
-    await taps(good, began + 900, 1);
+    await taps(name, ...times);
+    await expect.poll(() => done().length).toBe(before + 1);
+    await expect(button(name)).toHaveAttribute("data-doing", "running");
     answers();
-    await expect.poll(() => done().length).toBe(2);
-    await pause(300);
-    const one = { do: "made.good", with: { how: "word" } };
-    expect(done()).toEqual([one, one]);
+    await expect(button(name)).not.toHaveAttribute("data-doing", "running");
+    await pause(200);
+    return done().length - before;
+  };
+  try {
+    expect(await come("Good", 0, 200)).toBe(2);
+    // One waits at most, and so long after the first it is impatience.
+    expect(await come("Good", 2000, 2400, 2800, 3200)).toBe(2);
+    expect(await come("Good", 5000, 5600)).toBe(1);
+    // A finger that bounces, and a program that would be there twice.
+    expect(await come("Good", 7000, 7050)).toBe(1);
+    expect(await come("Open", 9000, 9200)).toBe(1);
+
+    // A second finger doesn't take away what says that the first command is running.
+    const answers = waits();
+    await taps("Good", 11_000);
+    await expect(button("Good")).toHaveAttribute("data-doing", "running");
+    await taps("Good", 11_300);
+    await expect(button("Good")).toHaveAttribute("data-doing", "running");
+    answers();
+    await expect(button("Good")).not.toHaveAttribute("data-doing", "running");
 
     // What came to nothing takes the second one with it.
+    const before = done().length;
     const says = waits();
-    await taps(bad, began + 2000);
+    await taps("Bad", 13_000, 13_200);
     says();
     await expect(words).toHaveText("The box said no. Remaining actions skipped.");
     await pause(300);
-    expect(done()).toHaveLength(3);
+    expect(done()).toHaveLength(before + 1);
   } finally {
     await display.remove();
   }
@@ -331,6 +353,33 @@ test("a tap counts when what it is on is drawn again under the finger", async ({
   } finally {
     await display.remove();
   }
+});
+
+test("what fails after another screen is there is said on the display", async ({ page }) => {
+  const grid = { columns: 1, rows: 1 };
+  const screen = (title, tap) => ({
+    ...{ title, size: { width: 400, height: 240 }, grid, theme: "sidegrid/classic" },
+    pages: [{ id: "one", title, cards: [{ id: `of-${title}`, widget: "made/word", at: [0, 0, 1, 1], tap }] }],
+  });
+  const why = "OBS isn't recording.";
+  const display = await madeUpDisplay({
+    screen: screen("first", [{ screen: "mine/second" }, { do: "obs.pause", with: { on: true } }]),
+    widgets: { "made/word": { title: "Word", view: { text: "Word" } } },
+    known: { "made.word": { type: "text" } },
+    values: { "made.word": "word" },
+    said: async (path) => {
+      if (path === "/api/touch") {
+        display.put({ screen: screen("second") });
+        await expect(page.locator('[data-card="of-second"]')).toBeVisible();
+        return [204];
+      }
+      return [502, { error: { code: "failed", say: why } }];
+    },
+  });
+  await page.goto(display.address);
+  await page.locator('[data-card="of-first"]').click();
+  await expect(page.getByRole("alert")).toHaveText(why);
+  await display.remove();
 });
 
 test("a pointer that goes up outside the page leaves the swipes after it", async ({ page }) => {

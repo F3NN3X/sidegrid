@@ -1,6 +1,7 @@
 //! Backups: what the user made and set in one zip in `backups/`. The number in front of the name says the order they were made in,
 //! whatever the clock said, and the word at its end why. Of those that Sidegrid makes by itself the last ten stay, and of those on a
 //! schedule as many as the user wants. Any other one only the user deletes.
+use super::pace::Pace;
 use super::{Doc, Kind, Refused, disk, secrets, text};
 use crate::clock;
 use crate::packages::for_backup;
@@ -131,9 +132,21 @@ pub struct Made {
     pub name: String,
     /// What is on this PC and not in it.
     pub left: Vec<String>,
-    /// Which of that is the user's all the same: behind a link, or in a document that can't be read.
-    pub lacks: Vec<String>,
+    /// What of the user's isn't in it, or is of no use in it.
+    pub lacks: Vec<Lack>,
 }
+
+/// Why something is lacking.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LackWhy {
+    Link,
+    /// Too long, or not allowed in a zip.
+    Name,
+    /// A document that can't be read, or is damaged.
+    Unreadable,
+}
+
+pub type Lack = (LackWhy, String);
 
 /// What the name of a backup says: its number, when it was made here, and why. None for a name that is not given here.
 fn read(name: &str) -> Option<(u64, &str, Why)> {
@@ -251,7 +264,7 @@ pub struct Listed {
     /// What isn't put in it.
     left: Vec<String>,
     /// Which of that isn't just a file this app doesn't know.
-    lacks: Vec<String>,
+    lacks: Vec<Lack>,
 }
 
 fn gather(root: &Path, name: &str, all: &mut Listed) -> io::Result<()> {
@@ -275,8 +288,10 @@ fn gather(root: &Path, name: &str, all: &mut Listed) -> io::Result<()> {
         } else if is_known && !is_link && !unfit {
             all.files.push(inner);
         } else {
-            if is_link || is_folder || is_known {
-                all.lacks.push(inner.clone());
+            if is_link {
+                all.lacks.push((LackWhy::Link, inner.clone()));
+            } else if is_folder || is_known {
+                all.lacks.push((LackWhy::Name, inner.clone()));
             }
             all.left.push(inner);
         }
@@ -328,6 +343,13 @@ pub struct Instead {
     pub lost: Vec<String>,
 }
 
+/// Whether nobody can use it, whichever version it is of: it is put back as it is.
+fn is_damaged(root: &Path, kind: Kind, json: &[u8]) -> bool {
+    let renamed = super::old_names::renamed(root, kind, json);
+    let json = renamed.as_deref().unwrap_or(json);
+    text::usable(json, kind.format()).is_err() && !text::is_later(json, kind.format())
+}
+
 /// The documents come first, each read whole at one moment, and what lies beside them after: a picture is there before a document
 /// names it. `have_documents` is called in between. Gives the names of what is not in it, and of those the ones it lacks.
 fn pack(
@@ -336,7 +358,8 @@ fn pack(
     instead: Option<Instead>,
     read: ReadDoc<'_>,
     have_documents: impl FnOnce(),
-) -> Result<(Vec<String>, Vec<String>), Refused> {
+    pace: &Pace<'_>,
+) -> Result<(Vec<String>, Vec<Lack>), Refused> {
     let refused = |e: io::Error| disk::refused(&e);
     let zipped = |e: zip::result::ZipError| disk::refused(&e.into());
     let mut zip = ZipWriter::new(out);
@@ -346,7 +369,7 @@ fn pack(
         lost: Vec::new(),
     });
     let mut hidden = lost;
-    let mut unread = None;
+    let mut unread = Vec::new();
     if let Some(json) = &good {
         zip.start_file(format!("{TOP}/{}", STATE[0]), options)
             .map_err(zipped)?;
@@ -368,7 +391,7 @@ fn pack(
             // In a file that can't be used it can't be told what a secret is, so it isn't in the backup.
             let Some((blank, at)) = secrets::blanked(root, &json) else {
                 hidden.push(CONNECTIONS.to_string());
-                unread = Some(CONNECTIONS.to_string());
+                unread.push((LackWhy::Unreadable, CONNECTIONS.to_string()));
                 continue;
             };
             hidden.extend(at.into_iter().map(|at| format!("{CONNECTIONS}: {at}")));
@@ -381,6 +404,9 @@ fn pack(
         {
             json = rest;
         }
+        if is_damaged(root, doc.kind, &json) {
+            unread.push((LackWhy::Unreadable, name.clone()));
+        }
         let name = if small.starts_with("state/") {
             &small
         } else {
@@ -391,6 +417,7 @@ fn pack(
         zip.write_all(&json).map_err(refused)?;
     }
     have_documents();
+    pace.slow();
     let Listed {
         files,
         mut left,
@@ -402,7 +429,7 @@ fn pack(
         if Doc::at(&name.to_lowercase()).is_some() {
             continue;
         }
-        let mut file = match disk::retry(|| File::open(root.join(&name))) {
+        let file = match disk::retry(|| File::open(root.join(&name))) {
             Err(e) if e.kind() == io::ErrorKind::NotFound => continue,
             opened => opened.map_err(refused)?,
         };
@@ -413,8 +440,9 @@ fn pack(
         };
         zip.start_file(format!("{TOP}/{name}"), options)
             .map_err(zipped)?;
-        io::copy(&mut file, &mut zip).map_err(refused)?;
+        io::copy(&mut pace.of(file), &mut zip).map_err(refused)?;
     }
+    pace.over();
     let about = json!({
         "format": FORMAT,
         "program": env!("CARGO_PKG_VERSION"),
@@ -448,9 +476,10 @@ pub fn make(
     instead: Option<Instead>,
     read: ReadDoc<'_>,
     have_documents: impl FnOnce(),
+    pace: &Pace<'_>,
 ) -> Result<Made, Refused> {
     let (name, (left, lacks)) = put(root, why, |out, new| {
-        let not_in_it = pack(root, out, instead, read, have_documents)?;
+        let not_in_it = pack(root, out, instead, read, have_documents, pace)?;
         // Whether it can be put back, looked at as it is then, before it counts as a backup.
         check_archive(new, &LIMITS).map_err(|why| Refused::Failed(told(why)))?;
         Ok(not_in_it)

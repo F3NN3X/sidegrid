@@ -11,7 +11,7 @@ pub(super) struct Live {
     pub muted: Value,
     /// Whether the replay buffer runs; null where OBS has none.
     pub buffer: Value,
-    paused: Value,
+    pub paused: Value,
     /// The loudest the microphone has been since the last reading went out, 0-100.
     pub level: Option<f64>,
     /// The loudest since the last second. Only the tick makes it the level, or each answer of OBS would wipe that.

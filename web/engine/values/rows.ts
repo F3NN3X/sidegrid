@@ -7,8 +7,11 @@ import type { Scope } from "../scope";
 import { type Frame, type Row, safe, within } from "./names";
 import type { Look } from "./readers";
 
-/** The most that are drawn. The others are counted. */
+/** The most that are drawn, unless the widget's file itself says a higher number. The others are counted. */
 const MOST = 100;
+
+/** A number that somebody chose on the card can't make it more. */
+const mostOf = ({ limit }: ElementList) => (typeof limit === "number" ? Math.max(limit, MOST) : MOST);
 
 interface Item {
   key: string;
@@ -79,7 +82,7 @@ export class Rows {
   #more = new Set<string>();
 
   /** `id` is another one for each list there is. At most so many rows are there: `most`. */
-  constructor(name: string, spec: ElementList, scope: Scope, id: string, most = MOST) {
+  constructor(name: string, spec: ElementList, scope: Scope, id: string, most = mostOf(spec)) {
     this.#name = name;
     this.#spec = spec;
     this.#scope = scope;

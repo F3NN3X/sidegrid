@@ -256,6 +256,7 @@ const PAGES = [
       "| `cpu.load`, `now` | A value of Sidegrid's own, from the list at the end of this page |",
       "| `this.cpu` | A value of the plugin in the widget's own package, from the connection the card was given. A widget with a `source` reads that source's values this way too |",
       "| `set.hot` | A setting of the widget, by its id |",
+      "| `set.game.auto` | For a choice with an Auto that is a row of a list: whether it is on Auto now, also because the chosen row is gone |",
       "| `set.at.ago` | For a setting that is a date and a time: the seconds since then, below 0 as long as it is still to come |",
       "| `my.open` | The widget's own memory, from `my` in widget.json |",
       "| `item.name` | A field of the item being drawn, inside `repeat` and `table` |",
