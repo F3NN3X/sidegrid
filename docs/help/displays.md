@@ -145,7 +145,7 @@ Select **Identify display** to show the name for four seconds, even on a dark di
 
 - One finger that swipes turns the page when **Page dots, and swipe between pages** is on. It is on for each display you add. For one you had before it is as you left it, and Edit says so when a screen on it has pages that no rail, key or rule leads to.
 - Two fingers that swipe turn it on every display.
-- Swipes with one or two fingers that begin on a web page are for that page. If one fills the display, use another way to change the page: put the pages on a [rail](pinned.md), or set a three-finger swipe under [Several fingers](#several-fingers).
+- Swipes with one or two fingers that begin on a web page are for that page. If one fills the display, use another way to change the page: put the pages on a [rail](pinned.md), or set a three-finger swipe under [Several fingers](#several-fingers). A web page in full screen covers the rail too: close full screen first.
 - A tap with three fingers shows at the bottom how touches are read, and hides it again, unless you choose something else for it.
 
 ## Several fingers
