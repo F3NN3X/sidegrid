@@ -1,6 +1,6 @@
 //! What a display may see and do: what the screen it shows names, and what the user has several fingers do on it. Nothing else. It is
 //! worked out when these are read, and every request and every message is held against it.
-use crate::http::scenes::{RUN, STOP};
+use crate::http::scenes::{BACK, RUN, STOP};
 use crate::programs::START;
 use crate::values::about::{fits, named};
 use crate::values::known::row_of;
@@ -229,7 +229,7 @@ pub fn is_sent(
             // value or a script. A game can be the one of a
             // row, as on a wall of them, but nothing of a package has one here: see `foreign` in sidegrid-formats.
             (Given::Any, Some(_)) => {
-                ![START, RUN, STOP].contains(&command) && !is_for_audience(command)
+                ![START, RUN, STOP, BACK].contains(&command) && !is_for_audience(command)
             }
             (Given::This(wanted), Some(value)) => same(wanted, value),
         };

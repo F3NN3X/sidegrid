@@ -16,6 +16,7 @@ import { kindOf } from "../../pick/action/steps.ts";
 import { IconChoice } from "../../pick/icon/icon.tsx";
 import styles from "../alerts/alerts.module.css";
 import { addStep, LONGEST, MOST, type OnScene, onScene, onSteps, waiting } from "./changes.ts";
+import { goesBack } from "./goes-back.ts";
 
 /** Deeper than a card's own actions, so nothing here opens more buttons. */
 const DEPTH = 1;
@@ -68,7 +69,8 @@ export function SceneEditor({ scene, file }: { scene: Scene; file: Doc<Scenes> }
           say={(step) => {
             const { do: action } = step as SceneStep;
             const title = stepInWords(action, around, kindOf(action, DEPTH) !== undefined);
-            return { title, about: aboutOf(step as SceneStep) };
+            const how = [aboutOf(step as SceneStep), goesBack(action) ? "Can go back" : "Can't go back"];
+            return { title, about: how.filter(Boolean).join(". ") };
           }}
           isChanged={(before, now) => {
             const [a, b] = [before, now].map((step) => kindOf((step as SceneStep).do, DEPTH));

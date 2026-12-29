@@ -2,7 +2,7 @@
 
 # Scenes
 
-`state/scenes.json` in the data folder holds every scene; check it with `sidegrid check <data folder>`. Sidegrid does the steps in their order, and a button runs a scene with the command `scenes.run` and ends it with `scenes.stop`. A step can't open more keys, fill the display, change what a widget remembers, or run or stop another scene, and a value can't choose the program or the game it starts. Text in `with` is written out, or is one value in braces and nothing beside it. All waits together are 300 seconds at most. A scene brings no permission: a program is started only when it's allowed in the settings, and a step that has to be held makes the whole scene held.
+`state/scenes.json` in the data folder holds every scene; check it with `sidegrid check <data folder>`. Sidegrid does the steps in their order, and a button runs a scene with the command `scenes.run`, ends it with `scenes.stop` and puts back what it changed with `scenes.back`. A step can't open more keys, fill the display, change what a widget remembers, or run, stop or go back from another scene, and a value can't choose the program or the game it starts. Text in `with` is written out, or is one value in braces and nothing beside it. All waits together are 300 seconds at most. A scene brings no permission: a program is started only when it's allowed in the settings, and a step that has to be held makes the whole scene held.
 
 ## An example
 

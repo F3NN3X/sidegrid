@@ -186,6 +186,7 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
         rust_panel: RustPanel::find(),
         shown: Arc::new(Shown::new(Pipes::find())),
     });
+    shared.scenes.remember(&shared.store);
     shared.scenes.look(&shared.store, &shared.values);
     say_ready(&run, written.is_ok());
     let served = runtime.block_on(until_stopped(listeners, shared));

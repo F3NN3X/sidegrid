@@ -29,6 +29,10 @@
         },
         "text": {
           "type": "text"
+        },
+        "back": {
+          "type": "bool",
+          "label": "Can go back"
         }
       },
       "private": true
@@ -49,6 +53,17 @@
     "scenes.stop": {
       "title": "Stop a scene",
       "about": "Ends a scene that is running. The step it is at is finished, and the rest is left out.",
+      "with": {
+        "scene": {
+          "type": "text",
+          "required": true,
+          "about": "Enter the scene ID directly. Values can't supply it."
+        }
+      }
+    },
+    "scenes.back": {
+      "title": "Go back from a scene",
+      "about": "Puts back what a scene changed, such as volume, output, page and lights. What was changed since stays as it is.",
       "with": {
         "scene": {
           "type": "text",

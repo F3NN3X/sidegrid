@@ -123,8 +123,8 @@ const scenes = [
 ];
 const stands = {
   stream: { state: "running", text: "Step 2 of 5" },
-  long: { state: "failed", text: "Step 1 of 1: Page not found on this display's screen." },
-  night: { state: "partly", text: "Done, but 1 of 2 failed. Step 1 of 2: Media isn't playing." },
+  long: { back: true, state: "failed", text: "Step 1 of 1: Page not found on this display's screen." },
+  night: { back: true, state: "partly", text: "Done, but 1 of 2 failed. Step 1 of 2: Media isn't playing." },
 };
 const rows = scenes.map(({ id, title, icon = null }) => ({
   ...{ id, name: title, icon, state: "ready", text: null },

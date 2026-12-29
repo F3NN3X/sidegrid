@@ -196,6 +196,47 @@ async fn a_light_that_writes_each_change_to_its_own_memory_is_changed_only_now_a
 }
 
 #[tokio::test]
+async fn a_scene_gives_back_the_light_there_was_before_it_and_not_one_that_is_another_since() {
+    let desk = Desk::open(5, vec![keyboard(), strip()]).await;
+    let lights = |desk: &Desk| desk.server.room().devices.clone();
+    let ids = ["Keyboard", "Strip"].map(|name| desk.row(name)["id"].clone());
+    // The user's own color is what was there before the scene, though Sidegrid knows an older one.
+    let blue = json!({ "device": ids[0], "color": "#0000ff" });
+    assert_eq!(desk.ask("color", blue).await, Ok(()));
+    let before = lights(&desk);
+    let of = |more: Value| {
+        let mut with = json!({ "scene": "film" });
+        let more = more.as_object().expect("an object").clone();
+        with.as_object_mut().expect("an object").extend(more);
+        with
+    };
+    let back = json!({ "scene": "film" });
+    // The strip writes each change to its own memory, so the second waits.
+    for (name, with) in [
+        ("color", json!({ "color": "#ff8800" })),
+        ("brightness", json!({ "value": 20 })),
+    ] {
+        assert_eq!(desk.ask(name, of(with)).await, Ok(()));
+    }
+    assert_ne!(lights(&desk), before);
+    assert_eq!(desk.ask("return", back.clone()).await, Ok(()));
+    assert_eq!(lights(&desk), before);
+    let is_changed = |name: &str| desk.row(name)["changed"] == true;
+    assert!(is_changed("Keyboard") && !is_changed("Strip"));
+    assert!(desk.ask("return", back.clone()).await.is_err(), "only once");
+
+    assert_eq!(desk.ask("off", of(json!({}))).await, Ok(()));
+    let green = json!({ "device": ids[0], "color": "#00ff00" });
+    assert_eq!(desk.ask("color", green).await, Ok(()));
+    let went = desk.ask("return", back).await;
+    assert_eq!(went, Err("1 of 2 changed since".into()));
+    let now = lights(&desk);
+    assert_eq!(now[0].colors, [0x0000_ff00; 3], "that one is the user's");
+    assert_eq!(now[1], before[1]);
+    desk.running.stop().await;
+}
+
+#[tokio::test]
 async fn give_back_and_turn_off_are_not_undone_by_a_brightness_that_waited() {
     let desk = Desk::open(5, vec![strip()]).await;
     let before = desk.server.room().devices.clone();

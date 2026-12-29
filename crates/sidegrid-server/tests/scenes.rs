@@ -159,6 +159,69 @@ fn a_scene_does_its_steps_in_order_and_stops_or_goes_on_where_one_fails() {
 }
 
 #[test]
+fn a_scene_goes_back_to_the_page_and_the_screen_there_were_unless_somebody_went_on() {
+    let server = Server::start("scenes-back");
+    let fails = json!({ "do": "programs.start", "with": { "program": "stranger" } });
+    let scenes = json!({ "format": 1, "scenes": [
+        { "id": "film", "title": "Film", "steps": [
+            { "do": { "page": "two" } }, { "do": { "screen": "mine/other" } }, { "do": { "page": "two" } }, { "do": fails }
+        ] },
+        { "id": "hidden", "title": "On no screen", "steps": [{ "do": { "page": "two" } }] }
+    ] });
+    put(&server, "/api/files/scenes", &scenes);
+    let mut own = screen("Desk", &["film"]);
+    let back = |scene: &str| json!({ "do": "scenes.back", "with": { "scene": scene } });
+    let dim = json!({ "do": "screen.brightness", "with": { "value": 41 } });
+    own["pages"][0]["cards"][0]["hold"] = json!([back("film"), dim]);
+    put(&server, "/api/files/screens/other", &own);
+    own["pages"][0]["cards"][0]["hold"] = back("film");
+    put(&server, "/api/files/screens/desk", &own);
+    let press = desk(&server);
+    let from = |scene: &str| {
+        let mut sent = back(scene);
+        sent["card"] = "k0".into();
+        sent
+    };
+    let can = || {
+        let now = told(&server.as_app("GET", "/api/values/now?names=scenes.list", &[], b""));
+        now["set"]["scenes.list"][0]["back"].clone()
+    };
+
+    assert_eq!(
+        press(&from("film")),
+        (409, "nothing".into()),
+        "it never ran"
+    );
+    assert_eq!(press(&from("hidden")), (403, "not-on-it".into()));
+    assert_eq!(can(), false);
+    let run = json!({ "do": "scenes.run", "with": { "scene": "film" }, "card": "k0" });
+    assert_eq!(press(&run).0, 502, "its last step fails");
+    assert_eq!(shown(&server), ("mine/other".into(), "two".into()));
+    assert_eq!(
+        can(),
+        true,
+        "what it did before that goes back all the same"
+    );
+    assert_eq!(press(&from("film")).0, 202);
+    assert_eq!(shown(&server), ("mine/desk".into(), "one".into()));
+    assert_eq!(stands(&server, "film").1, "Back.");
+    // What follows it on that key, though another screen is there.
+    assert_eq!(press(&dim).0, 202);
+    assert_eq!(press(&dim), (403, "not-on-it".into()));
+    assert_eq!(can(), false);
+
+    assert_eq!(press(&run).0, 502);
+    let next = json!({ "do": "screen.next" }).to_string();
+    let next = server.as_app("POST", "/api/do?display=desk", &[], next.as_bytes());
+    assert_eq!(next.status, 202);
+    let before = shown(&server);
+    assert_eq!(press(&from("film")).0, 502);
+    assert_eq!(shown(&server), before, "somebody chose that page");
+    let (_, text) = stands(&server, "film");
+    assert_eq!(text, "Not put back: Page (changed since).");
+}
+
+#[test]
 fn a_scene_that_runs_is_not_run_twice_at_once() {
     let server = Server::start("scenes-twice");
     let turn = json!({ "do": { "do": "screen.next" }, "wait": 1 });

@@ -32,7 +32,7 @@ mod news;
 mod notices;
 mod obs;
 mod onair;
-mod openrgb;
+pub mod openrgb;
 mod ping;
 pub mod programs;
 mod reading;
