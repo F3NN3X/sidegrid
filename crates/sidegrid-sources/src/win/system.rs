@@ -285,8 +285,9 @@ fn adapters() -> Option<Vec<u64>> {
     }
 }
 
-/// Every address this PC has, and how many of its bits are those of the network it is in.
-pub fn networks() -> Vec<(std::net::IpAddr, u8)> {
+/// Every address this PC has, how many of its bits are those of the network it is in, and whether it is that of a line to a provider: dialled
+/// (PPP) or mobile. Others on such a line are strangers.
+pub fn networks() -> Vec<(std::net::IpAddr, u8, bool)> {
     let Some(buffer) = adapters() else {
         return Vec::new();
     };
@@ -296,11 +297,12 @@ pub fn networks() -> Vec<(std::net::IpAddr, u8)> {
         let mut adapter = buffer.as_ptr().cast::<IP_ADAPTER_ADDRESSES_LH>();
         while !adapter.is_null() {
             let mut unicast = (*adapter).FirstUnicastAddress;
+            let is_line = matches!((*adapter).IfType, 23 | 243 | 244);
             adapter = (*adapter).Next;
             while !unicast.is_null() {
                 let own = &*unicast;
                 unicast = own.Next;
-                all.extend(ip(own).map(|ip| (ip, own.OnLinkPrefixLength)));
+                all.extend(ip(own).map(|ip| (ip, own.OnLinkPrefixLength, is_line)));
             }
         }
     }
@@ -393,7 +395,7 @@ mod tests {
     /// Every PC has this one, and says how large its network is.
     #[test]
     fn this_pc_is_among_its_own_addresses() {
-        let own = (std::net::Ipv4Addr::LOCALHOST.into(), 8);
+        let own = (std::net::Ipv4Addr::LOCALHOST.into(), 8, false);
         assert!(networks().contains(&own));
     }
 

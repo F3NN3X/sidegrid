@@ -20,7 +20,7 @@
 pub mod certificate;
 mod frames;
 pub mod live;
-mod near;
+pub(crate) mod near;
 pub mod pace;
 mod plain;
 pub mod range;

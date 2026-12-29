@@ -17,7 +17,7 @@
 - When one button does several things, the question after the first tap names each of them that has to be confirmed. For a scene too it says what will be done.
 - A field that you leave blank in a list of a widget's settings, such as a row of buttons, now counts as blank and not as missing. A few widgets from packages may show such a row a little differently.
 - The new widget **Streamer.bot** has a button for each of its actions that you choose. Add Streamer.bot in Data sources, and turn on **Streamer.bot actions** in Settings › Safety first.
-- OBS and Meld Studio are only reached at home. With an address on the internet, their connection says to use the one the PC has at home: nothing between the two is encrypted.
+- OBS and Meld Studio are reached at home or over a VPN, such as Hamachi, and no longer over the open internet: nothing between the two is encrypted. With another address, their connection says so.
 
 ## 2026.1229.2-beta.1, 29 December 2026
 

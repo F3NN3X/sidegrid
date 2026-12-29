@@ -1,5 +1,6 @@
 //! Against a stand-in on 127.0.0.1, never a real one.
 use super::*;
+use crate::onair::link::AT_HOME;
 use crate::{Recorder, start};
 use std::sync::Arc;
 use tokio::net::TcpListener;
@@ -123,8 +124,8 @@ async fn it_runs_only_an_action_that_is_there_and_only_for_who_knows_the_passwor
     bench.listed().await;
     let row = json!([{ "id": ONE, "name": "Wave hello", "group": null }]);
     assert_eq!(bench.host.values()["streamerbot.actions"], row);
-    let state = bench.state("own");
-    assert!(state.contains("Enforce"), "{state}");
+    let warned = |own: &Bench| own.state("own").contains("Any program on this PC");
+    bench.until("it says that others get in too", warned).await;
 
     assert_eq!(bench.run(TWO).await.expect("heard"), Err(GONE.to_string()));
     let went = bench.run(ONE);
@@ -157,48 +158,30 @@ async fn it_runs_only_an_action_that_is_there_and_only_for_who_knows_the_passwor
 }
 
 #[tokio::test]
-async fn an_action_without_an_answer_is_taken_when_the_line_lives_and_unsure_when_it_does_not() {
+async fn what_has_no_answer_is_unsure_and_is_never_run_later() {
     let bench = Bench::new().await;
     bench.connect("own");
     let mut socket = lets_in(&bench.listener, false).await;
     lists(&mut socket).await;
     bench.listed().await;
-
-    // It answers only once the action has ended. The line answers for itself meanwhile, as this reads on.
-    let went = bench.run(ONE);
-    let said = receive(&mut socket).await.expect("asked");
-    let went = async { went.await.expect("heard") };
-    let went = tokio::select! {
-        went = went => went,
-        _ = receive(&mut socket) => panic!("nothing else is asked"),
-    };
-    assert_eq!(went, Ok(()), "it was read, and can still be running");
-    says(&mut socket, &said, json!({})).await;
-    let went = bench.run(ONE);
-    let said = receive(&mut socket).await.expect("asked");
-    says(&mut socket, &said, json!({})).await;
-    assert_eq!(
-        went.await.expect("heard"),
-        Ok(()),
-        "of this one, not the last"
-    );
-
-    // It hangs: nothing of what was pressed may be run once it goes on.
+    // It hangs, and reads nothing more.
     let began = Instant::now();
-    let first = bench.run(ONE);
-    sleep(ANSWERS + PROBE / 3).await;
-    let late = bench.run(ONE);
-    assert_eq!(late.await.expect("heard"), Err(NOT_CONNECTED.to_string()));
-    assert_eq!(first.await.expect("heard"), Err(UNSURE.to_string()));
-    assert!(
-        began.elapsed() < Duration::from_secs(5),
-        "before the server gives up"
-    );
-    let mut left = 0;
-    while receive(&mut socket).await.is_ok() {
-        left += 1;
+    let all = [bench.run(ONE), bench.run(ONE)];
+    for went in all {
+        assert_eq!(went.await.expect("heard"), Err(UNSURE.to_string()));
     }
-    assert!(left <= 1, "{left}");
+    let took = began.elapsed();
+    assert!(took < Duration::from_secs(5), "before the server gives up");
+    let refused = bench.run(ONE).await.expect("heard");
+    assert_eq!(refused, Err(NOT_CONNECTED.to_string()));
+    assert!(receive(&mut socket).await.is_err(), "it went with the line");
+
+    // This one is there, and never says what it has.
+    let mut socket = lets_in(&bench.listener, false).await;
+    let began = Instant::now();
+    while receive(&mut socket).await.is_ok() {}
+    assert!(began.elapsed() < 2 * LISTS);
+    lets_in(&bench.listener, false).await;
     bench.running.stop().await;
 }
 
@@ -209,8 +192,20 @@ fn the_first_by_name_are_listed_and_it_says_that_there_are_more() {
     let actions = actions_of(&json!({ "actions": all })).expect("a list");
     assert_eq!((actions.all.len(), actions.is_cut), (MOST, true));
     assert_eq!(actions.all[0].name, "08999");
-    assert!(note(true, true).is_some_and(|say| say.contains("Enforce") && say.contains("1,000")));
-    assert_eq!(note(false, false), None);
+    let both = note(true, false, actions.note()).expect("a note");
+    assert!(both.contains("Every device") && both.contains("Enforce") && both.contains("1,000"));
+    let none = actions_of(&json!({ "count": 0, "actions": [], "status": "ok" })).expect("a list");
+    assert_eq!(note(false, true, none.note()).as_deref(), Some(NONE_YET));
+    assert_eq!(note(false, true, ""), None);
+}
+
+#[test]
+fn only_an_answer_that_says_so_is_good() {
+    let gone = json!({ "status": "error", "error": "The action 'x' was not found" });
+    let why = "Streamer.bot: The action 'x' was not found";
+    assert_eq!(went(&gone), Err(why.to_string()));
+    assert_eq!(went(&json!({ "id": "do-1" })), Err(UNSURE.to_string()));
+    assert_eq!(went(&json!({ "status": "ok" })), Ok(()));
 }
 
 /// Nobody is asked: it is refused by its number.

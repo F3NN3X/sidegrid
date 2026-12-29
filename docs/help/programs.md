@@ -70,7 +70,7 @@ The widget **Streamer.bot** has a button for each of its actions that you choose
 3. Turn on **Streamer.bot actions** in [Settings › Safety](settings:safety).
 4. Add the widget and choose the actions.
 
-An action can do anything you made it do there, such as write in your chat or start a program. Sidegrid only says which one to run. Displays can run only the actions on their own buttons, and screens and widgets from somebody else can't run any. Make a copy of such a screen, and choose your own actions there. An action that is gone or turned off in Streamer.bot isn't run. **Sent to Streamer.bot** means that it has the action, which may still be running there. A scene goes on then. If Streamer.bot doesn't answer at all, the button says so: look there before you try again.
+An action can do anything you made it do there, such as write in your chat or start a program. Sidegrid only says which one to run. Displays can run only the actions on their own buttons, and screens and widgets from somebody else can't run any. Make a copy of such a screen, and choose your own actions there. An action that is gone or turned off in Streamer.bot isn't run. **Sent to Streamer.bot** means that it has taken the action. Neither the button nor a scene waits for its end: the next step of a scene follows at once. If Streamer.bot doesn't answer at all, the button says so: look there before you try again.
 
 ## Make a button
 

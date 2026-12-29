@@ -8,30 +8,29 @@ use crate::host::{Context, Run, Source};
 use crate::net::pace;
 use crate::obs::auth;
 use crate::onair::link::{
-    AT_HOME, Fail, LIMIT, RETRY, SILENT, Socket, open_at, receive, send, send_message, url_of,
+    Fail, LIMIT, RETRY, SLOWLY, Socket, again, open_at, receive, send, url_of,
 };
-use crate::reading::{Asked, Command, NOT_RUNNING, Reading, State, Stop};
+use crate::reading::{Asked, Command, NOT_RUNNING, Reading, State, Stop, Went};
 use crate::ticker::every;
-use crate::words::clean;
-use futures_util::StreamExt;
+use crate::words::{MESSAGE, clean};
 use serde_json::{Value, json};
 use socket2::SockRef;
 use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 use tokio::time::{Instant, sleep, sleep_until, timeout, timeout_at};
-use tokio_tungstenite::tungstenite::Message;
 
 const ADDRESS: &str = "http://127.0.0.1:8080";
 const ON: &str = "safety.streamerbot";
 /// So many actions are listed. Who has more than a few hundred is rare.
 const MOST: usize = 1000;
 const NAME: usize = 100;
-/// So long after an action was asked for it is asked whether Streamer.bot is still there, and so long that may take. The server waits for six
-/// seconds in all, and would say that it wasn't done.
-const ANSWERS: Duration = Duration::from_millis(2500);
-const PROBE: Duration = Duration::from_millis(1500);
-/// What only its user can put right is looked at again after so long.
-const SLOWLY: Duration = Duration::from_millis(if cfg!(test) { 300 } else { 120_000 });
+/// It answers at once, when it has taken an action and long before that has ended. Who gets none so long after it was asked for hears that it
+/// isn't known: the server waits for six seconds, and would say that it wasn't done.
+const ANSWERS: Duration = Duration::from_secs(4);
+/// The same for the list. It can be a long one.
+const LISTS: Duration = Duration::from_secs(if cfg!(test) { 2 } else { 10 });
 /// The list is asked for again after so long, while something shows it. Streamer.bot doesn't say that it changed.
 const LOOKS: Duration = Duration::from_secs(20);
 
@@ -47,8 +46,11 @@ const NO_PASSWORD: &str = "Streamer.bot doesn't ask for a password. Turn on Auth
 const GONE: &str = "Streamer.bot doesn't have this action now, or it is turned off there.";
 const UNSURE: &str = "Streamer.bot didn't answer. Look there whether it ran before you try again.";
 const OPEN: &str = "Any program on this PC can run your actions. In Streamer.bot's WebSocket Server, turn on Authentication and Enforce.";
+const OPEN_THERE: &str = "Every device that reaches this address can run your actions. In Streamer.bot's WebSocket Server, turn on Authentication and Enforce.";
 const MORE: &str =
     "Streamer.bot has more than 1,000 actions. Only the first 1,000 by name are listed.";
+const NONE_YET: &str =
+    "Streamer.bot has no actions yet. Add one there, and you can choose it here.";
 const REFUSED: &str = "Streamer.bot refused this.";
 
 pub struct StreamerBot;
@@ -88,6 +90,29 @@ struct Action {
 /// The ids are those of Windows.
 fn is_id(id: &str) -> bool {
     id.len() == 36 && id.bytes().all(|b| b.is_ascii_hexdigit() || b == b'-')
+}
+
+impl Actions {
+    /// What its user should know of them.
+    fn note(&self) -> &'static str {
+        match (self.is_cut, self.all.is_empty()) {
+            (true, _) => MORE,
+            (_, true) => NONE_YET,
+            _ => "",
+        }
+    }
+}
+
+/// How an action went, by its answer. One without a word of that says nothing.
+fn went(said: &Value) -> Went {
+    match said["status"].as_str() {
+        Some("ok") => Ok(()),
+        Some("error") => {
+            let why = said["error"].as_str().and_then(|why| clean(why, MESSAGE));
+            Err(why.map_or_else(|| REFUSED.into(), |why| format!("Streamer.bot: {why}")))
+        }
+        _ => Err(UNSURE.into()),
+    }
 }
 
 fn actions_of(answer: &Value) -> Option<Actions> {
@@ -202,8 +227,9 @@ pub(crate) async fn attempt(saved: &Connection) -> Result<(), String> {
 }
 
 /// What the user should know of it. None: all is well.
-fn note(is_open: bool, is_cut: bool) -> Option<String> {
-    let all = [(is_open, OPEN), (is_cut, MORE)];
+fn note(is_open: bool, is_here: bool, more: &str) -> Option<String> {
+    let open = if is_here { OPEN } else { OPEN_THERE };
+    let all = [(is_open, open), (!more.is_empty(), more)];
     let all: Vec<_> = all
         .iter()
         .filter(|(is_so, _)| *is_so)
@@ -256,17 +282,38 @@ async fn one(context: &Context, saved: Option<&Connection>) {
     let ready = async {
         pace::turn(address_of(saved)).await;
         let ready = timeout(LIMIT, connect(saved)).await;
-        let socket = ready.unwrap_or(Err(Fail::Lost))?;
-        Ok((socket, is_open(saved).await))
+        ready.unwrap_or(Err(Fail::Lost))
     };
+    let mut retry = RETRY;
     let failed = match refusing(context, ready).await {
-        Ok((socket, is_open)) => {
-            let tell = |is_cut| {
-                let note = note(is_open, is_cut);
+        Ok(socket) => {
+            let is_here = socket.get_ref().peer_addr();
+            let is_here = is_here.is_ok_and(|peer| peer.ip().is_loopback());
+            let (open, more) = (AtomicBool::new(false), Mutex::new(""));
+            let tell = || {
+                let more = *more.lock().unwrap_or_else(PoisonError::into_inner);
+                let note = note(open.load(Ordering::Relaxed), is_here, more);
                 context.connection(&saved.id, State::Ok { note });
             };
-            tell(false);
-            let _ = session(context, Line::new(socket), tell).await;
+            tell();
+            // Beside the session: it can leave this without an answer, and the buttons don't wait for that.
+            let looks = async {
+                if is_open(saved).await {
+                    open.store(true, Ordering::Relaxed);
+                    tell();
+                }
+                std::future::pending::<()>().await;
+            };
+            let says = |say| {
+                *more.lock().unwrap_or_else(PoisonError::into_inner) = say;
+                tell();
+            };
+            let began = Instant::now();
+            tokio::select! {
+                _ = session(context, Line::new(socket), says) => {}
+                () = looks => {}
+            }
+            retry = again(began.elapsed());
             context.publish(readings(false, None));
             Fail::Lost
         }
@@ -281,10 +328,10 @@ async fn one(context: &Context, saved: Option<&Connection>) {
     context.connection(&saved.id, State::Stopped { code, say });
     match failed {
         // What trying again can't mend is left until the connection changes.
-        Fail::Stays(WRONG | NO_TLS | AT_HOME) => refusing(context, std::future::pending()).await,
-        // This can be put right in Streamer.bot.
+        Fail::Stays(WRONG | NO_TLS) => refusing(context, std::future::pending()).await,
+        // This can be put right in Streamer.bot, or by a VPN that comes on.
         Fail::Stays(_) => refusing(context, sleep(SLOWLY)).await,
-        _ => refusing(context, sleep(RETRY)).await,
+        _ => refusing(context, sleep(retry)).await,
     }
 }
 
@@ -352,118 +399,64 @@ impl Line {
         let sent = timeout_at(until, ask(&mut self.socket, &own, "DoAction", action)).await;
         sent.map_err(|_| ())?
     }
-
-    /// Asks whether it is still there. The answer comes after it has read all that was sent before.
-    async fn probe(&mut self, name: u64) -> Result<(), ()> {
-        let ping = Message::Ping(name.to_be_bytes().to_vec().into());
-        let sent = timeout(PROBE, send_message(&mut self.socket, ping)).await;
-        sent.map_err(|_| ())?
-    }
-
-    /// It has read these, so they count as done: the documents don't say whether it answers at once or when the action has ended, and a scene
-    /// goes on after a long one too.
-    fn has_read(&mut self) {
-        let late = self
-            .waiting
-            .extract_if(.., |_, asked| asked.at.elapsed() >= ANSWERS);
-        late.for_each(|(_, asked)| asked.answer(Ok(())));
-    }
 }
 
-/// A question whether it is still there, by its name.
-struct Probe(u64, Instant);
-
-async fn session(context: &Context, mut line: Line, tell: impl Fn(bool)) -> Result<(), ()> {
+async fn session(context: &Context, mut line: Line, tell: impl Fn(&'static str)) -> Result<(), ()> {
     let ended = serve(context, &mut line, tell).await;
     line.is_dead = true;
     ended
 }
 
-async fn serve(context: &Context, line: &mut Line, tell: impl Fn(bool)) -> Result<(), ()> {
+async fn serve(context: &Context, line: &mut Line, tell: impl Fn(&'static str)) -> Result<(), ()> {
     let mut actions: Option<Actions> = None;
     let mut beat = every(Duration::from_secs(1));
-    let (mut looked, mut lists, mut probes) = (Instant::now(), 0_u64, 0_u64);
-    // Which list is on its way, and which question.
+    let (mut looked, mut lists) = (Instant::now(), 0_u64);
+    // Which list is on its way, one at a time.
     let mut list = None;
-    let mut probe: Option<Probe> = None;
     context.publish(readings(true, None));
     loop {
-        if lists == 0 || is_time(context, looked) {
-            looked = Instant::now();
-            // One at a time: it can be busy with an action before it answers.
-            if list.is_none() {
-                lists += 1;
-                let own = format!("list-{lists}");
-                let asked = ask(&mut line.socket, &own, "GetActions", Value::Null);
-                timeout(PROBE, asked).await.map_err(|_| ())??;
-                list = Some(own);
-            }
-            // Also when it takes long to say what it has, this says that it is there.
-            if probe.is_none() {
-                probes += 1;
-                line.probe(probes).await?;
-                probe = Some(Probe(probes, Instant::now() + SILENT));
-            }
+        if list.is_none() && (lists == 0 || is_time(context, looked)) {
+            (looked, lists) = (Instant::now(), lists + 1);
+            let own = format!("list-{lists}");
+            ask(&mut line.socket, &own, "GetActions", Value::Null).await?;
+            list = Some(own);
         }
-        // The one that was asked first is late first.
-        let late = line.waiting.values().next().map(|asked| asked.at + ANSWERS);
-        let is_asking = probe
-            .as_ref()
-            .is_some_and(|Probe(_, until)| *until <= Instant::now() + PROBE);
-        let next = match &probe {
-            Some(Probe(_, until)) if is_asking => Some(*until),
-            Some(Probe(_, until)) => Some(late.map_or(*until, |late| late.min(*until))),
-            None => late,
-        };
+        // The one that was asked first is late first. Without an answer in time the line is of no use.
+        let action = line.waiting.values().next().map(|asked| asked.at + ANSWERS);
+        let late = action
+            .into_iter()
+            .chain(list.as_ref().map(|_| looked + LISTS))
+            .min();
         tokio::select! {
             asked = context.asked() => {
                 let Some(asked) = asked else { return Ok(()) };
                 // Before the first list nobody can say whether an action is there, and later than this it would be a surprise.
-                let is_late = asked.at.elapsed() >= ANSWERS;
-                let known = actions.as_ref().filter(|_| !is_asking && !is_late);
+                let known = actions.as_ref().filter(|_| asked.at.elapsed() < ANSWERS);
                 match known.ok_or(NOT_CONNECTED).and_then(|all| wanted(context, &asked.command, all)) {
                     Ok(id) => line.run(asked, id).await?,
                     Err(why) => asked.answer(Err(why.into())),
                 }
             }
-            () = sleep_until(next.unwrap_or_else(Instant::now)), if next.is_some() => {
-                if probe.as_ref().is_some_and(|Probe(_, until)| *until <= Instant::now()) {
-                    return Err(());
-                }
-                // One of them has no answer in time.
-                probes += 1;
-                line.probe(probes).await?;
-                probe = Some(Probe(probes, Instant::now() + PROBE));
-            }
+            () = sleep_until(late.unwrap_or_else(Instant::now)), if late.is_some() => return Err(()),
             _ = beat.tick() => context.fresh(),
-            said = line.socket.next() => match said.ok_or(())?.map_err(|_| ())? {
-                Message::Text(text) => {
-                    let said: Value = serde_json::from_str(&text).map_err(|_| ())?;
-                    let id = said["id"].as_str().unwrap_or_default();
-                    if list.as_deref() == Some(id) {
-                        list = None;
-                        let new = actions_of(&said);
-                        // An odd answer says nothing of what is there.
-                        if new.is_some() && new != actions {
-                            tell(new.as_ref().is_some_and(|new| new.is_cut));
-                            context.publish(readings(true, new.as_ref()));
-                            actions = new;
-                        }
-                    } else if let Some(asked) = id
-                        .strip_prefix("do-")
-                        .and_then(|own| line.waiting.remove(&own.parse().ok()?))
-                    {
-                        let is_done = said["status"] == "ok";
-                        asked.answer(if is_done { Ok(()) } else { Err(REFUSED.into()) });
+            said = receive(&mut line.socket) => {
+                let said = said?;
+                let id = said["id"].as_str().unwrap_or_default();
+                if list.as_deref() == Some(id) {
+                    list = None;
+                    let new = actions_of(&said);
+                    // An odd answer says nothing of what is there.
+                    if new.is_some() && new != actions {
+                        tell(new.as_ref().map_or("", Actions::note));
+                        context.publish(readings(true, new.as_ref()));
+                        actions = new;
                     }
+                } else if let Some(asked) = id
+                    .strip_prefix("do-")
+                    .and_then(|own| line.waiting.remove(&own.parse().ok()?))
+                {
+                    asked.answer(went(&said));
                 }
-                Message::Pong(own) => {
-                    if probe.take_if(|Probe(name, _)| own[..] == name.to_be_bytes()[..]).is_some() {
-                        line.has_read();
-                    }
-                }
-                Message::Ping(_) => {}
-                _ => return Err(()),
             }
         }
     }
