@@ -6,7 +6,7 @@ use crate::values::known::row_of;
 use crate::values::pattern::Pattern;
 use serde_json::{Map, Value};
 use sidegrid_formats::screen::Shown;
-use sidegrid_formats::used::{Given, Sent};
+use sidegrid_formats::used::{Follow, Given, Next, Sent};
 use std::collections::{BTreeSet, HashSet};
 
 #[derive(Debug, Default, Clone)]
@@ -16,6 +16,7 @@ pub struct May {
     open: Vec<String>,
     commands: Vec<Sent>,
     screens: BTreeSet<String>,
+    follows: Vec<Follow>,
     files: BTreeSet<String>,
     pictures: BTreeSet<String>,
     fonts: BTreeSet<String>,
@@ -38,6 +39,7 @@ impl May {
             open,
             commands: uses.commands.clone(),
             screens: uses.screens.clone(),
+            follows: uses.follows.clone(),
             files: uses.files.clone(),
             pictures: uses.pictures.clone(),
             fonts: fonts.iter().map(|font| font.to_lowercase()).collect(),
@@ -55,6 +57,7 @@ impl May {
         all.open.extend(own.open);
         all.commands.extend(own.commands);
         all.screens.extend(own.screens);
+        all.follows.extend(own.follows);
         all.files.extend(own.files);
         all.pictures.extend(own.pictures);
         all.fonts.extend(own.fonts);
@@ -110,30 +113,20 @@ impl May {
         all
     }
 
-    /// Whether the screen sends this command with this. What it leaves open can be anything, but not which of several connections it is
-    /// for: the page doesn't send it then, except from a row, which is of one of them. `is_only`: whether no other connection could be
-    /// meant by a name with a `*` for it.
+    /// Whether the screen sends this command with this. `is_only`: as `is_sent` has it.
     pub fn command(
         &self,
         command: &str,
         with: &Map<String, Value>,
         is_only: impl Fn(&str) -> bool,
     ) -> bool {
-        self.commands.iter().any(|sent| {
-            let is_open = named(&sent.command).is_some_and(|name| name.connection == "*");
-            if is_open && !sent.of_row && fits(&sent.command, command) && !is_only(command) {
-                return false;
-            }
-            let is_it = |(key, given): (&String, &Given)| match (given, with.get(key)) {
-                (_, None) => false,
-                // A program is started only when the screen itself says which: not a row, a value or a script.
-                (Given::Any, Some(_)) => command != START,
-                (Given::This(wanted), Some(value)) => same(wanted, value),
-            };
-            fits(&sent.command, command)
-                && sent.with.len() == with.len()
-                && sent.with.iter().all(is_it)
-        })
+        is_sent(&self.commands, command, with, is_only)
+    }
+
+    /// What the keys that show this other screen do after that.
+    pub fn rests(&self, screen: &str) -> Vec<Vec<Next>> {
+        let own = self.follows.iter().filter(|follow| follow.screen == screen);
+        own.map(|follow| follow.then.clone()).collect()
     }
 
     /// The names of the commands it can send. A connection that isn't named is a `*`.
@@ -176,6 +169,30 @@ impl May {
     pub fn widget(&self, name: &str) -> bool {
         self.is_editor || self.widgets.contains(name)
     }
+}
+
+/// Whether one of these is this command with this. What it leaves open can be anything, but not which of several connections it is for: the
+/// page doesn't send it then, except from a row, which is of one of them. `is_only`: whether no other connection could be meant by a name
+/// with a `*` for it.
+pub fn is_sent(
+    all: &[Sent],
+    command: &str,
+    with: &Map<String, Value>,
+    is_only: impl Fn(&str) -> bool,
+) -> bool {
+    all.iter().any(|sent| {
+        let is_open = named(&sent.command).is_some_and(|name| name.connection == "*");
+        if is_open && !sent.of_row && fits(&sent.command, command) && !is_only(command) {
+            return false;
+        }
+        let is_it = |(key, given): (&String, &Given)| match (given, with.get(key)) {
+            (_, None) => false,
+            // A program is started only when the screen itself says which: not a row, a value or a script.
+            (Given::Any, Some(_)) => command != START,
+            (Given::This(wanted), Some(value)) => same(wanted, value),
+        };
+        fits(&sent.command, command) && sent.with.len() == with.len() && sent.with.iter().all(is_it)
+    })
 }
 
 /// The fonts of the library that are named anywhere in what was changed in a theme. One of the theme's own has no `mine/` in front.

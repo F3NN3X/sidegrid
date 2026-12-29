@@ -213,10 +213,12 @@ impl<M: Machine> Audio<M> {
             let everything = name == "audio.solo-all";
             let mut solos = self.solos();
             let is = solo::is_on(&id, &solos);
-            if command.on() == Some(is) {
-                return Ok(Vec::new());
-            }
-            let acts = solo::press(channels, &id, everything, &mut solos);
+            let acts = match command.on() {
+                Some(true) if is == Some(everything) => return Ok(Vec::new()),
+                Some(true) => solo::begin(channels, &id, everything, &mut solos),
+                Some(false) if is.is_none() => return Ok(Vec::new()),
+                _ => solo::press(channels, &id, everything, &mut solos),
+            };
             return if acts.is_empty() && !channels.iter().any(|c| c.id == id) {
                 Err("that channel is gone".into())
             } else {

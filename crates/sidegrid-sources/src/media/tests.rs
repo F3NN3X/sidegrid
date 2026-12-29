@@ -88,6 +88,8 @@ async fn what_plays_is_published_and_the_position_moves_on_by_itself() {
         ("media.seek", json!({ "value": 500 })),
         ("media.seek", json!({ "value": "far" })),
         ("media.play", json!({})),
+        // It plays already, as far as anybody said.
+        ("media.play", json!({ "on": true })),
     ] {
         running.command(Command {
             name: name.into(),
@@ -97,7 +99,7 @@ async fn what_plays_is_published_and_the_position_moves_on_by_itself() {
     settle().await;
     assert_eq!(
         asked.try_iter().collect::<Vec<_>>(),
-        [Act::Seek(180.0), Act::PlayPause]
+        [Act::Seek(180.0), Act::PlayPause, Act::Play]
     );
     assert!(
         host.log()

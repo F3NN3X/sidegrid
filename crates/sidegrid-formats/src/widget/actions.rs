@@ -5,7 +5,7 @@ use super::info::Kind;
 use crate::explain::join;
 use crate::finding::{Level, Rule};
 use crate::names::{Slot, list, nearest, slots};
-use crate::used::{Given, Sent, Typed};
+use crate::used::{Follow, Given, Next, Sent, Typed};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
@@ -31,8 +31,26 @@ impl<'a> Check<'a> {
                 }
             }
             Value::Array(steps) => {
+                let mut done = Vec::new();
                 for (i, step) in steps.iter().enumerate() {
+                    let before = self.reach.sent.len();
                     self.action(step, &format!("{at}[{i}]"));
+                    done.extend(match step.get("screen").and_then(Value::as_str) {
+                        Some(text) => self.screen_named(text).map(Next::Screen),
+                        // More keys are touched by themselves.
+                        None if step.get("do").is_none() => None,
+                        None => Some(Next::Sent(self.reach.sent[before..].to_vec())),
+                    });
+                }
+                for (i, next) in done.iter().enumerate() {
+                    if let Next::Screen(screen) = next
+                        && i + 1 < done.len()
+                    {
+                        self.reach.follows.push(Follow {
+                            screen: screen.clone(),
+                            then: done[i + 1..].to_vec(),
+                        });
+                    }
                 }
             }
             Value::Object(parts) => self.step(parts, at),
@@ -72,8 +90,7 @@ impl<'a> Check<'a> {
                     );
                 }
                 self.typed_in(text, Typed::Screen);
-                let whole = self.whole_setting(text).map(super::plain);
-                let known = whole.or_else(|| (!text.contains('{')).then(|| text.to_string()));
+                let known = self.screen_named(text);
                 let setting = text.strip_prefix("{set.").and_then(|t| t.strip_suffix('}'));
                 match setting.filter(|_| self.chosen.is_none()) {
                     // What it is unless the user chooses another.
@@ -181,6 +198,12 @@ impl<'a> Check<'a> {
             ),
             None => {}
         }
+    }
+
+    /// The screen that is shown, when that is known before it runs.
+    fn screen_named(&self, text: &str) -> Option<String> {
+        let whole = self.whole_setting(text).map(super::plain);
+        whole.or_else(|| (!text.contains('{')).then(|| text.to_string()))
     }
 
     /// The setting that a text is as a whole, when the card's settings are known. Which row Auto is, only shows while it runs, and a chosen

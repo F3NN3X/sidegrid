@@ -35,7 +35,8 @@ function doneBy(action: One, { pages, screens, can, names, programs }: FormAroun
     const title = commandOf(can, names.command(action.do) ?? action.do)?.command.title;
     if (title === undefined) return `uses unavailable action “${action.do}”`;
     const to = action.with?.[ON];
-    return `does “${title}”${typeof to === "boolean" ? `: ${to ? "on" : "off"}` : ""}`;
+    // In front, where a narrow row doesn't cut it off.
+    return typeof to === "boolean" ? `${to ? "on" : "off"}: “${title}”` : `does “${title}”`;
   }
   return `changes what the widget remembers: ${Object.keys(action.remember).map(inWords).join(", ")}`;
 }

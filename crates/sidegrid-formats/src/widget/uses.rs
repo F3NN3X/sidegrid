@@ -117,7 +117,13 @@ fn anything(check: &mut Check<'_>, value: &Value, is_known: bool) {
                 check.web(text, "");
             }
         }
-        Value::Array(all) => all.iter().for_each(|v| anything(check, v, is_known)),
+        Value::Array(all) => {
+            // Actions that follow each other, of which one shows another screen.
+            if all.iter().any(|one| one.get("screen").is_some()) {
+                check.action(value, "");
+            }
+            all.iter().for_each(|v| anything(check, v, is_known));
+        }
         Value::Object(map) => {
             if ["do", "keys", "screen"]
                 .iter()

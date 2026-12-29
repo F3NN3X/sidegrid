@@ -90,8 +90,11 @@ pub use rounds::serve;
 use serde::de::DeserializeOwned;
 use std::net::SocketAddr;
 use std::sync::Arc;
+use std::time::Duration;
 pub use ticket::Tickets;
 
+/// So many times it is asked again whether the displays were told of something that was saved.
+const AGAIN: u32 = 30;
 const SITE: HeaderName = HeaderName::from_static("sec-fetch-site");
 
 /// What every route can reach.
@@ -105,7 +108,7 @@ pub struct Shared {
     pub values: Arc<Values>,
     pub history: Arc<History>,
     pub displays: Arc<Displays>,
-    pub before: Before,
+    pub before: Arc<Before>,
     pub logic: Arc<Logic>,
     pub market: Shop,
     pub packages: Arc<Packages>,
@@ -134,6 +137,7 @@ impl Shared {
 impl Shared {
     /// Has the displays told of something that was saved.
     pub async fn tell(&self) -> Result<(), Wrong> {
+        // Now, and again when what the displays may do has been read anew: one can have been touched in between.
         self.before.forget();
         // Whoever may not edit any more is out before anything else.
         let (values, displays) = (Arc::clone(&self.values), Arc::clone(&self.displays));
@@ -149,9 +153,21 @@ impl Shared {
         // It can be the connections, or a backup with others. The sources are not waited for.
         let values = Arc::clone(&self.values);
         drop(tokio::task::spawn_blocking(move || values.saved.look()));
-        if self.logic.saved().await {
+        let is_told = self.logic.saved().await;
+        self.before.forget();
+        if is_told {
             return Ok(());
         }
+        let (logic, before) = (Arc::clone(&self.logic), Arc::clone(&self.before));
+        tokio::spawn(async move {
+            for _ in 0..AGAIN {
+                if logic.saved().await {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_secs(1)).await;
+            }
+            before.forget();
+        });
         let say = "Saved. Waiting for displays to update.";
         Err(Wrong::new(StatusCode::SERVICE_UNAVAILABLE, "late", say))
     }

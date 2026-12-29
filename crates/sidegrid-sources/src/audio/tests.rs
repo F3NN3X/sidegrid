@@ -245,6 +245,44 @@ async fn a_solo_pressed_twice_at_once_gives_back_what_was_and_follows_the_apps_t
 }
 
 #[tokio::test(start_paused = true)]
+async fn told_to_mute_everything_else_it_does_so_when_only_the_apps_were_muted_for_it() {
+    let (_channels, seen) = watch::channel(Some(vec![
+        channel("app:a", Kind::App, 50, false, false),
+        channel("app:b", Kind::App, 50, false, false),
+        channel("input:mic", Kind::Input, 50, false, true),
+    ]));
+    let (_levels, heard) = watch::channel(Levels::default());
+    let (acts, asked) = mpsc::channel();
+    let link = Link {
+        channels: seen,
+        levels: heard,
+        send: Box::new(move |act| acts.send(act).unwrap()),
+        measure: Box::new(|_| {}),
+        hung: Box::new(|| false),
+        guard: Box::new(()),
+    };
+    let host = Arc::new(Recorder::new());
+    let running = start(Arc::new(Audio::on(Made::of(link))), host.clone());
+    settle().await;
+    for name in ["audio.solo", "audio.solo-all"] {
+        running.command(Command {
+            name: name.into(),
+            with: json!({ "channel": "app:a", "on": true }),
+        });
+    }
+    settle().await;
+    let mute = |id: &str| Act::Mute {
+        id: id.into(),
+        muted: true,
+    };
+    assert_eq!(
+        asked.try_iter().collect::<Vec<_>>(),
+        [mute("app:b"), mute("input:mic")]
+    );
+    running.stop().await;
+}
+
+#[tokio::test(start_paused = true)]
 async fn a_chosen_output_is_heard_only_while_it_is_shown_and_comes_back_by_itself() {
     let id = |n: usize| format!("output:{{0.0.0.00000000}}.{{A{n}}}");
     let name = |n: usize| format!("audio.pitch.output-0-0-0-00000000-a{n}");

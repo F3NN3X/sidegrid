@@ -8,7 +8,7 @@ use crate::limit;
 use crate::names::{PLUGIN, Scope};
 use crate::outside;
 use crate::package::{embedded_catalog, embedded_known, embedded_screens, read_json};
-use crate::used::{Sent, Used};
+use crate::used::{Follow, Sent, Used};
 use crate::widget;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -23,6 +23,8 @@ pub struct Uses {
     pub commands: Vec<Sent>,
     /// The screens a touch can show instead of this one.
     pub screens: BTreeSet<String>,
+    /// What is done after one of those is shown, on the same touch.
+    pub follows: Vec<Follow>,
     /// The pictures it names, as they are written: `files/desk.webp` beside it, `mine/desk.webp` from the library.
     pub files: BTreeSet<String>,
     /// The pictures from the internet it names, as they are written. Nobody fetches any other.
@@ -160,6 +162,7 @@ fn shown_of(root: &Path, owner: Option<&str>, doc: Value) -> Shown {
         values: walk.used.names,
         commands: walk.used.sent,
         screens: walk.used.screens,
+        follows: walk.used.follows,
         pictures: walk.used.pictures,
         ..Uses::default()
     };

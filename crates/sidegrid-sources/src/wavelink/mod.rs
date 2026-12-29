@@ -470,7 +470,7 @@ fn requests_of(
         .ok_or("it needs the channel as text")?;
     if command.name == "wavelink.solo" {
         let channels = known.for_solo();
-        if command.on() == Some(solo::is_on(row, solos)) {
+        if command.on() == Some(solo::is_on(row, solos).is_some()) {
             return Ok(Vec::new());
         }
         let is_there = channels.iter().any(|c| c.id == row);

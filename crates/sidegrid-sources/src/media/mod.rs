@@ -153,17 +153,17 @@ impl<M: Machine> Source for Media<M> {
     }
 }
 
-/// A command as an act. None: it is so already. One with something wrong in it is why it is not.
+/// A command as an act. None: there is nothing to pause. One with something wrong in it is why it is not.
 fn act_of(command: &Command, track: Option<&Track>) -> Result<Option<Act>, String> {
     let with = &command.with;
     match command.name.as_str() {
-        "media.play" => match (command.on(), track.map(|t| t.playing)) {
+        // What it was last seen doing can be old, so it is told also when it seems to be so already.
+        "media.play" => match (command.on(), track.is_some()) {
             (None, _) => Ok(Some(Act::PlayPause)),
-            (Some(false), None) => Ok(None),
-            (Some(true), None) => Err("no player is open".into()),
-            (Some(to), Some(is)) if to == is => Ok(None),
-            (Some(true), _) => Ok(Some(Act::Play)),
-            (Some(false), _) => Ok(Some(Act::Pause)),
+            (Some(true), true) => Ok(Some(Act::Play)),
+            (Some(true), false) => Err("no player is open".into()),
+            (Some(false), true) => Ok(Some(Act::Pause)),
+            (Some(false), false) => Ok(None),
         },
         "media.next" => Ok(Some(Act::Next)),
         "media.back" => Ok(Some(Act::Back)),
