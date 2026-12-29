@@ -1041,6 +1041,73 @@ fn a_zip(files: &[(&str, &[u8])]) -> Vec<u8> {
     zip.finish().expect("done").into_inner()
 }
 
+/// Bytes that no other place has, in blocks: what is cut off, doubled or swapped is seen.
+fn block(of: u64) -> Vec<u8> {
+    let words = (0..1 << 17).map(|at: u64| (of << 32 | at).wrapping_mul(0x9e37_79b9_7f4a_7c15));
+    words.flat_map(u64::to_le_bytes).collect()
+}
+
+/// A file of so many bytes, written or compared.
+fn large(file: &Path, size: u64, is_new: bool) {
+    use std::io::{Read, Write};
+    let mut own = match is_new {
+        true => fs::File::create(file).expect("made"),
+        false => fs::File::open(file).expect("there"),
+    };
+    let mut left = size;
+    for of in 0.. {
+        let mut block = block(of);
+        block.truncate(left.min(block.len() as u64) as usize);
+        if block.is_empty() {
+            break;
+        }
+        if is_new {
+            own.write_all(&block).expect("written");
+        } else {
+            let mut there = vec![0; block.len()];
+            own.read_exact(&mut there).expect("as long");
+            assert!(there == block, "block {of} is another one");
+        }
+        left -= block.len() as u64;
+    }
+    assert_eq!(fs::metadata(file).expect("there").len(), size);
+}
+
+/// To the byte as much as there may be, made and put back, and one byte more, refused before anything is written.
+///   cargo test -p sidegrid-server --lib -- --ignored the_largest_backup
+#[test]
+#[ignore = "it writes 12 GB into the temp folder and takes minutes"]
+fn the_largest_backup_is_put_back_and_one_byte_more_is_refused() {
+    let scratch = Scratch::new("largest");
+    let store = scratch.open();
+    scratch.put("mine/files/a.txt", "some text");
+    let files = scratch.0.join("mine/files");
+    let (first, second) = (files.join("first.mp4"), files.join("second.mp4"));
+    let half = backup::LIMITS.bytes / 2;
+    large(&first, half, true);
+    let rest = backup::LIMITS.bytes - backup::most(&scratch.0).expect("counted");
+    large(&second, rest, true);
+    let made = store.back_up().expect("a backup").name;
+
+    scratch.put("mine/files/b.txt", "1");
+    let backups = || backup::all(&scratch.0).expect("a list").len();
+    let before = backups();
+    let more = store.back_up().map(|_| ());
+    assert!(
+        matches!(&more, Err(Refused::Failed(why)) if why.contains("4 GB")),
+        "{more:?}"
+    );
+    assert_eq!(backups(), before);
+
+    for file in [&first, &second, &files.join("b.txt")] {
+        fs::remove_file(file).expect("gone");
+    }
+    store.restore(&made, false).expect("restored");
+    large(&first, half, false);
+    large(&second, rest, false);
+    assert_eq!(scratch.text("mine/files/a.txt"), "some text");
+}
+
 const ABOUT: &[u8] = br#"{ "format": 1, "program": "2.0.0", "left": [], "packages": [] }"#;
 
 #[test]

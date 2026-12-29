@@ -197,10 +197,11 @@ impl Open {
         }
     }
 
-    /// Whether it is opened again when the PC wakes up. One that has just ended isn't: why, and how long it waits, is still to be read.
+    /// Whether it is opened again when the PC wakes up. One that has just ended is too, unless it did so because of a key or its own
+    /// mistake: that is still to be read, and how long it waits then.
     fn goes_again(&self) -> bool {
         match &self.stage {
-            Stage::On(line, _) => line.look().end.is_none(),
+            Stage::On(line, _) => line.look().end.is_none_or(|end| end.is_loss()),
             Stage::Closed(_) => self.is_lost,
             Stage::Rests => false,
         }
@@ -580,7 +581,7 @@ impl Worker {
         } else {
             open.wait(&why, now)
         };
-        self.opens[at].is_lost = matches!(why, Why::End(End::Lost | End::No(_)));
+        self.opens[at].is_lost = matches!(&why, Why::End(end) if end.is_loss());
         self.opens[at].not_before = now + wait;
         self.close(at, now, Stage::Closed(now + wait));
         let (down, line) = match why {
@@ -696,8 +697,16 @@ async fn a_wake_opens_what_is_open_or_lost_and_forgets_no_refusal() {
     open.stage = on(Line::default());
     assert!(open.goes_again());
     // It has come, and nobody has read it yet.
-    open.stage = on(Line::ended(End::Refused));
-    assert!(!open.goes_again());
+    for (end, goes) in [
+        (End::Lost, true),
+        (End::Refused, false),
+        (End::Forbidden, false),
+        (End::Unsure, false),
+        (End::Large, false),
+    ] {
+        open.stage = on(Line::ended(end.clone()));
+        assert_eq!(open.goes_again(), goes, "{end:?}");
+    }
     open.stage = Stage::Closed(now + REFUSED);
     assert!(!open.goes_again());
     open.is_lost = true;

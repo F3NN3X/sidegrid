@@ -402,7 +402,12 @@ fn is_others(kept: &Kept, new: &Record, is_trusted: bool) -> bool {
 }
 
 fn has_code(record: &Record) -> bool {
-    record.agreed.iter().any(|a| CODE.contains(&a.id.as_str()))
+    runs_code(&record.agreed)
+}
+
+/// Whether what a package may do says that it brings a script or a data source of its own.
+pub fn runs_code(agreed: &[Access]) -> bool {
+    agreed.iter().any(|a| CODE.contains(&a.id.as_str()))
 }
 
 fn is_older(new: &Record, before: &Record) -> bool {

@@ -252,6 +252,24 @@ fn a_display_starts_a_game_that_is_here_and_nothing_else() {
     assert_eq!(not.status, 404);
 }
 
+/// Installs the package in this folder, which says nothing of games.
+fn install(server: &Server, folder: &Path) {
+    let body = json!({ "folder": folder }).to_string();
+    let offer = told(&server.as_app("POST", "/api/package-folder", &[], body.as_bytes()));
+    let does = offer["may"].to_string();
+    assert!(offer["offer"].is_string(), "{offer}");
+    assert!(
+        !does.contains("Start a game"),
+        "it says what it can't do: {does}"
+    );
+    let path = format!(
+        "/api/package-offers/{}",
+        offer["offer"].as_str().expect("one")
+    );
+    let yes = server.as_app("POST", &path, &[], b"{\"yes\":true}");
+    assert_eq!(yes.status, 204);
+}
+
 /// The widgets of a package that try it, each in another way. All of them are on a screen with a wall of games, which may start any.
 #[test]
 fn nothing_of_a_package_starts_a_game() {
@@ -326,20 +344,7 @@ fn nothing_of_a_package_starts_a_game() {
             std::fs::write(folder.join("view.js"), code).expect("written");
         }
     }
-    let body = json!({ "folder": folder }).to_string();
-    let offer = told(&server.as_app("POST", "/api/package-folder", &[], body.as_bytes()));
-    let does = offer["may"].to_string();
-    assert!(offer["offer"].is_string(), "{offer}");
-    assert!(
-        !does.contains("Start a game"),
-        "it says what it can't do: {does}"
-    );
-    let path = format!(
-        "/api/package-offers/{}",
-        offer["offer"].as_str().expect("one")
-    );
-    let yes = server.as_app("POST", &path, &[], b"{\"yes\":true}");
-    assert_eq!(yes.status, 204);
+    install(&server, &folder);
 
     let copy = |from: &str, to: &str| {
         let body = json!({ "from": from }).to_string();
@@ -440,4 +445,69 @@ fn a_game_that_follows_another_screen_is_the_one_that_was_chosen() {
     assert_eq!(press("steam-10", "b"), 403, "another card");
     assert_eq!(press("steam-10", "a"), 202);
     assert_eq!(press("steam-10", "a"), 403, "once");
+}
+
+/// A key on a rail can do the same two things. On a screen that a package brings it only shows the other screen, also after that is there
+/// and beside a wall that may start any game. On the same screen of the user's own it starts the game.
+#[test]
+fn a_key_on_the_screen_of_a_package_starts_no_game_after_another_screen() {
+    let root = std::env::temp_dir().join(format!("sidegrid-games-rail-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let shops = made_up(&root);
+    let mut own = command(&root);
+    own.env("SIDEGRID_GAMES", &shops)
+        .env("SIDEGRID_SOURCES", "games");
+    let server = Server::by(root, own);
+    allow(&server, json!({ "commands": true, "games": true }));
+    let start = json!({ "do": "games.start", "with": { "game": "steam-10" } });
+    let doc = |next: &str| {
+        json!({
+            "format": 1, "title": "Desk", "about": "A desk.", "size": { "width": 800, "height": 480 },
+            "grid": { "columns": 4, "rows": 2 }, "theme": "sidegrid/classic",
+            "pages": [{ "id": "one", "title": "One", "cards": [{ "id": "wall", "widget": "sidegrid/games", "at": [0, 0, 4, 2] }] }],
+            "pinned": [{ "id": "rail", "edge": "left", "size": 80, "rail": [
+                { "id": "go", "title": "Play", "icon": "play", "tap": [{ "screen": next }, start] }
+            ] }]
+        })
+    };
+    let made = shops.with_file_name("made packages");
+    std::fs::create_dir_all(&made).expect("made");
+    let folder = create(Kind::Screen, "acme.desk", &made).expect("a package");
+    std::fs::remove_dir_all(folder.join("screens")).expect("an example");
+    for name in ["first", "next"] {
+        let folder = folder.join("screens").join(name);
+        std::fs::create_dir_all(&folder).expect("made");
+        let doc = doc("acme.desk/next").to_string();
+        std::fs::write(folder.join("screen.json"), doc).expect("written");
+    }
+    install(&server, &folder);
+    for name in ["first", "next"] {
+        let new = [("If-None-Match", "*")];
+        let (path, doc) = (format!("/api/files/screens/{name}"), doc("mine/next"));
+        let done = server.as_app("PUT", &path, &new, doc.to_string().as_bytes());
+        assert_eq!(done.status, 201, "{}", String::from_utf8_lossy(&done.body));
+    }
+
+    for (of, starts) in [("acme.desk", 403), ("mine", 202)] {
+        let (typed, secret) = server.wait();
+        let more = json!({ "title": of, "screen": format!("{of}/first") });
+        assert_eq!(server.let_in("displays", &typed, &more).status, 201);
+        let paired = told(&server.fetch(&secret));
+        let key = format!("Bearer {}", paired["key"].as_str().expect("a key"));
+        let headers = [("Authorization", key.as_str())];
+        let on = json!({ "screen": format!("{of}/next") });
+        let own = told(&server.ask("GET", "/api/screen", &headers, b""));
+        let mut does = vec![on.clone()];
+        does.extend((starts == 202).then(|| start.clone()));
+        assert_eq!(own["screen"]["pinned"][0]["rail"][0]["tap"], json!(does));
+        let post = |path: &str, body: &Value| {
+            let done = server.ask("POST", path, &headers, body.to_string().as_bytes());
+            done.status
+        };
+        let mut press = start.clone();
+        press["card"] = "go".into();
+        assert_eq!(post("/api/do", &press), starts, "{of}, before");
+        assert_eq!(post("/api/touch", &on), 204);
+        assert_eq!(post("/api/do", &press), starts, "{of}, after");
+    }
 }

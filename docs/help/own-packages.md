@@ -58,6 +58,7 @@ What happens then:
 Good to know:
 
 - A data source is sent as its folder is. Sidegrid removes nothing from it. The last step lists every file, and the lines of its texts where it found an address, a key or a name of yours. It doesn't look into pictures and other files that aren't text.
+- When it has code in it, such as a data source or a script, the last step says so: that code runs on the PC of everybody who installs it.
 - Sidegrid asks Themely once more when you select the button. If what happens to the version has changed since you looked, nothing is sent and you look again.
 - Themely takes packages of up to 8 MB, with 256 files of up to 4 MB each. It takes no theme that the checker has a warning for.
 - One version can wait at a time.

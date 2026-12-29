@@ -62,7 +62,36 @@
       "items": {
         "type": "string"
       },
-      "description": "Addresses and names of this PC now that the certificate isn't good for. Left out: none."
+      "description": "Addresses and names of this PC now that the certificate isn't good for, as it was made before this PC had them. A new one is. Left out: none."
+    },
+    "never": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "WireNeverInCertificate",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string",
+            "enum": [
+              "word",
+              "shared",
+              "address",
+              "form",
+              "many"
+            ],
+            "description": "A word alone, which can be the end of addresses on the internet; a name that others have names under; an address and no name; not written as a name; or there are too many."
+          }
+        },
+        "required": [
+          "name",
+          "why"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Names the user gave this PC that no certificate gets. Left out: none."
     }
   },
   "required": [

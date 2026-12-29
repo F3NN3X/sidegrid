@@ -1,5 +1,12 @@
 # What's new in Sidegrid
 
+## Next
+
+- **Settings › Network** lists the hostnames of this PC that can't be in the certificate for the secure connection, and says why.
+- Before you send a package to Themely, Sidegrid says if it has code in it that runs on the PC of everybody who installs it.
+- When the PC wakes up, a live connection of a data source that broke off just before is opened again at once.
+- `sidegrid picture` no longer gives up on a picture when the PC is very busy.
+
 ## 2026.1229.5, 29 December 2026
 
 New in Sidegrid
