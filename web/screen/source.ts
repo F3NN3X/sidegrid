@@ -4,6 +4,7 @@ import type { Live } from "../engine/values/live.ts";
 import type { WireError, WireFont, WireHistory, WireStreamAddress, WireTheme } from "../formats/types.ts";
 import { frameOf } from "./frame.ts";
 import { ask, send } from "./server.ts";
+import { sites } from "./sites/app.ts";
 
 /** How the server is asked, with whatever says who asks. */
 type Ask = typeof ask;
@@ -262,6 +263,7 @@ export function sourceOf(live: Live, wonder: Source["wonder"], listed: () => str
     ...drawnWith(ask, "/api/screen/files"),
     wonder,
     frame: (address) => frameOf(address, listed(), location),
+    sites,
     run: (command, last) => say("/api/do", command, command.do.startsWith("pkg.") ? OF_PLUGIN : ANSWERS, last),
     touch: (touch) => say("/api/touch", touch),
     answer: (answer) => say("/api/answer", answer),

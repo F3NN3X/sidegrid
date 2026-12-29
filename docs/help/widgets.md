@@ -480,6 +480,6 @@ You choose: Scenes, Names, Buttons per row.
 
 Embed a website or an allowed local page.
 
-You choose: Address, Reload interval, Full screen button, Close full screen.
+You choose: Address, Reload interval, Full screen button, Close full screen, Keep me signed in.
 
 <!-- end -->

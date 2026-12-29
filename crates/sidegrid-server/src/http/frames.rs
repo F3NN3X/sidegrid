@@ -29,16 +29,18 @@ impl Shared {
     pub(super) fn frames(&self) -> Vec<String> {
         let all = self.values.setting("network.pages").unwrap_or_default();
         let all = all.as_array().into_iter().flatten();
+        all.filter_map(|address: &Value| self.outside(address.as_str()?))
+            .collect()
+    }
+
+    /// The origin of an address that isn't one of ours, by none of the names this server goes by.
+    pub(super) fn outside(&self, address: &str) -> Option<String> {
         let door = self.here.door();
         let port = door.way.spot.port;
-        let one = |address: &Value| {
-            let origin = origin(address.as_str()?, port)?;
-            let host = origin.split_once("://")?.1;
-            // By one of the names it goes by.
-            let is_ours = host.ends_with(&format!(":{port}")) && door.guard.is_ours(host);
-            (!is_ours).then_some(origin)
-        };
-        all.filter_map(one).collect()
+        let origin = origin(address, port)?;
+        let host = origin.split_once("://")?.1;
+        let is_ours = host.ends_with(&format!(":{port}")) && door.guard.is_ours(host);
+        (!is_ours).then_some(origin)
     }
 }
 

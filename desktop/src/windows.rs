@@ -283,7 +283,7 @@ pub fn come_back(app: &AppHandle, label: &str, is_down: bool) {
 
 /// Where the web engine keeps what is its own: in the data folder, so a run on a scratch folder leaves nothing in the real one. When nothing
 /// can be written there, a window is still worth more than what it keeps.
-fn web_folder(root: &Path, name: &str) -> PathBuf {
+pub fn web_folder(root: &Path, name: &str) -> PathBuf {
     let folder = root.join("cache").join(name);
     let probe = folder.join(".try");
     let is_open = std::fs::create_dir_all(&folder)

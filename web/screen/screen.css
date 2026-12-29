@@ -5,6 +5,11 @@
   font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
 }
 
+/* What is behind the page is seen through its holes: see sites/holes.ts. */
+:root[data-holes] {
+  background: transparent;
+}
+
 body {
   margin: 0;
 }

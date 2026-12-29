@@ -8,6 +8,7 @@ import { Details, Group } from "../../../ui/details.tsx";
 import { Note } from "../../../ui/note.tsx";
 import { isHeld, NO_ADDRESS, NO_CHANGE, WEB_PAGE } from "../../editor.ts";
 import type { How, Made } from "../../files/document.ts";
+import { useFile } from "../../files/use.ts";
 import { FormProvider, useFormAround, useRead } from "../../form/around.tsx";
 import { Draft } from "../../form/draft.tsx";
 import { Fold } from "../../form/fold.tsx";
@@ -82,6 +83,9 @@ export function CardPanel({ edit, card }: { edit: Editing; card: Card }) {
     [connectionsFor(edit, card, widget), card.connection ?? [], card.connections ?? []].flat().length > 0;
   const common = { edit, card, widget, setCard };
   const held = isHeld(widget);
+  const { doc: rules } = useFile("settings");
+  // Keeping somebody signed in is only offered where a site was allowed: there is no way yet to do that here.
+  const canKeep = card.widget !== WEB_PAGE || rules?.safety?.sites !== undefined;
   const close = () => {
     // The panel goes, and the keys go on at the card.
     document.querySelector<HTMLElement>(`button[data-card="${CSS.escape(id)}"]`)?.focus();
@@ -141,7 +145,7 @@ export function CardPanel({ edit, card }: { edit: Editing; card: Card }) {
           id="card.settings"
           settings={settings}
           chosen={chosen}
-          hidden={held ? [...drawnBy, "url"] : drawnBy}
+          hidden={[...drawnBy, ...(held ? ["url"] : []), ...(canKeep ? [] : ["keep"])]}
           onChange={setSettings}
         >
           {held && (

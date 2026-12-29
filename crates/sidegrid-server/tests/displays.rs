@@ -1136,3 +1136,80 @@ fn what_follows_another_screen_on_the_same_key_is_still_done() {
     assert_eq!(post("/api/do", &last).0, 202, "what follows the second one");
     assert_eq!(post("/api/do", &last), no);
 }
+
+/// The app shows these with the user's sign-ins, so each that isn't meant to be there is one too many.
+#[test]
+fn only_an_allowed_site_on_a_screen_of_the_users_own_keeps_them_signed_in() {
+    let server = Server::start("sites");
+    let page = |id: &str, url: &str, keep: Value| json!({ "id": id, "widget": "sidegrid/web-page", "settings": { "url": url, "keep": keep } });
+    let at = |mut card: Value, at: usize| {
+        card["at"] = json!([at % 4, at / 4, 1, 1]);
+        card
+    };
+    let good = "https://chat.example.com/rooms?a=1";
+    let own = format!("http://127.0.0.1:{}/", server.port);
+    let cards = [
+        page("yes", good, true.into()),
+        page("off", good, false.into()),
+        page("other", "https://example.com/", true.into()),
+        page(
+            "near",
+            "https://chat.example.com.evil.example/",
+            true.into(),
+        ),
+        page("port", "https://chat.example.com:8443/", true.into()),
+        page("listed", "http://nas.lan:8080/", true.into()),
+        page("plain", "http://open.lan/", true.into()),
+        page("ours", &own, true.into()),
+    ];
+    let cards: Vec<_> = cards
+        .into_iter()
+        .enumerate()
+        .map(|(i, c)| at(c, i))
+        .collect();
+    let mut doc = screen("clock.day");
+    doc["pages"][1]["cards"] = json!(cards);
+    let mut beside = page("beside", good, true.into());
+    (beside["edge"], beside["size"]) = ("left".into(), 100.into());
+    doc["pinned"] = json!([beside]);
+    put(&server, "/api/files/screens/desk", &doc);
+
+    let key = server.pair("displays");
+    let id = told(&server.as_app("GET", "/api/files/displays", &[], b""));
+    let id = id["displays"][0]["id"].as_str().expect("an id").to_string();
+    let path = format!("/api/displays/{id}/sites");
+    let sites = || {
+        let said = server.as_app("GET", &path, &[], b"");
+        assert_eq!(said.status, 200);
+        let said = told(&said);
+        let _: types::WireSites =
+            serde_json::from_value(said.clone()).expect("as the schema has it");
+        said
+    };
+    assert_eq!(sites()["sites"], json!([]), "nothing was allowed yet");
+    // Not for a display, not even its own, and for nobody without a key.
+    assert_eq!(ask(&server, &key, "GET", &path, &Value::Null).0, 401);
+    assert_eq!(server.ask("GET", &path, &[], b"").status, 401);
+
+    let settings = json!({
+        "format": 1,
+        "network": { "pages": ["http://nas.lan:8080"] },
+        "safety": { "sites": ["https://Chat.example.com", "http://nas.lan:8080", "http://open.lan", own.trim_end_matches('/')] }
+    });
+    put(&server, "/api/files/settings", &settings);
+    let all = json!([
+        { "page": "two", "card": "yes", "address": good },
+        { "page": "two", "card": "listed", "address": "http://nas.lan:8080/" },
+        { "card": "beside", "address": good },
+    ]);
+    let began = std::time::Instant::now();
+    while sites()["sites"] != all && began.elapsed().as_secs() < 5 {
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    assert_eq!(
+        sites(),
+        json!({ "sites": all, "pages": ["http://nas.lan:8080"] })
+    );
+    let none = server.as_app("GET", "/api/displays/none/sites", &[], b"");
+    assert_eq!(none.status, 404);
+}

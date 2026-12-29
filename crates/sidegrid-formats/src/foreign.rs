@@ -47,6 +47,9 @@ struct Whose<'a> {
 /// Takes what this package may not send out of one of its widgets, with its settings and presets. A script sends only what its widget's
 /// file has.
 pub(crate) fn of_widget(package: &str, widget: &mut Value) {
+    if package != "sidegrid" {
+        keeps_nobody(widget);
+    }
     if is_ours(package) {
         return;
     }
@@ -56,6 +59,20 @@ pub(crate) fn of_widget(package: &str, widget: &mut Value) {
         known: &[],
     };
     whose.take(widget, This::Of(source.as_deref()), false);
+}
+
+/// Takes out that a web page keeps the user signed in: only the Web page widget that comes with Sidegrid does, and no copy of it.
+pub(crate) fn keeps_nobody(widget: &mut Value) {
+    match widget {
+        Value::Array(all) => all.iter_mut().for_each(keeps_nobody),
+        Value::Object(all) => {
+            if all.contains_key("web") {
+                all.remove("keep");
+            }
+            all.values_mut().for_each(keeps_nobody);
+        }
+        _ => {}
+    }
 }
 
 /// The same for one of its screens. `known`: whose widgets can be on it.
@@ -167,6 +184,18 @@ impl<'a> Whose<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_web_page_of_sidegrid_keeps_somebody_signed_in() {
+        let page = json!({ "row": [{ "web": "https://example.com", "keep": true, "full": true }, { "text": "a" }] });
+        let left =
+            json!({ "row": [{ "web": "https://example.com", "full": true }, { "text": "a" }] });
+        for (package, view) in [("sidegrid", &page), ("mine", &left), ("acme.lights", &left)] {
+            let mut doc = json!({ "view": page });
+            of_widget(package, &mut doc);
+            assert_eq!(doc["view"], *view, "{package}");
+        }
+    }
 
     #[test]
     fn nothing_of_a_package_starts_a_game_and_the_rest_stays() {
