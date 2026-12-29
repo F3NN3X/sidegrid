@@ -80,6 +80,7 @@ impl Pc<'_> {
             limit: c.limit,
             power: c.power,
             power_limit: None,
+            is_inside: false,
         };
         all.into_iter().map(heat).collect()
     }

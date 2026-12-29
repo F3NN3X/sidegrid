@@ -155,6 +155,7 @@ The least size is in px. The settings are those a card can give.
 | `sidegrid/alerts` | Alerts: Current and past alerts and Windows notifications, newest first. | 240 x 110 | `view`, `history`, `limit` |
 | `sidegrid/batteries` | Batteries: Battery levels for devices such as mice and keyboards. | 150 x 130 | `view`, `device`, `icon`, `charge`, `percent`, `name`, `note`, `bolt`, `heading`, `devices`, `without`, `away`, `order` |
 | `sidegrid/buttons` | Buttons: Touch buttons for pages, music, Stream Deck keys and streaming controls. | 180 x 120 | `buttons`, `columns` |
+| `sidegrid/call` | Call: Who is in your Discord call and who talks, with mute, deafen and leave. | 150 x 90 | `people`, `keys` |
 | `sidegrid/chat-feed` | Chat: Recent stream chat with author names and highlighted mentions. | 220 x 160 | `source`, `highlight`, `limit`, `colors`, `foot` |
 | `sidegrid/clock` | Clock: Local time and date or another time zone, in digital and analogue styles. | 160 x 100 | `face`, `show-seconds`, `blink`, `zone` |
 | `sidegrid/cores` | Cores: CPU load, speed, power or voltage per core, as a heatmap or numbers. | 180 x 90 | `device`, `metric`, `values`, `ramp`, `summary` |
@@ -165,6 +166,7 @@ The least size is in px. The settings are those a card can give.
 | `sidegrid/drive-health` | Drive health: Remaining drive life, temperature, power-on hours and data written. | 220 x 130 | `view`, `drive`, `more` |
 | `sidegrid/drive-speed` | Drive speed: Current read and write speeds for all drives combined, each drive or a single drive. | 180 x 100 | `drive` |
 | `sidegrid/drives` | Drives: Used and free space by drive, as a list, bars, blocks or a single drive. | 200 x 120 | `view`, `drive`, `drives`, `order`, `format`, `used`, `icons` |
+| `sidegrid/energy` | Energy used: Energy your PC used today, yesterday and this month, with its cost. | 180 x 100 | none |
 | `sidegrid/fans` | Fans: Fan speeds with rotating icons. | 190 x 100 | `view`, `most`, `spin` |
 | `sidegrid/forecast` | Weather: Current weather and hourly and daily forecasts with wind, rain and clear-sky UV index. | 220 x 120 | `view`, `days`, `hours`, `also`, `colors`, `sky`, `sky-shows`, `sky-strength`, `sky-speed`, `sky-wind`, `sky-clouds`, `sky-lightning` |
 | `sidegrid/fps` | Frame rate: Game frame rate, lows, frame times and history. | 140 x 80 | `view`, `graph`, `shows`, `minutes`, `line`, `also` |
@@ -179,11 +181,13 @@ The least size is in px. The settings are those a card can give.
 | `sidegrid/heart-rate` | Heart rate: Your heart rate from a Bluetooth strap or watch, as a number, a gauge and a graph. | 160 x 100 | `gauge`, `graph`, `minutes`, `stats` |
 | `sidegrid/held-back` | Game bottleneck: What limits game performance, including CPU, GPU, memory, temperature and power. | 180 x 80 | `temp`, `gpu`, `cpu`, `memory`, `lasts`, `strip` |
 | `sidegrid/history` | History: A graph of one value. | 420 x 160 | `minutes` |
+| `sidegrid/internet` | Connection health: Whether your network, the router, the provider or the internet is in trouble. | 200 x 90 | `view` |
 | `sidegrid/levels` | Wave Link levels: Live Wave Link channel meters. | 340 x 100 | `hide` |
 | `sidegrid/library` | Steam library: Your games, total playtime, recent activity and news. | 240 x 110 | `news`, `bars` |
 | `sidegrid/memory` | Memory: Memory usage, history and page file activity. | 170 x 110 | `view` |
 | `sidegrid/mix` | Wave Link mixer: Faders, mute controls and meters for Wave Link channels, mixes and microphones. | 240 x 180 | `view`, `show`, `channels`, `mixes`, `others`, `names`, `faders`, `value`, `says`, `mute`, `meter`, `surface`, `knob`, `solo`, `icons`, `sub`, `badge`, `loud`, `hollow`, `numbers`, `wide`, `blocks`, `style`, `coloring`, `amber`, `red`, `axis`, `clip`, `response`, `linger`, `floor`, `top`, `curve`, `step` |
 | `sidegrid/month` | Calendar: This month's dates, week numbers and next appointment, with optional month navigation. | 220 x 140 | `view` |
+| `sidegrid/news` | News headlines: The latest headlines from the news sites you choose. | 200 x 100 | `feeds` |
 | `sidegrid/now-playing` | Now playing: Track details, cover art, playback progress and touch controls. | 240 x 100 | `look`, `art`, `artist`, `album`, `track`, `ground`, `behind`, `picture`, `blur`, `soft`, `covered`, `strength`, `part`, `drift`, `colors`, `progress`, `style`, `coloring`, `timeline`, `times`, `left`, `keys`, `player`, `beat`, `ends`, `smooth`, `glow`, `devices`, `microphone`, `bands`, `marks`, `gain`, `boost`, `floor`, `top`, `tilt`, `rise`, `fall` |
 | `sidegrid/numbers` | Lowest and highest: Current readings with lows, averages and highs over the last 24 hours where available. | 220 x 100 | `values`, `view`, `over`, `thresholds` |
 | `sidegrid/on-air` | On air: Large OBS or Meld Studio live and recording indicators with elapsed time. | 120 x 56 | `program`, `elapsed`, `show-seconds`, `light` |
@@ -214,11 +218,12 @@ The least size is in px. The settings are those a card can give.
 | `sidegrid/timer` | Timer: Tap to start a countdown or alternating focus and break sessions. | 300 x 76 | `times`, `focus`, `work`, `rest`, `ends` |
 | `sidegrid/tracker` | Status tracker: Recent status by time interval. | 200 x 100 | `tracks`, `minutes` |
 | `sidegrid/traffic` | Network: Current download and upload speeds, history and totals since startup. | 210 x 110 | `adapter`, `graph`, `chart` |
+| `sidegrid/twitch-buttons` | Twitch buttons: Clip, marker, title and category, ad and shout-out for your own Twitch channel. | 190 x 100 | `clip`, `marker`, `ads`, `length`, `plans`, `friends` |
 | `sidegrid/uptime` | Uptime: How long the PC has been on. | 240 x 80 | `show-seconds` |
 | `sidegrid/value` | Value: One reading as a number, gauge, bar, graph or line. | 120 x 90 | `value`, `name`, `style`, `picture`, `inside`, `place`, `minutes` |
 | `sidegrid/values` | Values: Multiple readings in rows, tiles or tiles with a graph. | 180 x 120 | `values`, `view`, `columns`, `bars`, `limit`, `minutes`, `change` |
 | `sidegrid/volumes` | Volumes: Adjust or mute PC outputs, microphones and apps by touch. | 220 x 160 | `view`, `show`, `channels`, `others`, `names`, `faders`, `value`, `says`, `mute`, `meter`, `surface`, `knob`, `icons`, `guess`, `sub`, `badge`, `loud`, `hollow`, `numbers`, `wide`, `blocks`, `style`, `coloring`, `amber`, `red`, `axis`, `clip`, `response`, `linger`, `floor`, `top`, `curve`, `step` |
-| `sidegrid/web-page` | Web page: Embed a website or an allowed local page. | 160 x 120 | `url`, `minutes`, `full`, `stays` |
+| `sidegrid/web-page` | Web page: Embed a website or an allowed local page. | 160 x 120 | `url`, `minutes`, `full`, `stays`, `keep` |
 
 Back to [the index](README.md).
 

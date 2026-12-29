@@ -70,7 +70,8 @@ fn from_sign_in_to_values_and_no_token_is_seen_anywhere() {
     assert_eq!(accounts.state().asked, [""; 0]);
     let to_do = sign_in(&studio, &twitch);
     assert_eq!(to_do.code.as_deref(), Some("ABCD-1234"));
-    assert!(to_do.page.starts_with("https://www.twitch.tv/"));
+    let page = to_do.page.expect("a page");
+    assert!(page.starts_with("https://www.twitch.tv/"));
     studio.until(&twitch, "out");
     assert_eq!(own(&twitch)["signIn"], true);
     {
@@ -104,7 +105,7 @@ fn from_sign_in_to_values_and_no_token_is_seen_anywhere() {
     assert_eq!(studio.ask("POST", "/api/connections", &forged).0, 422);
     let youtube_id = studio.add(&youtube);
     let to_do = sign_in(&studio, &youtube_id);
-    let (state, code) = accounts.say_yes(&to_do.page);
+    let (state, code) = accounts.say_yes(&to_do.page.expect("a page"));
     for wrong in [
         format!("/sign-in/back?code={code}"),
         format!("/sign-in/back?state=&code={code}"),
@@ -142,7 +143,7 @@ fn from_sign_in_to_values_and_no_token_is_seen_anywhere() {
     let steam = studio.add(&json!({ "for": "steam", "secrets": { "key": STEAM_KEY } }));
     assert!(studio.until(&steam, "out").contains("Sign in"));
     let to_do = sign_in(&studio, &steam);
-    let back = steam_says(&to_do.page);
+    let back = steam_says(&to_do.page.expect("a page"));
     let forged = back.replacen("state=", "state=0", 1);
     assert_eq!(browse(&studio, &forged).0, 400);
     assert_eq!(accounts.state().count("/openid"), 0);
@@ -226,8 +227,11 @@ async fn a_refresh_runs_once_is_written_first_and_outlives_a_failure_and_a_resta
     };
     assert_eq!(token(&own, None).await, Err(NoToken::SignedOut));
 
-    let to_do = Arc::clone(&own).sign_in(&id, 1, false).await.expect("begun");
-    let (state, code) = accounts.say_yes(&to_do.page);
+    let to_do = Arc::clone(&own)
+        .sign_in(&id, 1, false)
+        .await
+        .expect("begun");
+    let (state, code) = accounts.say_yes(&to_do.page.expect("a page"));
     let back = vec![("state".into(), state), ("code".into(), code)];
     let done = Arc::clone(&own).came_back(back).await;
     assert_eq!(done, Ok(()));

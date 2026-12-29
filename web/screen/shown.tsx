@@ -1,4 +1,4 @@
-import { type TouchEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type TouchEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Holds, Point } from "../engine/actions/fingers.ts";
 import { tuningOf } from "../engine/actions/strokes.ts";
 import { atMost } from "../engine/frames.ts";
@@ -34,6 +34,7 @@ import { goSecure } from "./secure.ts";
 import { seldom } from "./seldom.ts";
 import { ask, follow, send } from "./server.ts";
 import { useShift } from "./shift.ts";
+import { sites } from "./sites/app.ts";
 import { sourceOf } from "./source.ts";
 
 /** What is told of the screen and the values, unless it's the same as before: then nothing is drawn again. */
@@ -138,7 +139,7 @@ function useShown(gone: () => void) {
   }, [gone, read]);
   const did = useMemo(() => new Did(), []);
   const source = useMemo(
-    () => live && did.of(sourceOf(live, wondering.wonder, () => frames.current)),
+    () => live && did.of(sourceOf(live, wondering.wonder, () => frames.current, sites)),
     [live, wondering, did],
   );
   const says = useMemo(() => ({ alert: alert?.show, lit: alert?.lit, island, asks }), [alert, island, asks]);
@@ -223,6 +224,9 @@ export function Shown({ gone }: { gone: () => void }) {
   const [holds] = useState<Holds>(() => ({}));
   const isHoldTaken = (at: Point) => holds.at?.(at) !== undefined;
   const { panel, isRefused } = usePanel(hasPanel && status === "open", { ...tuning, isTapTaken, isHoldTaken });
+  useLayoutEffect(() => {
+    if (sites) sites.reading = { ...tuning, isTapTaken, isHoldTaken };
+  });
   const trouble = useTrouble(panel, own?.units.clock);
   // A widget says in its own place that it's gone. The rest is the screen this display was given.
   const pinned = own?.screen?.pinned ?? [];

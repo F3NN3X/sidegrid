@@ -4128,6 +4128,7 @@ dependencies = [
  "png",
  "prost",
  "reqwest",
+ "roxmltree",
  "rustls",
  "rustls-platform-verifier",
  "serde",

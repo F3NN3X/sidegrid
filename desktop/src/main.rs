@@ -22,6 +22,7 @@ mod releases;
 mod rescue;
 mod running;
 mod server;
+mod sites;
 mod still;
 mod terminal;
 mod touch;
@@ -38,6 +39,7 @@ use rescue::Rescue;
 use server::{Keeper, Wanted};
 use sidegrid_server::pc::session;
 use sidegrid_server::{folder, log, store};
+use sites::Sites;
 use std::process::ExitCode;
 use std::time::Duration;
 use tauri::{AppHandle, Manager, RunEvent, Runtime};
@@ -131,6 +133,7 @@ fn main() -> ExitCode {
         .manage(windows::Making::default())
         .manage(Displays::default())
         .manage(Fingers::default())
+        .manage(Sites::default())
         .register_uri_scheme_protocol(rescue::SCHEME, |_, asked| rescue::file(asked.uri().path()))
         .register_uri_scheme_protocol(numbers::SCHEME, |_, asked| {
             numbers::number(asked.uri().path())
@@ -144,6 +147,8 @@ fn main() -> ExitCode {
             windows::open_tools,
             engine::open_tasks,
             fingers::touch_frame,
+            sites::site_place,
+            sites::site_mouse,
             windows::restart_server,
             numbers::number_monitors,
             browser::open_folder,
@@ -199,6 +204,7 @@ fn main() -> ExitCode {
         }
         // Quit, the end of the session, or an installer that closes the app: the server is not to start it again.
         RunEvent::Exit => {
+            sites::end();
             app.state::<Displays>().end();
             app.state::<Places>().write();
             app.state::<Keeper>().stop();
@@ -340,9 +346,13 @@ fn a_page_only_calls_what_its_window_may() {
             assert!(all().all(|cmd| !may(window, page, cmd)), "{page}");
         }
     }
+    // What the page of a display may.
+    let hers = ["touch_frame", "site_place", "site_mouse"];
     for window in ["studio", "settings", "help", "rescue"] {
         for page in [PAGE, "http://localhost:3932/", "http://rescue.localhost/"] {
-            assert!(!may(window, page, "touch_frame"), "{window} {page}");
+            for cmd in hers {
+                assert!(!may(window, page, cmd), "{window} {page} {cmd}");
+            }
         }
     }
     // What helps when nothing else is there: only that window's own page, which is in the app.
@@ -381,7 +391,7 @@ fn a_page_only_calls_what_its_window_may() {
     }
 
     // A display's window can have a stranger's page in it: whatever is in there, and whatever the display is called, it has no command. The
-    // display's own page has one, and says its key with it, which a page in a frame doesn't have.
+    // display's own page has three, and says its key with each, which a page in a frame doesn't have.
     let engine = [
         "plugin:window|destroy",
         "plugin:window|set_focus",
@@ -413,7 +423,9 @@ fn a_page_only_calls_what_its_window_may() {
                 assert!(!may(window, page, cmd), "{window} {page} {cmd}");
             }
             let is_own = window != "number-1" && page == "http://localhost:3932/";
-            assert_eq!(may(window, page, "touch_frame"), is_own, "{window} {page}");
+            for cmd in hers {
+                assert_eq!(may(window, page, cmd), is_own, "{window} {page} {cmd}");
+            }
         }
     }
 }

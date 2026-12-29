@@ -3223,3 +3223,24 @@ fn page_units_and_mask_gradients_are_fine() {
         "{err:?}"
     );
 }
+
+#[test]
+fn no_other_widget_keeps_somebody_signed_in() {
+    let own = read(&builtin().join("widgets/web-page/widget.json"));
+    let refused = |doc: &Value| {
+        let found = check_document(&std::env::temp_dir(), Place::Widget("mine"), doc);
+        let mut errors = found.iter().filter(|f| f.level == Level::Error);
+        errors.any(|f| f.at == "view.keep")
+    };
+    assert!(!refused(&own), "the one that comes with Sidegrid");
+    let mut other = own.clone();
+    other["title"] = "Another".into();
+    assert!(refused(&other));
+    other["view"]["keep"] = true.into();
+    assert!(refused(&other));
+    other["view"]
+        .as_object_mut()
+        .expect("a view")
+        .remove("keep");
+    assert!(!refused(&other));
+}

@@ -1,0 +1,90 @@
+use super::*;
+use crate::{Recorder, start};
+use std::sync::{Arc, Mutex};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpListener;
+
+/// A server that says one feed, and 304 to whoever has it. Gives its address and what it was asked.
+async fn server() -> (String, Arc<Mutex<Vec<String>>>) {
+    let listener = TcpListener::bind("127.0.0.1:0").await.expect("listens");
+    let address = format!(
+        "http://{}/feed?key=private",
+        listener.local_addr().expect("one")
+    );
+    let asked = Arc::new(Mutex::new(Vec::new()));
+    let own = Arc::clone(&asked);
+    tokio::spawn(async move {
+        while let Ok((mut stream, _)) = listener.accept().await {
+            let mut buffer = vec![0; 4096];
+            let read = stream.read(&mut buffer).await.unwrap_or(0);
+            let said = String::from_utf8_lossy(&buffer[..read]).to_lowercase();
+            let is_known = said.contains("if-none-match: \"one\"");
+            own.lock().expect("held").push(said);
+            let body = "<rss><channel><title>Harbour Post</title><item><title>Boats are back</title>\
+                <link>https://example.com/boats</link></item></channel></rss>";
+            let head = "etag: \"one\"\r\nconnection: close\r\n";
+            let answer = if is_known {
+                format!("HTTP/1.1 304 Not Modified\r\n{head}\r\n")
+            } else {
+                format!(
+                    "HTTP/1.1 200 OK\r\n{head}content-length: {}\r\n\r\n{body}",
+                    body.len()
+                )
+            };
+            let _ = stream.write_all(answer.as_bytes()).await;
+        }
+    });
+    (address, asked)
+}
+
+#[tokio::test]
+async fn a_feed_is_asked_when_somebody_looks_or_saves_and_its_address_is_told_to_nobody() {
+    let (address, asked) = server().await;
+    let of = |saves| {
+        let mut one = Connection::new("post", "News").with_address(&address);
+        one.saves = saves;
+        vec![one]
+    };
+    let host = Arc::new(Recorder::new());
+    host.set_wanted(false);
+    host.set_connections("news", of(0));
+    let running = start(Arc::new(News(Some(Net::relaxed()))), host.clone());
+    let count = || asked.lock().expect("held").len();
+    let until = async |most: usize| {
+        for _ in 0..100 {
+            if count() >= most {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        tokio::time::sleep(Duration::from_millis(500)).await;
+    };
+    tokio::time::sleep(Duration::from_millis(1500)).await;
+    assert_eq!((count(), &host.values()["news.list"]), (0, &Value::Null));
+
+    host.set_wanted(true);
+    until(1).await;
+    let list = host.values()["news.list"].clone();
+    assert_eq!(
+        (&list[0]["title"], &list[0]["source"]),
+        (&json!("Boats are back"), &json!("Harbour Post"))
+    );
+    assert_eq!(count(), 1);
+    // Saved again it is asked again, and says that nothing is new.
+    host.set_connections("news", of(1));
+    until(2).await;
+    assert!(asked.lock().expect("held")[1].contains("if-none-match: \"one\""));
+    assert_eq!(host.values()["news.list"], list);
+    running.stop().await;
+    let all = format!(
+        "{:?}{:?}{:?}{:?}",
+        host.values(),
+        host.log(),
+        host.states(),
+        host.connection_states()
+    );
+    assert!(
+        !all.contains("private") && !all.contains("example.com") && !all.contains("127.0.0.1"),
+        "{all}"
+    );
+}

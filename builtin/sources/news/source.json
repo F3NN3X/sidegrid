@@ -1,0 +1,42 @@
+{
+  "format": 1,
+  "title": "News headlines",
+  "about": "The latest headlines from the news sites you choose.",
+  "keep": 300,
+  "connection": {
+    "title": "News feed",
+    "about": "Shows the headlines of a site in the News headlines widget. Tap one for its summary. You can add up to 12.",
+    "address": "link",
+    "example": "https://example.com/feed.xml",
+    "setup": [
+      "Look for RSS, Atom or Feed on the site, often at the foot of a page.",
+      "Copy the address of that link and paste it here. The address of the website itself doesn't work.",
+      "On the internet it has to start with https://. On your own network http:// works too."
+    ]
+  },
+  "values": {
+    "news.list": {
+      "label": "Headlines",
+      "icon": "news",
+      "type": "list",
+      "key": "id",
+      "private": true,
+      "fields": {
+        "id": { "type": "id" },
+        "feed": { "type": "id" },
+        "source": { "type": "text" },
+        "title": { "type": "text" },
+        "text": { "type": "text" },
+        "at": { "type": "time", "format": "ago" }
+      }
+    },
+    "news.feeds": {
+      "label": "News feeds",
+      "icon": "news",
+      "type": "list",
+      "key": "id",
+      "private": true,
+      "fields": { "id": { "type": "id" }, "name": { "type": "text" } }
+    }
+  }
+}

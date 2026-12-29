@@ -53,6 +53,7 @@ mod setup;
 mod several;
 mod shown_by;
 mod shown_twice;
+mod sites;
 mod starts;
 mod status;
 pub mod table;

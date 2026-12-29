@@ -210,12 +210,24 @@ fn a_button_for_streamers_needs_the_switch_the_rights_and_two_taps_and_is_for_on
     let press = |command: &str, with: Value, confirmed: bool| {
         let body = json!({ "do": command, "with": with, "confirmed": confirmed });
         let (status, said) = studio.ask("POST", "/api/do", &body);
-        (status, said["error"]["say"].as_str().unwrap_or_default().to_string())
+        (
+            status,
+            said["error"]["say"]
+                .as_str()
+                .unwrap_or_default()
+                .to_string(),
+        )
     };
     let ad = |confirmed: bool| press("twitch.ad", json!({ "seconds": 60 }), confirmed);
     let sent = |part: &str| accounts.state().count(part);
     assert!(!sign_in().contains("run ads"));
-    assert!(accounts.state().asked.iter().all(|asked| !asked.contains("commercial")));
+    assert!(
+        accounts
+            .state()
+            .asked
+            .iter()
+            .all(|asked| !asked.contains("commercial"))
+    );
     assert_eq!(ad(true).0, 403, "it is off");
 
     let settings = json!({ "format": 1, "safety": { "twitch": true } }).to_string();
@@ -224,28 +236,54 @@ fn a_button_for_streamers_needs_the_switch_the_rights_and_two_taps_and_is_for_on
         Some(version) => ("If-Match", version),
         None => ("If-None-Match", "*"),
     };
-    let done = studio.server.as_app("PUT", "/api/files/settings", &[from], settings.as_bytes());
+    let done = studio
+        .server
+        .as_app("PUT", "/api/files/settings", &[from], settings.as_bytes());
     assert!(done.status < 300);
     assert_eq!(ad(false).0, 428, "one tap isn't enough");
     let (status, say) = ad(true);
-    assert!(status >= 400 && say.contains("Sign in to Twitch again"), "{status} {say}");
+    assert!(
+        status >= 400 && say.contains("Sign in to Twitch again"),
+        "{status} {say}"
+    );
     assert_eq!(sent("/helix/channels/commercial"), 0);
 
     assert!(sign_in().contains("run ads"));
     assert!(ad(true).0 < 300);
     let info = json!({ "title": "Boats", "category": "harbour lights" });
     assert!(press("twitch.info", info, true).0 < 300);
-    assert!(press("twitch.info", json!({ "title": "No", "category": "Nothing" }), true).1.contains("no category"));
+    assert!(
+        press(
+            "twitch.info",
+            json!({ "title": "No", "category": "Nothing" }),
+            true
+        )
+        .1
+        .contains("no category")
+    );
     assert!(press("twitch.shoutout", json!({ "channel": "friend" }), true).0 < 300);
     let state = accounts.state();
-    let asked = |part: &str| -> Vec<&String> { state.asked.iter().filter(|a| a.contains(part)).collect() };
+    let asked =
+        |part: &str| -> Vec<&String> { state.asked.iter().filter(|a| a.contains(part)).collect() };
     let ads = asked("/helix/channels/commercial");
-    assert!(ads.len() == 1 && ads[0].contains(r#""broadcaster_id":"42""#), "{ads:?}");
+    assert!(
+        ads.len() == 1 && ads[0].contains(r#""broadcaster_id":"42""#),
+        "{ads:?}"
+    );
     let changes = asked("/helix/channels?");
-    assert!(changes.len() == 1 && changes[0].contains("broadcaster_id=42"), "{changes:?}");
-    assert!(changes[0].contains(r#""game_id":"2""#) && changes[0].contains("Boats"), "{changes:?}");
+    assert!(
+        changes.len() == 1 && changes[0].contains("broadcaster_id=42"),
+        "{changes:?}"
+    );
+    assert!(
+        changes[0].contains(r#""game_id":"2""#) && changes[0].contains("Boats"),
+        "{changes:?}"
+    );
     let shouts = asked("/helix/chat/shoutouts");
-    assert!(shouts[0].contains("from_broadcaster_id=42&to_broadcaster_id=77"), "{shouts:?}");
+    assert!(
+        shouts[0].contains("from_broadcaster_id=42&to_broadcaster_id=77"),
+        "{shouts:?}"
+    );
 }
 
 #[test]
@@ -376,8 +414,11 @@ async fn a_token_is_renewed_early_and_goes_with_its_client_but_not_with_a_newer_
     let typed = |json: Value| serde_json::from_value(json).expect("typed");
     let id = own.add(typed(google())).expect("added");
     let sign_in = async || {
-        let to_do = Arc::clone(&own).sign_in(&id, 1, false).await.expect("begun");
-        let (state, code) = accounts.say_yes(&to_do.page);
+        let to_do = Arc::clone(&own)
+            .sign_in(&id, 1, false)
+            .await
+            .expect("begun");
+        let (state, code) = accounts.say_yes(to_do.page.as_deref().expect("a page"));
         let back = vec![("state".into(), state), ("code".into(), code)];
         assert_eq!(Arc::clone(&own).came_back(back).await, Ok(()));
     };

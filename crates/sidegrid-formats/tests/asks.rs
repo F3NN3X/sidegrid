@@ -98,6 +98,14 @@ fn a_screen_hides_nothing_behind_the_widget_of_another_package() {
     let none = json!({});
     let cases = [
         (any("tap", stream.clone()), "use:obs.stream"),
+        // What it hands to a command is read for that.
+        (
+            any(
+                "tap",
+                json!({ "do": "obs.scene", "with": { "scene": "{calendar.next}" } }),
+            ),
+            "private:calendar.next",
+        ),
         (
             any("tap", json!({ "do": "pkg.acme.nas.*.restart" })),
             "use:pkg.acme.nas.restart",
@@ -196,6 +204,43 @@ fn a_screen_hides_nothing_behind_the_widget_of_another_package() {
     let plain = asked(&folder, &given, &any("title", "x".into()), &none);
     let ids: Vec<_> = plain.iter().map(|a| a.id.as_str()).collect();
     assert_eq!(ids, ["package:acme.nas"]);
+}
+
+#[test]
+fn a_screen_of_a_package_shows_the_call_and_hands_it_to_nobody() {
+    let scratch = scratch("call");
+    let folder = create(Kind::Screen, "acme.desk", &scratch.0).expect("a package");
+    let call = json!({ "widget": "sidegrid/call" });
+    let all = asked(&folder, &[], &call, &json!({}));
+    assert!(
+        all.iter().any(|a| a.id == "private:discord.people"),
+        "{all:?}"
+    );
+    let give = json!({ "do": "obs.scene", "with": { "scene": "{discord.channel}" } });
+    let button = json!([{ "title": "x", "do": give }]);
+    let rail = json!([{ "id": "p", "edge": "top", "size": 40, "rail": [{ "id": "r", "title": "x", "icon": "play", "tap": give }] }]);
+    for (key, value) in [
+        ("tap", give.clone()),
+        ("hold", give.clone()),
+        ("swipe", json!({ "left": give })),
+        ("pinned", rail),
+        ("settings", json!({ "buttons": button })),
+    ] {
+        change(&folder.join("screens/desk/screen.json"), |doc| {
+            let is_pinned = key == "pinned";
+            doc.as_object_mut().map(|doc| doc.remove("pinned"));
+            let mut card = call.clone();
+            if key == "settings" {
+                card["widget"] = "sidegrid/buttons".into();
+            }
+            (card["id"], card["at"]) = ("a".into(), json!([0, 0, 2, 2]));
+            let to = if is_pinned { &mut *doc } else { &mut card };
+            to[key] = value;
+            doc["pages"][0]["cards"] = json!([card]);
+        });
+        let said = check_with(&folder, &[], &[], &setup()).to_text();
+        assert!(said.contains("no package gets it"), "{key}: {said}");
+    }
 }
 
 #[test]

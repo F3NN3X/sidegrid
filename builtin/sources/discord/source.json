@@ -1,0 +1,71 @@
+{
+  "format": 1,
+  "title": "Discord",
+  "about": "Who is in your call and who talks, with mute, deafen and leave.",
+  "connection": {
+    "title": "Discord",
+    "about": "See who is in your call and who talks, and mute yourself. Discord wants each person to make a small \"app\" of their own for this. It's free, takes about five minutes, and you do it once. Only for Discord on this PC.",
+    "signIn": "program",
+    "one": true,
+    "fields": [
+      {
+        "type": "text",
+        "id": "client",
+        "title": "Client ID",
+        "required": true,
+        "hint": "A long number, from the OAuth2 page of your app."
+      },
+      {
+        "type": "switch",
+        "id": "hide",
+        "title": "Hide names while recording or streaming",
+        "hint": "Names of people, channels and servers then go to no display. Sidegrid knows only of recordings and streams in OBS or Meld Studio, connected under Data sources.",
+        "default": true
+      }
+    ],
+    "setup": [
+      "Open discord.com/developers/applications and sign in. The page is made for programmers. You need only two places on it.",
+      "Press New Application. Give it any name, such as My panel, and press Create. Make it for your own account, not for a team.",
+      "Open OAuth2 on the left, and turn on Public Client.",
+      "Under Redirects, add the address below, exactly as it is. Then save.",
+      "Copy the Client ID from the same page to here. Never paste the Client Secret anywhere: Sidegrid doesn't need it.",
+      "Start Discord on this PC, and press Sign in. Discord itself asks whether your app may do this. Press Authorize."
+    ],
+    "copy": "http://127.0.0.1:3922/sign-in/back"
+  },
+  "values": {
+    "discord.in-call": { "label": "In a Discord call", "type": "bool", "private": true },
+    "discord.muted": { "label": "Muted in Discord", "type": "bool", "private": true },
+    "discord.deafened": { "label": "Deafened in Discord", "type": "bool", "private": true },
+    "discord.channel": { "label": "Discord channel", "type": "text", "private": true },
+    "discord.server": { "label": "Discord server", "type": "text", "private": true },
+    "discord.count": { "label": "People in the Discord call", "min": 0, "max": "auto", "format": "int", "private": true },
+    "discord.hidden": { "label": "Discord names are hidden", "type": "bool", "private": true },
+    "discord.people": {
+      "label": "People in the Discord call",
+      "type": "list",
+      "key": "id",
+      "private": true,
+      "fields": {
+        "id": { "type": "id" },
+        "name": { "type": "text", "label": "Name" },
+        "talks": { "type": "bool", "label": "Talks now" },
+        "muted": { "type": "bool", "label": "Muted" },
+        "deafened": { "type": "bool", "label": "Deafened" },
+        "me": { "type": "bool", "label": "You" }
+      }
+    }
+  },
+  "commands": {
+    "discord.mute": {
+      "title": "Mute or unmute yourself in Discord",
+      "with": { "on": { "type": "bool", "about": "On mutes you, off unmutes you." } }
+    },
+    "discord.deafen": {
+      "title": "Deafen or undeafen yourself in Discord",
+      "about": "Deafened, you hear nobody and nobody hears you.",
+      "with": { "on": { "type": "bool", "about": "On deafens you, off undeafens you." } }
+    },
+    "discord.leave": { "title": "Leave the Discord call" }
+  }
+}

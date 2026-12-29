@@ -51,7 +51,11 @@ pub(crate) async fn chosen(context: &Context, saved: &Connection) -> Result<Opti
     ))
 }
 
-pub(super) async fn get(token: Secret, path: &str, query: Option<(&str, &str)>) -> Result<Value, Not> {
+pub(super) async fn get(
+    token: Secret,
+    path: &str,
+    query: Option<(&str, &str)>,
+) -> Result<Value, Not> {
     let bad = |_| Not::Said("Twitch data unavailable. Check the connection.".into());
     let mut url = Url::parse(&format!("{API}{path}")).map_err(bad)?;
     if let Some((name, value)) = query {

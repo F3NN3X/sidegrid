@@ -125,6 +125,18 @@ A script or program on this PC can send values to Rust Panel, and Sidegrid reads
 - **The last value stays** when your script stops, until Rust Panel closes. To remove values that a script no longer sends, send all the others with `"replace": true`.
 - **Only from the same PC.** Rust Panel refuses values from another one.
 
+## What energy costs
+
+**Energy used** counts the energy of your PC today, yesterday and this month. It counts while Sidegrid and your sensor app run, also when no display shows it.
+
+1. Open [Data sources](studio:sources) and select **Energy price**.
+2. Enter the price of one kWh and your currency.
+3. If your power supply has a power sensor, choose it as **Power sensor of the whole PC**.
+
+Sensors of the processor or graphics card alone aren't offered there. Without one for the whole PC, only the processor and graphics card are counted, or the one of them that has a power reading. Graphics inside the processor count as part of it. The screen, drives, fans and what the power supply itself uses are missing, so the PC takes more from the socket. The widget says what was measured.
+
+Time without a reading, such as sleep, isn't counted or estimated. The widget shows for how long it was measured. The price applies to all days shown, also those before you changed it.
+
 ## When an appointment is near
 
 Open a calendar in [Data sources](studio:sources) and set the upcoming appointment window. The default is 15 minutes and applies to all calendars.

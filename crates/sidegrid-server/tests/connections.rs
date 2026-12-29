@@ -42,8 +42,10 @@ fn from_add_to_values_without_a_restart_and_no_key_is_seen_again() {
         [
             "calendar",
             "deck",
+            "discord",
             "infopanel",
             "meld",
+            "news",
             "obs",
             "openrgb",
             "ping",

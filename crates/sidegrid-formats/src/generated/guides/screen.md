@@ -640,11 +640,15 @@ A widget reads these by name.
 - **Chat**: `chat`, `chat.channel`, `chat.viewers`.
 - **Clock**: `now`, `clock.minute`, `clock.day`, `clock.week`, `clock.year`, `calendar.days`, `calendar.weekdays`, `calendar.date`, `calendar.month`, `calendar.week`.
 - **Stream Deck**: `deck.connected`, `deck.decks`, `deck.*.name`, `deck.*.columns`, `deck.*.page`, `deck.*.pages`, `deck.*.keys`. Commands: `deck.press`, `deck.page`.
+- **Discord**: `discord.in-call`, `discord.muted`, `discord.deafened`, `discord.channel`, `discord.server`, `discord.count`, `discord.hidden`, `discord.people`. Commands: `discord.mute`, `discord.deafen`, `discord.leave`.
+- **Energy used**: `energy.today`, `energy.today.cost`, `energy.today.time`, `energy.yesterday`, `energy.yesterday.cost`, `energy.yesterday.time`, `energy.month`, `energy.month.cost`, `energy.month.time`, `energy.of`, `energy.month.of`, `energy.currency`.
 - **Game**: `game.running`, `game.name`, `game.since`, `game.fps`, `game.fps.mean`, `game.fps.min`, `game.fps.max`, `game.low`, `game.worst`, `game.frametime`, `game.latency`, `game.api`, `game.resolution`, `game.limit`, `game.why`, `game.every`, `game.frames`, `game.spread`, `game.spread.10s`, `game.spread.1m`, `game.spread.5m`.
 - **Games**: `games`, `games.last`, `games.pick`, `games.shops`. Commands: `games.start`.
 - **Heart rate**: `heart.rate`, `heart.lowest`, `heart.average`, `heart.highest`, `heart.connected`.
+- **Connection health**: `internet.state`, `internet.ms`, `internet.lost`, `internet.parts`.
 - **Music**: `media.title`, `media.artist`, `media.album`, `media.app`, `media.cover`, `media.tint`, `media.playing`, `media.length`, `media.position`. Commands: `media.play`, `media.next`, `media.back`, `media.seek`.
 - **Meld Studio**: `meld.connected`, `meld.streaming`, `meld.recording`, `meld.state`, `meld.since`, `meld.recording-since`, `meld.muted`, `meld.level`, `meld.scenes`. Commands: `meld.scene`, `meld.mic`, `meld.replay`, `meld.screenshot`, `meld.record`, `meld.stream`.
+- **News headlines**: `news.list`, `news.feeds`.
 - **OBS**: `obs.connected`, `obs.streaming`, `obs.recording`, `obs.state`, `obs.since`, `obs.recording-since`, `obs.bitrate`, `obs.fps`, `obs.dropped`, `obs.muted`, `obs.paused`, `obs.buffer`, `obs.level`, `obs.scenes`. Commands: `obs.scene`, `obs.mic`, `obs.replay`, `obs.record`, `obs.pause`, `obs.stream`.
 - **On air**: `onair.auto.program`, `onair.auto.connected`, `onair.auto.streaming`, `onair.auto.recording`, `onair.auto.state`, `onair.auto.since`, `onair.auto.recording-since`, `onair.auto.bitrate`, `onair.auto.fps`, `onair.auto.dropped`, `onair.auto.muted`, `onair.auto.paused`, `onair.auto.buffer`, `onair.auto.level`, `onair.auto.scenes`. Each is there as `onair.obs.…` and `onair.meld.…` too, for one of the two. Commands: `onair.scene`, `onair.mic`, `onair.replay`, `onair.record`, `onair.pause`, `onair.stream`.
 - **PC lights**: `openrgb.connected`, `openrgb.main`, `openrgb.devices`, `openrgb.profiles`. Commands: `openrgb.profile`, `openrgb.color`, `openrgb.brightness`, `openrgb.off`, `openrgb.back`.
@@ -659,7 +663,7 @@ A widget reads these by name.
 - **Services**: `services`, `services.ok`.
 - **Steam**: `steam.name`, `steam.picture`, `steam.level`, `steam.state`, `steam.friends`, `steam.faces`, `steam.online`, `steam.total`, `steam.playing`, `steam.friend`, `steam.friend.game`, `steam.game`, `steam.status`, `steam.session`, `steam.played`, `steam.started`, `steam.average`, `steam.banner`, `steam.logo`, `steam.poster`, `steam.icon`, `steam.unlocked`, `steam.all`, `steam.achievements`, `steam.latest`, `steam.latest.picture`, `steam.today`, `steam.most`, `steam.news`, `steam.recent`, `steam.recent.time`, `steam.recent.sessions`, `steam.games`, `steam.lifetime`.
 - **Timer**: `timer.length`, `timer.left`, `timer.state`, `timer.ends`, `timer.round`, `timer.round.kind`. Commands: `timer.start`, `timer.focus`, `timer.pause`, `timer.stop`.
-- **Twitch**: `twitch.channel`, `twitch.live`, `twitch.viewers`.
+- **Twitch**: `twitch.channel`, `twitch.live`, `twitch.viewers`. Commands: `twitch.clip`, `twitch.marker`, `twitch.info`, `twitch.ad`, `twitch.shoutout`.
 - **Wave Link**: `wavelink.connected`, `wavelink.channels`, `wavelink.mixes`, `wavelink.inputs`, `wavelink.sends`, `wavelink.mix`, `wavelink.soloed`, `wavelink.silenced`, `wavelink.muted`. Commands: `wavelink.level`, `wavelink.mute`, `wavelink.input.mute`, `wavelink.input.gain`, `wavelink.send.level`, `wavelink.send.mute`, `wavelink.solo`.
 - **Weather**: `weather.place`, `weather.text`, `weather.kind`, `weather.temp`, `weather.feels`, `weather.wind`, `weather.gust`, `weather.wind.from`, `weather.wind.point`, `weather.clouds`, `weather.tint`, `weather.humidity`, `weather.pressure`, `weather.rain`, `weather.low`, `weather.high`, `weather.uv`, `weather.uv-high`, `weather.sun`, `weather.sunrise`, `weather.sunset`, `weather.zone`, `weather.temps`, `weather.days`, `weather.hours`.
 - **YouTube**: `youtube.channel`, `youtube.live`, `youtube.viewers`.
@@ -676,6 +680,7 @@ The least size is in px. The settings are those a card can give.
 | `sidegrid/alerts` | Alerts: Current and past alerts and Windows notifications, newest first. | 240 x 110 | `view`, `history`, `limit` |
 | `sidegrid/batteries` | Batteries: Battery levels for devices such as mice and keyboards. | 150 x 130 | `view`, `device`, `icon`, `charge`, `percent`, `name`, `note`, `bolt`, `heading`, `devices`, `without`, `away`, `order` |
 | `sidegrid/buttons` | Buttons: Touch buttons for pages, music, Stream Deck keys and streaming controls. | 180 x 120 | `buttons`, `columns` |
+| `sidegrid/call` | Call: Who is in your Discord call and who talks, with mute, deafen and leave. | 150 x 90 | `people`, `keys` |
 | `sidegrid/chat-feed` | Chat: Recent stream chat with author names and highlighted mentions. | 220 x 160 | `source`, `highlight`, `limit`, `colors`, `foot` |
 | `sidegrid/clock` | Clock: Local time and date or another time zone, in digital and analogue styles. | 160 x 100 | `face`, `show-seconds`, `blink`, `zone` |
 | `sidegrid/cores` | Cores: CPU load, speed, power or voltage per core, as a heatmap or numbers. | 180 x 90 | `device`, `metric`, `values`, `ramp`, `summary` |
@@ -686,6 +691,7 @@ The least size is in px. The settings are those a card can give.
 | `sidegrid/drive-health` | Drive health: Remaining drive life, temperature, power-on hours and data written. | 220 x 130 | `view`, `drive`, `more` |
 | `sidegrid/drive-speed` | Drive speed: Current read and write speeds for all drives combined, each drive or a single drive. | 180 x 100 | `drive` |
 | `sidegrid/drives` | Drives: Used and free space by drive, as a list, bars, blocks or a single drive. | 200 x 120 | `view`, `drive`, `drives`, `order`, `format`, `used`, `icons` |
+| `sidegrid/energy` | Energy used: Energy your PC used today, yesterday and this month, with its cost. | 180 x 100 | none |
 | `sidegrid/fans` | Fans: Fan speeds with rotating icons. | 190 x 100 | `view`, `most`, `spin` |
 | `sidegrid/forecast` | Weather: Current weather and hourly and daily forecasts with wind, rain and clear-sky UV index. | 220 x 120 | `view`, `days`, `hours`, `also`, `colors`, `sky`, `sky-shows`, `sky-strength`, `sky-speed`, `sky-wind`, `sky-clouds`, `sky-lightning` |
 | `sidegrid/fps` | Frame rate: Game frame rate, lows, frame times and history. | 140 x 80 | `view`, `graph`, `shows`, `minutes`, `line`, `also` |
@@ -700,11 +706,13 @@ The least size is in px. The settings are those a card can give.
 | `sidegrid/heart-rate` | Heart rate: Your heart rate from a Bluetooth strap or watch, as a number, a gauge and a graph. | 160 x 100 | `gauge`, `graph`, `minutes`, `stats` |
 | `sidegrid/held-back` | Game bottleneck: What limits game performance, including CPU, GPU, memory, temperature and power. | 180 x 80 | `temp`, `gpu`, `cpu`, `memory`, `lasts`, `strip` |
 | `sidegrid/history` | History: A graph of one value. | 420 x 160 | `minutes` |
+| `sidegrid/internet` | Connection health: Whether your network, the router, the provider or the internet is in trouble. | 200 x 90 | `view` |
 | `sidegrid/levels` | Wave Link levels: Live Wave Link channel meters. | 340 x 100 | `hide` |
 | `sidegrid/library` | Steam library: Your games, total playtime, recent activity and news. | 240 x 110 | `news`, `bars` |
 | `sidegrid/memory` | Memory: Memory usage, history and page file activity. | 170 x 110 | `view` |
 | `sidegrid/mix` | Wave Link mixer: Faders, mute controls and meters for Wave Link channels, mixes and microphones. | 240 x 180 | `view`, `show`, `channels`, `mixes`, `others`, `names`, `faders`, `value`, `says`, `mute`, `meter`, `surface`, `knob`, `solo`, `icons`, `sub`, `badge`, `loud`, `hollow`, `numbers`, `wide`, `blocks`, `style`, `coloring`, `amber`, `red`, `axis`, `clip`, `response`, `linger`, `floor`, `top`, `curve`, `step` |
 | `sidegrid/month` | Calendar: This month's dates, week numbers and next appointment, with optional month navigation. | 220 x 140 | `view` |
+| `sidegrid/news` | News headlines: The latest headlines from the news sites you choose. | 200 x 100 | `feeds` |
 | `sidegrid/now-playing` | Now playing: Track details, cover art, playback progress and touch controls. | 240 x 100 | `look`, `art`, `artist`, `album`, `track`, `ground`, `behind`, `picture`, `blur`, `soft`, `covered`, `strength`, `part`, `drift`, `colors`, `progress`, `style`, `coloring`, `timeline`, `times`, `left`, `keys`, `player`, `beat`, `ends`, `smooth`, `glow`, `devices`, `microphone`, `bands`, `marks`, `gain`, `boost`, `floor`, `top`, `tilt`, `rise`, `fall` |
 | `sidegrid/numbers` | Lowest and highest: Current readings with lows, averages and highs over the last 24 hours where available. | 220 x 100 | `values`, `view`, `over`, `thresholds` |
 | `sidegrid/on-air` | On air: Large OBS or Meld Studio live and recording indicators with elapsed time. | 120 x 56 | `program`, `elapsed`, `show-seconds`, `light` |
@@ -735,8 +743,9 @@ The least size is in px. The settings are those a card can give.
 | `sidegrid/timer` | Timer: Tap to start a countdown or alternating focus and break sessions. | 300 x 76 | `times`, `focus`, `work`, `rest`, `ends` |
 | `sidegrid/tracker` | Status tracker: Recent status by time interval. | 200 x 100 | `tracks`, `minutes` |
 | `sidegrid/traffic` | Network: Current download and upload speeds, history and totals since startup. | 210 x 110 | `adapter`, `graph`, `chart` |
+| `sidegrid/twitch-buttons` | Twitch buttons: Clip, marker, title and category, ad and shout-out for your own Twitch channel. | 190 x 100 | `clip`, `marker`, `ads`, `length`, `plans`, `friends` |
 | `sidegrid/uptime` | Uptime: How long the PC has been on. | 240 x 80 | `show-seconds` |
 | `sidegrid/value` | Value: One reading as a number, gauge, bar, graph or line. | 120 x 90 | `value`, `name`, `style`, `picture`, `inside`, `place`, `minutes` |
 | `sidegrid/values` | Values: Multiple readings in rows, tiles or tiles with a graph. | 180 x 120 | `values`, `view`, `columns`, `bars`, `limit`, `minutes`, `change` |
 | `sidegrid/volumes` | Volumes: Adjust or mute PC outputs, microphones and apps by touch. | 220 x 160 | `view`, `show`, `channels`, `others`, `names`, `faders`, `value`, `says`, `mute`, `meter`, `surface`, `knob`, `icons`, `guess`, `sub`, `badge`, `loud`, `hollow`, `numbers`, `wide`, `blocks`, `style`, `coloring`, `amber`, `red`, `axis`, `clip`, `response`, `linger`, `floor`, `top`, `curve`, `step` |
-| `sidegrid/web-page` | Web page: Embed a website or an allowed local page. | 160 x 120 | `url`, `minutes`, `full`, `stays` |
+| `sidegrid/web-page` | Web page: Embed a website or an allowed local page. | 160 x 120 | `url`, `minutes`, `full`, `stays`, `keep` |

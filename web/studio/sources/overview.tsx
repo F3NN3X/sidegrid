@@ -18,6 +18,7 @@ import { ask } from "../server.ts";
 import { WhichAuto } from "./auto.tsx";
 import { cardsOf, type Group, INFOPANEL, type Opens, type Shown } from "./cards.ts";
 import type { Open } from "./connection-details.tsx";
+import { EnergyPrice } from "./energy.tsx";
 import part from "./part.module.css";
 import { finds, Search } from "./search.tsx";
 
@@ -171,6 +172,7 @@ export function Overview({ list, known, said, chosen, onChoose, onSensors }: Pro
         />
       )}
       {hasSensorsShown && states[SENSORS]?.state === "ok" && <WhichAuto />}
+      {hasSensorsShown && states[SENSORS]?.state === "ok" && <EnergyPrice />}
       {isEmpty &&
         (typed ? (
           <Empty icon="search" title="No matches">

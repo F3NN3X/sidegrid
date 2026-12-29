@@ -112,7 +112,10 @@ async fn who(token: &Secret, right: &str) -> Result<String, Not> {
         _ => return Err(said(ODD)),
     }
     let answer = answer.json();
-    let has = |all: &Value| all.as_array().is_some_and(|all| all.iter().any(|one| one == right));
+    let has = |all: &Value| {
+        all.as_array()
+            .is_some_and(|all| all.iter().any(|one| one == right))
+    };
     if answer["client_id"] != CLIENT || !has(&answer["scopes"]) {
         return Err(said(AGAIN));
     }
@@ -159,16 +162,22 @@ fn why(act: &Act, status: u16) -> &'static str {
         (Act::Ad(_), 429) => "Too soon for another ad. Try again in a few minutes.",
         (_, 429) => "Too many requests to Twitch. Wait a minute.",
         (_, 500..) => BUSY,
-        (Act::Clip, 403) => "Clips are off or restricted on your channel. Check your Twitch settings.",
+        (Act::Clip, 403) => {
+            "Clips are off or restricted on your channel. Check your Twitch settings."
+        }
         (Act::Clip, 404) => "You have to be live to make a clip.",
         (Act::Clip, _) => "Twitch can't make a clip of this category.",
         (Act::Marker, 404) => {
             "You have to be live for a marker, with past broadcasts turned on in your Twitch settings."
         }
         (Act::Marker, _) => "Twitch can't set a marker in this stream.",
-        (Act::Info { .. }, 400) => "Twitch refused this title or category. Change it and try again.",
+        (Act::Info { .. }, 400) => {
+            "Twitch refused this title or category. Change it and try again."
+        }
         (Act::Ad(_), 400 | 403) => "Ads need a live stream of a Twitch affiliate or partner.",
-        (Act::Shoutout(_), 400) => "You have to be live to give a shout-out, and it can't be to yourself.",
+        (Act::Shoutout(_), 400) => {
+            "You have to be live to give a shout-out, and it can't be to yourself."
+        }
         (Act::Shoutout(_), 403) => "Twitch doesn't allow a shout-out to this channel.",
         _ => ODD,
     }
@@ -176,7 +185,12 @@ fn why(act: &Act, status: u16) -> &'static str {
 
 /// The id of the category that is called just this.
 async fn category(token: &Secret, name: &str) -> Result<String, Not> {
-    let found = get(token.clone(), "/helix/search/categories", Some(("query", name))).await?;
+    let found = get(
+        token.clone(),
+        "/helix/search/categories",
+        Some(("query", name)),
+    )
+    .await?;
     let mut all = found["data"].as_array().into_iter().flatten();
     let is_it = |one: &&Value| {
         let own = one["name"].as_str().unwrap_or_default();
@@ -198,7 +212,10 @@ async fn done(token: Secret, act: &Act) -> Result<(), Not> {
             let body = json!({ "user_id": own });
             send(&token, "POST", "/helix/streams/markers", &[], Some(&body)).await?
         }
-        Act::Info { title, category: named } => {
+        Act::Info {
+            title,
+            category: named,
+        } => {
             let mut body = json!({});
             if let Some(title) = title {
                 body["title"] = title.as_str().into();
@@ -212,13 +229,29 @@ async fn done(token: Secret, act: &Act) -> Result<(), Not> {
         }
         Act::Ad(seconds) => {
             let body = json!({ "broadcaster_id": own, "length": seconds });
-            send(&token, "POST", "/helix/channels/commercial", &[], Some(&body)).await?
+            send(
+                &token,
+                "POST",
+                "/helix/channels/commercial",
+                &[],
+                Some(&body),
+            )
+            .await?
         }
         Act::Shoutout(name) => {
-            let to = get(token.clone(), "/helix/users", Some(("login", name.as_str()))).await?;
+            let to = get(
+                token.clone(),
+                "/helix/users",
+                Some(("login", name.as_str())),
+            )
+            .await?;
             let no = || said("Twitch has no such channel. Check the name for the shout-out.");
             let to = id_of(&to["data"][0]["id"]).ok_or_else(no)?;
-            let query = [("from_broadcaster_id", own), ("to_broadcaster_id", to.as_str()), ("moderator_id", own)];
+            let query = [
+                ("from_broadcaster_id", own),
+                ("to_broadcaster_id", to.as_str()),
+                ("moderator_id", own),
+            ];
             send(&token, "POST", "/helix/chat/shoutouts", &query, None).await?
         }
     };
@@ -250,17 +283,43 @@ mod tests {
 
     #[test]
     fn what_is_typed_is_looked_at_before_anything_is_sent() {
-        let of = |name: &str, with: Value| Act::of(&Command { name: name.into(), with });
-        let info = |title: &str, category: &str| of("twitch.info", json!({ "title": title, "category": category }));
+        let of = |name: &str, with: Value| {
+            Act::of(&Command {
+                name: name.into(),
+                with,
+            })
+        };
+        let info = |title: &str, category: &str| {
+            of(
+                "twitch.info",
+                json!({ "title": title, "category": category }),
+            )
+        };
         let title = Some("Boats, all evening".to_string());
-        assert_eq!(info(" Boats, all evening ", ""), Ok(Act::Info { title, category: None }));
+        assert_eq!(
+            info(" Boats, all evening ", ""),
+            Ok(Act::Info {
+                title,
+                category: None
+            })
+        );
         assert!(info("", " ").is_err() && info(&"x".repeat(141), "").is_err());
         let ad = |seconds: Value| of("twitch.ad", json!({ "seconds": seconds }));
         assert_eq!(ad(json!(60)), Ok(Act::Ad(60)));
         assert!(ad(json!(45)).is_err() && ad(json!(-30)).is_err() && ad(Value::Null).is_err());
         let to = |channel: &str| of("twitch.shoutout", json!({ "channel": channel }));
-        assert_eq!(to("@Harbour_Post"), Ok(Act::Shoutout("harbour_post".into())));
+        assert_eq!(
+            to("@Harbour_Post"),
+            Ok(Act::Shoutout("harbour_post".into()))
+        );
         assert!(to("a&moderator_id=1").is_err() && to("").is_err());
-        assert_eq!((id_of(&json!("12")), id_of(&json!("1&a=2")), id_of(&json!(12))), (Some("12".into()), None, None));
+        assert_eq!(
+            (
+                id_of(&json!("12")),
+                id_of(&json!("1&a=2")),
+                id_of(&json!(12))
+            ),
+            (Some("12".into()), None, None)
+        );
     }
 }

@@ -120,6 +120,10 @@ Used and free space by drive, as a list, bars, blocks or a single drive.
 
 You choose: View, Drive, Drives, Sort by, File system and capacity, Used space, Your drives.
 
+### Energy used
+
+Energy your PC used today, yesterday and this month, with its cost.
+
 ### Fans
 
 Fan speeds with rotating icons.
@@ -206,6 +210,12 @@ You choose: Seconds.
 
 
 ## Music and sound
+
+### Call
+
+Who is in your Discord call and who talks, with mute, deafen and leave.
+
+You choose: People, Buttons.
 
 ### Channels in a mix
 
@@ -418,6 +428,12 @@ Twitch and YouTube viewers, stream bitrate, frame rate and dropped frames. Bitra
 
 You choose: Program, Viewers, Combined viewers, Over time, Graph duration (minutes).
 
+### Twitch buttons
+
+Clip, marker, title and category, ad and shout-out for your own Twitch channel.
+
+You choose: Clip, Marker, Ad, Ad length, Titles and categories, Shout-outs.
+
 
 ## Agents, alerts and services
 
@@ -433,11 +449,23 @@ Claude Code and Codex sessions, limits and token usage.
 
 You choose: View, Agents, Limits, Sessions, Tokens by day, Models and projects, Limit style, Limit display, Estimated time to limit, Today's token breakdown, Daily view.
 
+### Connection health
+
+Whether your network, the router, the provider or the internet is in trouble. It pings your router and Cloudflare.
+
+You choose: View.
+
 ### Data sources
 
 Data sources and connection status.
 
 You choose: View.
+
+### News headlines
+
+The latest headlines from the news sites you choose.
+
+You choose: Feeds.
 
 ### Ping
 

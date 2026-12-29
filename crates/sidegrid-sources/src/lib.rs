@@ -18,13 +18,17 @@ mod clock;
 mod connection;
 pub mod deck;
 mod declared;
+mod discord;
+mod energy;
 pub mod games;
 mod host;
+mod internet;
 mod just;
 mod machine;
 mod media;
 mod meld;
 mod net;
+mod news;
 mod notices;
 mod obs;
 mod onair;
@@ -55,6 +59,7 @@ pub use chat::Chat;
 pub use clock::Clock;
 pub use connection::{Connection, Secret};
 pub use declared::Declared;
+pub use discord::{Discord, holds_mute};
 pub use games::Games;
 pub use host::{Context, Host, PictureFile, Run, Source, Token, Unread};
 pub use machine::{Machine, NAMES as WINDOWS_NAMES};
@@ -72,8 +77,11 @@ pub mod asking {
         Answer, Fail, Got, Pace, Reach, Validators, is_no_host, is_past, is_stand_in,
     };
 }
+pub use energy::Energy;
+pub use internet::Internet;
 #[cfg(feature = "stand-in")]
 pub use net::stand_in;
+pub use news::News;
 pub use notices::Notices;
 pub use obs::Obs;
 pub use onair::OnAir;
@@ -115,6 +123,7 @@ pub async fn attempt(source: &str, connection: &Connection) -> Result<(), String
         "obs" => onair::link::attempt::<Obs>(connection).await,
         "meld" => onair::link::attempt::<Meld>(connection).await,
         "openrgb" => openrgb::attempt(connection).await,
+        "news" => news::attempt(connection).await,
         "ping" => ping::attempt(connection).await,
         "steam" => steam::attempt(connection).await,
         infopanel::ID => sensors::infopanel::attempt(connection).await,
@@ -136,6 +145,7 @@ pub fn all() -> Vec<Arc<dyn Source>> {
         Arc::new(SensorApi::default().sharing(&sensors)),
         Arc::new(SensorExtra::rust_panel(Arc::clone(&sensors))),
         Arc::new(SensorExtra::infopanel(Arc::clone(&sensors))),
+        Arc::new(Energy::new(Arc::clone(&sensors))),
         Arc::new(OtherPcs::new(sensors)),
         Arc::new(Audio::default()),
         Arc::new(Machine::default()),
@@ -147,8 +157,11 @@ pub fn all() -> Vec<Arc<dyn Source>> {
         Arc::new(Calendar),
         Arc::new(Obs::new(Arc::clone(&air))),
         Arc::new(Meld::new(Arc::clone(&air))),
+        Arc::new(Discord::new(air.watch())),
         Arc::new(OnAir::new(air)),
+        Arc::new(News::default()),
         Arc::new(OpenRgb),
+        Arc::new(Internet::default()),
         Arc::new(Ping::default()),
         Arc::new(deck::StreamDeck::default()),
         Arc::new(Steam),
