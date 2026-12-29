@@ -26,9 +26,11 @@ export const SendDialog = (props: { thing: Thing; onClose: () => void }) => (
   </Suspense>
 );
 
-/** What of these can go to Themely: a widget or a theme of the user's own. Not a screen yet, and nothing that somebody else made. */
+/** What of these can go to Themely: a widget, a theme or a whole screen of the user's own, and nothing that somebody else made. */
 const thingsOf = (all: NonNullable<Props["exports"]>): Thing[] =>
-  all.flatMap(({ what: { kind, name } }) => (kind !== "screen" && name.startsWith("mine/") ? [{ kind, name }] : []));
+  all.flatMap(({ what: { kind, name, page } }) =>
+    page === undefined && name.startsWith("mine/") ? [{ kind, name }] : [],
+  );
 
 interface Props {
   /** What can be given away from here, by what it is called in the menu. */

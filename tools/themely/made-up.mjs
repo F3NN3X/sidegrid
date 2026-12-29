@@ -297,14 +297,10 @@ export class MadeUp {
     const { version } = manifest;
     if (id.split(".")[0] !== this.publisher)
       return { status: 403, code: "namespace_denied", message: `${id} isn't by ${this.publisher}.` };
-    if (kinds.every((kind) => kind === "screens")) {
-      const message = "A package with nothing but screens can't be on Themely yet.";
-      return {
-        status: 422,
-        code: "invalid_package",
-        message,
-        issues: [{ severity: "error", rule: "themely", message }],
-      };
+    if (kinds.length === 0) {
+      const message = "The package has nothing in it.";
+      const issues = [{ severity: "error", rule: "themely", message }];
+      return { status: 422, code: "invalid_package", message, issues };
     }
     const waiting = this.waitingOf(id);
     if (waiting) {

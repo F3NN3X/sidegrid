@@ -32,9 +32,24 @@
       "items": {
         "$ref": "#/$defs/part"
       }
+    },
+    "screens": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/part"
+      },
+      "description": "Only of what is about to be sent."
     }
   },
-  "required": ["key", "id", "title", "version", "publisher", "themes", "widgets"],
+  "required": [
+    "key",
+    "id",
+    "title",
+    "version",
+    "publisher",
+    "themes",
+    "widgets"
+  ],
   "additionalProperties": false,
   "$defs": {
     "part": {
@@ -50,7 +65,10 @@
           "description": "Its theme.json or widget.json."
         }
       },
-      "required": ["name", "doc"],
+      "required": [
+        "name",
+        "doc"
+      ],
       "additionalProperties": false
     }
   }

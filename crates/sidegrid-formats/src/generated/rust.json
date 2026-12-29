@@ -16646,6 +16646,7 @@
           "enum": [
             "widget",
             "theme",
+            "screen",
             "package"
           ]
         },
@@ -16691,6 +16692,29 @@
         "next": {
           "type": "boolean",
           "description": "The author said that it is the next version of what Themely has by this name. Asked for with the code send-next when this PC doesn't know that."
+        },
+        "chosen": {
+          "type": "array",
+          "maxItems": 500,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 2100
+              },
+              "by": {
+                "type": "string",
+                "maxLength": 160,
+                "description": "Who made it, and its licence. Left out: the author did."
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          "description": "The choices its author says yes to, by their ids. What isn't here is left out."
         }
       },
       "required": [
@@ -17208,6 +17232,13 @@
           "items": {
             "$ref": "#/$defs/WireMarketTryPart"
           }
+        },
+        "screens": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WireMarketTryPart"
+          },
+          "description": "Only of what is about to be sent."
         }
       },
       "required": [
@@ -19212,6 +19243,54 @@
       ],
       "additionalProperties": false
     },
+    "WireSendChoice": {
+      "title": "WireSendChoice",
+      "description": "Something on a screen, or in a widget or a theme, that goes to everybody only when its author says yes to it.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The same one as long as it is the same thing."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "picture",
+            "video",
+            "web",
+            "touch",
+            "alert"
+          ]
+        },
+        "say": {
+          "type": "string",
+          "description": "What it is: the name of the file, the address, what the touch does and with what, or the title of the alert."
+        },
+        "more": {
+          "type": "string",
+          "description": "Where on the screen it is."
+        },
+        "goes": {
+          "type": "boolean",
+          "description": "Whether it is in the file that was looked at."
+        },
+        "from": {
+          "type": "string",
+          "description": "Where the picture or video is, to look at it."
+        },
+        "file": {
+          "type": "string",
+          "description": "What it is called in the screen that is sent."
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "say",
+        "goes"
+      ],
+      "additionalProperties": false
+    },
     "WireSendLook": {
       "title": "WireSendLook",
       "description": "What the author has to know before it is sent.",
@@ -19251,6 +19330,24 @@
             "$ref": "#/$defs/WireMay"
           },
           "description": "What was left out, and where or why."
+        },
+        "choices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WireSendChoice"
+          },
+          "description": "What goes only when its author says yes to it. Left out: there is nothing of that."
+        },
+        "waits": {
+          "type": "boolean",
+          "description": "true: it isn't right without a choice that doesn't go. This is how it would be with all of them, and it can't be sent."
+        },
+        "texts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WireMay"
+          },
+          "description": "Every text in it that somebody typed, and where it is, to be read before it is sent."
         },
         "own": {
           "type": "array",
