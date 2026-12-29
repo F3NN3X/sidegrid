@@ -1,5 +1,9 @@
 # What's new in Sidegrid
 
+## Next
+
+- A web page in Sidegrid's own browser, such as YouTube, no longer starts from the beginning when the display shows another screen for a moment, for example for an alert. It goes on for up to 5 minutes. The app's log now says why such a page was closed or stopped, without its address.
+
 ## 2026.1229.5, 29 December 2026
 
 New in Sidegrid

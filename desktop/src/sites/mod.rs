@@ -10,7 +10,7 @@ mod sign_in;
 mod view;
 
 use crate::displays::{self, Displays};
-use crate::running::{self, May, Origins};
+use crate::running::{self, May, Origins, Told};
 use crate::server::Keeper;
 use client::Client;
 use guard::Rules;
@@ -82,6 +82,8 @@ struct Own {
     /// The cards the server was asked about, and what those show that may, also on the other pages of the screen.
     asked: HashSet<Spot>,
     may: May,
+    /// The name of that screen.
+    screen: Option<String>,
 }
 
 impl Own {
@@ -421,15 +423,20 @@ fn ask(window: &WebviewWindow) {
     ) else {
         return;
     };
-    let Some((may, origins)) = running::sites(&run, &id) else {
+    let Some(told) = running::sites(&run, &id) else {
         return;
     };
+    let Told {
+        screen,
+        may,
+        origins,
+    } = told;
     let state = app.state::<Sites>();
     let mut now = state.now();
     now.hear(origins, run.port);
     if let Some(own) = now.windows.get_mut(window.label()) {
         own.asked = own.placed.iter().map(|one| one.spot.clone()).collect();
-        own.may = may;
+        (own.may, own.screen) = (may, screen);
     }
 }
 
@@ -457,6 +464,7 @@ fn show(window: &WebviewWindow, is_page: bool) -> Option<Vec<Said>> {
         let wanted = Wanted {
             cards: placed.map(one).collect(),
             may: own.may.clone(),
+            screen: own.screen.clone(),
             rules: now.rules.clone(),
         };
         (wanted, Arc::clone(&own.mark))

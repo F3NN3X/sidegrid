@@ -20084,6 +20084,13 @@
       "description": "GET /api/displays/{id}/sites: which cards of this display may keep the user signed in, for the app alone.",
       "type": "object",
       "properties": {
+        "screen": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The name of the screen that the display shows. Null: none."
+        },
         "sites": {
           "type": "array",
           "items": {
@@ -20151,6 +20158,7 @@
         }
       },
       "required": [
+        "screen",
         "sites",
         "pages",
         "allowed"
