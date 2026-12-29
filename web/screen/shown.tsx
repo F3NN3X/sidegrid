@@ -131,7 +131,7 @@ function useShown(gone: () => void) {
   }, [gone, read]);
   const did = useMemo(() => new Did(), []);
   const source = useMemo(
-    () => live && did.of(sourceOf(live, wondering.wonder, () => frames.current)),
+    () => live && did.of(sourceOf(live, wondering.wonder, () => frames.current, sites)),
     [live, wondering, did],
   );
   const says = useMemo(() => ({ alert: alert?.show, lit: alert?.lit, island, asks }), [alert, island, asks]);

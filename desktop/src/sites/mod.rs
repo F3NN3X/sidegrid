@@ -133,7 +133,7 @@ pub fn site_place(
         let app = window.app_handle().clone();
         std::thread::spawn(move || watch(&app));
     }
-    show(&window).ok_or("no")
+    show(&window, true).ok_or("no")
 }
 
 /// What the mouse does on a site, at a place in px of the page.
@@ -177,7 +177,7 @@ fn ask(window: &WebviewWindow) {
 }
 
 /// Has the engine show what is wanted now. None when the window is gone.
-fn show(window: &WebviewWindow) -> Option<Vec<Said>> {
+fn show(window: &WebviewWindow, is_page: bool) -> Option<Vec<Said>> {
     let label = window.label().to_owned();
     let scale = window.scale_factor().ok()?;
     let parent = window.hwnd().ok()?.0 as isize;
@@ -199,7 +199,7 @@ fn show(window: &WebviewWindow) -> Option<Vec<Said>> {
     let (says, said) = channel();
     let own = window.clone();
     let asked = window.run_on_main_thread(move || {
-        let (all, is_there) = view::show(&label, (parent, scale), &folder, &wants, rules);
+        let (all, is_there) = view::show(&label, (parent, scale), &folder, &wants, rules, is_page);
         clear(&own, is_there);
         let _ = says.send((all, is_there));
     });
@@ -255,7 +255,7 @@ fn watch(app: &AppHandle) {
                 continue;
             };
             ask(&window);
-            let _ = show(&window);
+            let _ = show(&window, false);
         }
     }
 }

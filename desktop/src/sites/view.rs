@@ -74,8 +74,17 @@ pub enum Is {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct Said {
     is: Is,
-    /// What the site wanted since the last time and didn't get.
+    /// What the site wanted and didn't get. Our page takes it, so it hears of each once.
     refused: Option<Refused>,
+}
+
+impl Said {
+    /// For the page, which says it to whoever is there.
+    fn told(mut self, key: &(String, Spot), house: &House) -> Self {
+        let view = house.views.get(key);
+        self.refused = view.and_then(|view| view.state.refused.take());
+        self
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -194,13 +203,15 @@ fn with<T>(does: impl FnOnce(&mut House) -> T) -> Option<T> {
     HOUSE.with(|house| Some(does(&mut *house.try_borrow_mut().ok()?)))
 }
 
-/// Shows these in this window and no others. Gives how each is, and whether there is still one in it, seen or not.
+/// Shows these in this window and no others. Gives how each is, and whether there is still one in it, seen or not. `is_page`: our page asks,
+/// and hears what they didn't get.
 pub fn show(
     label: &str,
     (parent, scale): (isize, f64),
     folder: &Path,
     wants: &[Want],
     rules: Rules,
+    is_page: bool,
 ) -> (Vec<Said>, bool) {
     let waits = Said {
         is: Is::Waits,
@@ -211,7 +222,15 @@ pub fn show(
         *house.rules.borrow_mut() = rules;
         house.tidy(label, wants);
         let parent = HWND(parent as _);
-        let one = |want| house.one(label, (parent, scale), folder, want);
+        let one = |want: &Want| {
+            let said = house.one(label, (parent, scale), folder, want);
+            let key = (label.to_owned(), want.spot.clone());
+            if is_page {
+                said.told(&key, house)
+            } else {
+                said
+            }
+        };
         let all = wants.iter().map(one).collect();
         (all, house.settle(label))
     })
@@ -287,10 +306,7 @@ impl House {
         let Some(view) = self.views.get(&key) else {
             return said(Is::Waits);
         };
-        Said {
-            is: view.state.is.get(),
-            refused: view.state.refused.take(),
-        }
+        said(view.state.is.get())
     }
 
     /// Has it made when it isn't there. Whether it can be put somewhere now.

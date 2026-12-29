@@ -171,7 +171,7 @@ test("the mouse and fingers are on the site where it is on top, and Sidegrid's o
     expect(own.app.mice[3].mouse.by).toBeLessThan(0);
     await page.mouse.click(700, 200);
     await expect.poll(own.done).toEqual(["tap"]);
-    expect(own.app.mice.at(-1).mouse.is).toBe("leave");
+    await expect.poll(() => own.app.mice.at(-1).mouse.is).toBe("leave");
 
     await touch("touchStart", MIDDLE);
     await touch("touchMove", [300, 150]);

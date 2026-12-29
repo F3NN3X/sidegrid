@@ -1,10 +1,9 @@
 // What a display gives the engine: the live connection, and what else is asked of the server for a screen.
-import type { Playable, Source, ThemeAsked, Went } from "../engine/source.ts";
+import type { Playable, Sites, Source, ThemeAsked, Went } from "../engine/source.ts";
 import type { Live } from "../engine/values/live.ts";
 import type { WireError, WireFont, WireHistory, WireStreamAddress, WireTheme } from "../formats/types.ts";
 import { frameOf } from "./frame.ts";
 import { ask, send } from "./server.ts";
-import { sites } from "./sites/app.ts";
 
 /** How the server is asked, with whatever says who asks. */
 type Ask = typeof ask;
@@ -255,7 +254,12 @@ function sender(live: Live) {
 const SOON = 2000;
 
 /** `listed` gives the addresses on the user's own network that web pages may be from, as the server says them now. */
-export function sourceOf(live: Live, wonder: Source["wonder"], listed: () => string[] = () => []): Source {
+export function sourceOf(
+  live: Live,
+  wonder: Source["wonder"],
+  listed: () => string[] = () => [],
+  sites?: Sites,
+): Source {
   const say = sender(live);
   return {
     values: live,

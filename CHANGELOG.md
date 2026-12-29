@@ -14,6 +14,7 @@
 - Packages can read a NAS, switch, router or UPS on your network over SNMP. Sidegrid asks for the user and passwords itself, keeps them encrypted, and only ever reads. You see what is read before you install the package. See Help › What you can connect. After you add such a device, an older Sidegrid can't read your connections any more. To go back to one, put back a backup from before.
 - Plugin authors can write `"speaks": "snmp"` on a connection and ask for `oids` or a `table`, with `"as": "rate"` for counters. Such a package has to say in `needs` which Sidegrid it needs.
 
+
 ## 2026.1229.1-beta.1, 29 December 2026
 
 - The new **Games** widget shows the games installed on this PC from Steam, Epic and Xbox as a wall of covers. Tap one for details and **Play**, or let a tap start it. **One game** shows a single game with large artwork.
