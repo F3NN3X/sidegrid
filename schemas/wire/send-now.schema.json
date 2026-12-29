@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireSendNow",
+  "description": "POST /api/send/<look>: sends it to Themely, and answers with WireSent.",
+  "type": "object",
+  "properties": {
+    "mine": {
+      "type": "boolean",
+      "description": "The author said that they made the pictures, videos and fonts in it, or may share them. It has to be true when there are any."
+    }
+  },
+  "additionalProperties": false
+}

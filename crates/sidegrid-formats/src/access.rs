@@ -1,6 +1,7 @@
 //! What a package may do, worked out from what the checker resolved in its files. Nothing is declared, so nothing can be hidden or
 //! forgotten, and an id carries what it means: when what a thing does changes, its id changes, and it is asked about again.
 use crate::foreign::may_send;
+use crate::plugin::snmp;
 use crate::used::{PAGES, Typed, Used};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -204,6 +205,17 @@ fn of_plugin(plugin: &Value, add: &mut impl FnMut(String, &str, String)) {
         // path, would show in logs. So each field's id and type is in the hash.
         let fields = fields_of(connection);
         match connection.get("address").and_then(Value::as_str) {
+            // The app asks for what signs in, so nothing of that is in the file.
+            Some("yours") if snmp::speaks(connection) => {
+                let hash = short_hash(&json!([id, title, "snmp", fields]));
+                add(
+                    format!("server:{id}#{hash}"),
+                    title,
+                    format!(
+                        "Connects to the {title} you add, and signs in with what you give it. It asks over SNMP and can only read there."
+                    ),
+                );
+            }
             Some("yours") => {
                 let hash = short_hash(&json!([id, title, auth, fields]));
                 let signs = if auth.is_some() {
@@ -368,6 +380,22 @@ fn of_plugin(plugin: &Value, add: &mut impl FnMut(String, &str, String)) {
             }
         }
         let gets = ask.get("get").and_then(Value::as_object);
+        for (key, request) in gets.into_iter().flatten() {
+            let Some((what, words)) = snmp::reads(&format!("{name}.{key}"), request) else {
+                continue;
+            };
+            let connection = to_which(ask, &connections);
+            let hash = short_hash(&json!([
+                connection.map(|c| c.get("id")),
+                snmp::means(request)
+            ]));
+            let from = connection.and_then(whose).unwrap_or_default();
+            add(
+                format!("snmp:{what}#{hash}"),
+                "What it reads",
+                format!("Reads from the {from}: {words}."),
+            );
+        }
         let sent = gets.into_iter().flatten();
         for (key, request) in sent.filter(|(_, r)| r.get("method").is_some()) {
             let path = request.get("path").and_then(Value::as_str);
@@ -447,4 +475,76 @@ fn host_of(address: &str) -> String {
         .ok()
         .and_then(|u| u.host_str().map(str::to_string))
         .unwrap_or_else(|| address.trim_start_matches("https://").to_string())
+}
+
+/// Themely asks a person by what is said here, and holds what one version of the checker said against what another one says.
+#[test]
+fn other_rules_have_another_number() {
+    let plugin = json!({
+        "connections": [
+            { "id": "own", "title": "My NAS", "address": "yours", "fields": [{ "id": "key", "type": "secret" }],
+              "auth": { "session": { "path": "api/login" } } },
+            { "id": "open", "title": "A server", "address": "yours" },
+            { "id": "in", "title": "A service", "address": "https://in.example", "auth": { "header": "x" } },
+            { "id": "out", "title": "Another", "address": "https://out.example" },
+        ],
+        "hosts": ["https://host.example/a"],
+        "pictures": ["art/*.png", "art/one.png"],
+        "commands": {
+            "restart": { "title": "Restart", "connection": "own", "send": { "method": "POST", "path": "a", "body": {} } },
+            "stop": { "title": "Stop", "connection": "own", "confirm": "Sure?", "send": { "method": "PUT", "path": "b", "form": {} } },
+        },
+        "live": {
+            "events": { "kind": "websocket", "connection": "own", "path": "api/ws", "signIn": { "send": { "key": "{key}" } },
+                "start": [{ "subscribe": "all" }], "watches": ["load"] },
+            "quiet": { "kind": "events", "connection": "open", "path": "api/events" },
+        },
+        "asks": {
+            "status": { "connection": "own", "get": { "load": { "method": "POST", "path": "q", "body": {} } }, "watches": ["load"] },
+        },
+    });
+    let manifest = json!({ "needs": { "packages": { "acme.other": "1.0.0" } } });
+    let both = |a: &str, b: &str| (a.to_string(), b.to_string());
+    let used = Used {
+        private: [both("calendar.next", "Next appointment")].into(),
+        commands: [
+            "obs.stream",
+            "programs.start",
+            "games.start",
+            "pkg.acme.other.go",
+        ]
+        .map(|own| (own.to_string(), both("A source", "Does something")))
+        .into(),
+        lent: ["programs.start".to_string()].into(),
+        webs: [(
+            "web:page.example".to_string(),
+            both("page.example", "Shows page.example."),
+        )]
+        .into(),
+        screens: ["acme.other/desk", "acme.box/desk", "sidegrid/desk"]
+            .map(str::to_string)
+            .into(),
+        typed: [
+            Typed::Value,
+            Typed::Picture,
+            Typed::Screen,
+            Typed::Page,
+            Typed::Address,
+        ]
+        .map(|what| (what, "box/what".to_string()))
+        .into(),
+        ..Used::default()
+    };
+    let all = list("acme.box", &manifest, Some(&plugin), &used, true);
+    let kinds: BTreeSet<&str> = all.iter().map(Access::kind).collect();
+    let every = "code command host live package pattern pictures post private screen script server signin typed use watch web";
+    assert_eq!(kinds, every.split(' ').collect(), "one of each is in it");
+    let said = short_hash(&json!(all));
+    // By the number of the checks. When this fails, raise CHECKS and add a line. A line that is there never changes.
+    let known = [(5, "8d869a4776f790273824379f7b45f47a")];
+    assert_eq!(
+        known.last(),
+        Some(&(crate::CHECKS, said.as_str())),
+        "the rules or the words of access.rs changed: raise CHECKS in reading.rs"
+    );
 }

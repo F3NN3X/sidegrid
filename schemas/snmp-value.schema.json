@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SnmpValue",
+  "description": "One value of a device, by its OID with all its parts, such as 1.3.6.1.2.1.1.5.0.",
+  "anyOf": [
+    {
+      "type": "string",
+      "pattern": "^[0-2](\\.(0|[1-9]\\d{0,9})){5,127}$"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "oid": {
+          "type": "string",
+          "pattern": "^[0-2](\\.(0|[1-9]\\d{0,9})){5,127}$",
+          "description": "Which one."
+        },
+        "as": {
+          "type": "string",
+          "enum": [
+            "rate"
+          ],
+          "description": "rate: how much a counter grows in a second. The app works it out of two readings and the device's own clock. null the first time, after the device was started again, and when the counter went back."
+        }
+      },
+      "required": [
+        "oid"
+      ],
+      "additionalProperties": false,
+      "title": "SnmpValueOptions"
+    }
+  ]
+}

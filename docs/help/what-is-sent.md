@@ -24,6 +24,7 @@ Each service sees your IP address. Most also receive the Sidegrid name, version 
 - **Preview, Install and Update** download the package. Themely learns which one. A preview download doesn't use your sign-in.
 - **Buy on Themely** opens its page in your browser. Sidegrid sees no card and no password.
 - **Sign in** requests a code from `themely.dev`. Enter it there to allow downloads and access to purchases, favourites and download history. Sidegrid sends credentials only to Themely for these checks, installations and updates that require them. Installs appear in download history. Free updates need no sign-in.
+- **Send to Themely** sends a widget, a theme or a data source of yours, only when you select **Send** or **Send and publish** in its last step. Before that, Themely hears the name and the version you typed. The file has what the dialog lists under **In the file**, with your publisher name as its author. For a data source that is its whole folder, as it is. The sign-in for it is another one: Sidegrid keeps it in memory until it closes, for a day at most, and sends it only to `themely.dev`. While it is known, Themely is asked how what you sent stands and isn't settled yet, each time you open **Yours**. For ten minutes after sending it is asked only about that package. See [Publish on Themely](own-packages.md#publish-on-themely).
 - **Sign out**, in your Marketplace account, removes the sign-in from this PC. To revoke it on Themely too, use your account there.
 
 ## Pictures, web pages and fonts
@@ -67,6 +68,8 @@ Codex limits are requested only after you select **Start Codex to check limits**
 The other things about [coding agents](coding-agents.md) stay on this PC.
 
 Music, volumes and notifications are read from Windows, and aren't sent to any service.
+
+**Devices over SNMP**, such as a NAS, are asked by a package for the values named before installation, as often as it says. Sidegrid sends this only to addresses on your own network. With SNMP v3 your password isn't sent. With v2c the community is sent unencrypted with every question.
 
 ## Your own network
 

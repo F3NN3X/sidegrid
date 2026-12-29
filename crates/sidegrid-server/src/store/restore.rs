@@ -58,6 +58,8 @@ pub struct About {
     pub left: Vec<String>,
     /// The packages that were installed when it was made.
     pub packages: Vec<Value>,
+    /// What was sent to Themely by then.
+    pub sent: Value,
 }
 
 /// Unpacks a backup beside what is there, once it is known to be one.
@@ -125,6 +127,7 @@ fn known(top: &Path) -> Result<About, Refused> {
     Ok(About {
         left: left.map(str::to_string).collect(),
         packages: packages.cloned().unwrap_or_default(),
+        sent: about.get("sent").cloned().unwrap_or_default(),
     })
 }
 

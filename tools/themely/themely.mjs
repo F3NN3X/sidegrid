@@ -52,10 +52,14 @@ const server = createServer(async (request, reply) => {
     let given = own(method, path, query);
     if (!given && themely.isAway) return request.socket.destroy();
     if (!given) {
-      const text = Buffer.concat(parts).toString();
-      const isJson = headers["content-type"]?.startsWith("application/json");
-      const form = new URLSearchParams(isJson ? JSON.parse(text) : text);
-      given = answer(themely, { method, path, headers, form, here }) ?? missing();
+      const body = Buffer.concat(parts);
+      const type = headers["content-type"] ?? "";
+      const form = type.startsWith("multipart/form-data")
+        ? await new Response(body, { headers: { "content-type": type } }).formData()
+        : new URLSearchParams(type.startsWith("application/json") ? JSON.parse(body) : body.toString());
+      const file = form.get("file");
+      const sent = file instanceof Blob ? Buffer.from(await file.arrayBuffer()) : undefined;
+      given = answer(themely, { method, path, query, headers, form, sent, here }) ?? missing();
     }
     const body = Buffer.from(given.body);
     reply.writeHead(

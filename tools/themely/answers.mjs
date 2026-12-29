@@ -72,7 +72,8 @@ function library(themely, headers) {
 /** The token that came along: true when it is a good one, false when it isn't, undefined when there is none. */
 function token(themely, { authorization }) {
   if (authorization === undefined) return undefined;
-  return themely.tokens.has(authorization.replace(/^Bearer /, ""));
+  // One for sending packages can do nothing else.
+  return (themely.tokens.get(authorization.replace(/^Bearer /, "")) ?? PUBLISH) !== PUBLISH;
 }
 
 function download(themely, headers, id, version) {
@@ -89,10 +90,83 @@ function download(themely, headers, id, version) {
   return { status: 200, headers: { "content-type": "application/zip", ...more }, body: found.bytes };
 }
 
+const PUBLISH = "publish";
+
+/** What an author's app asks, with a token that can do nothing else. Undefined: it is none of these. */
+function author(themely, { method, path, query, headers, form, sent, here }) {
+  const isOne = /^\/api\/v1\/(author|submissions)(\/|$)/.test(path);
+  if (!isOne) return undefined;
+  const scope = themely.tokens.get(headers.authorization?.replace(/^Bearer /, ""));
+  if (scope === undefined) return unauthorized(PUBLISH);
+  if (scope !== PUBLISH) return no(403, "insufficient_scope", "This token may not send packages.");
+  if (!themely.isAuthor) return no(403, "insufficient_scope", "This account is no author.");
+  if (themely.isBusy) return no(429, "rate_limited", "Too many requests.", {}, { "retry-after": "60" });
+  const { publisher } = themely;
+  if (path === "/api/v1/author") {
+    const own = { id: "made-up", name: "Somebody", publisherName: publisher };
+    return json({ author: { ...own, verified: true, verificationStatus: "verified", isAdmin: false } });
+  }
+  const links = (id) => ({
+    productUrl: themely.packages.get(id)?.isDraft === false ? `${here}/product/${id}` : null,
+    editUrl: `${here}/product/${id}`,
+  });
+  const [, id] = /^\/api\/v1\/author\/packages\/([^/]+)$/.exec(path) ?? [];
+  if (id) {
+    if (id.split(".")[0] !== publisher) return no(403, "namespace_denied", `${id} isn't yours.`);
+    const own = themely.packages.get(id);
+    const [name, waiting] = [...themely.submissions].find(([, one]) => one === themely.waitingOf(id)) ?? [];
+    const highest = themely.highest(id);
+    const { version, checksVersion, may } = own?.latest ?? {};
+    const signed = own?.latest ? { version, checksVersion, may } : null;
+    const told = {
+      id,
+      exists: highest !== null,
+      ...(highest !== null && links(id)),
+      signed,
+      waiting: waiting ? { id: name, version: waiting.version } : null,
+      highest,
+      taken: themely.taken(id),
+      nextGoesLive: signed && !own.isDraft ? "itself" : "person",
+      checksVersion: themely.checksVersion,
+    };
+    return query.has("version") ? json({ package: told }) : no(400, "bad_request", "Which version?");
+  }
+  const told = (name) => {
+    const own = themely.submission(name);
+    if (!own) return missing();
+    const isPending = own.status === "pending";
+    // Before its checks are over nobody knows what comes of it.
+    const isKnown = isPending && own.isChecked;
+    return {
+      id: name,
+      packageId: own.id,
+      version: own.version,
+      status: own.status,
+      reviewNote: own.note ?? null,
+      check: { status: own.isChecked || !isPending ? "passed" : "pending", report: null },
+      scan: { status: own.isChecked || !isPending ? "clean" : "pending" },
+      pulled: null,
+      ...links(own.id),
+      goesLive: isKnown ? (own.because ? "person" : "itself") : null,
+      waitsBecause: isKnown ? own.because : null,
+    };
+  };
+  if (method === "POST" && path === "/api/v1/submissions") {
+    if (!sent) return no(400, "bad_request", "Send the file as file.");
+    const { name, isNew, status, code, message, issues } = themely.submit(sent, String(form.get("changelog") ?? ""));
+    if (!name) return no(status, code, message, issues ? { report: { passed: false, issues } } : {});
+    const submission = { ...told(name), created: isNew };
+    return json({ submission, statusUrl: `${here}/api/v1/submissions/${name}` }, 202);
+  }
+  const [, name] = /^\/api\/v1\/submissions\/([^/]+)$/.exec(path) ?? [];
+  const one = name && told(name);
+  return one?.id ? json({ submission: one }) : missing();
+}
+
 function newCode(themely, form, here) {
   if (form.get("client_id") !== "sidegrid") return json({ error: "invalid_client" }, 401);
   const scope = form.get("scope") ?? "download";
-  if (!["download", "download library"].includes(scope)) return json({ error: "invalid_scope" }, 400);
+  if (!["download", "download library", PUBLISH].includes(scope)) return json({ error: "invalid_scope" }, 400);
   const letters = [...randomBytes(8)].map((byte) => "BCDFGHJKLMNPQRSTVWXZ"[byte % 20]).join("");
   const [device, user] = [randomBytes(32).toString("base64url"), `${letters.slice(0, 4)}-${letters.slice(4)}`];
   themely.codes.set(device, { user, scope, said: "authorization_pending", until: Date.now() + 600_000 });
@@ -119,13 +193,18 @@ function askToken(themely, form) {
   if (code.said === "authorization_pending" && isTooSoon) return refused("slow_down");
   if (code.said !== "yes") return refused(code.said);
   themely.codes.delete(device);
-  const own = `thm_app_${randomBytes(32).toString("base64url")}`;
+  const isPublish = code.scope === PUBLISH;
+  const own = `${isPublish ? "thm_pub_" : "thm_app_"}${randomBytes(32).toString("base64url")}`;
   themely.tokens.set(own, code.scope);
-  return json({ access_token: own, token_type: "Bearer", scope: code.scope, expires_in: 31536000 });
+  const lasts = isPublish ? 86400 : 31536000;
+  return json({ access_token: own, token_type: "Bearer", scope: code.scope, expires_in: lasts });
 }
 
 /** What the app asks. Undefined: it is none of these. `here`: where this Themely is. */
-export function answer(themely, { method, path, headers, form, here }) {
+export function answer(themely, asking) {
+  const { method, path, headers, form, here } = asking;
+  const ofAuthor = author(themely, asking);
+  if (ofAuthor) return ofAuthor;
   const packages = [...themely.packages.values()];
   const asked = headers["if-none-match"];
   if (method === "POST") {
@@ -141,7 +220,7 @@ export function answer(themely, { method, path, headers, form, here }) {
       : signed(themely.catalogs, wanted, isSignature, "x-catalog-sequence", asked);
   }
   if (path === "/api/v2/shelf.json")
-    return json({ packages: packages.filter((own) => own.latest).map((own) => own.shelf(here)) }, 200, {
+    return json({ packages: packages.filter((own) => own.latest && !own.isDraft).map((own) => own.shelf(here)) }, 200, {
       "cache-control": MINUTE,
     });
   if (path === "/api/v2/purchases")

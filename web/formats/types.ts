@@ -211,12 +211,26 @@ export type AnyIcon = IconName | Picture | Letters;
  */
 export type Picture = string;
 /**
- * One question to the connection: a path under its address. Fields and names in braces are filled in.
+ * One question to the connection: a path under its address, in which fields and names in braces are filled in. Of a device that speaks SNMP: values or a table.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "Request".
  */
-export type Request = string | RequestOptions;
+export type Request = string | RequestOptions | SnmpValues | SnmpTable;
+/**
+ * One value of a device, by its OID with all its parts, such as 1.3.6.1.2.1.1.5.0.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "SnmpValue".
+ */
+export type SnmpValue = string | SnmpValueOptions;
+/**
+ * One column of a table, by its number.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "SnmpColumn".
+ */
+export type SnmpColumn = number | SnmpColumnOptions;
 /**
  * How a connection signs in. The app does it. The plugin's code never sees the key. A sign-in whose secret was left empty is not sent.
  *
@@ -1144,6 +1158,58 @@ export interface RequestOptions {
  */
 export interface Form {
   [k: string]: string;
+}
+export interface SnmpValues {
+  /**
+   * With snmp: single values, by the names the function gets them by. What the device doesn't have is null.
+   */
+  oids: {
+    [k: string]: SnmpValue;
+  };
+  /**
+   * true: the plugin goes on without its answer, which is null then. Left out: the whole ask fails with it.
+   */
+  mayFail?: boolean;
+}
+export interface SnmpValueOptions {
+  /**
+   * Which one.
+   */
+  oid: string;
+  /**
+   * rate: how much a counter grows in a second. The app works it out of two readings and the device's own clock. null the first time, after the device was started again, and when the counter went back.
+   */
+  as?: "rate";
+}
+export interface SnmpTable {
+  /**
+   * With snmp: the entry of a table, such as 1.3.6.1.2.1.2.2.1. The function gets a list with a row for each, which has `index`, a text, and the columns by their names. What the device doesn't have is null.
+   */
+  table: string;
+  /**
+   * Its columns, by name. None can be called index.
+   */
+  columns: {
+    [k: string]: SnmpColumn;
+  };
+  /**
+   * So many rows at most. 256 when left out.
+   */
+  most?: number;
+  /**
+   * true: the plugin goes on without its answer, which is null then. Left out: the whole ask fails with it.
+   */
+  mayFail?: boolean;
+}
+export interface SnmpColumnOptions {
+  /**
+   * Which one.
+   */
+  column: number;
+  /**
+   * rate: how much a counter grows in a second. The app works it out of two readings and the device's own clock. null the first time, after the device was started again, and when the counter went back.
+   */
+  as?: "rate";
 }
 export interface BearerAuth {
   /**
@@ -4348,6 +4414,10 @@ export interface Connection {
    * With yours: what an address looks like.
    */
   example?: string;
+  /**
+   * With yours: how the device is asked, when not over the web. snmp: a NAS, a switch, a router or a UPS, which can only be read. The app asks for the version, the user and the passwords itself, so there is no auth.
+   */
+  speaks?: "snmp";
   auth?: Auth;
   /**
    * What else the user fills in. Secrets are only used for signing in.
@@ -7826,6 +7896,83 @@ export interface AllCards {
   opacity?: number;
 }
 /**
+ * state/sent.json: what was sent to Themely from this PC, and what everything in it is called there. The app writes it.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Sent".
+ */
+export interface Sent {
+  /**
+   * The version of the format.
+   */
+  format: 1;
+  /**
+   * By the id of the package.
+   */
+  packages: {
+    [k: string]: SentPackage;
+  };
+}
+/**
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "SentPackage".
+ */
+export interface SentPackage {
+  /**
+   * What it is of here: widgets mine/load, themes mine/blue or packages acme.box.
+   */
+  of: string;
+  title?: string;
+  about?: string;
+  license?: string;
+  credits?: string[];
+  names: SentNames;
+  last?: SentLast;
+  trying?: SentLast;
+  /**
+   * What it is of here was deleted, in this version. What has its name now is another thing.
+   */
+  gone?: string;
+}
+/**
+ * By what each is called here: its name in the package. A name is never given to another one, also when what had it is gone.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "SentNames".
+ */
+export interface SentNames {
+  widgets?: {
+    [k: string]: Id;
+  };
+  themes?: {
+    [k: string]: Id;
+  };
+  screens?: {
+    [k: string]: Id;
+  };
+}
+/**
+ * The last version that Themely took, and how it went as far as anybody knows here.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "SentLast".
+ */
+export interface SentLast {
+  version: string;
+  /**
+   * What Themely calls it.
+   */
+  submission: string;
+  /**
+   * In milliseconds since 1970.
+   */
+  at: number;
+  state: string;
+  why?: string;
+  productUrl?: string;
+  editUrl?: string;
+}
+/**
  * state/settings.json: how the app itself behaves.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -10323,9 +10470,24 @@ export interface WireConnectionKind {
   decks?: boolean;
   fields: ConnectionField[];
   /**
+   * Fields that are asked for only while another one is something. Of several for one field all have to be so.
+   */
+  onlyWith?: WireOnlyWith[];
+  /**
    * How to get the key or turn it on, step by step.
    */
   setup?: string[];
+}
+export interface WireOnlyWith {
+  field: string;
+  /**
+   * The field it depends on, a choice.
+   */
+  with: string;
+  /**
+   * What that one can be.
+   */
+  is: string[];
 }
 /**
  * The body of PUT /api/connections/{id}/off.
@@ -11681,6 +11843,39 @@ export interface WireLookAtProgram {
   run: string;
 }
 /**
+ * POST /api/send/look: puts together what would be sent, and says what is in it and what happens then. Nothing is sent.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireLookAtSend".
+ */
+export interface WireLookAtSend {
+  kind: "widget" | "theme" | "package";
+  /**
+   * mine/load, or the id of a package that was installed from a folder.
+   */
+  name: string;
+  /**
+   * The second half of its name on Themely. What stands before it is the author's.
+   */
+  short: string;
+  title: string;
+  about: string;
+  license: string;
+  /**
+   * @maxItems 100
+   */
+  credits: string[];
+  version: string;
+  /**
+   * What is new in it, for whoever has it already.
+   */
+  changes: string;
+  /**
+   * The author said that it is the next version of what Themely has by this name. Asked for with the code send-next when this PC doesn't know that.
+   */
+  next?: boolean;
+}
+/**
  * POST /api/files/<kind>/<id>/copy: makes a screen, a widget or a theme of the user's own from another one, with all its files. Answered as a save is, and refused when there is one with this id.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -11933,6 +12128,9 @@ export interface WireMarketLibrary {
 }
 /**
  * There while Sidegrid waits for the code to be typed in.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireMarketSignIn".
  */
 export interface WireMarketSignIn {
   /**
@@ -12487,6 +12685,10 @@ export interface WirePackage {
    * The other packages it uses.
    */
   needs: WirePackageNeed[];
+  /**
+   * true: it was installed from a folder or a file that nobody signed, so whoever made it can send it to Themely.
+   */
+  sends?: boolean;
 }
 export interface WirePackageNeed {
   id: string;
@@ -13079,6 +13281,193 @@ export interface WireSeenAlert {
   id: string;
 }
 /**
+ * GET /api/send: whether somebody is signed in on Themely to send packages. It is a sign-in of its own, kept only until Sidegrid closes. With ?now=true Themely is asked who it is. POST /api/send/sign-in begins one with a code, and DELETE /api/send ends it: both answer with this. The sign-in itself is in none of them.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireSend".
+ */
+export interface WireSend {
+  state: "out" | "in";
+  /**
+   * What the name of each of their packages begins with.
+   */
+  publisher?: string;
+  /**
+   * What the account needs before it can send anything: to be an author, or to have a publisher name.
+   */
+  missing?: "author" | "publisher";
+  /**
+   * Themely's page for what is missing.
+   */
+  page?: string;
+  /**
+   * Why the last sign-in didn't work, or is over, in a sentence.
+   */
+  say?: string;
+  signIn?: WireMarketSignIn;
+}
+/**
+ * GET /api/send/about?kind=widget&name=mine/load: what a package of this would say of itself, by what was said of it the last time.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireSendAbout".
+ */
+export interface WireSendAbout {
+  /**
+   * What it was sent as before. Left out: it never was.
+   */
+  id?: string;
+  /**
+   * The second half of its name on Themely, or a suggestion for it.
+   */
+  short: string;
+  title: string;
+  /**
+   * One or two sentences.
+   */
+  about: string;
+  /**
+   * Empty: nobody chose one yet.
+   */
+  license: string;
+  /**
+   * Fonts, pictures and code that others made.
+   */
+  credits: string[];
+  /**
+   * The next one, or that of the package.
+   */
+  version: string;
+  /**
+   * Who the package says it is by: the publisher name, or what its own file says.
+   */
+  author: string;
+  /**
+   * true: it is a package with a file of its own that says all this, so it is changed there.
+   */
+  fixed: boolean;
+  last?: WireSent;
+}
+/**
+ * A version that was sent to Themely, and how it stands as far as anybody knows.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireSent".
+ */
+export interface WireSent {
+  /**
+   * What the package is called.
+   */
+  id: string;
+  title: string;
+  version: string;
+  /**
+   * When it was sent, in milliseconds since 1970.
+   */
+  at: number;
+  /**
+   * unknown: the connection broke off while it was sent, so nobody knows yet whether Themely has it. lost: Themely doesn't have it. checking: Themely's program looks at it. person: it waits for somebody there. accepted: it is good, and its author hasn't shown the package to anybody yet. live: everybody can get it.
+   */
+  state: "unknown" | "lost" | "checking" | "person" | "accepted" | "live" | "refused" | "pulled";
+  /**
+   * Themely's reason, when it is refused or pulled.
+   */
+  why?: string;
+  /**
+   * Its page there, once everybody can see it.
+   */
+  page?: string;
+  /**
+   * Where its author adds pictures, a text and a price.
+   */
+  edit?: string;
+}
+/**
+ * What the author has to know before it is sent.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireSendLook".
+ */
+export interface WireSendLook {
+  /**
+   * What to send it by: POST /api/send/<look>. It is good until another one is looked at.
+   */
+  look: string;
+  id: string;
+  title: string;
+  version: string;
+  /**
+   * Who the package says it is by.
+   */
+  author: string;
+  bytes: number;
+  /**
+   * What is in it, a sentence each.
+   */
+  inside: WireMay[];
+  /**
+   * What was left out, and where or why.
+   */
+  left: WireMay[];
+  /**
+   * What is still in it that looks like the user's own: what it is, and in which text or file. None of it is taken out.
+   */
+  own: WireMay[];
+  /**
+   * Every file, of a package from a folder. It is sent as it is. Left out: Sidegrid put it together.
+   */
+  files?: string[];
+  drawn?: WireMarketTry;
+  /**
+   * What it may do.
+   */
+  may: WireMay[];
+  /**
+   * What the checker has against it. None of it is an error.
+   */
+  findings: WireFinding[];
+  /**
+   * true: Themely takes no theme with a warning, so it can't be sent before that is mended.
+   */
+  stops: boolean;
+  /**
+   * true: it has a picture, a video or a font in it, so its author has to say that they may share those.
+   */
+  others: boolean;
+  /**
+   * Packages it needs that cost something.
+   */
+  costs: string[];
+  /**
+   * The version that is there now, which people have. Left out: there is none.
+   */
+  before?: string;
+  /**
+   * What happens to it after the checks: it goes live by itself, a person at Themely looks at it first, or nobody can say which. The first two are only said when they are certain.
+   */
+  goes: "itself" | "person" | "unknown";
+  /**
+   * Why a person looks at it, or with goes: unknown, why one may.
+   */
+  because?: "first" | "unpublished" | "more" | "reworded" | "pulled" | "other";
+  /**
+   * With because: more. What it may do that the version before can't.
+   */
+  more: WireMay[];
+}
+/**
+ * POST /api/send/<look>: sends it to Themely, and answers with WireSent.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireSendNow".
+ */
+export interface WireSendNow {
+  /**
+   * The author said that they made the pictures, videos and fonts in it, or may share them. It has to be true when there are any.
+   */
+  mine?: boolean;
+}
+/**
  * GET /api/sensor-programs: the programs that answer with the readings of a PC. One of them is the main one, which the widgets for this PC read.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -13117,6 +13506,22 @@ export interface WireSensorProgram {
  */
 export interface WireSensorTry {
   address: string;
+}
+/**
+ * GET /api/sent: the last version of each package that was sent from this PC, the newest first. With ?now=true Themely is asked how they stand, when somebody is signed in to send. With ?id=<package> too, Themely is asked only about that one.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireSentAll".
+ */
+export interface WireSentAll {
+  /**
+   * All of them.
+   */
+  sent: WireSent[];
+  /**
+   * Why it can't be told now how they stand, in a sentence.
+   */
+  say?: string;
 }
 /**
  * The body of POST /api/setup: a touch on a display's page while its touch is set up, told once all fingers are gone.

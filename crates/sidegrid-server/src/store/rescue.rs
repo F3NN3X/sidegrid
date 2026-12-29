@@ -5,6 +5,7 @@ use super::{
     Doc, Kind, LAST_GOOD, MadeFrom, Refused, Saved, Store, aside, disk, replaced, restore, settings,
 };
 use crate::clock;
+use crate::packages::sent;
 use serde_json::Value;
 use std::path::Path;
 use std::sync::PoisonError;
@@ -92,6 +93,7 @@ impl Store {
         for doc in replaced::marked(&self.root) {
             replaced::recover(&self.root, &doc).inspect_err(undo)?;
         }
+        sent::all_replaced(&self.root).inspect_err(undo)?;
         // It is a restore of nothing, so one that is cut off goes on at the next start. What is left of another one is not nothing.
         restore::forget(&self.root);
         if !disk::is_missing(&restore::new(&self.root, "")) {
