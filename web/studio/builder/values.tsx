@@ -10,6 +10,7 @@ import { type Found, find } from "../pick/value/found.ts";
 import { Hidden } from "../pick/value/hidden.tsx";
 import { ValueList } from "../pick/value/list.tsx";
 import { useValues } from "../pick/value/now.ts";
+import { Others } from "../pick/value/others.tsx";
 import { partUnder } from "./canvas.tsx";
 import styles from "./list.module.css";
 import { changePart, type Work } from "./work.ts";
@@ -94,6 +95,7 @@ export function Values({ work, chosen, source, connection, onTarget, onChoose }:
         }}
         onDrag={drag}
       />
+      <Others />
       <Hidden />
       {carried !== undefined && (
         <p ref={tag} className={styles.carried}>

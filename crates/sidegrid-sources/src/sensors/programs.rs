@@ -153,6 +153,11 @@ fn usual() -> Vec<String> {
         .collect()
 }
 
+/// Where Rust Panel is on this PC.
+pub(super) fn usual_first() -> Option<String> {
+    usual().into_iter().next()
+}
+
 fn trimmed(address: &str) -> String {
     address.trim_end_matches('/').to_string()
 }
@@ -169,11 +174,27 @@ pub(super) fn candidates(chosen: Option<&String>) -> Vec<String> {
 }
 
 /// Where an address leads to. Of Rust Panel on this PC that is the first of the usual ones, so that a debug build never asks the real one.
-fn real(address: &str) -> Option<String> {
+pub(super) fn real(address: &str) -> Option<String> {
     match address {
-        HERE => usual().into_iter().next(),
+        HERE => usual_first(),
         _ => Some(address.to_string()),
     }
+}
+
+/// Whether two addresses are one place. This PC has several names for itself. InfoPanel 2's is no place where anything is asked.
+pub(super) fn is_same(one: &str, other: &str) -> bool {
+    if one == other || [one, other].contains(&infopanel::PLACE) {
+        return one == other;
+    }
+    let here = |address: &str| {
+        let url = reqwest::Url::parse(address).ok()?;
+        let port = url
+            .host_str()
+            .filter(|host| is_this_pc(host))
+            .and(url.port_or_known_default())?;
+        Some((url.scheme().to_string(), port, url.path().to_string()))
+    };
+    here(one).is_some_and(|one| Some(one) == here(other))
 }
 
 /// An address on this PC is asked straight: a proxy that the environment names must not get what is meant for it.
@@ -355,7 +376,7 @@ pub async fn programs(chosen: Option<&str>, infopanel: Option<&Connection>) -> V
     let mut all: Vec<_> = main.iter().cloned().collect();
     let own = infopanel.map(|_| infopanel::PLACE.to_string());
     let others = usual().into_iter().chain(own);
-    all.extend(others.filter(|a| Some(a) != main.as_ref()));
+    all.extend(others.filter(|a| main.as_ref().is_none_or(|main| !is_same(a, main))));
     let Ok(client) = patient() else {
         return Vec::new();
     };
@@ -369,7 +390,9 @@ pub async fn programs(chosen: Option<&str>, infopanel: Option<&Connection>) -> V
                     None => None,
                 },
             };
-            let is = |other: &Option<String>| other.as_ref() == Some(&address);
+            let is = |other: &Option<String>| {
+                other.as_ref().is_some_and(|other| is_same(other, &address))
+            };
             Program {
                 main: is(main),
                 answers: title.is_some() || is(reads),
@@ -468,6 +491,22 @@ fn answers_with(who: Option<String>, count: usize) -> Result<String, String> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn this_pc_is_one_place_by_each_of_its_names() {
+        for name in ["http://localhost:39210", "http://[::1]:39210", HERE] {
+            assert!(is_same(name, HERE), "{name}");
+        }
+        for name in [
+            "http://localhost:39211",
+            "http://pc.example:39210",
+            "https://localhost:39210",
+            infopanel::PLACE,
+        ] {
+            assert!(!is_same(name, HERE), "{name}");
+        }
+        assert!(!is_same("http://localhost", infopanel::PLACE));
+    }
 
     #[test]
     fn only_an_address_on_this_pc_goes_past_a_proxy() {

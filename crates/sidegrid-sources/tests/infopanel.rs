@@ -1,7 +1,9 @@
 //! InfoPanel 2 against a stand-in that says what the examples of its spec say (`spec/examples/api`, MIT: see
 //! `fixtures/infopanel-2.LICENSE`), and a made-up PC beside them.
 use serde_json::{Value, json};
-use sidegrid_sources::{Connection, Recorder, SensorApi, State, start};
+use sidegrid_sources::{
+    Connection, Recorder, SensorApi, SensorExtra, SensorShare, Source, State, start,
+};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -409,5 +411,295 @@ async fn what_takes_the_driver_is_empty_without_it() {
     assert!(since.elapsed() < Duration::from_millis(1900));
     assert!(is_empty());
     running.stop().await;
+    server.abort();
+}
+
+const HEART: &str = "plugins.f3nn3x.themely.heartrate.heart.";
+
+/// Rust Panel with one reading that InfoPanel has too, which is another number there, and a heart rate.
+async fn rust_panel(
+    load: Arc<Mutex<i64>>,
+    asked: Arc<Mutex<usize>>,
+    app: &str,
+) -> (String, JoinHandle<()>) {
+    let listener = TcpListener::bind("127.0.0.1:0").await.expect("a port");
+    let at = format!("http://{}", listener.local_addr().expect("an address"));
+    let index = json!({ "app": app, "name": app, "version": "1" }).to_string();
+    let task = tokio::spawn(async move {
+        while let Ok((mut socket, _)) = listener.accept().await {
+            let mut part = [0u8; 4096];
+            let n = socket.read(&mut part).await.unwrap_or(0);
+            let body = if part[..n].starts_with(b"GET /api/sensors ") {
+                *asked.lock().expect("held") += 1;
+                let load = *load.lock().expect("held");
+                let mut sensors = json!({ "libre.acme_core_8_cpu_total": { "name": "CPU Total", "value": load, "unit": "%" } });
+                for entry in ["bpm", "min", "average", "max"] {
+                    sensors[format!("{HEART}{entry}")] =
+                        json!({ "name": "Beats", "value": 72, "unit": "bpm" });
+                }
+                json!({ "sensors": sensors }).to_string()
+            } else {
+                index.clone()
+            };
+            let length = body.len();
+            let said = format!(
+                "HTTP/1.1 200 X\r\nContent-Length: {length}\r\nConnection: close\r\n\r\n{body}"
+            );
+            let _ = socket.write_all(said.as_bytes()).await;
+        }
+    });
+    (at, task)
+}
+
+/// The same name in both, with the numbers 11 and 37.
+const TOTAL: &str = "libre.acme-core-8-cpu-total";
+const FAST: Duration = Duration::from_millis(40);
+/// So long that the main one, which is asked more often, has said something in between.
+const SLOWER: Duration = Duration::from_millis(120);
+
+#[tokio::test]
+async fn each_program_has_names_of_its_own_whichever_is_the_main_one() {
+    let program = pc();
+    for entry in ["bpm", "min", "average", "max"] {
+        // As InfoPanel has the key of the same plugin.
+        let key = format!("plugin:/f3nn3x.themely.heartrate/heart/{entry}");
+        let names = ["Heart", "Beats", "bpm"];
+        add(
+            &mut program.lock().expect("held"),
+            &key,
+            names,
+            "number",
+            &json!(72),
+        );
+    }
+    let (port, infopanel) = serve(program.clone()).await;
+    let ports = Arc::new(Mutex::new(vec![(port, 1)]));
+    let (load, asked) = (Arc::new(Mutex::new(11)), Arc::new(Mutex::new(0)));
+    let (at, panel) = rust_panel(load.clone(), asked.clone(), "rust-panel").await;
+    let host = Arc::new(Recorder::new().with_setting("network.data.address", json!(at)));
+    let connection = Connection::new("ip", "InfoPanel 2").with_secret("key", KEY);
+    host.set_connections("infopanel", vec![connection]);
+    host.want_only(&["cpu.load"]);
+    let share = Arc::new(SensorShare::default());
+    let idle = Duration::from_millis(400);
+    let sources: [Arc<dyn Source>; 3] = [
+        Arc::new(
+            SensorApi::every(FAST)
+                .with_infopanel(ports.clone())
+                .sharing(&share),
+        ),
+        Arc::new(
+            SensorExtra::rust_panel(share.clone())
+                .with_limits(SLOWER, idle)
+                .at(&at),
+        ),
+        Arc::new(
+            SensorExtra::infopanel(share)
+                .with_limits(SLOWER, idle)
+                .with_infopanel(ports.clone()),
+        ),
+    ];
+    let running: Vec<_> = sources.map(|source| start(source, host.clone())).into();
+    let now = |front: &str| host.values().get(&format!("{front}.{TOTAL}")).cloned();
+    let last = |of: &str| {
+        let states = host.states().into_iter().rev();
+        let mut states = states.filter(|(id, _)| id == of);
+        states.next().map(|(_, state)| state)
+    };
+    let is_ok = |of: &str| matches!(last(of), Some(State::Ok { .. }));
+    let is_stopped = |of: &str| matches!(last(of), Some(State::Stopped { .. }));
+    let infopanel_asked = || program.lock().expect("held").asked.len();
+    let (own_panel, own_infopanel) = ("sensors-rust-panel", "sensors-infopanel");
+
+    // Nobody needs the other one, so it isn't asked.
+    until("the main one", || now("sensors") == Some(json!(11))).await;
+    tokio::time::sleep(SLOWER * 3).await;
+    assert_eq!(infopanel_asked(), 0);
+    assert!(
+        host.values()
+            .keys()
+            .all(|name| !name.starts_with("sensors-"))
+    );
+
+    // Both at once, and only what is asked for.
+    let (one, other) = (
+        format!("{own_panel}.{TOTAL}"),
+        format!("{own_infopanel}.{TOTAL}"),
+    );
+    host.want_only(&[&one, &other]);
+    until("both", || {
+        (now(own_panel), now(own_infopanel)) == (Some(json!(11)), Some(json!(37)))
+    })
+    .await;
+    assert_eq!(now("sensors"), Some(json!(11)));
+    let named = host
+        .values()
+        .into_keys()
+        .filter(|name| name.starts_with("sensors-"));
+    assert_eq!(named.count(), 2);
+    // What the main one reads isn't asked for twice.
+    let before = *asked.lock().expect("held");
+    let mains = || host.counts()["sensor-api"].1 + host.fresh();
+    let (since, start_of) = (std::time::Instant::now(), mains());
+    tokio::time::sleep(SLOWER * 4).await;
+    let most = since.elapsed().as_millis() / FAST.as_millis() + 1;
+    assert!((*asked.lock().expect("held") - before) as u128 <= most && mains() > start_of);
+
+    // Whichever is the main one, each name stays with its program.
+    host.set_setting(
+        "network.data.address",
+        json!(sidegrid_sources::infopanel::PLACE),
+    );
+    until("the other as the main one", || {
+        now("sensors") == Some(json!(37))
+    })
+    .await;
+    *load.lock().expect("held") = 12;
+    until("the new number of the first", || {
+        now(own_panel) == Some(json!(12))
+    })
+    .await;
+    assert_eq!(
+        (now("sensors"), now(own_infopanel)),
+        (Some(json!(37)), Some(json!(37)))
+    );
+
+    // The main one goes, and the other goes on.
+    program.lock().expect("held").refuses = true;
+    until("no InfoPanel", || is_stopped(own_infopanel)).await;
+    *load.lock().expect("held") = 13;
+    until("the other goes on", || now(own_panel) == Some(json!(13))).await;
+    assert!(is_ok(own_panel));
+    program.lock().expect("held").refuses = false;
+    until("InfoPanel again", || is_ok(own_infopanel)).await;
+
+    // The other way round.
+    panel.abort();
+    until("no Rust Panel", || is_stopped(own_panel)).await;
+    let before = infopanel_asked();
+    until("InfoPanel goes on", || infopanel_asked() > before + 4).await;
+    assert!(is_ok(own_infopanel));
+
+    // The rates of a heart are nowhere but in what is private.
+    host.want_only(&["sensors-rust-panel.*", "sensors-infopanel.*", "sensors.*"]);
+    until("all of them", || {
+        host.values()
+            .keys()
+            .filter(|name| name.starts_with(own_infopanel))
+            .count()
+            > 5
+    })
+    .await;
+    for name in host
+        .values()
+        .into_keys()
+        .chain(host.described().into_keys())
+    {
+        assert!(
+            !name.starts_with("sensors") || !name.contains("heart"),
+            "{name}"
+        );
+    }
+    let labels = host.described().into_values().map(|one| one.label);
+    assert!(labels.into_iter().all(|label| !label.contains("Beats")));
+
+    // Nobody asks for it by its name any more, nor for the main one.
+    host.set_setting("network.data.address", json!(at));
+    host.want_only(&["cpu.load"]);
+    until("a rest", || last(own_infopanel) == Some(State::Waiting)).await;
+    let before = infopanel_asked();
+    tokio::time::sleep(SLOWER * 3).await;
+    assert_eq!(infopanel_asked(), before);
+    // Nor is it there to be chosen.
+    let is_own = |name: &String| name.starts_with(own_infopanel);
+    assert!(!host.described().keys().any(is_own));
+    for one in running {
+        one.stop().await;
+    }
+    infopanel.abort();
+    let said = format!("{:?} {:?}", host.states(), host.log());
+    assert!(!said.contains(KEY) && !said.contains("127.0.0.1"), "{said}");
+}
+
+#[tokio::test]
+async fn a_test_build_of_infopanel_is_no_rust_panel() {
+    let (load, asked) = (Arc::new(Mutex::new(11)), Arc::new(Mutex::new(0)));
+    let (at, panel) = rust_panel(load, asked.clone(), "InfoPanel").await;
+    let host =
+        Arc::new(Recorder::new().with_setting("network.data.address", json!("http://127.0.0.1:1")));
+    let extra = SensorExtra::rust_panel(Arc::default())
+        .with_limits(FAST, FAST)
+        .at(&at);
+    let running = start(Arc::new(extra), host.clone());
+    until("a word on that", || {
+        matches!(host.states().last(), Some((_, State::Stopped { .. })))
+    })
+    .await;
+    running.stop().await;
+    panel.abort();
+    assert_eq!(*asked.lock().expect("held"), 0);
+}
+
+#[tokio::test]
+async fn a_key_that_was_refused_stays_refused_when_nobody_asks_any_more() {
+    let program = pc();
+    program.lock().expect("held").refuses = true;
+    let (port, server) = serve(program).await;
+    let (at, panel) = rust_panel(Arc::default(), Arc::default(), "rust-panel").await;
+    let host = Arc::new(Recorder::new().with_setting("network.data.address", json!(at)));
+    let connection = Connection::new("ip", "InfoPanel 2").with_secret("key", KEY);
+    host.set_connections("infopanel", vec![connection]);
+    host.want_only(&["cpu.load"]);
+    let share = Arc::new(SensorShare::default());
+    let main = SensorApi::every(FAST).sharing(&share);
+    let main = start(Arc::new(main), host.clone());
+    until("the main one", || host.values().contains_key("cpu.load")).await;
+    let ports = Arc::new(Mutex::new(vec![(port, 1)]));
+    let extra = SensorExtra::infopanel(share).with_limits(FAST, SLOWER);
+    let extra = start(Arc::new(extra.with_infopanel(ports)), host.clone());
+    let is_refused = || {
+        let last = host.connection_states().pop();
+        matches!(last, Some((_, State::Stopped { code, .. })) if code == "refused")
+    };
+    host.want_only(&["sensors-infopanel.*"]);
+    until("a word on the key", is_refused).await;
+    host.want_only(&["cpu.load"]);
+    until("a rest", || {
+        host.states().last() == Some(&("sensors-infopanel".into(), State::Waiting))
+    })
+    .await;
+    assert!(is_refused());
+    extra.stop().await;
+    main.stop().await;
+    panel.abort();
+    server.abort();
+}
+
+/// With Auto-detect the main one can have ended, and be started again only later.
+#[tokio::test]
+async fn both_are_read_while_there_is_no_main_one() {
+    let (port, server) = serve(pc()).await;
+    let load = Arc::new(Mutex::new(11));
+    let (at, panel) = rust_panel(load, Arc::default(), "rust-panel").await;
+    let host = Arc::new(Recorder::new());
+    let connection = Connection::new("ip", "InfoPanel 2").with_secret("key", KEY);
+    host.set_connections("infopanel", vec![connection]);
+    let share = Arc::new(SensorShare::default());
+    let ports = Arc::new(Mutex::new(vec![(port, 1)]));
+    let one = SensorExtra::rust_panel(share.clone()).with_limits(FAST, FAST);
+    let other = SensorExtra::infopanel(share).with_limits(FAST, FAST);
+    let running = [
+        start(Arc::new(one.at(&at)), host.clone()),
+        start(Arc::new(other.with_infopanel(ports)), host.clone()),
+    ];
+    let now = |front: &str| host.values().get(&format!("{front}.{TOTAL}")).cloned();
+    until("both", || {
+        now("sensors-rust-panel") == Some(json!(11)) && now("sensors-infopanel") == Some(json!(37))
+    })
+    .await;
+    for one in running {
+        one.stop().await;
+    }
+    panel.abort();
     server.abort();
 }

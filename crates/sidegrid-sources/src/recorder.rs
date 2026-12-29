@@ -14,7 +14,8 @@ struct Kept {
     values: BTreeMap<String, Value>,
     /// How many readings each source has published, and in how many calls.
     readings: BTreeMap<String, (usize, usize)>,
-    described: BTreeMap<String, Described>,
+    /// What each source says of its names.
+    described: BTreeMap<String, Vec<Described>>,
     states: Vec<(String, State)>,
     log: Vec<String>,
     fresh: usize,
@@ -24,6 +25,8 @@ struct Kept {
     notices: Vec<Notice>,
     notices_gone: Vec<String>,
     connections: Vec<(String, Connection)>,
+    /// How each connection was said to be doing, by its id.
+    said: Vec<(String, State)>,
     /// What each source keeps on the disk, and how long that takes to write.
     disk: BTreeMap<String, Value>,
     writing: Duration,
@@ -110,12 +113,19 @@ impl Recorder {
     }
 
     pub fn described(&self) -> BTreeMap<String, Described> {
-        self.kept().described.clone()
+        let kept = self.kept();
+        let all = kept.described.values().flatten();
+        all.map(|v| (v.name.clone(), v.clone())).collect()
     }
 
     /// Every state that was told, with the source that told it.
     pub fn states(&self) -> Vec<(String, State)> {
         self.kept().states.clone()
+    }
+
+    /// Every state that was told of a connection, with its id.
+    pub fn connection_states(&self) -> Vec<(String, State)> {
+        self.kept().said.clone()
     }
 
     /// How often a source said that what it had published was still so.
@@ -149,8 +159,8 @@ impl Host for Recorder {
         self.kept().fresh += 1;
     }
 
-    fn describe(&self, _source: &str, values: Vec<Described>) {
-        self.kept().described = values.into_iter().map(|v| (v.name.clone(), v)).collect();
+    fn describe(&self, source: &str, values: Vec<Described>) {
+        self.kept().described.insert(source.to_string(), values);
     }
 
     fn state(&self, source: &str, state: State) {
@@ -172,7 +182,7 @@ impl Host for Recorder {
     fn wanted(&self, _source: &str, pattern: &str) -> bool {
         let only = self.only.lock().unwrap_or_else(PoisonError::into_inner);
         !self.unwanted.load(Ordering::SeqCst)
-            && (only.is_empty() || only.iter().any(|name| name == pattern))
+            && (only.is_empty() || only.iter().any(|name| fits(name, pattern)))
     }
 
     /// Only what a test names: that all is wanted names nothing.
@@ -216,6 +226,10 @@ impl Host for Recorder {
             .collect()
     }
 
+    fn connection(&self, _source: &str, id: &str, state: State) {
+        self.kept().said.push((id.to_string(), state));
+    }
+
     fn kept(&self, source: &str) -> Result<Option<Value>, Unread> {
         Ok(self.kept().disk.get(source).cloned())
     }
@@ -230,4 +244,13 @@ impl Host for Recorder {
     fn changed(&self) -> watch::Receiver<u64> {
         self.changes.subscribe()
     }
+}
+
+/// Whether a page that listens to `name` wants something of `pattern`. Either can end with a star.
+fn fits(name: &str, pattern: &str) -> bool {
+    let is_below = |all: &str, one: &str| {
+        let front = all.strip_suffix('*').filter(|front| !front.is_empty());
+        front.is_some_and(|front| one.starts_with(front))
+    };
+    name == pattern || is_below(name, pattern) || is_below(pattern, name)
 }
