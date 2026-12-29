@@ -21,6 +21,31 @@
           "address": {
             "type": "string",
             "description": "What it shows."
+          },
+          "zoom": {
+            "type": "number",
+            "minimum": 50,
+            "maximum": 150,
+            "description": "How large it is drawn, in percent. Left out: 100."
+          },
+          "runs": {
+            "type": "boolean",
+            "description": "It goes on while nobody sees it. Left out: it is closed after a while."
+          },
+          "sees": {
+            "enum": [
+              "iphone",
+              "android",
+              "ipad",
+              "android-tablet",
+              "tv"
+            ],
+            "description": "Which device the site is told that it is on. Left out: this PC."
+          },
+          "agent": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Instead of a device: the user's own text for the name of the browser."
           }
         },
         "required": [

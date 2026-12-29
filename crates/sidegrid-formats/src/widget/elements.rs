@@ -5,6 +5,7 @@ use super::resolve::Frame;
 use crate::bundle;
 use crate::explain::join;
 use crate::finding::Rule;
+use crate::foreign;
 use crate::levels;
 use crate::limit::is_over;
 use crate::names::{Slot, slots};
@@ -110,7 +111,7 @@ impl Check<'_> {
             let words = words_of("/$defs/Heat/properties/ramp/anyOf/0/enum");
             self.word_or_name(object, "ramp", &words, "is a word for its colours", at);
         }
-        for key in ["minutes", "change", "above", "step", "fullMinutes"] {
+        for key in ["minutes", "change", "above", "step", "fullMinutes", "zoom"] {
             if let Some(Value::String(name)) = object.get(key) {
                 self.number_name(name, &join(at, key));
             }
@@ -118,14 +119,22 @@ impl Check<'_> {
         if kind == "web" {
             let bool = [Kind::Bool];
             self.of_kind(object, "full", &bool, "switches true or false", kind, at);
-            self.of_kind(object, "keep", &bool, "switches true or false", kind, at);
-            if object.contains_key("keep") && !self.keeps {
-                self.sink.error(
-                    Rule::Inside,
-                    &join(at, "keep"),
-                    "only Sidegrid's own Web page widget can keep somebody signed in",
-                    "remove \"keep\", or put a Web page widget on the screen instead",
-                );
+            for key in ["keep", "runs"] {
+                self.of_kind(object, key, &bool, "switches true or false", kind, at);
+            }
+            for key in ["sees", "agent"] {
+                let text = [Kind::Text, Kind::Word];
+                self.of_kind(object, key, &text, "is a text", kind, at);
+            }
+            for key in foreign::KEEP {
+                if object.contains_key(key) && !self.keeps {
+                    self.sink.error(
+                        Rule::Inside,
+                        &join(at, key),
+                        "only Sidegrid's own Web page widget can use Sidegrid's own browser",
+                        format!("remove \"{key}\", or put a Web page widget on the screen instead"),
+                    );
+                }
             }
         }
         let lines = object.get("lines").and_then(Value::as_array);

@@ -34,6 +34,14 @@ pub fn mark_with_reset(root: &Path) -> io::Result<()> {
     set(root, RESET)
 }
 
+/// The reset has gone through, so another one that is undone has no say in it.
+pub fn reset_is_through(root: &Path) -> io::Result<()> {
+    if root.join(GOES).try_exists()? {
+        return mark(root);
+    }
+    Ok(())
+}
+
 /// The reset is undone, so it stays, unless somebody signed out besides.
 pub fn undo_reset(root: &Path) -> io::Result<()> {
     let mark = root.join(GOES);

@@ -1,0 +1,11 @@
+{
+  "about": "What a word is as one part of a name, such as a volume that was picked: the page asks for this name, and the server allows it.",
+  "cases": [
+    { "word": "Volume 1 (data)", "part": "volume-1-data" },
+    { "word": "  C:\\ ", "part": "c" },
+    { "word": "a.b__c", "part": "a-b-c" },
+    { "word": "Æ Øst 2", "part": "st-2" },
+    { "word": "İ1", "part": "i-1" },
+    { "word": "(!)", "part": "" }
+  ]
+}

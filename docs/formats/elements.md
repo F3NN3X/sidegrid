@@ -665,6 +665,10 @@ It starts with the word `web`.
 | `full` | `true` or `false` or [ValueName](README.md#valuename) | A button on it that has the card fill the display, or a setting that says so. The page isn't loaded again for it, and gets no more rights. Left out: false. | no |
 | `fullMinutes` | number (0 to 1440) or [ValueName](README.md#valuename) | After so many minutes the card goes back by itself: a number or a setting. A touch on the page itself can't be seen, so it doesn't count. 0 or left out: never. | no |
 | `keep` | `true` or `false` or [ValueName](README.md#valuename) | Keeps the user signed in to the site: true, or a setting that says so. Only Sidegrid's own Web page widget may have it, and only for sites in settings.json under safety.sites. It is shown in a display window of the app on this PC and nowhere else. Left out: false. | no |
+| `sees` | [ValueName](README.md#valuename) | With keep: the setting that says which device the site is told that it is on: pc, iphone, android, ipad, android-tablet, tv, or own for agent. Only Sidegrid's own Web page widget may have it. Left out: this PC. | no |
+| `agent` | [ValueName](README.md#valuename) | With sees at own: the setting with the text that the site gets as the name of the browser. Only Sidegrid's own Web page widget may have it. | no |
+| `runs` | `true` or `false` or [ValueName](README.md#valuename) | With keep: the site goes on while nobody sees it, such as one with music: true, or a setting that says so. Only Sidegrid's own Web page widget may have it. Left out: false, and it is closed after 5 minutes. | no |
+| `zoom` | number (50 to 150) or [ValueName](README.md#valuename) | How large the page is drawn, in percent: a number or a setting. A video has its own size. Left out: 100. | no |
 
 It also takes everything in [ElementCommon](#elementcommon).
 

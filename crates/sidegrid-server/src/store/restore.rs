@@ -229,6 +229,9 @@ fn forward(root: &Path, begun: &Begun) -> io::Result<()> {
         clock::millis().to_string().as_bytes(),
     )?;
     disk::remove(root, &root.join(MARK))?;
+    if begun.reset {
+        let _ = sites::reset_is_through(root);
+    }
     forget(root);
     Ok(())
 }

@@ -20,9 +20,9 @@ pub const RUN_SCENE: &str = "scenes.run";
 /// The command that ends one that runs.
 pub const STOP_SCENE: &str = "scenes.stop";
 
-/// The widget that can keep its user signed in, and its setting for that.
+/// The widget that can keep its user signed in, and its settings for that.
 const WEB_PAGE: &str = "sidegrid/web-page";
-const KEEP: &str = "keep";
+pub(crate) const KEEP: [&str; 4] = ["keep", "runs", "sees", "agent"];
 
 /// The value that has the user's scenes.
 const SCENES: &str = "scenes.list";
@@ -107,7 +107,7 @@ pub(crate) fn keeps_nobody(widget: &mut Value) {
         Value::Array(all) => all.iter_mut().for_each(keeps_nobody),
         Value::Object(all) => {
             if all.contains_key("web") {
-                all.remove("keep");
+                all.retain(|key, _| !KEEP.contains(&key.as_str()));
             }
             all.values_mut().for_each(keeps_nobody);
         }
@@ -172,7 +172,9 @@ impl<'a> Whose<'a> {
     /// can have some with the same ids; and that a web page keeps its user signed in.
     fn unpick(&self, widget: &str, settings: &mut Value) {
         if widget == WEB_PAGE {
-            settings.as_object_mut().map(|own| own.remove(KEEP));
+            let own = settings.as_object_mut();
+            own.into_iter()
+                .for_each(|own| own.retain(|id, _| !KEEP.contains(&id.as_str())));
         }
         let known = self.widget(widget).and_then(|w| w["settings"].as_array());
         let is_theirs = |from: &str| from == SCENES || is_personal(from);
@@ -233,7 +235,7 @@ mod tests {
 
     #[test]
     fn only_the_web_page_of_sidegrid_keeps_somebody_signed_in() {
-        let page = json!({ "row": [{ "web": "https://example.com", "keep": true, "full": true }, { "text": "a" }] });
+        let page = json!({ "row": [{ "web": "https://example.com", "keep": true, "sees": "set.sees", "full": true }, { "text": "a" }] });
         let left =
             json!({ "row": [{ "web": "https://example.com", "full": true }, { "text": "a" }] });
         for (package, view) in [("sidegrid", &page), ("mine", &left), ("acme.lights", &left)] {
@@ -327,7 +329,9 @@ mod tests {
             json!({ "pages": [{ "cards": [card, other] }], "pinned": [card, { "rail": [card, other] }] })
         };
         let url = "https://example.com";
-        let was = page(json!({ "url": url, "keep": true }));
+        let was = page(
+            json!({ "url": url, "keep": true, "runs": true, "sees": "own", "agent": "Other/1" }),
+        );
         for (package, left) in [
             ("mine", was.clone()),
             ("acme.desk", page(json!({ "url": url }))),

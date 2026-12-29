@@ -1,9 +1,10 @@
 import { expect, it } from "vitest";
 import pc from "../../../builtin/sources/pc/source.json";
 import cases from "../../../tests/cases/names.json";
+import parts from "../../../tests/cases/parts.json";
 import type { Widget, WireHistory, WireShownConnection } from "../../formats/types";
 import { Known } from "./known";
-import { Names } from "./names";
+import { Names, safe } from "./names";
 import type { Info } from "./reading";
 import { named } from "./rows";
 import { shownOn } from "./several";
@@ -132,6 +133,10 @@ it("calls a value of one in a list by its row's name and the field", () => {
   expect(called(`${disk}.temp`, [])).toEqual(guessed("sda 1"));
   expect(called(`${disk}.temp`)).toEqual(guessed("sda 1"));
   expect(new Set(asked)).toEqual(new Set(["pkg.acme.nas.home.disks"]));
+});
+
+it("writes a word as a part of a name as the server does", () => {
+  for (const { word, part } of parts.cases) expect(safe(word), word).toBe(part);
 });
 
 it("finds rows by a setting, against the cases both languages share", () => {

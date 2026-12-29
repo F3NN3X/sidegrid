@@ -3,13 +3,21 @@ import { Button } from "../../ui/button.tsx";
 import { Note } from "../../ui/note.tsx";
 import { signIn } from "./app.ts";
 
-/** Opens the app's window to sign in to a site. `isBare`: it stands in a list, and is told apart by the site. */
-export function SignIn({ address, isBare }: { address: string; isBare?: boolean }) {
+interface Props {
+  address: string;
+  /** It stands in a list, and is told apart by the site. */
+  isBare?: boolean;
+  /** What the site is told that it is on, as on the card that this is for. */
+  client?: { sees?: string; agent?: string };
+}
+
+/** Opens the app's window to sign in to a site. */
+export function SignIn({ address, isBare, client }: Props) {
   const [is, setIs] = useState<"opens" | { why: string }>();
   const open = async () => {
     setIs("opens");
     try {
-      await signIn(address);
+      await signIn(address, client);
       setIs(undefined);
     } catch (why) {
       setIs({ why: String(why) });
