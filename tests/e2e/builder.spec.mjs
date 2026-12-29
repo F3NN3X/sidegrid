@@ -2,7 +2,7 @@ import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { madeUpPc } from "./made-up.mjs";
-import { giveToken, SAVED } from "./server.mjs";
+import { giveToken, SAVED, savedText } from "./server.mjs";
 
 let pc;
 let token;
@@ -351,7 +351,7 @@ test("the script of a widget is changed as text, only when it can be read, and u
   const file = studio.getByLabel("Widget script");
   await expect(file).toHaveValue(first);
   await expect(studio.getByRole("region", { name: "Read permissions" })).toContainText("cpu.load");
-  const saved = () => readFileSync(join(folder, "view.js"), "utf8");
+  const saved = () => savedText(folder, "view.js");
   await file.fill(`\n${first.replace("});", "}")}`);
   await expect(studio.getByRole("list", { name: "Mistakes" })).toContainText(/Line [23]/);
   await studio.keyboard.press("Control+s");
