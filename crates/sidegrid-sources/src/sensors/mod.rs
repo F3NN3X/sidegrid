@@ -25,7 +25,7 @@ use crate::reading::{Described, State, Stop};
 pub use extra::{Extra, Share};
 pub use others::OtherPcs;
 use pc::Picks;
-use programs::{Client, Miss, Not, chosen, client, empty, is_usual_there, place, reads};
+use programs::{Client, Miss, Not, TOO_LARGE, chosen, client, empty, is_usual_there, place, reads};
 pub use programs::{Program, Refusal, attempt, programs};
 use reader::{Body, Found, find, key_at, note, parse};
 use rust_panel::Api;
@@ -44,6 +44,7 @@ pub struct SensorApi {
     kept: tokio::sync::Mutex<Kept>,
     infopanel: infopanel::StandIns,
     share: Arc<Share>,
+    stay: Option<Duration>,
 }
 
 /// While InfoPanel 2 is read and nothing was chosen, the others are looked for each time after this many answers: they come first.
@@ -75,6 +76,7 @@ impl SensorApi {
             kept: tokio::sync::Mutex::default(),
             infopanel: None,
             share: Arc::default(),
+            stay: None,
         }
     }
 
@@ -88,6 +90,14 @@ impl SensorApi {
     pub fn with_infopanel(mut self, ports: Arc<std::sync::Mutex<Vec<(u16, u32)>>>) -> Self {
         self.infopanel = Some(ports);
         self
+    }
+
+    /// For tests: a picture stays for this long after the last who asked for it.
+    pub fn with_stay(self, stay: Duration) -> Self {
+        Self {
+            stay: Some(stay),
+            ..self
+        }
     }
 
     pub fn every(every: Duration) -> Self {
@@ -147,6 +157,7 @@ impl SensorApi {
                 || api.as_ref().is_some_and(key)
         };
         let mut pictures = pictures::Pictures::default();
+        pictures.stay = self.stay;
         reads(Some(found.place()));
         // The connection to InfoPanel 2 that is known not to be read, and the one that didn't help while there are no readings.
         let mut extra = None;
@@ -196,6 +207,7 @@ impl SensorApi {
                     Ok(answer) => {
                         self.share.told(found.place(), api.as_ref(), &answer);
                         let every = generic::all(generic::Front::Main, &answer.sensors, &mut kinds);
+                        generic::forget(&mut kinds, &every.described, 2 * wire::MOST);
                         if described.as_ref() != Some(&every.described) {
                             context.describe(every.described.clone());
                             described = Some(every.described);
@@ -312,8 +324,8 @@ impl SensorApi {
                         context.state(State::Waiting);
                         waiting = true;
                         // It is looked for again, and what is wrong is said there: it can have another port by now.
-                        let is_refused = matches!(why, Miss::Pair);
-                        if is_refused || (misses >= FAILURES && own.is_some()) {
+                        let is_sure = matches!(why, Miss::Pair | Miss::Large);
+                        if is_sure || (misses >= FAILURES && own.is_some()) {
                             return Ok(());
                         }
                         if misses >= FAILURES {
@@ -344,6 +356,9 @@ impl SensorApi {
             match find(context, client, &self.infopanel).await {
                 Ok(found) => return Some(found),
                 Err(Stop { code, say }) => {
+                    if code == TOO_LARGE {
+                        context.log_once(TOO_LARGE, &say);
+                    }
                     if said.as_ref() != Some(&say) {
                         context.state(State::Stopped {
                             code: code.to_string(),

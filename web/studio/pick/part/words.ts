@@ -4,10 +4,12 @@ import { own } from "../../../engine/own.ts";
 import type { Names } from "../../../engine/values/names.ts";
 import type { Info } from "../../../engine/values/reading.ts";
 import type { Setting, Widget } from "../../../formats/types.ts";
+import { useAround } from "../../draw/around.ts";
 import { useFormAround, useRead } from "../../form/around.tsx";
 import { inWords } from "../../form/words.ts";
 import { FORMATS } from "./fields.ts";
 import { fieldsIn, kindOf, type Spec } from "./parts.ts";
+import { takesOf } from "./shared.ts";
 
 export type Fields = Readonly<Record<string, Info>>;
 const NO_FIELDS: Fields = {};
@@ -41,6 +43,7 @@ export function calledHere(widget: Widget, names: Names, fields: Fields, said: s
     return ids.length > 0 ? `${last} by ${ids.join(" and ")}` : `${last} of each one`;
   }
   if (first === "item") return own(fields, rest.join("."))?.label ?? lastOf(name);
+  if (first === "take") return `“${takesOf(widget).find((one) => one.id === next)?.title ?? inWords(next)}”`;
   if (first === "my") return `${inWords(next)}, as it remembers`;
   if (first === "this") return names.about(name)?.label ?? lastOf(name);
   if (name === "n") return "List position";
@@ -91,9 +94,14 @@ export function saysOf(spec: Spec, called: (name: string) => string): string {
 /** The same for many at once: a value nobody describes has the last word of its name. */
 export function useSaid(widget: Widget): (spec: Spec) => string {
   const { names } = useFormAround();
+  const pieces = useAround()?.pieces;
   return useMemo(() => {
     const called = (name: string) =>
       calledHere(widget, names, NO_FIELDS, name) ?? names.about(name.split(" of ")[0] ?? name)?.label ?? lastOf(name);
-    return (spec) => saysOf(spec, called);
-  }, [widget, names]);
+    return (spec) => {
+      const { piece } = spec;
+      if (typeof piece === "string") return pieces?.get(piece)?.doc?.title ?? piece;
+      return saysOf(spec, called);
+    };
+  }, [widget, names, pieces]);
 }

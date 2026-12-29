@@ -43,6 +43,8 @@ interface Props {
   onSetting: (id: string) => void;
   /** Lets each card choose it. Undefined: there are as many settings as there can be. */
   onTie?: (field: Field) => void;
+  /** What the button for that says. */
+  tieTip?: string;
   /** What a setting is as long as no card chose anything. */
   usualOf: (id: string) => unknown;
 }
@@ -52,7 +54,7 @@ const NONE = "";
 
 /** One thing that can be said of a part, with what is said of it now. What the control has no way to show is told as it stands, and stays. */
 export function FieldLine(props: Props) {
-  const { field, spec, setSpec, settingTitle, onSetting, onTie, usualOf } = props;
+  const { field, spec, setSpec, settingTitle, onSetting, onTie, tieTip, usualOf } = props;
   const { key, title, hint, control, isNeeded } = field;
   const value = spec[key];
   const isMap = key === "state" && typeof value === "object";
@@ -73,7 +75,9 @@ export function FieldLine(props: Props) {
       isWide={!isTall && control.is !== "switch" && control.is !== "number"}
       onReset={value === undefined || isNeeded || hasOwnWay ? undefined : back}
       more={
-        canTie ? { icon: "tag", tip: "Customise per card", isWritten: isTall, onPress: () => onTie(field) } : undefined
+        canTie
+          ? { icon: "tag", tip: tieTip ?? "Customise per card", isWritten: isTall, onPress: () => onTie(field) }
+          : undefined
       }
     >
       <div className={styles.control}>
@@ -218,14 +222,14 @@ interface OneProps {
 }
 
 /** One value: a field of the list it is in, or any there is. */
-function OneValue({ value, fields, only, none, onValue }: OneProps) {
+export function OneValue({ value, fields, only, none, onValue }: OneProps) {
   const { names } = useFormAround();
   const nameOf = useNameOf();
   const now = typeof value === "string" ? value : NONE;
   const its = Object.entries(fields).filter(
     ([, { type = "number" }]) => !only || (only as readonly unknown[]).includes(type),
   );
-  const isPlain = now === NONE || (PLAIN_NAME.test(now) && !isOfItem(now) && !/^(set|my)\./.test(now));
+  const isPlain = now === NONE || (PLAIN_NAME.test(now) && !isOfItem(now) && !/^(set|my|take)\./.test(now));
   const choice = its.length > 0 && (
     <Choice
       aria-label="Per list item"
@@ -334,10 +338,10 @@ interface TextProps extends Pick<Props, "fields" | "written"> {
 }
 
 /** What stands in braces only where it stands: of the item, of the settings, or of what the widget remembers. */
-const HERE = /^(item\..+|n|now|my\..+|connections?\b.*)$/;
+const HERE = /^(item\..+|n|now|my\..+|take\..+|connections?\b.*)$/;
 
 /** A text with values in it, in braces. One from the list is put at its end. */
-function TextWithValues({ value, fields, written, isNeeded, onValue }: TextProps) {
+export function TextWithValues({ value, fields, written, isNeeded, onValue }: TextProps) {
   const { names } = useFormAround();
   if (value !== undefined && typeof value !== "string") return <AsItStands>{JSON.stringify(value)}</AsItStands>;
   const now = value ?? NONE;

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PieceElement",
+  "description": "A shared part of your own, by its name. Only in widgets of your own: a file that is shared holds what is in it instead.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../element-common.schema.json"
+    }
+  ],
+  "properties": {
+    "piece": {
+      "$ref": "../id.schema.json",
+      "description": "Which one."
+    },
+    "with": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "../id.schema.json"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 400
+      },
+      "maxProperties": 12,
+      "description": "What differs here, by the ids of its takes. A value can also be one of this widget: item.load, set.which."
+    }
+  },
+  "required": [
+    "piece"
+  ],
+  "unevaluatedProperties": false
+}

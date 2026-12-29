@@ -8,7 +8,7 @@ import { nextId } from "./names.ts";
 export { idFor, LONGEST, MINE, nextId } from "./names.ts";
 
 export const NOT_THERE = "Server not responding. Check that Sidegrid is running.";
-export type Kind = "screens" | "widgets" | "themes";
+export type Kind = "screens" | "widgets" | "pieces" | "themes";
 
 /** No answer came, so nobody knows whether it was done. */
 export const GONE = "gone";

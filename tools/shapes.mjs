@@ -27,12 +27,22 @@ function plain(schema, where) {
   );
 }
 
+/** What only a file can have: a shared part is filled in where that is read, and what a script answers never is. */
+const IN_FILES = ["PieceElement"];
+const without = (shape) =>
+  Object.fromEntries(
+    Object.entries(shape).map(([key, value]) => [
+      key,
+      key === "anyOf" || key === "oneOf" ? value.filter((one) => !IN_FILES.includes(one.$ref)) : value,
+    ]),
+  );
+
 function read() {
   const { $defs } = JSON.parse(readFileSync(BUNDLE, "utf8"));
   const found = {};
   const take = (name) => {
     if (found[name]) return;
-    found[name] = plain($defs[name], name);
+    found[name] = without(plain($defs[name], name));
     for (const [, next] of JSON.stringify(found[name]).matchAll(/"\$ref":"([^"]+)"/g)) take(next);
   };
   ROOTS.forEach(take);

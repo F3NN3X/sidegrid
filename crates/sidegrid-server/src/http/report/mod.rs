@@ -20,7 +20,7 @@ use std::sync::Arc;
 /// So many lines of each log are in it, the last ones.
 const LAST: usize = 60;
 /// Why a source or a connection doesn't read, as the sources say it. Any other word isn't told.
-pub(super) const CODES: [&str; 34] = [
+pub(super) const CODES: [&str; 35] = [
     "calendar.client",
     "calendar.fetch",
     "client",
@@ -47,6 +47,7 @@ pub(super) const CODES: [&str; 34] = [
     "refused",
     "service",
     "thread",
+    "too-large",
     "twitch",
     "unavailable",
     "unreadable",
@@ -235,6 +236,7 @@ fn made(shared: &Shared) -> String {
         format!("More in the log: {}", yes(is_debug)),
         format!("Custom screens: {}", count(store, Kind::Screens)),
         format!("Custom widgets: {}", count(store, Kind::Widgets)),
+        format!("Shared parts: {}", count(store, Kind::Pieces)),
         format!("Custom themes: {}", count(store, Kind::Themes)),
         format!("Packages: {packages}"),
     ];
