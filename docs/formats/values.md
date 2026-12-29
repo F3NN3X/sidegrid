@@ -343,6 +343,25 @@ Who is in your call and who talks, with mute, deafen and leave, and the voice ch
 | `discord.join` | Join a Discord voice channel | channel (text) |
 | `discord.move` | Go to another Discord voice channel | channel (text) |
 
+### Energy used
+
+Energy and cost today, yesterday and this month, counted from the power readings.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `energy.today` | Energy used today | number, Wh |
+| `energy.today.cost` | Energy cost today | number |
+| `energy.today.time` | Time measured today | number, s |
+| `energy.yesterday` | Energy used yesterday | number, Wh |
+| `energy.yesterday.cost` | Energy cost yesterday | number |
+| `energy.yesterday.time` | Time measured yesterday | number, s |
+| `energy.month` | Energy used this month | number, Wh |
+| `energy.month.cost` | Energy cost this month | number |
+| `energy.month.time` | Time measured this month | number, s |
+| `energy.of` | What the energy is measured by | word: cpu, gpu, parts, whole, mixed |
+| `energy.month.of` | What the energy this month is measured by | word: cpu, gpu, parts, whole, mixed |
+| `energy.currency` | Currency of the energy cost | text |
+
 ### Game
 
 Current frame rate, frame times and performance limits.
@@ -397,6 +416,17 @@ Heart rate from a Bluetooth strap or watch, through Rust Panel's Heart rate plug
 | `heart.average` | Average heart rate since connecting | number, bpm |
 | `heart.highest` | Highest heart rate since connecting | number, bpm |
 | `heart.connected` | Heart rate device connected | bool |
+
+### Connection health
+
+Whether the network, the router, the provider or the internet is in trouble. While it is shown, Sidegrid pings your router and Cloudflare (1.1.1.1 and 1.0.0.1).
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `internet.state` | Where the connection has trouble | word: waiting, ok, link, unsure, router-gone, router-losing, router-slow, provider-gone, provider-losing, provider-slow, internet-gone, internet-losing, internet-slow, ipv6, vpn-ok, vpn-gone, vpn-losing, vpn-slow |
+| `internet.ms` | Response time of the internet | number, ms |
+| `internet.lost` | Data lost on the way to the internet | number, % |
+| `internet.parts` | Parts of the connection | list of items with id, name, state, ms, lost |
 
 ### Music
 
@@ -590,10 +620,10 @@ What the sensors of this PC say: processor, graphics card, memory, drives, netwo
 | `drives.read` | Combined drive read speed | number, B/s |
 | `drives.write` | Combined drive write speed | number, B/s |
 | `drives.hottest` | Hottest drive | number, °C |
-| `pc.sensors` | All temperatures, fans and power | list of items with id, name, kind, temp, fan, power |
+| `pc.sensors` | All temperatures, fans and power | list of items with id, name, kind, temp, fan, power, part |
 | `temps` | Temperatures | list of items with name, temp, limit, kind |
 | `power.total` | Processor and graphics power | number, W |
-| `power.parts` | Power by component | list of items with name, power, limit |
+| `power.parts` | Power by component | list of items with name, power, limit, kind |
 | `fans` | Fans | list of items with name, speed, duty |
 | `programs` | Programs | list of items with name, cpu, memory, count |
 | `programs.count` | Processes | number |

@@ -81,6 +81,7 @@ impl Pc<'_> {
                 limit,
                 power: None,
                 power_limit: None,
+                is_inside: false,
             });
             reads.extend(read);
             writes.extend(write);

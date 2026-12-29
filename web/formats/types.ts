@@ -8014,6 +8014,7 @@ export interface Settings {
   games?: GamesSettings;
   notices?: NoticeSettings;
   pc?: PcSettings;
+  energy?: EnergySettings;
   calendar?: CalendarSettings;
   /**
    * Writes more down, for finding a fault. Left out: false.
@@ -8566,6 +8567,23 @@ export interface PcSettings {
    * The network card, by the name Sidegrid shows. Left out: the one that moves the most.
    */
   adapter?: string;
+}
+/**
+ * What the energy costs, and by which reading it is counted.
+ */
+export interface EnergySettings {
+  /**
+   * The price of one kWh, in the currency below. Left out: no cost is shown.
+   */
+  price?: number;
+  /**
+   * What stands before a cost, such as € or kr. Left out: nothing.
+   */
+  currency?: string;
+  /**
+   * The sensor that measures the whole PC, by its id in pc.sensors. Left out: processor and graphics card are counted.
+   */
+  sensor?: string;
 }
 /**
  * What counts as soon in the calendar.

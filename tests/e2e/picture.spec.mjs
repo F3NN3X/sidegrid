@@ -56,6 +56,20 @@ test("every widget has room for what it shows, from its least size on", async ({
   expect(failed).toEqual([]);
 });
 
+test("a price without a currency is shown as a cost, with nothing missing in front of it", async ({ page }) => {
+  for (const [currency, shown] of [
+    [null, "Cost 0.37"],
+    ["€", "€ 0.37"],
+  ]) {
+    const values = encodeURIComponent(JSON.stringify({ "energy.currency": currency, "energy.today.cost": 0.37 }));
+    for (const size of ["180x120", "340x300"]) {
+      await drawn(page, "energy-cost", `widget=sidegrid/energy&samples=usual&sizes=${size}&values=${values}`);
+      await expect(page.locator("#app")).toContainText(shown);
+      await expect(page.locator("#app")).not.toContainText("–");
+    }
+  }
+});
+
 test("the dot with a light's color stays round where there is little room", async ({ page }) => {
   await drawn(page, "pc-lights", "widget=sidegrid/pc-lights");
   const dots = await page

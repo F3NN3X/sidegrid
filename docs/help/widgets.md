@@ -120,6 +120,10 @@ Used and free space by drive, as a list, bars, blocks or a single drive.
 
 You choose: View, Drive, Drives, Sort by, File system and capacity, Used space, Your drives.
 
+### Energy used
+
+Energy your PC used today, yesterday and this month, with its cost.
+
 ### Fans
 
 Fan speeds with rotating icons.
@@ -444,6 +448,12 @@ You choose: View, Include past alerts, Maximum.
 Claude Code and Codex sessions, limits and token usage.
 
 You choose: View, Agents, Limits, Sessions, Tokens by day, Models and projects, Limit style, Limit display, Estimated time to limit, Today's token breakdown, Daily view.
+
+### Connection health
+
+Whether your network, the router, the provider or the internet is in trouble. It pings your router and Cloudflare.
+
+You choose: View.
 
 ### Data sources
 
