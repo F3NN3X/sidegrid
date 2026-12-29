@@ -1,9 +1,10 @@
 //! What can be connected: the sources of Sidegrid's own that say in their source.json what they need, and the plugins that are installed.
+use super::device;
 use super::tokens::TOKENS;
 use super::typed::origin;
 use serde_json::{Map, Value, json};
-use sidegrid_formats::embedded_sources;
 use sidegrid_formats::installed::Brought;
+use sidegrid_formats::{embedded_sources, is_device};
 use sidegrid_sources::accounts::goes_to;
 use sidegrid_sources::deck::KEY;
 use std::collections::BTreeMap;
@@ -52,6 +53,8 @@ pub struct Kind {
     pub fields: Vec<Value>,
     /// It is what a plugin connects to.
     pub plugin: bool,
+    /// A device that speaks SNMP, so the app asks for what signs in itself.
+    pub device: bool,
     /// Where the source says it, and the source.
     from: Value,
     source: Option<&'static Value>,
@@ -83,6 +86,7 @@ fn read(id: &str, source: &'static Value) -> Option<Kind> {
         },
         fields: from["fields"].as_array().cloned().unwrap_or_default(),
         plugin: false,
+        device: false,
         from: from.clone(),
         source: Some(source),
     })
@@ -91,6 +95,9 @@ fn read(id: &str, source: &'static Value) -> Option<Kind> {
 /// The same of a plugin, as its plugin.json has it.
 fn read_plugin(package: &str, from: &Value) -> Kind {
     let address = text(from, "address");
+    let device = is_device(from);
+    let mut fields = if device { device::fields() } else { Vec::new() };
+    fields.extend(from["fields"].as_array().cloned().unwrap_or_default());
     Kind {
         belongs: format!("{package}/{}", text(from, "id")),
         title: text(from, "title"),
@@ -102,8 +109,9 @@ fn read_plugin(package: &str, from: &Value) -> Kind {
         one: false,
         decks: false,
         sign_in: None,
-        fields: from["fields"].as_array().cloned().unwrap_or_default(),
+        fields,
         plugin: true,
+        device,
         from: from.clone(),
         source: None,
     }
@@ -187,14 +195,20 @@ impl Kind {
             || all.any(|f| f["id"] == field && f["type"] == "secret")
     }
 
-    /// The secrets it can't do without.
-    pub fn needs(&self) -> impl Iterator<Item = &str> {
+    /// The secrets it can't do without, with these fields filled in.
+    pub fn needs(&self, fields: &Map<String, Value>) -> impl Iterator<Item = &str> {
+        let device = if self.device {
+            device::needs(fields)
+        } else {
+            Vec::new()
+        };
         let link = (self.address == Address::Link).then_some(LINK);
         let all = self.fields.iter();
         let needed = all.filter(|f| f["type"] == "secret" && f["required"] == true);
         let made = self.decks.then_some(KEY);
         link.into_iter()
             .chain(made)
+            .chain(device)
             .chain(needed.filter_map(|f| f["id"].as_str()))
     }
 
@@ -220,9 +234,13 @@ impl Kind {
         }
         if self.plugin {
             // How it signs in is the server's to know.
-            for key in ["id", "auth", "rate"] {
+            for key in ["id", "auth", "rate", "speaks"] {
                 told.remove(key);
             }
+        }
+        if self.device {
+            told.insert("fields".into(), self.fields.clone().into());
+            told.insert("onlyWith".into(), device::only_with());
         }
         if let Address::Fixed(to) = &self.address {
             told.remove("address");

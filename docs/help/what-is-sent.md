@@ -69,6 +69,8 @@ The other things about [coding agents](coding-agents.md) stay on this PC.
 
 Music, volumes and notifications are read from Windows, and aren't sent to any service.
 
+**Devices over SNMP**, such as a NAS, are asked by a package for the values named before installation, as often as it says. Sidegrid sends this only to addresses on your own network. With SNMP v3 your password isn't sent. With v2c the community is sent unencrypted with every question.
+
 ## Your own network
 
 Sidegrid listens so that displays can show your screens. It listens to this PC only, until you switch on **Let other devices connect** in [Settings › Network](settings:network). The port is 3922 unless you change it.

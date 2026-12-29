@@ -62,6 +62,7 @@ pub use package::{
 };
 pub use path::{at, fill_path, holds, percent_decode};
 pub use plugin::braces;
+pub use plugin::snmp::{FIELDS as DEVICE_FIELDS, SECRETS as DEVICE_SECRETS, speaks as is_device};
 pub use plugin_run::{Example, examples};
 pub use reading::{CHECKS, NotLooked, Reading, read_file};
 pub use scaffold::{Kind, create, guide_for_own_theme};

@@ -11,7 +11,7 @@ use std::collections::VecDeque;
 use std::sync::Mutex;
 
 /// A key that is shorter is looked for only within the sign-in: a password such as "admin" is also a word that many answers have.
-const SHORTEST: usize = 8;
+pub(super) const SHORTEST: usize = 8;
 
 /// So many forms of a connection's sessions are looked for: a server can still repeat one that was given up.
 const SESSIONS: usize = 12;

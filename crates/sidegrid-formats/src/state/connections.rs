@@ -5,6 +5,7 @@ use super::{address, items, text, unique};
 use crate::explain::{join, suggest};
 use crate::finding::{Level, Rule, Sink};
 use crate::package::{embedded_sources, exact_file, read_json};
+use crate::plugin::snmp;
 use serde_json::{Value, json};
 use std::path::Path;
 
@@ -125,10 +126,14 @@ fn declared(belongs: &str, root: &Path, at: &str, sink: &mut Sink) -> Option<Dec
         );
         return None;
     };
-    Some(Declared {
-        plugin: true,
-        ..Declared::of(items(found.get("fields")))
-    })
+    let mut own = Declared::of(items(found.get("fields")));
+    if snmp::speaks(found) {
+        // The app asks for these itself.
+        own.fields.extend(snmp::FIELDS.map(str::to_string));
+        own.secrets.extend(snmp::SECRETS.map(str::to_string));
+    }
+    own.plugin = true;
+    Some(own)
 }
 
 fn one(connection: &Value, at: &str, root: &Path, sink: &mut Sink) {

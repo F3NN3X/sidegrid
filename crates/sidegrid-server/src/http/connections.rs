@@ -345,10 +345,14 @@ async fn attempt_plugin(
         plugins.attempt(&belongs, connection, saved.as_deref())
     });
     let mut told = value!({ "ok": true, "say": "Connection successful." });
-    if let Err((say, shows)) = done.await.map_err(|_| Wrong::failed())? {
-        told = value!({ "ok": false, "say": say });
-        if let Some(shows) = shows {
-            told["certificate"] = shows.into();
+    match done.await.map_err(|_| Wrong::failed())? {
+        Ok(None) => {}
+        Ok(Some(name)) => told["say"] = format!("Connected to {name}.").into(),
+        Err((say, shows)) => {
+            told = value!({ "ok": false, "say": say });
+            if let Some(shows) = shows {
+                told["certificate"] = shows.into();
+            }
         }
     }
     Ok(json(StatusCode::OK, &told))
