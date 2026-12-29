@@ -37,6 +37,10 @@ impl Net {
                 let Some(next) = next.and_then(|next| target.join(&next).ok()) else {
                     return Ok(None);
                 };
+                // As the address itself: only the usual port.
+                if next.port().is_some() {
+                    return Ok(None);
+                }
                 target = self.target(&next);
                 continue;
             }

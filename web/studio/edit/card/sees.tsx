@@ -28,8 +28,11 @@ export interface Seen {
   agent?: string;
 }
 /** What the app is told of it, as the server tells it for the card. */
-export const clientOf = ({ sees, agent }: Seen): Seen =>
-  sees === OWN ? { agent: agent?.trim() } : sees && sees !== PC ? { sees } : {};
+export const clientOf = ({ sees, agent }: Seen): Seen => {
+  if (sees === OWN) return { agent: agent?.trim() };
+  // One that isn't known, from a file changed by hand, is this PC, as on the card.
+  return sees !== PC && DEVICES.some(({ value }) => value === sees) ? { sees } : {};
+};
 
 export function Sees({ sees = PC, agent = "", set }: Seen & { set: (what: "sees" | "agent", to?: string) => void }) {
   return (
