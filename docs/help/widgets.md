@@ -461,6 +461,12 @@ Data sources and connection status.
 
 You choose: View.
 
+### News headlines
+
+The latest headlines from the news sites you choose.
+
+You choose: Feeds.
+
 ### Ping
 
 Response times and missed replies for a host such as a router or website.

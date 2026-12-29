@@ -15,6 +15,7 @@ use sidegrid_sources::{Connection, Secret, other_pcs};
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::sync::Arc;
+use url::Url;
 
 const MOST: usize = 300;
 const FOUR_PCS: &str = "Up to four other PCs can be added. Remove one first.";
@@ -158,6 +159,11 @@ impl Saved {
         // A place goes by what it was found by, and a host by its own name.
         let mut named = ["place", "host"].iter();
         let named = named.find_map(|name| good.fields.get(*name)?.as_str());
+        // One of several feeds is known by the site it is of, until it says its own name. An address of numbers tells nothing.
+        let site = good.address.as_deref().filter(|_| kind.belongs == "news");
+        let site = site.and_then(|address| Url::parse(address).ok());
+        let site = site.as_ref().and_then(Url::domain);
+        let named = named.or(site.map(|site| site.trim_start_matches("www.")));
         let title = good.title.as_deref().or(named).unwrap_or(&kind.title);
         let title: String = title.chars().take(LONGEST_TITLE).collect();
         let mut keys = self.keys()?;
