@@ -3,6 +3,7 @@
 import levels from "../../builtin/levels.json";
 import { within } from "../engine/values/names";
 import type { Source as SourceFile, Value, WireHistory, WireValue } from "../formats/types";
+import { CAMERA, isCamera, scene } from "./scenes";
 
 export const SAMPLES = ["usual", "trouble", "missing", "long", "largest"] as const;
 export type Sample = (typeof SAMPLES)[number];
@@ -296,6 +297,8 @@ const TEXTS: Record<string, string[]> = {
   ],
   "steam.news.game": ["Tin Rockets", "Harbour Lights", "Low Orbit"],
   "steam.news.date": ["Dec 18", "Dec 12", "Nov 30"],
+  "calendar.next": ["Team lunch"],
+  "calendar.month": ["September 2026"],
   "scenes.list.name": ["Start streaming", "Good night", "Film"],
   "scenes.list.text": ["Step 2 of 5"],
   "agents.sessions.agent": ["Claude Code", "Codex"],
@@ -489,6 +492,8 @@ function numberOf(name: string, value: Value, sample: Sample, known: Known, i: n
     typeof value.max === "string" && known[value.max]
       ? numberOf(value.max, known[value.max], sample, known, 0)
       : value.max;
+  // Not one of the numbers that differ: the week that the made-up day, 30 September 2026, is in.
+  if (name === "calendar.week" && sample !== "largest") return 40;
   const [usual, largest] = OWN[name] ?? NUMBERS[value.unit ?? ""] ?? [37, 99_999];
   const isTop = typeof top === "number";
   if (sample === "largest") return isTop ? top : largest;
@@ -650,18 +655,24 @@ const SIZES: [string, number, number][] = [
 ];
 /** Each is drawn once: a wall of games on many cards would keep the page busy for longer than it is waited for. */
 const DRAWN = new Map<string, Promise<Blob | undefined>>();
-/** A picture for a value that is one: two colours and a round, in the size such a one has. */
+/** A picture for a value that is one: a place for what a camera sees, and else two colours and a round, in the size such a one has. */
 export function pictureOf(name: string): Promise<Blob | undefined> {
   const picture = DRAWN.get(name) ?? drawnFor(name);
   DRAWN.set(name, picture);
   return picture;
 }
 
-async function drawnFor(name: string): Promise<Blob | undefined> {
-  const [, width, height] = SIZES.find(([word]) => name.includes(word)) ?? ["", 240, 240];
+async function drawnFor(name: string, isPlayed = false): Promise<Blob | undefined> {
+  const sized = SIZES.find(([word]) => name.includes(word));
+  const isSeen = isPlayed || (!sized && isCamera(name));
+  const [width, height] = isSeen ? CAMERA : sized ? [sized[1], sized[2]] : [240, 240];
   const canvas = new OffscreenCanvas(width, height);
   const context = canvas.getContext("2d");
   if (!context) return undefined;
+  if (isSeen) {
+    scene(context, name);
+    return canvas.convertToBlob();
+  }
   const hue = [...name].reduce((sum, letter) => sum + letter.charCodeAt(0) * 7, 0) % 360;
   context.fillStyle = `hsl(${hue} 45% 38%)`;
   // Only the letters of a logo are drawn, and what is behind it is seen.
@@ -680,9 +691,9 @@ async function drawnFor(name: string): Promise<Blob | undefined> {
   return canvas.convertToBlob();
 }
 
-/** The same in the place of a clip or a stream. */
+/** The same in the place of a clip or a stream, which only a camera has: its name need not say so. */
 export async function playedOf(name: string) {
-  const picture = await pictureOf(name);
+  const picture = await drawnFor(name, true);
   return picture && { address: URL.createObjectURL(picture), kind: "pictures" as const };
 }
 
