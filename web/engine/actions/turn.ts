@@ -10,6 +10,8 @@ export interface Ring extends Point {
 export const SWEEP = 270;
 /** Nearer to the middle than this part of the radius nobody can tell which way a finger goes round. */
 const MIDDLE = 0.35;
+/** Farther out than this part of the radius it is beside the ring, where a swipe turns the page. */
+const BESIDE = 1.2;
 /** More than this at once is no turn: the finger went across. */
 const MOST = 90;
 
@@ -26,9 +28,9 @@ export class Turn {
     this.#at = this.#angle(from);
   }
 
-  /** Whether it came down on the ring, and not in the middle of it. */
+  /** Whether it came down on the ring, and not in the middle of it or beside it. */
   get isOn() {
-    return this.#angle(this.#from) !== undefined;
+    return this.#angle(this.#from) !== undefined && this.#far(this.#from) <= this.#ring.radius * BESIDE;
   }
 
   #far = ({ x, y }: Point) => Math.hypot(x - this.#ring.x, y - this.#ring.y);

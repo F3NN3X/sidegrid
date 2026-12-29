@@ -24,3 +24,8 @@ it("one that goes through the middle turns nothing by that", () => {
   expect(new Turn(ring, at(180)).by(at(5))).toBe(0);
   expect(new Turn(ring, at(0, 5)).isOn).toBe(false);
 });
+
+it("one that comes down beside the ring is no turn", () => {
+  expect(new Turn(ring, at(90, 55)).isOn).toBe(true);
+  expect(new Turn(ring, at(90, 80)).isOn).toBe(false);
+});

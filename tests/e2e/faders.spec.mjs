@@ -152,6 +152,21 @@ test("a dial is turned along its ring from where it is, and a tap on it does not
   await expect.poll(last).toBe(85);
 });
 
+test("a dial goes on from what it says when the finger first turns it, not from when it came down", async ({
+  page,
+}) => {
+  await drawnAs(page, { style: "dial" });
+  const finger = await fingerOn(page);
+  await finger.down(170);
+  await page.waitForTimeout(250);
+  pc.set({ "made.volume": 20 });
+  await expect(slider).toHaveValue("20");
+  await finger.to(170 + 27);
+  await expect(slider).toHaveValue("30");
+  await finger.up();
+  await expect.poll(last).toBe(30);
+});
+
 test("a dial turns under a finger that is read over USB", async ({ page }) => {
   let say;
   await drawnAs(page, { style: "dial" }, undefined, {

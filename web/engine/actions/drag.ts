@@ -192,7 +192,7 @@ export class Drag implements Touched {
     const { node, isUpright, ends, fingers } = this.#given;
     const ring = this.#given.ring?.();
     const turn = ring && new Turn(ring, from);
-    // The middle of a dial is for what the dial stands on.
+    // The middle of a dial, and what is beside it, are for what the dial stands on.
     if (turn && !turn.isOn) return undefined;
     /** How far a dial is turned, also between two steps. */
     let turned: number | undefined;
@@ -206,9 +206,11 @@ export class Drag implements Touched {
       const to = (share: number) => scale.low + Math.min(Math.max(share, 0), 1) * long;
       if (turn) {
         const by = turn.by(at);
+        if (by === 0) return;
+        // Asked at the first turn: under a finger that only rests, something else may still change it.
         turned ??= this.#given.current?.();
+        if (turned === undefined) return;
         // Where it ends it stays, and goes back with the finger at once.
-        if (by === 0 || turned === undefined) return;
         turned = to((turned - scale.low) / long + by / SWEEP);
         return this.#set(stepped(turned, scale), scale);
       }
