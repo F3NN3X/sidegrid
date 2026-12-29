@@ -61,7 +61,8 @@ test("another PC is let in by its code, edits, and is out at once", async ({ pag
     .check();
   await expect.poll(async () => (await read("/api/files/settings")).network.edit).toBe(true);
 
-  await other.goto(studio);
+  // The server reads its settings again a moment after they are written.
+  await expect.poll(async () => (await other.goto(studio)).status()).toBe(200);
   expect(await other.evaluate(() => isSecureContext)).toBe(false);
   const code = other.getByLabel("Code");
   await expect(code).toHaveText(/^[A-Z]{6}$/);
