@@ -57,6 +57,15 @@ OBS Studio stream status, scenes and bitrate.
 2. Turn the server on.
 3. Choose Show Connect Info, and copy the password.
 
+## OpenRGB
+
+Profiles, colors and brightness for the lights that OpenRGB knows. Only on this PC.
+
+1. Install OpenRGB 0.7 or newer on this PC, and see that it finds your lights.
+2. In OpenRGB, open SDK Server and start the server. Have it start with OpenRGB in its settings.
+3. Save a profile in OpenRGB with your lights as they are now. Loading it brings them back.
+4. Leave the port as it is.
+
 ## Sensors of another PC
 
 Show temperatures, loads and fans of another PC beside those of this one. Rust Panel has to run there. Up to four PCs.

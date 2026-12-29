@@ -1,4 +1,5 @@
 //! Runs a plugin's script on the answers saved in `dev/`, and holds what it returns against plugin.json.
+use crate::effect::limits;
 use crate::explain::join;
 use crate::finding::{Level, Rule, Sink};
 use crate::names::nearest;
@@ -7,7 +8,7 @@ use crate::path::{fill_path, holds};
 use crate::widget::safe;
 use serde::Serialize;
 use serde_json::{Map, Value};
-use sidegrid_scripts::{Extras, Helper, Limits, Script, Trouble};
+use sidegrid_scripts::{Extras, Helper, Script, Trouble};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
@@ -205,7 +206,7 @@ fn script_text(root: &Path, sink: &mut Sink) -> Option<String> {
 /// plugin.js read, loaded, and held to the asks and the connections that stay open: one exported function for each, and nothing else.
 fn read_script(root: &Path, doc: &Value, helper: &Helper, sink: &mut Sink) -> Option<Script> {
     let text = script_text(root, sink)?;
-    let script = match Script::load(&text, Limits::default(), helper) {
+    let script = match Script::load(&text, limits(), helper) {
         Ok(script) => script,
         Err(why) => {
             sink.error(

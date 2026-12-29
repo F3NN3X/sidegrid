@@ -56,7 +56,7 @@ fn the_report_has_nothing_of_the_user_in_it() {
             by_hand(&kind.for_, &ids)
         })
         .collect();
-    assert_eq!(all.len(), 11, "every kind there is");
+    assert_eq!(all.len(), 12, "every kind there is");
     all.push(by_hand("hush.nas/box", &["key".to_string()]));
     let kinds = all.len();
     let file = json!({ "format": 1, "connections": all });

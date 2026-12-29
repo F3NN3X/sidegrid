@@ -14,19 +14,18 @@ const minutes = Number(asked.minutes);
 /** When the first figure is taken, in minutes. */
 const first = Math.min(10, Math.max(0.5, minutes / 5));
 /**
- * How much more there may be at the end, in MB. In ten minutes on a PC the server went from 33 to 34, the whole browser stayed between 250
- * and 265, and the page's script went from 7.0 to 7.5: these are some times what one figure goes up and down by.
+ * How much more there may be at the end, in MB. In the first five nights the server grew by 0.0 to 0.7, the whole browser by -6.2 to 2.4,
+ * and the page's script by 0.3 to 0.4.
  */
-const MARGINS = { server: 10, display: 40, "page's script": 4 };
+const MARGINS = { server: 4, display: 15, "page's script": 1.5 };
 /**
- * MB an hour that the line may climb. In ten minutes on a PC what one figure goes up and down by was 0.1, 2 and 0.15 MB: over two hours
- * that moves a line by less than 0.5 an hour, far under these. How sure they are: not very. Nobody has run two hours yet, and something
- * that fills slowly and then stops would look like a leak.
+ * MB an hour that the line may climb. In the first five nights the server's climbed 0.0 to 0.5, the browser's fell by 3.0 to 4.5, and the
+ * script's climbed 0.1 to 0.2. Something that fills slowly and then stops would still look like a leak.
  */
-const SLOPES = { server: 3, display: 10, "page's script": 1.5 };
+const SLOPES = { server: 1.5, display: 4, "page's script": 0.6 };
 /** A short line is moved much more by the same: in ten minutes the browser's climbed 44 MB an hour with nothing wrong. */
 const isShort = minutes < 60;
-const TIMES = isShort ? 10 : 1;
+const TIMES = isShort ? 25 : 1;
 const EVERY = 30_000;
 
 /** How steep the straight line is that lies nearest to these points. */

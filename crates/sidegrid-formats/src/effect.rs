@@ -20,6 +20,14 @@ const FRAMES: usize = 90;
 /// More than this drawn at once is slow on a weak PC.
 const MOST_THINGS: u64 = 150;
 
+/// What a script is held to while it is looked at. Nobody waits for a display here, so one that gets no processor may take longer.
+pub(crate) fn limits() -> Limits {
+    Limits {
+        patience: Duration::from_secs(40),
+        ..Limits::default()
+    }
+}
+
 /// `colours` are the names an effect may draw in, with the colour each has in the theme's standard palette. `pictures` are the
 /// files of the theme's `images/` folder. `options` are what the theme's options start at.
 pub fn check(
@@ -32,7 +40,7 @@ pub fn check(
 ) {
     let source = source.trim_start_matches('\u{feff}');
     // The engine's own loader says whether there is a default export and whether it is a function.
-    match Script::load(source, Limits::default(), helper) {
+    match Script::load(source, limits(), helper) {
         Ok(script) if script.exports().iter().any(|(n, f)| n == "default" && *f) => {}
         Ok(_) => {
             sink.error(
@@ -65,7 +73,7 @@ pub fn check(
         // Only for an effect that never ends: how fast it is depends on the PC, and is for the page to measure.
         Limits {
             time: Duration::from_secs(15),
-            ..Limits::default()
+            ..limits()
         },
         helper,
     ) {

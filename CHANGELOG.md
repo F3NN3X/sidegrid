@@ -2,6 +2,7 @@
 
 ## Next
 
+- The lights of your PC can be controlled through [OpenRGB](https://openrgb.org): add it in Data sources. The new widget **PC lights** sets colors and brightness for one light or all of them, turns them off, loads your OpenRGB profiles, and gives the lights back as they were. Buttons can do it too.
 - Scenes: several actions with one name, such as **Start streaming**. Make them under Rules › Scenes, with a wait before a step and what happens when one fails. Run them from any button, or with the new **Scenes** widget.
 - Web pages on a card respond to touchscreens that Sidegrid reads over USB: tap, scroll and use two fingers. This works on displays that are windows of the Sidegrid app, not in a browser or Rust Panel. As with a mouse, a touch on the web page no longer runs the card's own tap, hold or swipe action.
 - When a server refuses the key of a connection from a package, Sidegrid no longer sends it again every few minutes, which could get you locked out. It waits 30 minutes, and longer each time. If the server refuses only some readings, the others go on. **Save** tries at once.
@@ -9,6 +10,7 @@
 - Of the pictures that plugins of Rust Panel give, Sidegrid shows up to 50 at once. Those on your displays, and those in view in the Studio, come first.
 - **Full screen** after **Open page** on one tap now works for pinned items: the page opens, and the item fills the display there. For other cards the display says that the card isn't on that page. Before, another card could fill the display.
 - Parts of your own widgets can be shared. Select a part and choose **Make shared part…**, then add it to other widgets and change it in one place. You choose which values and texts may differ from widget to widget. See Help › A widget of your own.
+- Restoring a backup and installing a package also work when Sidegrid's folder is on a network drive.
 - Packages can read a NAS, switch, router or UPS on your network over SNMP. Sidegrid asks for the user and passwords itself, keeps them encrypted, and only ever reads. You see what is read before you install the package. See Help › What you can connect. After you add such a device, an older Sidegrid can't read your connections any more. To go back to one, put back a backup from before.
 - Plugin authors can write `"speaks": "snmp"` on a connection and ask for `oids` or a `table`, with `"as": "rate"` for counters. Such a package has to say in `needs` which Sidegrid it needs.
 
