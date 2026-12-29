@@ -15,6 +15,7 @@
 - Actions that mute, record, stream, play or lock can now be set to **On** or **Off** instead of toggling. Pressing the button again then changes nothing.
 - Buttons for sound, music, OBS and Meld Studio now say why an action failed instead of showing it as done.
 - A button that shows another screen and then does more now does all of it. Actions after the screen change were refused. If one fails, the display says why.
+- Scenes: several actions with one name, such as **Start streaming**. Make them under Rules › Scenes, with a wait before a step and what happens when one fails. Run them from any button, or with the new **Scenes** widget.
 - Widget authors can give those commands `on`: true or false. Left out, they toggle as before.
 - Widget authors can use the elements `compass` and `sunpath`, `behind` in a `timeline`, and the formats `calendar`, `y`, `mo` and `md` for a moment. A card in a screen can have `when` and `closes`.
 - **Status tracker** says how many values are OK, such as "4 of 5 OK". **Drives** says how many are almost full, and **Drive health** how many are healthy.

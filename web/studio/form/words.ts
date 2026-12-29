@@ -1,7 +1,7 @@
 // What an action does and where a picture is from, in words.
 import { own } from "../../engine/own.ts";
 import type { Actions } from "../../formats/types.ts";
-import { commandOf, ON } from "../pick/action/steps.ts";
+import { commandOf, ON, RUN, SCENE } from "../pick/action/steps.ts";
 import { calledBy, PROGRAM, START } from "../pick/program/list.ts";
 import type { FormAround } from "./around.tsx";
 
@@ -14,7 +14,7 @@ type One = Exclude<Actions, string | unknown[]>;
 
 const quoted = (id: string) => (id.includes("{") ? `the one that ${id.replace(/[{}]/g, "")} says` : undefined);
 
-function doneBy(action: One, { pages, screens, can, names, programs }: FormAround): string {
+function doneBy(action: One, { pages, screens, can, names, programs, scenes }: FormAround): string {
   if ("page" in action) {
     const { page } = action;
     const title = quoted(page) ?? pages.find(({ id }) => id === page)?.title;
@@ -31,6 +31,12 @@ function doneBy(action: One, { pages, screens, can, names, programs }: FormAroun
       const id = String(action.with?.[PROGRAM] ?? "");
       if (id === "") return "requires a program selection";
       return `starts ${programs.get(id) ?? `“${calledBy(id)}”, which isn't allowed`}`;
+    }
+    if (action.do === RUN) {
+      const id = String(action.with?.[SCENE] ?? "");
+      if (id === "") return "requires a scene selection";
+      const title = scenes?.get(id);
+      return title === undefined && scenes ? `references missing scene “${id}”` : `runs the scene ${title ?? id}`;
     }
     const title = commandOf(can, names.command(action.do) ?? action.do)?.command.title;
     if (title === undefined) return `uses unavailable action “${action.do}”`;

@@ -5,8 +5,8 @@
   "about": "A button for each of your scenes, with how it is going.",
   "size": {
     "min": {
-      "width": 120,
-      "height": 72
+      "width": 140,
+      "height": 96
     },
     "usual": {
       "width": 420,

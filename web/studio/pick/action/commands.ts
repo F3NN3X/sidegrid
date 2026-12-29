@@ -84,6 +84,7 @@ const LISTS: Readonly<Record<string, readonly string[]>> = {
   "obs.scene scene": ["obs.scenes"],
   "meld.scene scene": ["meld.scenes"],
   "games.start game": ["games"],
+  "scenes.run scene": ["scenes.list"],
   "deck.press deck": ["deck.decks"],
   "deck.press key": ["deck.{deck}.keys"],
   "deck.page deck": ["deck.decks"],

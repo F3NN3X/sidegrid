@@ -66,7 +66,7 @@ function useScreens() {
 }
 
 function CommandStep({ step, onValue }: { step: { do: string; with?: Words }; onValue: Say<Action> }) {
-  const { can, names } = useFormAround();
+  const { can, names, isScene } = useFormAround();
   const offered = useOffered();
   const name = names.command(step.do) ?? step.do;
   const about = commandOf(can, name);
@@ -76,7 +76,7 @@ function CommandStep({ step, onValue }: { step: { do: string; with?: Words }; on
   const lack = !about
     ? "Action unavailable. Check the package and its version in Marketplace."
     : own
-      ? own.lack && `${own.lack}. Touch is disabled until this is resolved.`
+      ? own.lack && `${own.lack}. ${isScene ? "This step fails" : "Touch is disabled"} until this is resolved.`
       : "Connection missing. Reconnect in Data sources to enable touch.";
   return (
     <>
@@ -256,7 +256,7 @@ function KeysStep(props: { keys: readonly unknown[]; depth: number; onValue: Say
   );
 }
 
-function StepFields(props: { step: unknown; depth: number; onValue: Say<Action> }) {
+export function StepFields(props: { step: unknown; depth: number; onValue: Say<Action> }) {
   const { step, depth, onValue } = props;
   const { pages } = useFormAround();
   const screens = useScreens();
@@ -292,7 +292,7 @@ function StepFields(props: { step: unknown; depth: number; onValue: Say<Action> 
 }
 
 /** Chooses what is done, and then to what. Nothing of it is done here. */
-function AddStep({ title, depth, onAdd }: { title: string; depth: number; onAdd: (step: Action) => void }) {
+export function AddStep({ title, depth, onAdd }: { title: string; depth: number; onAdd: (step: Action) => void }) {
   const { pages, memory } = useFormAround();
   const screens = useScreens();
   const button = useRef<HTMLButtonElement>(null);

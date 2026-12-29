@@ -1,9 +1,11 @@
 import { Fragment, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { Text } from "../../../ui/field.tsx";
 import { Pop } from "../../../ui/pop.tsx";
+import { useFormAround } from "../../form/around.tsx";
 import { inWords } from "../../form/words.ts";
 import { type Offered, SURE, useOffered } from "./commands.ts";
 import styles from "./list.module.css";
+import { RUN } from "./steps.ts";
 
 const COUNT = new Intl.ListFormat("en", { type: "conjunction" });
 
@@ -43,7 +45,10 @@ interface Props {
 
 /** All that can be done, by what it is for. The keys go through it while the search has the focus. Nothing is done here. */
 export function CommandList({ by, chosen, onChoose, onClose }: Props) {
-  const all = useOffered();
+  const { isScene } = useFormAround();
+  const offered = useOffered();
+  // A scene runs no other one.
+  const all = isScene ? offered.filter(({ name }) => name !== RUN) : offered;
   const [asked, ask] = useState("");
   const found = find(all, asked);
   const [at, setAt] = useState(() =>

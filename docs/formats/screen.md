@@ -197,7 +197,7 @@ The least size is in px. The settings are those a card can give.
 | `sidegrid/playtime` | Last two weeks: Playtime by game over the last two weeks. | 220 x 120 | `average`, `all` |
 | `sidegrid/power` | Power: Combined and individual CPU and GPU power use. | 180 x 110 | `limit`, `stats` |
 | `sidegrid/processes` | Processes: Programs using the most CPU or memory, with usage per program. | 200 x 80 | `view`, `order`, `show`, `most`, `count`, `warm` |
-| `sidegrid/scenes` | Scenes: A button for each of your scenes, with how it is going. | 120 x 72 | `scenes`, `names`, `columns` |
+| `sidegrid/scenes` | Scenes: A button for each of your scenes, with how it is going. | 140 x 96 | `scenes`, `names`, `columns` |
 | `sidegrid/sensors` | Sensors: Every temperature, fan and power reading of this PC, found automatically. | 200 x 110 | `view`, `kinds`, `most` |
 | `sidegrid/sound` | Sound: Full-card frequency visualiser for the active or selected audio source. | 120 x 60 | `view`, `style`, `ends`, `coloring`, `devices`, `microphone`, `bands`, `heading`, `marks`, `mark`, `space`, `smooth`, `line`, `from`, `glow`, `opacity`, `rest`, `fade`, `axis`, `gain`, `boost`, `floor`, `top`, `tilt`, `rise`, `fall`, `names`, `track` |
 | `sidegrid/sound-bridge` | Meter bridge: Live meters for one or more PC outputs and microphones. | 200 x 120 | `view`, `style`, `coloring`, `device`, `flow`, `devices`, `current`, `name`, `axis`, `details`, `volume`, `mute`, `floor`, `amber`, `red`, `response`, `linger`, `cells`, `sides`, `readings`, `clip`, `live` |

@@ -19,6 +19,7 @@ export const PARTS: { key: Exclude<keyof WireBackupCounts, "settings">; one: str
   { key: "files", one: "library file", title: "Library files" },
   { key: "displays", one: "display", title: "Displays" },
   { key: "connections", one: "connection", title: "Connections" },
+  { key: "scenes", one: "scene", title: "Scenes" },
   { key: "alerts", one: "alert", title: "Alerts" },
 ];
 
