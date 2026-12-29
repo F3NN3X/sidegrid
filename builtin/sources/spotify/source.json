@@ -366,7 +366,7 @@
       "with": {
         "from": {
           "type": "text",
-          "about": "The page of a playlist to open there."
+          "about": "The page to open there. That of a playlist opens the playlist, and any other only Spotify. Without one, what plays is opened."
         }
       }
     }

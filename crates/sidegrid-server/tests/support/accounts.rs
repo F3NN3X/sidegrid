@@ -35,6 +35,8 @@ pub struct State {
     pub is_quota_used: bool,
     /// What Spotify says of the player, and for how many seconds it wants to be left alone.
     pub player: Value,
+    /// It is answered with this instead.
+    pub player_says: Option<u16>,
     /// It takes this long to say so.
     pub slow_player: Duration,
     /// The user's playlists, and all that is on Spotify by its path below `v1`.
@@ -198,7 +200,10 @@ impl State {
         }
         let ok = match path {
             "/api/token" => return self.token("sp", form),
-            "/v1/me/player" => self.player.clone(),
+            "/v1/me/player" => match self.player_says {
+                Some(status) => return (status, json!({})),
+                None => self.player.clone(),
+            },
             "/v1/me/library/contains" => json!([true]),
             _ if path.starts_with("/v1/") && self.spotify.contains_key(&path[3..]) => {
                 self.spotify[&path[3..]].clone()

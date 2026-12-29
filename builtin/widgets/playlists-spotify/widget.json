@@ -155,7 +155,10 @@
                 "button": "Open Spotify",
                 "size": "S",
                 "tap": {
-                  "do": "this.open"
+                  "do": "this.open",
+                  "with": {
+                    "from": "{my.lists}"
+                  }
                 },
                 "grow": 1
               }

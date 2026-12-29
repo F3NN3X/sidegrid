@@ -79,6 +79,10 @@ impl Spotify {
     /// Nothing is known, and nothing that was read is kept.
     fn nothing(&self, ctx: &Context) {
         nothing(ctx);
+        self.no_pages(ctx);
+    }
+
+    fn no_pages(&self, ctx: &Context) {
         let pages = std::mem::take(&mut *self.told());
         ctx.publish(pages.iter().flat_map(Page::empty).collect());
     }
@@ -398,7 +402,7 @@ impl<'a> Card<'a> {
                 () = sleep_until(self.next), if is_due && reading.is_none() => {}
                 _ = beat.tick() => {
                     ctx.fresh();
-                    if seen.elapsed() > FORGET && (self.read.is_some() || !self.shelf.pages.is_empty()) {
+                    if seen.elapsed() > FORGET && (self.read.is_some() || !self.shelf.is_empty()) {
                         self.forget();
                         self.next = Instant::now();
                     }
@@ -412,11 +416,17 @@ impl<'a> Card<'a> {
 
     /// Nothing that was read stays.
     fn forget(&mut self) {
+        self.forget_playing();
+        self.shelf = Shelf::default();
+        self.source.no_pages(self.ctx);
+    }
+
+    /// Nothing is known of what plays. The pages stay: they are read by themselves, and as old as they are.
+    fn forget_playing(&mut self) {
         (self.now, self.anchor, self.read) = (None, None, None);
         (self.cover, self.liked, self.has_cover) = (None, None, false);
         (self.has_queue, self.has_devices) = (false, false);
-        self.shelf = Shelf::default();
-        self.source.nothing(self.ctx);
+        nothing(self.ctx);
     }
 
     fn position(&self) -> Option<f64> {
@@ -444,7 +454,7 @@ impl<'a> Card<'a> {
         let is_over = length.is_some() && self.position() >= length;
         let is_old = is_over || self.read.is_some_and(|at| at.elapsed() > FORGET);
         if self.fails > 0 && is_old && self.read.is_some() {
-            self.forget();
+            self.forget_playing();
             self.show_trouble(None);
         }
     }
@@ -633,12 +643,9 @@ impl<'a> Card<'a> {
         let command = &asked.command;
         let name = command.name.strip_prefix("spotify.").unwrap_or_default();
         if name == "open" {
-            let page = command.with["from"].as_str().and_then(Page::of_songs);
-            let list = page.and_then(|page| Some(self.shelf.known(&page.of)?.id.clone()));
-            let list = list.map(|id| format!("spotify:playlist:{id}"));
             let now = self.now.as_ref().and_then(|now| now.uri.clone());
-            let is_list = command.with["from"].is_string();
-            open::open(if is_list { list } else { now }.as_deref());
+            let from = command.with["from"].as_str();
+            open::open(from.map_or(now, |from| self.shelf.address(from)).as_deref());
             return Ok(());
         }
         if self.api.rest.left(self.api.client).is_some() {
@@ -677,7 +684,7 @@ impl<'a> Card<'a> {
             Did::Done => {}
         }
         if is_other {
-            self.forget();
+            self.forget_playing();
             self.show_trouble(None);
         } else {
             self.is_now(|now| now.playing = is_play);
@@ -890,8 +897,13 @@ impl<'a> Card<'a> {
         } else {
             let id = &self.shelf.known(&page.of).ok_or_else(changed)?.id;
             let mut body = json!({ "context_uri": format!("spotify:playlist:{id}") });
-            if let Some((_, uri)) = song {
-                body["offset"] = json!({ "uri": uri });
+            if let Some((at, uri)) = song {
+                // By its address Spotify begins with the first of two that are the same.
+                body["offset"] = if self.shelf.is_twice(&page, uri) {
+                    json!({ "position": at })
+                } else {
+                    json!({ "uri": uri })
+                };
             }
             body
         };

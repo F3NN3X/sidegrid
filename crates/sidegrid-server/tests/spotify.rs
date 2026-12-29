@@ -158,8 +158,8 @@ fn playlists_say_why_to_sign_in_again_and_play_from_a_song() {
         let closed = json!({ "id": "Cd2", "name": "Of the week", "items": { "total": 30 } });
         let all = json!({ "total": 2, "items": [list, closed] });
         state.spotify.insert("/me/playlists", all);
-        let songs =
-            json!({ "total": 2, "items": [{ "item": song("c3") }, { "item": song("d4") }] });
+        let songs = ["c3", "d4", "c3"].map(|id| json!({ "item": song(id) }));
+        let songs = json!({ "total": 3, "items": songs });
         state.spotify.insert("/playlists/Ab1/items", songs);
     }
     let studio = Studio::start("spotify-lists", accounts.at, "spotify");
@@ -180,7 +180,7 @@ fn playlists_say_why_to_sign_in_again_and_play_from_a_song() {
     };
 
     // It says so, and asks for nothing. Liked Songs works as it did.
-    let _all = Page::open(&studio.server, &names("lists.all"));
+    let all = Page::open(&studio.server, &names("lists.all"));
     let _liked = Page::open(&studio.server, &names("songs.liked"));
     studio.value("spotify.lists.all.says", &|say| {
         say.as_str()
@@ -211,6 +211,25 @@ fn playlists_say_why_to_sign_in_again_and_play_from_a_song() {
     for part in ["spotify:playlist:Ab1", r#""uri":"spotify:track:d4""#] {
         assert!(asked.contains(part), "{asked}");
     }
+    // The second of two that are the same.
+    assert_eq!(start(json!({ "from": "ab1", "song": "2-c3" })).0, 202);
+    assert!(last().contains(r#""offset":{"position":2}"#), "{}", last());
+
+    // What plays ends, and what comes after it can't be read. The list that is open has nothing to do with it.
+    drop(all);
+    accounts.state().player = json!({
+        "is_playing": true, "progress_ms": 0, "currently_playing_type": "track",
+        "item": { "uri": "spotify:track:e5", "type": "track", "name": TITLE, "duration_ms": 3000 }
+    });
+    assert_eq!(start(json!({ "from": "ab1" })).0, 202);
+    studio.value("spotify.title", &|title| *title == TITLE);
+    accounts.state().player_says = Some(502);
+    studio.value("spotify.title", &Value::is_null);
+    assert_eq!(start(json!({ "from": "ab1", "song": "1-d4" })).0, 202);
+    studio.value("spotify.songs.ab1.rows", &is_there(1, "d4"));
+    studio.value("spotify.songs.ab1.says", &Value::is_null);
+    accounts.state().player_says = None;
+
     // What Spotify made itself: it can't be looked into, and plays.
     let _closed = Page::open(&studio.server, &names("songs.cd2"));
     studio.value("spotify.songs.cd2.says", &|say| {

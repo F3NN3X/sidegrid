@@ -51,7 +51,7 @@ Sidegrid isn't made or approved by Spotify. Spotify's name and logo belong to Sp
 The widget **Playlists from Spotify** has your playlists and Liked Songs. Touch one to look into it, then a song to play from there, or the play button for all of it. It uses the same connection and has the same rules as **Music from Spotify**.
 
 - If you signed in to Spotify before Sidegrid had playlists, the widget asks you to sign in again [under Data sources](studio:sources). Spotify then also asks for your playlists. Liked Songs and **Music from Spotify** work without it, so you only need to if you want your playlists here.
-- There are 20 on a page, because Spotify wants no more at once. The arrows at the bottom go to the ones before and after, and **Open Spotify** opens the playlist there.
+- There are 20 on a page, because Spotify wants no more at once. The arrows at the bottom go to the ones before and after, and **Open Spotify** opens Spotify, with the playlist you are looking into. Under Liked Songs and the list of playlists it opens only Spotify.
 - Spotify needs a device to play on. If it isn't open anywhere, touch **Open Spotify** first.
 - A song from Liked Songs plays, and then those after it, 50 in all. A playlist plays to its end.
 - Spotify doesn't show apps what is in the playlists it makes itself. They still play.
