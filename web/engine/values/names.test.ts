@@ -198,9 +198,17 @@ it("says whether a choice is on Auto, also because the chosen row is gone", () =
     state: () => undefined,
     now: () => 0,
   };
-  const isAuto = (device?: string) => {
+  const isAuto = (device?: string, stays?: boolean) => {
     const card = { id: "a", widget: "mine/a", settings: device ? { device } : {} };
-    return Names.of(card, { settings } as unknown as Widget, known, new Map()).get("set.device.auto", look);
+    const own = settings.map((one) => ({ ...one, stays }));
+    return Names.of(card, { settings: own } as unknown as Widget, known, new Map()).get("set.device.auto", look);
   };
-  expect([undefined, "auto", "one", "two", "gone"].map(isAuto)).toEqual([true, true, false, false, true]);
+  expect([undefined, "auto", "one", "two", "gone"].map((device) => isAuto(device))).toEqual([
+    true,
+    true,
+    false,
+    false,
+    true,
+  ]);
+  expect(["auto", "one", "gone"].map((device) => isAuto(device, true))).toEqual([true, false, false]);
 });

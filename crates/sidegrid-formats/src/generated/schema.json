@@ -1964,6 +1964,10 @@
           ],
           "description": "Adds Auto, which lets Sidegrid choose. With true its value is \"auto\". With from it can name a value that holds the key of a row, such as gpu.id: Auto is then that row, and so is a chosen row that is gone. The setting then reads as that row's key, never as \"auto\"."
         },
+        "stays": {
+          "type": "boolean",
+          "description": "A chosen row that is gone stays chosen, for a choice whose auto names a value: nothing is read for it then, and set.<id>.auto is false. Without this it is Auto."
+        },
         "many": {
           "type": "boolean",
           "description": "Several may be chosen."

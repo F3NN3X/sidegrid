@@ -2541,6 +2541,10 @@ export interface ChoiceSetting {
    */
   auto?: boolean | ValueName;
   /**
+   * A chosen row that is gone stays chosen, for a choice whose auto names a value: nothing is read for it then, and set.<id>.auto is false. Without this it is Auto.
+   */
+  stays?: boolean;
+  /**
    * Several may be chosen.
    */
   many?: boolean;

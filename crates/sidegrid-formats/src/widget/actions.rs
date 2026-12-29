@@ -214,8 +214,8 @@ impl<'a> Check<'a> {
         words.next().is_none().then(|| word.as_str().into())
     }
 
-    /// The game that a card was set to, where a widget names it by its setting: {games.{set.game}.id}. On Auto it can be any. Once the
-    /// chosen one is gone the page shows another, and that one isn't started: nobody chose it.
+    /// The game that a card was set to, where a widget names it by its setting: {games.{set.game}.id}. On Auto it can be any. When
+    /// the chosen one is gone, a page whose setting doesn't stay shows another, and that one isn't started: nobody chose it.
     fn chosen_game(&self, text: &str) -> Option<Value> {
         let id = text
             .strip_prefix("{games.{set.")?

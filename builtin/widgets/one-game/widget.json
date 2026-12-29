@@ -13,7 +13,17 @@
       "height": 300
     }
   },
-  "needs": "games.{set.game}.name",
+  "needs": {
+    "any": [
+      "games.{set.game}.name",
+      {
+        "all": [
+          "games",
+          "!set.game.auto"
+        ]
+      }
+    ]
+  },
   "idle": "No game to show",
   "hint": "Choose an installed game, or add your own in Settings › Safety",
   "alarms": false,
@@ -24,6 +34,7 @@
       "title": "Game",
       "from": "games",
       "auto": "games.pick",
+      "stays": true,
       "default": "auto",
       "hint": "Auto shows the last played game, or the first by name if that is unknown. To start games, turn on Start games from a display in Settings › Safety."
     },
@@ -87,7 +98,12 @@
         "tint": "games.{set.game}.color",
         "grow": 1,
         "drop": 1,
-        "if": "!games.{set.game}.wide"
+        "if": {
+          "all": [
+            "games.{set.game}.name",
+            "!games.{set.game}.wide"
+          ]
+        }
       },
       {
         "row": [
@@ -150,7 +166,29 @@
           }
         ],
         "gap": 12,
-        "align": "center"
+        "align": "center",
+        "if": "games.{set.game}.name"
+      },
+      {
+        "text": "Game not found on this PC",
+        "size": "M",
+        "lines": 3,
+        "align": "center",
+        "if": {
+          "value": "games.{set.game}.name",
+          "missing": true
+        }
+      },
+      {
+        "text": "Install it again, or choose another in the settings of this widget",
+        "style": "label",
+        "lines": 3,
+        "align": "center",
+        "if": {
+          "value": "games.{set.game}.name",
+          "missing": true
+        },
+        "drop": 1
       }
     ],
     "gap": 6,
@@ -165,7 +203,8 @@
           "ratio": "2/3",
           "letters": "{games.{set.game}.name}",
           "whole": true,
-          "tint": "games.{set.game}.color"
+          "tint": "games.{set.game}.color",
+          "if": "games.{set.game}.name"
         },
         {
           "col": [
@@ -238,7 +277,32 @@
           ],
           "gap": 10,
           "grow": 1,
-          "justify": "center"
+          "justify": "center",
+          "if": "games.{set.game}.name"
+        },
+        {
+          "col": [
+            {
+              "text": "Game not found on this PC",
+              "size": "M",
+              "lines": 3,
+              "align": "center"
+            },
+            {
+              "text": "Install it again, or choose another in the settings of this widget",
+              "style": "label",
+              "lines": 3,
+              "align": "center",
+              "drop": 1
+            }
+          ],
+          "gap": 6,
+          "grow": 1,
+          "justify": "center",
+          "if": {
+            "value": "games.{set.game}.name",
+            "missing": true
+          }
         }
       ],
       "gap": 14

@@ -145,6 +145,13 @@ export interface Row {
   now(): { item: unknown; n: number; past?: string };
 }
 
+/** `stays`: a chosen row that is gone isn't Auto. */
+interface Auto {
+  from: string;
+  auto: string;
+  stays?: boolean;
+}
+
 /** What is the same for a card and all the rows on it. */
 interface All {
   known: Known;
@@ -153,7 +160,7 @@ interface All {
   reals: Map<string, string>;
   set: Map<string, unknown>;
   /** Of the choices whose Auto is a row of a list: that list, and the value that names the row. */
-  autos: Map<string, { from: string; auto: string }>;
+  autos: Map<string, Auto>;
   /** Of the list settings whose rows are found by a field: that field. */
   keys: Map<string, string>;
   /** Of the choices with their options written out: those. */
@@ -213,7 +220,7 @@ export class Names {
         if (measured.length > 0) typed.set(setting.id, Object.fromEntries(measured));
       }
       if (setting.type === "choice" && setting.from && typeof setting.auto === "string")
-        autos.set(setting.id, { from: setting.from, auto: setting.auto });
+        autos.set(setting.id, { from: setting.from, auto: setting.auto, stays: setting.stays });
     }
     const from = widget.source ?? `pkg.${card.widget?.split("/")[0]}`;
     const source = card.connection ? `${from}.${card.connection}` : from;
@@ -431,13 +438,14 @@ export class Names {
     return auto ? this.#rowOf(id, value, auto, look) : value;
   }
 
-  /** The key of the row that was chosen. With Auto, and when that row is gone, it is the one a value names. */
-  #rowOf(id: string, chosen: unknown, of: { from: string; auto: string }, look: Look): unknown {
+  /** The key of the row that was chosen. With Auto, and when that row is gone and doesn't stay, it is the one a value names. */
+  #rowOf(id: string, chosen: unknown, of: Auto, look: Look): unknown {
     return this.#isAuto(id, chosen, of, look) ? this.get(this.whole(of.auto)(look), look) : chosen;
   }
 
-  #isAuto(id: string, chosen: unknown, { from }: { from: string }, look: Look): boolean {
+  #isAuto(id: string, chosen: unknown, { from, stays }: Auto, look: Look): boolean {
     if (chosen === undefined || chosen === "" || chosen === "auto") return true;
+    if (stays) return false;
     const name = this.whole(from)(look);
     const [list, key] = [this.get(name, look), this.keyOf(name)];
     const isThere = (row: Record<string, unknown> | null) => safe(own(row, key)) === safe(chosen);

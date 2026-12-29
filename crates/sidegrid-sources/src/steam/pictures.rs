@@ -4,7 +4,8 @@ use super::api::Player;
 use crate::host::{Context, PICTURE_LARGEST};
 use crate::net::{Answer, Fail, Net, Reach, is_no_host};
 use std::collections::{HashMap, HashSet};
-use std::hash::{DefaultHasher, Hash, Hasher};
+use std::hash::{BuildHasher, RandomState};
+use std::sync::LazyLock;
 use std::time::Duration;
 use tokio::time::Instant;
 use url::Url;
@@ -95,13 +96,15 @@ impl Pictures {
         let is_missing = |(name, from): &&(&'static str, String)| {
             Held::lacks(self.own.get(name), from) && context.wanted(name)
         };
-        let Some((name, from)) = all.iter().find(is_missing) else {
-            return false;
-        };
-        let held = Held::fetch(context, name, from, PICTURE_LARGEST).await;
-        let is_told = held.is_some();
-        self.own.extend(held.map(|held| (*name, held)));
-        is_told
+        let mut missing: Vec<_> = all.iter().filter(is_missing).collect();
+        while let Some((name, from)) = missing.first().copied() {
+            if let Some(held) = Held::fetch(context, name, from, PICTURE_LARGEST).await {
+                self.own.insert(*name, held);
+                return true;
+            }
+            missing = elsewhere(missing, from);
+        }
+        false
     }
 
     /// The picture of a friend. The one before it stays while a new one is fetched.
@@ -149,11 +152,23 @@ impl Pictures {
     }
 }
 
-/// What a friend is called in the lists: the same each time, and not the number of their account.
+/// Those of another host than this one, which can't say anything now.
+fn elsewhere<'a>(
+    all: Vec<&'a (&'static str, String)>,
+    from: &str,
+) -> Vec<&'a (&'static str, String)> {
+    let host = |from: &str| Some(Url::parse(from).ok()?.host_str()?.to_string());
+    let away = host(from);
+    all.into_iter()
+        .filter(|(_, own)| own != from && host(own) != away)
+        .collect()
+}
+
+/// What a friend is called in the lists: the same until Sidegrid ends. Account numbers are few enough to try them all, so without a key that
+/// nobody knows, it would tell the account.
 pub(super) fn face_of(id: &str) -> String {
-    let mut hash = DefaultHasher::new();
-    id.hash(&mut hash);
-    format!("f{:016x}", hash.finish())
+    static KEY: LazyLock<RandomState> = LazyLock::new(RandomState::new);
+    format!("f{:016x}", KEY.hash_one(id))
 }
 
 /// What the server knows the picture of a friend by.
@@ -194,6 +209,15 @@ fn a_host_that_is_away_says_nothing_of_a_picture() {
     let later = |why: &str| is_for_later(&Fail::Error(why.into()));
     assert!(later("HTTP 429") && later("HTTP 503") && later("it could not be reached"));
     assert!(!later("HTTP 404"));
+}
+
+#[test]
+fn a_host_that_waits_holds_up_no_other() {
+    let mut all = of_game(570).to_vec();
+    all.push(("steam.icon", icon(570, "0bbb").expect("one")));
+    let left = elsewhere(all.iter().collect(), &all[0].1);
+    assert_eq!(left, [&all[3]]);
+    assert!(elsewhere(left, &all[3].1).is_empty());
 }
 
 #[test]

@@ -385,6 +385,7 @@ One of several, or several with many. Either written here, or taken from a list.
 - `options` (list of SettingOption): What there is to choose from.
 - `from` (ValueName): A list to choose from, such as the graphics cards.
 - `auto` (`true` or `false` or ValueName): Adds Auto, which lets Sidegrid choose. With true its value is "auto". With from it can name a value that holds the key of a row, such as gpu.id: Auto is then that row, and so is a chosen row that is gone. The setting then reads as that row's key, never as "auto".
+- `stays` (`true` or `false`): A chosen row that is gone stays chosen, for a choice whose auto names a value: nothing is read for it then, and set.\<id>.auto is false. Without this it is Auto.
 - `many` (`true` or `false`): Several may be chosen.
 
 It also has the fields every form of Setting has.
