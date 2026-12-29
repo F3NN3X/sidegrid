@@ -200,8 +200,8 @@ impl State {
             "/api/token" => return self.token("sp", form),
             "/v1/me/player" => self.player.clone(),
             "/v1/me/library/contains" => json!([true]),
-            _ if path.starts_with("/v1/") && self.spotify.contains_key(&path[4..]) => {
-                self.spotify[&path[4..]].clone()
+            _ if path.starts_with("/v1/") && self.spotify.contains_key(&path[3..]) => {
+                self.spotify[&path[3..]].clone()
             }
             _ if path.starts_with("/v1/playlists/") => return (404, json!({})),
             // A press is answered with nothing.
