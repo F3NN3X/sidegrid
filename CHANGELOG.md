@@ -1,6 +1,6 @@
 # What's new in Sidegrid
 
-## Next
+## 2026.1230.1, 30 December 2026
 
 - A scene can set Windows' wallpaper to a picture of your library, and **Back** brings the old one. Turn on **Let scenes change the wallpaper** in Settings › Safety first. While a slideshow, Windows Spotlight, a plain color or a wallpaper app is on, nothing changes and the scene says why.
 - Scenes can go back: **Back**, in the widget **Scenes** and in Studio, puts volume, mute, output, page, screen and lights as they were before the scene. What you changed since stays as it is, and the scene says what didn't go back. Each step of a scene now says whether it can. Any button can do it with **Go back from a scene**.
