@@ -3,9 +3,11 @@
 mod alerts;
 mod own;
 mod pictures;
+mod search;
 mod theme;
 
 pub use alerts::Which;
+pub use search::{Search, cleaned};
 
 use super::Not;
 use super::sent::{self, Names};
@@ -62,6 +64,8 @@ pub struct Ready {
     /// What is in it and what was left out, each as `WireMay`.
     pub inside: Vec<Value>,
     pub left: Vec<Value>,
+    /// What is still in it that looks like the user's own.
+    pub own: Vec<Value>,
     /// The files in it, from its folder down.
     pub files: Vec<String>,
     pub manifest: Value,
@@ -591,6 +595,7 @@ impl Making<'_> {
             bytes: packed.bytes,
             inside: lines(&made.inside),
             left: lines(&left),
+            own: Vec::new(),
             files: made
                 .all
                 .docs

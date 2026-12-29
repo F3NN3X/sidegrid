@@ -333,6 +333,7 @@ for [the account](#the-account).
    Its user gets an email, and can revoke it in Author settings › Packages.
 2. `GET /api/v1/author` gives `{ "author": { "id", "name", "publisherName", "verified", "verificationStatus", "isAdmin" } }`. `403` with
    `insufficient_scope`: the account is no author yet. `publisherName` is `null` until the author has chosen one, and then nothing can be sent.
+   `name` is the username of an author who hides their name. A package says it is by `publisherName`.
 3. `GET /api/v1/author/packages/{id}?version=1.2.0`, before it is sent. Always with the `version` that is meant: a new main version can wait
    for a person where a small one doesn't. Without it, the answer is about a small one.
 
@@ -343,7 +344,7 @@ for [the account](#the-account).
        "exists": true,
        "productUrl": "https://themely.dev/product/desk",
        "editUrl": "https://themely.dev/author/products/6f…/edit",
-       "signed": { "version": "1.1.0", "may": [{ "id": "code", "title": "…", "detail": "…" }] },
+       "signed": { "version": "1.1.0", "checksVersion": 2, "may": [{ "id": "code", "title": "…", "detail": "…" }] },
        "waiting": null,
        "highest": "1.1.0",
        "taken": ["1.1.0", "1.0.0"],
@@ -356,7 +357,7 @@ for [the account](#the-account).
    | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
    | `exists`       | Whether there is a product. Without one the two addresses are left out                                                                                                                                                                                                                                                                                                                                                                          |
    | `productUrl`   | `null` until its author has published the product                                                                                                                                                                                                                                                                                                                                                                                               |
-   | `signed`       | The version a new one is compared with: the last one that was signed and not pulled. `null` when there is none                                                                                                                                                                                                                                                                                                                                  |
+   | `signed`       | The version a new one is compared with: the last one that was signed and not pulled. `null` when there is none. `checksVersion` is that of the checker which said what it may do: another one can say it differently                                                                                                                                                                                                                            |
    | `waiting`      | `{ "id", "version" }` of a version that isn't live yet. No other one is taken in before                                                                                                                                                                                                                                                                                                                                                         |
    | `highest`      | A new version has to be higher. `null` when there is none                                                                                                                                                                                                                                                                                                                                                                                       |
    | `taken`        | Every number that was used, newest first, the rejected ones too: none of them can be sent again with other files                                                                                                                                                                                                                                                                                                                                |

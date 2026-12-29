@@ -85,3 +85,65 @@ fn a_widget_that_was_sent_is_called_the_same_in_the_next_version() {
     assert!(packages.store.within(sent::read).is_err());
     assert!(sent::change(&packages.store, |list| list.packages.clear()).is_err());
 }
+
+#[test]
+fn a_theme_that_was_sent_is_called_the_same_with_another_font() {
+    let scratch = Scratch::new("sent-theme");
+    let packages = scratch.open();
+    scratch.says(
+        "mine/themes/neon/theme.json",
+        &json!({
+            "format": 1, "title": "Neon",
+            "colors": { "screen": "#101418", "card": "#1a2027", "text": "#f1f4f7", "accent": "#4fb3a5" }
+        }),
+    );
+    let ready = |names: &sent::Names| {
+        let cover = Cover {
+            id: Some("acme.neon".into()),
+            license: "MIT".into(),
+            names: names.clone(),
+            ..Cover::shared("Neon", "acme")
+        };
+        let wanted = Wanted {
+            name: "mine/neon".into(),
+            kind: crate::store::Kind::Themes,
+            ..screen(None)
+        };
+        let ready = packages.ready(&wanted, cover, "TOWER-PC");
+        ready.expect("it is ready")
+    };
+    let first = ready(&sent::Names::default());
+    scratch.says(
+        "mine/changes/mine/neon.json",
+        &json!({ "format": 1, "theme": "mine/neon", "font": "serif" }),
+    );
+    let second = ready(&first.names);
+    assert_eq!(second.names, first.names);
+    let files = unpacked(&second.bytes);
+    assert!(
+        files.contains_key("acme.neon/themes/neon/theme.json"),
+        "{:?}",
+        files.keys()
+    );
+}
+
+#[test]
+fn only_addresses_of_themely_come_out_of_a_file() {
+    let scratch = Scratch::new("sent-addresses");
+    let packages = scratch.open();
+    let last = json!({
+        "version": "1.0.0", "submission": "a", "at": 1, "state": "live",
+        "productUrl": "https://themely.dev.evil.example/x", "editUrl": "https://themely.dev/author/products/1/edit"
+    });
+    scratch.says(
+        "state/sent.json",
+        &json!({ "format": 1, "packages": { "acme.load": { "of": "widgets mine/load", "names": {}, "last": last } } }),
+    );
+    let list = packages.store.within(sent::read).expect("a list");
+    let last = list.packages["acme.load"]
+        .last
+        .clone()
+        .expect("the last one");
+    assert_eq!(last.product_url, None);
+    assert!(last.edit_url.is_some());
+}

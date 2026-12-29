@@ -45,6 +45,15 @@
     "version": {
       "type": "string",
       "maxLength": 40
+    },
+    "changes": {
+      "type": "string",
+      "maxLength": 10000,
+      "description": "What is new in it, for whoever has it already."
+    },
+    "next": {
+      "type": "boolean",
+      "description": "The author said that it is the next version of what Themely has by this name. Asked for with the code send-next when this PC doesn't know that."
     }
   },
   "required": [
@@ -55,7 +64,8 @@
     "about",
     "license",
     "credits",
-    "version"
+    "version",
+    "changes"
   ],
   "additionalProperties": false
 }

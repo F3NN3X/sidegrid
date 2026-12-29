@@ -39,21 +39,25 @@ You can send a widget or a theme of your own to Themely, and a data source that 
 You need an account on Themely that is an author, and a publisher name there, such as `acme`. The name of each of your packages begins with it.
 
 1. Open the widget or the theme, and select **File › Send to Themely…**. For a data source, choose it under [Installed](studio:marketplace/installed) and select **Send to Themely…**.
-2. Select **Get a code**, and enter it on Themely's page. This sign-in is only for sending. Sidegrid forgets it when it closes.
-3. Fill in what the package says of itself. **Name on Themely** can't be changed later. Under **Made by others**, name each font and picture that somebody else made, with its licence.
-4. Look at what is **In the file** and what is **Left out**, at what it may do, and at your titles, texts and pictures. Everybody can see them.
+2. Select **Get a code**, and enter it on Themely's page. This sign-in is only for sending. Sidegrid forgets it when it closes, and after a day at the latest.
+3. Fill in what the package says of itself. It says that it is by your publisher name, not by the name of your account. **Name on Themely** can't be changed later. If a package has that name already and Sidegrid doesn't know it as this one, for example because you deleted what it was made from, you are asked whether this is its next version. Under **Made by others**, name each font and picture that somebody else made, with its licence.
+4. Look at what is **In the file** and what is **Left out**, at what it may do, and at your titles, texts and pictures. Everybody can see them. Sidegrid warns you when a text you typed has an address, a key or a name of yours in it.
 5. Read what happens then, and select **Send** or **Send and publish**.
 
 What happens then:
 
-- The first version, and each one that may do more than the one before, waits for a person at Themely.
+- The first version waits for a person at Themely.
+- A version that may do more than the one before waits for a person too. When Themely checked the one before with other checks than this Sidegrid has, that isn't certain, and you are told that it may go live by itself.
+- While the page of a package isn't published, a person looks at each version. If you publish the page before the checks are over, the version may go live by itself.
 - Any other version goes live by itself once Themely's checks pass. Everyone who has the package gets it as an update. You can't take it back from Sidegrid. If something is wrong, send a higher version, or ask Themely to withdraw this one.
 - After the first version, select **Add pictures, text and a price**. Nobody sees the package before you publish its page on Themely.
 
-[Yours](studio:marketplace/yours) in the Marketplace shows how each one stands: **Being checked**, **Waits for a person**, **Accepted, not public yet**, **Live** or **Not accepted**, with Themely's reason.
+[Yours](studio:marketplace/yours) in the Marketplace shows how each one stands: **Being checked**, **Waits for a person**, **Accepted, not public yet**, **Live** or **Not accepted**, with Themely's reason. If the connection breaks off while you send, it shows **Not known whether it arrived**. Sign in to send, and Sidegrid asks Themely.
 
 Good to know:
 
+- A data source is sent as its folder is. Sidegrid removes nothing from it. The last step lists every file, and the lines of its texts where it found an address, a key or a name of yours. It doesn't look into pictures and other files that aren't text.
+- Sidegrid asks Themely once more when you select the button. If what happens to the version has changed since you looked, nothing is sent and you look again.
 - Themely takes packages of up to 8 MB, with 256 files of up to 4 MB each. It takes no theme that the checker has a warning for.
 - One version can wait at a time.
 - Themely signs the package. You need no key for that.

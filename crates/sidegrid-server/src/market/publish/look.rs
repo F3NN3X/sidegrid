@@ -1,18 +1,37 @@
 //! What would be sent: what it says of itself, what everything in it is called, and what comes of it. Nothing is sent here.
 use super::*;
 
+/// What the user wants looked at.
+pub struct ToLook {
+    pub thing: Thing,
+    /// The second half of its name on Themely.
+    pub name: String,
+    pub cover: Cover,
+    /// What is new in it.
+    pub changes: String,
+    /// The user said that it is the next version of what is there by this name.
+    pub is_next: bool,
+}
+
 impl Shop {
     /// What a package of this says of itself to begin with, as `WireSendAbout`.
     pub async fn about_to_send(
         &self,
         packages: &Arc<Packages>,
         thing: Thing,
+        pc: String,
     ) -> Result<Value, Not> {
         let packages = Arc::clone(packages);
+        let publisher = lock(&self.sender.now)
+            .who
+            .as_ref()
+            .and_then(|who| who.publisher.clone());
+        let publisher = publisher.unwrap_or_default();
         let told = self.sender.with_store(move |store| {
             let list = store.within(sent::read)?;
-            let before = list.of(&thing.word());
-            let last = before.and_then(|(id, own)| told_of(id, own));
+            // One that was deleted here isn't what is called the same now.
+            let before = list.of(&thing.word()).filter(|(_, own)| own.gone.is_none());
+            let last = before.and_then(|(id, own)| Some(told_of(id, &own.title, own.last.as_ref()?)));
             let mut told = if thing.kind.is_none() {
                 let Ok(own) = packages.to_send(&thing.name) else {
                     return Err(Refused::Missing);
@@ -22,21 +41,27 @@ impl Shop {
                 let name = thing.name.split_once('.').map_or("", |(_, name)| name);
                 json!({
                     "short": name, "title": text("title"), "about": text("about"), "license": text("license"),
-                    "credits": credits, "version": text("version"), "fixed": true,
+                    "credits": credits, "version": text("version"), "author": text("author"), "fixed": true,
                 })
             } else {
                 let known = store.within(|root| Known::read(&root.join("mine"), "mine"));
                 let doc = thing.doc(&known).ok_or(Refused::Missing)?;
-                let title = doc["title"].as_str().unwrap_or_default();
+                // What is only the user's isn't put before them, or they would send it without having typed it.
+                let clean = cleaned(store, &pc, thing.kind.unwrap_or(Kind::Widgets), &doc);
+                let clean = clean.map_err(|_| {
+                    Refused::Failed("what is the user's own can't be read".into())
+                })?;
+                let text = |key: &str| clean[key].as_str().unwrap_or_default();
+                let title = if clean["title"] == doc["title"] { text("title") } else { "" };
                 match before {
                     Some((id, own)) => json!({
                         "short": id.split_once('.').map_or("", |(_, name)| name), "title": own.title, "about": own.about,
-                        "license": own.license, "credits": own.credits, "fixed": false,
-                        "version": own.last.as_ref().map_or("1.0.0".into(), |last| next(&last.version)),
+                        "license": own.license, "credits": own.credits, "author": publisher, "fixed": false,
+                        "version": next_of(own),
                     }),
                     None => json!({
-                        "short": short(title, ""), "title": title, "about": doc["about"].as_str().unwrap_or_default(),
-                        "license": "", "credits": [], "version": "1.0.0", "fixed": false,
+                        "short": short(title, ""), "title": title, "about": text("about"),
+                        "license": "", "credits": [], "version": "1.0.0", "author": publisher, "fixed": false,
                     }),
                 }
             };
@@ -55,12 +80,19 @@ impl Shop {
     pub async fn look_at_send(
         &self,
         packages: &Arc<Packages>,
-        (thing, name, mut cover): (Thing, String, Cover),
+        asked: ToLook,
         pc: String,
     ) -> Result<Value, Not> {
         if !self.is_on {
             return Err(self.is_off());
         }
+        let ToLook {
+            thing,
+            name,
+            mut cover,
+            changes,
+            is_next,
+        } = asked;
         let sender = &self.sender;
         let token = sender.token()?;
         let who = lock(&sender.now).who.clone().unwrap_or_default();
@@ -95,23 +127,29 @@ impl Shop {
         is_free_to_go(&there, &cover.version)?;
 
         let list = sender.with_store(|store| store.within(sent::read)).await?;
-        cover.names = match list.packages.get(&id) {
-            Some(own) if own.of == thing.word() => own.names.clone(),
-            Some(own) => self.taken_over(&thing, &id, own).await?,
+        let known = list.packages.get(&id).filter(|_| is_there);
+        let is_known = known.is_some_and(|own| own.of == thing.word() && own.gone.is_none());
+        if let Some(other) = known.filter(|own| own.of != thing.word()) {
+            self.is_free_of(&thing, &id, other).await?;
+        }
+        if is_there && !is_known && !is_next {
+            return Err(Not::IsNext(is_it_next(&id, &there)));
+        }
+        cover.names = match known {
+            Some(own) => names_from(&thing, own),
             None if is_there && thing.kind.is_some() => {
                 self.names_of(packages, &thing, &id, &cover.title).await?
             }
+            // Nobody has any of it.
             None => Names::default(),
         };
         cover.id = Some(id.clone());
-        cover.author = match who.name.is_empty() {
-            true => publisher,
-            false => who.name.chars().take(LONGEST_AUTHOR).collect(),
-        };
+        // What everybody can see of the author on Themely, and never what their account is called.
+        cover.author = publisher;
         let (own_packages, own_thing) = (Arc::clone(packages), thing.clone());
-        let own_cover = cover.clone();
+        let (own_cover, own_pc) = (cover.clone(), pc.clone());
         let ready = tokio::task::spawn_blocking(move || match own_thing.kind {
-            None => own_packages.ready_installed(&own_thing.name),
+            None => own_packages.ready_installed(&own_thing.name, &own_pc),
             Some(kind) => {
                 let wanted = Wanted {
                     page: None,
@@ -121,7 +159,7 @@ impl Shop {
                     title: Some(own_cover.title.clone()),
                     author: Some(own_cover.author.clone()),
                 };
-                own_packages.ready(&wanted, own_cover, &pc)
+                own_packages.ready(&wanted, own_cover, &own_pc)
             }
         });
         let ready = ready.await.map_err(|_| Not::Failed)??;
@@ -130,8 +168,55 @@ impl Shop {
             return Err(Not::Say(say.into()));
         }
         let costs = self.needed(&ready).await?;
-        self.keep_names(&thing, &id, &cover, &ready).await?;
-        let (draft, told) = looked(&id, ready, &there, costs)?;
+        let (own_packages, own_cover, is_fixed) =
+            (Arc::clone(packages), cover.clone(), thing.kind.is_none());
+        let new = changes.clone();
+        let look = move || {
+            let mut all = vec![("What's new", new.as_str())];
+            if !is_fixed {
+                let Cover {
+                    title,
+                    about,
+                    license,
+                    ..
+                } = &own_cover;
+                all.extend([
+                    ("Title", title.as_str()),
+                    ("Name on Themely", name.as_str()),
+                    ("Description", about),
+                    ("Licence", license),
+                ]);
+                let credits = own_cover.credits.iter();
+                all.extend(credits.map(|line| ("Made by others", line.as_str())));
+            }
+            own_packages.search(&pc).map(|own| own.texts(&all))
+        };
+        let typed = tokio::task::spawn_blocking(look);
+        let typed = typed.await.map_err(|_| Not::Failed)??;
+        let own = Own {
+            of: thing.word(),
+            title: ready.manifest["title"].as_str().unwrap_or_default().into(),
+            about: cover.about.clone(),
+            license: cover.license.clone(),
+            credits: cover.credits.clone(),
+            names: ready.names.clone(),
+            ..Own::default()
+        };
+        let (draft, mut told) = looked(&id, ready, &there, (costs, is_fixed))?;
+        if let Some(all) = told["own"].as_array_mut() {
+            all.splice(0..0, typed);
+        }
+        let draft = Draft {
+            own,
+            changes,
+            ..draft
+        };
+        if !is_fixed {
+            let (packages, bytes) = (Arc::clone(packages), Arc::clone(&draft.bytes));
+            let opened = tokio::task::spawn_blocking(move || packages.opened(&bytes));
+            let opened = opened.await.map_err(|_| Not::Failed)??;
+            told["drawn"] = self.show(&id, (&draft.own.title, &draft.version), opened)?;
+        }
         let mut now = lock(&sender.now);
         // Signed out meanwhile, or in as somebody else.
         if now.token.as_ref() != Some(&token) {
@@ -141,35 +226,26 @@ impl Shop {
         Ok(told)
     }
 
-    /// Another thing was sent by this name. When that is gone, this one is in its place from now on.
-    async fn taken_over(&self, thing: &Thing, id: &str, own: &Own) -> Result<Names, Not> {
-        let other = own.of.clone();
-        let (kind, name) = other.split_once(' ').unwrap_or_default();
+    /// Another thing was sent by this name. An error: that one is still here, so the name is its.
+    async fn is_free_of(&self, thing: &Thing, id: &str, other: &Own) -> Result<(), Not> {
+        let (kind, name) = other.of.split_once(' ').unwrap_or_default();
         let is_same_kind = thing.kind.is_some_and(|own| own.word() == kind);
-        let (own_kind, own_name) = (thing.kind, name.to_string());
+        let before = Thing {
+            kind: thing.kind,
+            name: name.to_string(),
+        };
         let is_gone = self.sender.with_store(move |store| {
             let known = store.within(|root| Known::read(&root.join("mine"), "mine"));
-            let before = Thing {
-                kind: own_kind,
-                name: own_name,
-            };
             Ok(before.doc(&known).is_none())
         });
-        if !is_same_kind || !is_gone.await? {
-            let title = &own.title;
-            return Err(Not::Say(format!(
-                "“{title}” was sent as {id} already, and whoever has it would get this in its place. Choose another name."
-            )));
+        let is_gone = is_gone.await? || other.gone.is_some();
+        if is_same_kind && is_gone {
+            return Ok(());
         }
-        let mut names = own.names.clone();
-        let all = match thing.kind {
-            Some(Kind::Widgets) => &mut names.widgets,
-            _ => &mut names.themes,
-        };
-        if let Some(there) = all.remove(name) {
-            all.insert(thing.name.clone(), there);
-        }
-        Ok(names)
+        let title = &other.title;
+        Err(Not::Say(format!(
+            "“{title}” was sent as {id} already, and whoever has it would get this in its place. Choose another name."
+        )))
     }
 
     /// Reads the names from the version that people have. When nobody can have one, any name will do.
@@ -222,37 +298,43 @@ impl Shop {
         }
         Ok(costs)
     }
+}
 
-    /// Writes down what everything in it is called, before anybody can have it.
-    async fn keep_names(
-        &self,
-        thing: &Thing,
-        id: &str,
-        cover: &Cover,
-        ready: &Ready,
-    ) -> Result<(), Not> {
-        let title = ready.manifest["title"].as_str().unwrap_or_default();
-        let (id, own) = (
-            id.to_string(),
-            Own {
-                of: thing.word(),
-                title: title.into(),
-                about: cover.about.clone(),
-                license: cover.license.clone(),
-                credits: cover.credits.clone(),
-                names: ready.names.clone(),
-                last: None,
-            },
-        );
-        self.sender
-            .with_store(move |store| {
-                sent::change(store, |list| {
-                    let last = list.packages.remove(&id).and_then(|before| before.last);
-                    list.packages.insert(id, Own { last, ..own });
-                })
-            })
-            .await
+/// What the next version of it would be.
+fn next_of(own: &Own) -> String {
+    let first = || "1.0.0".into();
+    match (&own.trying, &own.last) {
+        // Perhaps it never arrived. When it did, that is said when it is looked at.
+        (Some(trying), _) => trying.version.clone(),
+        (None, Some(last)) => next(&last.version).unwrap_or_else(|| last.version.clone()),
+        (None, None) => first(),
     }
+}
+
+/// Whether what is there is an earlier version of this can only be answered by its author.
+fn is_it_next(id: &str, there: &Value) -> String {
+    let version = there["signed"]["version"].as_str();
+    let version = version.map(|own| format!(", as version {}", line(own)));
+    format!(
+        "{id} is already on Themely{}. Is this its next version? Whoever has it gets this in its place.",
+        version.unwrap_or_default()
+    )
+}
+
+/// What everything is called by what was sent before. When that was another thing, this one has its name from now on.
+fn names_from(thing: &Thing, own: &Own) -> Names {
+    let mut names = own.names.clone();
+    let (_, before) = own.of.split_once(' ').unwrap_or_default();
+    let all = match thing.kind {
+        Some(Kind::Widgets) => &mut names.widgets,
+        _ => &mut names.themes,
+    };
+    if before != thing.name
+        && let Some(there) = all.remove(before)
+    {
+        all.insert(thing.name.clone(), there);
+    }
+    names
 }
 
 /// The names in the version that people have, for when nobody here knows them any more. An error: it isn't one of this thing.
@@ -301,7 +383,7 @@ fn looked(
     id: &str,
     ready: Ready,
     there: &Value,
-    costs: Vec<String>,
+    (costs, is_as_it_is): (Vec<String>, bool),
 ) -> Result<(Draft, Value), Not> {
     let kinds = |kind: &str| ready.files.iter().any(|file| file.starts_with(kind));
     let is_of_others = ready.files.iter().any(|file| {
@@ -330,27 +412,37 @@ fn looked(
         .into_iter()
         .map(|f| json!({ "level": f.level, "at": place(&f.file, &f.at), "problem": f.problem, "fix": f.fix }))
         .collect();
-    let (goes, because, more) = outcome(there, &ready.report.access);
+    let checks = CHECKS;
+    let comes = Comes::of(there, &ready.report.access, checks);
     let text = |key: &str| ready.manifest[key].as_str().unwrap_or_default().to_string();
     let draft = Draft {
         look: keys::new().ok_or(Not::Failed)?,
         id: id.into(),
         version: text("version"),
-        title: text("title"),
+        own: Own::default(),
+        changes: String::new(),
+        may: ready.report.access.clone(),
+        checks,
+        comes: comes.clone(),
+        is_tried: false,
         bytes: Arc::new(ready.bytes),
         is_of_others,
         stops,
     };
     let mut told = json!({
-        "look": draft.look, "id": id, "title": draft.title, "version": draft.version, "bytes": draft.bytes.len(),
-        "inside": ready.inside, "left": ready.left, "may": sentences(&ready.report.access), "findings": findings,
-        "stops": stops, "others": is_of_others, "costs": costs, "goes": goes, "more": sentences(&more),
+        "look": draft.look, "id": id, "title": text("title"), "version": draft.version, "author": text("author"),
+        "bytes": draft.bytes.len(), "inside": ready.inside, "left": ready.left, "own": ready.own,
+        "may": sentences(&ready.report.access), "findings": findings, "stops": stops, "others": is_of_others,
+        "costs": costs, "goes": comes.goes, "more": sentences(&comes.more),
     });
-    if let Some(because) = because {
+    if is_as_it_is {
+        told["files"] = json!(ready.files);
+    }
+    if let Some(because) = comes.because {
         told["because"] = because.into();
     }
-    if let Some(before) = there["signed"]["version"].as_str() {
-        told["before"] = line(before).into();
+    if let Some(before) = comes.before {
+        told["before"] = before.into();
     }
     Ok((draft, told))
 }

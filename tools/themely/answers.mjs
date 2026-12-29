@@ -116,7 +116,8 @@ function author(themely, { method, path, query, headers, form, sent, here }) {
     const own = themely.packages.get(id);
     const [name, waiting] = [...themely.submissions].find(([, one]) => one === themely.waitingOf(id)) ?? [];
     const highest = themely.highest(id);
-    const signed = own?.latest ? { version: own.latest.version, may: own.latest.may } : null;
+    const { version, checksVersion, may } = own?.latest ?? {};
+    const signed = own?.latest ? { version, checksVersion, may } : null;
     const told = {
       id,
       exists: highest !== null,

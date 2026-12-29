@@ -39,6 +39,14 @@
         },
         "last": {
           "$ref": "#/$defs/last"
+        },
+        "trying": {
+          "$ref": "#/$defs/last",
+          "description": "A version that was sent, and nobody knows whether Themely has it. Written before it is sent."
+        },
+        "gone": {
+          "type": "string",
+          "description": "What it is of here was deleted, in this version. What has its name now is another thing."
         }
       },
       "required": ["of", "names"],

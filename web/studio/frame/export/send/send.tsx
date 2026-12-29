@@ -2,7 +2,7 @@
 // it stands after that. Nothing is sent before the last button.
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 import type { WireSendAbout, WireSendLook, WireSent, WireSentAll } from "../../../../formats/types.ts";
-import { Button } from "../../../../ui/button.tsx";
+import { Button, Buttons } from "../../../../ui/button.tsx";
 import { Dialog } from "../../../../ui/dialog.tsx";
 import { files } from "../../../files/use.ts";
 import { ask, send } from "../../../server.ts";
@@ -32,7 +32,7 @@ function useStanding(sent: WireSent | undefined): WireSent | undefined {
     if (id === undefined) return;
     const since = Date.now();
     const look = async () => {
-      const answer = await ask("/api/sent?now=true").catch(() => undefined);
+      const answer = await ask(`/api/sent?${new URLSearchParams({ now: "true", id })}`).catch(() => undefined);
       if (!answer?.ok) return;
       const { sent: all } = (await answer.json()) as WireSentAll;
       setNow(all.find((own) => own.id === id));
@@ -52,6 +52,8 @@ export default function SendToThemely({ thing, onClose }: { thing: Thing; onClos
   const [isMine, setMine] = useState(false);
   const [sent, setSent] = useState<WireSent>();
   const [why, setWhy] = useState<Said>();
+  /** The name on Themely that the author says is this thing's. */
+  const [isNext, setNext] = useState<string>();
   const [isBusy, setBusy] = useState(false);
   const stands = useStanding(sent);
   const form = useId();
@@ -75,6 +77,7 @@ export default function SendToThemely({ thing, onClose }: { thing: Thing; onClos
         setWhy(no);
         // The first step is where that is mended.
         if (no.code === "send-sign-in") void lookWho();
+        if (no.code === "send-look") setLook(undefined);
       } catch {
         setWhy(GONE);
       } finally {
@@ -94,6 +97,16 @@ export default function SendToThemely({ thing, onClose }: { thing: Thing; onClos
       setFilled(filledIn(told));
     });
   }, [isReady]);
+  // The server has what was looked at only as long as the sign-in, and another one can be somebody else's.
+  useEffect(() => {
+    if (!isReady) setLook(undefined);
+  }, [isReady]);
+  // What it is drawn from isn't kept longer than it is seen.
+  const drawn = look?.drawn?.key;
+  useEffect(() => {
+    if (drawn === undefined) return;
+    return () => void ask(`/api/market-try/${drawn}`, { method: "DELETE", keepalive: true }).catch(() => {});
+  }, [drawn]);
   // It can be far below what is seen.
   const no = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -106,21 +119,24 @@ export default function SendToThemely({ thing, onClose }: { thing: Thing; onClos
 
   if (!isReady && !sent) return <SignInToSend sender={sender} onClose={onClose} />;
 
-  const onLook = async (event: FormEvent) => {
-    event.preventDefault();
+  const lookAt = async (next = isNext) => {
     if (!filled) return;
     if (!(await files.flush())) return setWhy(UNSAVED);
-    const { credits, changes: _, ...rest } = filled;
+    const { credits, ...rest } = filled;
     const lines = credits.split("\n").map((line) => line.trim());
-    const asked = { kind, name, ...rest, short: rest.short.trim(), credits: lines.filter(Boolean) };
+    const short = rest.short.trim();
+    const asked = { kind, name, ...rest, short, credits: lines.filter(Boolean), next: next === short };
+    setNext(next);
     setMine(false);
     setLook(await act<WireSendLook>(() => send("POST", "/api/send/look", asked)));
   };
+  const onLook = (event: FormEvent) => {
+    event.preventDefault();
+    void lookAt();
+  };
   const onSend = async () => {
-    if (!look || !filled) return;
-    const told = await act<WireSent>(() =>
-      send("POST", `/api/send/${look.look}`, { changes: filled.changes.trim(), mine: isMine }),
-    );
+    if (!look) return;
+    const told = await act<WireSent>(() => send("POST", `/api/send/${look.look}`, { mine: isMine }));
     if (!told) return;
     isSaved();
     setSent(told);
@@ -187,9 +203,9 @@ export default function SendToThemely({ thing, onClose }: { thing: Thing; onClos
             </p>
           </>
         ) : look ? (
-          <Look {...{ thing, look, isMine }} onMine={setMine} />
+          <Look {...{ look, isMine }} onMine={setMine} />
         ) : (
-          <form id={form} className={styles.step} onSubmit={(event) => void onLook(event)}>
+          <form id={form} className={styles.step} onSubmit={onLook}>
             {about && filled && now?.publisher ? (
               <About
                 {...{ about, filled }}
@@ -204,6 +220,24 @@ export default function SendToThemely({ thing, onClose }: { thing: Thing; onClos
         {why && (
           <div ref={no} className={styles.no}>
             <Why said={why} />
+            {why.code === "send-next" && (
+              <Buttons>
+                <Button disabled={isBusy} onClick={() => void lookAt(filled?.short.trim())}>
+                  Yes, it's the next version
+                </Button>
+                {!about?.fixed && (
+                  <Button
+                    disabled={isBusy}
+                    onClick={() => {
+                      setWhy(undefined);
+                      document.getElementById(form)?.querySelector<HTMLInputElement>("[data-short]")?.focus();
+                    }}
+                  >
+                    Choose another name
+                  </Button>
+                )}
+              </Buttons>
+            )}
           </div>
         )}
       </div>

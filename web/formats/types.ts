@@ -7167,6 +7167,11 @@ export interface SentPackage {
   credits?: string[];
   names: SentNames;
   last?: SentLast;
+  trying?: SentLast;
+  /**
+   * What it is of here was deleted, in this version. What has its name now is another thing.
+   */
+  gone?: string;
 }
 /**
  * By what each is called here: its name in the package. A name is never given to another one, also when what had it is gone.
@@ -11051,6 +11056,14 @@ export interface WireLookAtSend {
    */
   credits: string[];
   version: string;
+  /**
+   * What is new in it, for whoever has it already.
+   */
+  changes: string;
+  /**
+   * The author said that it is the next version of what Themely has by this name. Asked for with the code send-next when this PC doesn't know that.
+   */
+  next?: boolean;
 }
 /**
  * POST /api/files/<kind>/<id>/copy: makes a screen, a widget or a theme of the user's own from another one, with all its files. Answered as a save is, and refused when there is one with this id.
@@ -12462,10 +12475,6 @@ export interface WireSeenAlert {
 export interface WireSend {
   state: "out" | "in";
   /**
-   * What the author is called on Themely.
-   */
-  name?: string;
-  /**
    * What the name of each of their packages begins with.
    */
   publisher?: string;
@@ -12516,6 +12525,10 @@ export interface WireSendAbout {
    */
   version: string;
   /**
+   * Who the package says it is by: the publisher name, or what its own file says.
+   */
+  author: string;
+  /**
    * true: it is a package with a file of its own that says all this, so it is changed there.
    */
   fixed: boolean;
@@ -12539,9 +12552,9 @@ export interface WireSent {
    */
   at: number;
   /**
-   * checking: Themely's program looks at it. person: it waits for somebody there. accepted: it is good, and its author hasn't shown the package to anybody yet. live: everybody can get it.
+   * unknown: the connection broke off while it was sent, so nobody knows yet whether Themely has it. lost: Themely doesn't have it. checking: Themely's program looks at it. person: it waits for somebody there. accepted: it is good, and its author hasn't shown the package to anybody yet. live: everybody can get it.
    */
-  state: "checking" | "person" | "accepted" | "live" | "refused" | "pulled";
+  state: "unknown" | "lost" | "checking" | "person" | "accepted" | "live" | "refused" | "pulled";
   /**
    * Themely's reason, when it is refused or pulled.
    */
@@ -12569,6 +12582,10 @@ export interface WireSendLook {
   id: string;
   title: string;
   version: string;
+  /**
+   * Who the package says it is by.
+   */
+  author: string;
   bytes: number;
   /**
    * What is in it, a sentence each.
@@ -12578,6 +12595,15 @@ export interface WireSendLook {
    * What was left out, and where or why.
    */
   left: WireMay[];
+  /**
+   * What is still in it that looks like the user's own: what it is, and in which text or file. None of it is taken out.
+   */
+  own: WireMay[];
+  /**
+   * Every file, of a package from a folder. It is sent as it is. Left out: Sidegrid put it together.
+   */
+  files?: string[];
+  drawn?: WireMarketTry;
   /**
    * What it may do.
    */
@@ -12603,11 +12629,11 @@ export interface WireSendLook {
    */
   before?: string;
   /**
-   * What happens to it after the checks: it goes live by itself, a person at Themely looks at it first, or nobody can say which.
+   * What happens to it after the checks: it goes live by itself, a person at Themely looks at it first, or nobody can say which. The first two are only said when they are certain.
    */
   goes: "itself" | "person" | "unknown";
   /**
-   * Why a person looks at it.
+   * Why a person looks at it, or with goes: unknown, why one may.
    */
   because?: "first" | "unpublished" | "more" | "other";
   /**
@@ -12622,10 +12648,6 @@ export interface WireSendLook {
  * via the `definition` "WireSendNow".
  */
 export interface WireSendNow {
-  /**
-   * What is new in it, for whoever has it already.
-   */
-  changes: string;
   /**
    * The author said that they made the pictures, videos and fonts in it, or may share them. It has to be true when there are any.
    */
@@ -12665,7 +12687,7 @@ export interface WireSensorTry {
   address: string;
 }
 /**
- * GET /api/sent: the last version of each package that was sent from this PC, the newest first. With ?now=true Themely is asked how they stand, when somebody is signed in to send.
+ * GET /api/sent: the last version of each package that was sent from this PC, the newest first. With ?now=true Themely is asked how they stand, when somebody is signed in to send. With ?id=<package> too, Themely is asked only about that one.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "WireSentAll".

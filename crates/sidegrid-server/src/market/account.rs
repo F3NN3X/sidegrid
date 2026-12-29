@@ -125,7 +125,8 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 pub(super) enum Asked {
     Waiting,
     Slower,
-    Done(Secret),
+    /// With how long Themely takes it, when it says so.
+    Done(Secret, Option<Duration>),
     Over(&'static str),
 }
 
@@ -184,7 +185,10 @@ impl Code {
         if said.status == 200 {
             let token = answer["access_token"].as_str();
             let token = token.filter(|own| is_token(own, self.front));
-            return token.map_or(Asked::Over(NOT_TAKEN), |own| Asked::Done(Secret::new(own)));
+            let lasts = answer["expires_in"].as_u64().map(Duration::from_secs);
+            return token.map_or(Asked::Over(NOT_TAKEN), |own| {
+                Asked::Done(Secret::new(own), lasts)
+            });
         }
         match answer["error"].as_str() {
             Some("authorization_pending") => Asked::Waiting,
@@ -412,7 +416,7 @@ impl Account {
                 Asked::Waiting => {}
                 Asked::Slower => every += Duration::from_secs(5),
                 Asked::Over(why) => return self.fail(number, why),
-                Asked::Done(token) => {
+                Asked::Done(token, _) => {
                     let done = self.with_files(move |own| own.signed_in(number, token));
                     match done.await {
                         Ok(true) => {}

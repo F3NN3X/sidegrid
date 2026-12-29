@@ -1,5 +1,6 @@
 //! What was sent to Themely from this PC: which thing of the user's became which package, and what everything in it is called there. Whoever has
 //! the package has cards that say `acme.desk/load`, so a name never means something else later, whatever was added, moved or deleted here.
+use crate::market::page;
 use crate::store::{Refused, Store, disk};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -48,7 +49,7 @@ pub struct Last {
     pub submission: String,
     /// In milliseconds since 1970.
     pub at: u64,
-    /// As `WireSent` has it.
+    /// As `WireSent` has it. What comes from a file can be any word.
     pub state: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub why: Option<String>,
@@ -72,6 +73,19 @@ pub struct Own {
     /// None: it wasn't sent, or Themely took none yet.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub last: Option<Last>,
+    /// One that was sent, and nobody knows whether it arrived. It is written before it is sent.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub trying: Option<Last>,
+    /// What it is of was deleted here, in this version. What is called the same now is another thing.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gone: Option<String>,
+}
+
+impl Own {
+    /// The one that was sent last, whether it arrived or not.
+    pub fn newest(&self) -> Option<&Last> {
+        self.trying.as_ref().or(self.last.as_ref())
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -90,11 +104,17 @@ impl Default for List {
 }
 
 impl List {
-    /// None when this is no such list.
+    /// None when this is no such list. Addresses in it that aren't Themely's are left out: they are opened by a press.
     fn parse(json: &[u8]) -> Option<Self> {
         // Held to its format, and then read as what it is here.
         let _: Checked = serde_json::from_slice(json).ok()?;
-        let list: Self = serde_json::from_slice(json).ok()?;
+        let mut list: Self = serde_json::from_slice(json).ok()?;
+        let all = list.packages.values_mut();
+        for last in all.flat_map(|own| own.last.iter_mut().chain(&mut own.trying)) {
+            for address in [&mut last.product_url, &mut last.edit_url] {
+                *address = address.take().and_then(|own| page(&own));
+            }
+        }
         let fits = list.format == FORMAT && list.packages.keys().all(|id| is_package(id));
         fits.then_some(list)
     }
@@ -102,7 +122,7 @@ impl List {
     /// What this thing was sent as, and the newest when it was sent as several.
     pub fn of(&self, thing: &str) -> Option<(&String, &Own)> {
         let all = self.packages.iter().filter(|(_, own)| own.of == thing);
-        all.max_by_key(|(_, own)| own.last.as_ref().map_or(0, |last| last.at))
+        all.max_by_key(|(_, own)| own.newest().map_or(0, |last| last.at))
     }
 }
 
@@ -129,6 +149,26 @@ pub fn change(store: &Store, change: impl FnOnce(&mut List)) -> Result<(), Refus
         }
         let json = serde_json::to_vec_pretty(&list).map_err(|e| Refused::Failed(e.to_string()))?;
         disk::write(root, &root.join(FILE), &json).map_err(|e| disk::refused(&e))
+    })
+}
+
+/// Something of the user's own was deleted, in this version. A new one can get its name, and is no next version of it.
+pub fn deleted(store: &Store, thing: &str, version: &str) -> Result<(), Refused> {
+    change(store, |list| {
+        let all = list.packages.values_mut().filter(|own| own.of == thing);
+        for own in all.filter(|own| own.gone.is_none()) {
+            own.gone = Some(version.into());
+        }
+    })
+}
+
+/// It is there again, as it was in this version.
+pub fn put_back(store: &Store, thing: &str, version: &str) -> Result<(), Refused> {
+    change(store, |list| {
+        let all = list.packages.values_mut().filter(|own| own.of == thing);
+        for own in all.filter(|own| own.gone.as_deref() == Some(version)) {
+            own.gone = None;
+        }
     })
 }
 

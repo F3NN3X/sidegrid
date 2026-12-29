@@ -22,6 +22,8 @@
     "state": {
       "type": "string",
       "enum": [
+        "unknown",
+        "lost",
         "checking",
         "person",
         "accepted",
@@ -29,7 +31,7 @@
         "refused",
         "pulled"
       ],
-      "description": "checking: Themely's program looks at it. person: it waits for somebody there. accepted: it is good, and its author hasn't shown the package to anybody yet. live: everybody can get it."
+      "description": "unknown: the connection broke off while it was sent, so nobody knows yet whether Themely has it. lost: Themely doesn't have it. checking: Themely's program looks at it. person: it waits for somebody there. accepted: it is good, and its author hasn't shown the package to anybody yet. live: everybody can get it."
     },
     "why": {
       "type": "string",

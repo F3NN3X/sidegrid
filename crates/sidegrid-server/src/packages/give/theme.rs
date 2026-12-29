@@ -273,12 +273,11 @@ impl Making<'_> {
         // What its folder is called was made from what the user calls it.
         let mut own = format!("theme-{}", made.themes.len() + 1);
         if self.names.is_some() {
-            // The same theme with another font is another one.
-            let name = key
-                .1
-                .iter()
-                .fold(name.to_string(), |all, font| format!("{all} {font}"));
-            own = sent::name(&mut made.names.themes, &name, &short(&title, "theme"));
+            // On a screen the same theme with another font is another one. Alone it is itself, whatever is changed about it.
+            let font = key.1.iter().filter(|_| !is_alone);
+            let name = font.fold(name.to_string(), |all, font| format!("{all} {font}"));
+            let title = if is_alone { &self.title } else { &title };
+            own = sent::name(&mut made.names.themes, &name, &short(title, "theme"));
         }
         made.themes.insert(key, own.clone());
         let folder = format!("themes/{own}");

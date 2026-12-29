@@ -134,6 +134,23 @@ async fn end_in_time(now: Weak<Mutex<Option<Now>>>, key: String, gone: Receiver<
     }
 }
 
+/// As `WireMarketTry`, under a new key.
+fn told_as(
+    known: &Known,
+    (title, version): (&str, &str),
+    publisher: &str,
+) -> Option<(String, Value)> {
+    let key = keys::new()?;
+    let id = &known.id;
+    let part = |(own, doc): (&String, &Value)| json!({ "name": format!("{id}/{own}"), "doc": doc });
+    let told = json!({
+        "key": key, "id": id, "title": title, "version": version, "publisher": publisher,
+        "themes": known.themes.iter().map(part).collect::<Vec<_>>(),
+        "widgets": known.widgets.iter().map(part).collect::<Vec<_>>(),
+    });
+    Some((key, told))
+}
+
 /// Unpacks and checks it, and says what of it can be tried.
 fn looked_at(packages: &Packages, signed: &Signed) -> Result<Tried, Not> {
     let (package, new) = packages.unpacked(signed)?;
@@ -142,13 +159,9 @@ fn looked_at(packages: &Packages, signed: &Signed) -> Result<Tried, Not> {
     if is_empty || !is_harmless(&new.agreed) || !new.with.is_empty() {
         return Err(never(&new.title));
     }
-    let key = keys::new().ok_or(Not::Failed)?;
-    let part = |(own, doc): (&String, &Value)| json!({ "name": format!("{}/{own}", signed.id), "doc": doc });
-    let told = json!({
-        "key": key, "id": signed.id, "title": new.title, "version": signed.version, "publisher": signed.publisher,
-        "themes": known.themes.iter().map(part).collect::<Vec<_>>(),
-        "widgets": known.widgets.iter().map(part).collect::<Vec<_>>(),
-    });
+    let about = (new.title.as_str(), signed.version.as_str());
+    let told = told_as(&known, about, &signed.publisher);
+    let (key, told) = told.ok_or(Not::Failed)?;
     let named = Named {
         id: signed.id.clone(),
         version: signed.version.clone(),
@@ -200,6 +213,43 @@ impl Shop {
             now.tried = Some(Arc::new(tried));
         }
         drop(now);
+        tokio::spawn(end_in_time(Arc::downgrade(&self.trying.0), key, gone));
+        Ok(told)
+    }
+
+    /// Has what the user is about to send drawn from the very file that would go, as one that is tried is. The one that was tried until now
+    /// goes.
+    pub(super) fn show(
+        &self,
+        id: &str,
+        (title, version): (&str, &str),
+        package: Unpacked,
+    ) -> Result<Value, Not> {
+        let known = Known::read(package.path(), id);
+        let publisher = id.split('.').next().unwrap_or_default();
+        let told = told_as(&known, (title, version), publisher);
+        let (key, told) = told.ok_or(Not::Failed)?;
+        let tried = Tried {
+            key: key.clone(),
+            told: told.clone(),
+            named: Named {
+                id: id.into(),
+                version: version.into(),
+                file: String::new(),
+                word: None,
+            },
+            package,
+            known,
+            since: clock::millis(),
+        };
+        let (stays, gone) = oneshot::channel();
+        let now = Now {
+            id: id.into(),
+            _stays: stays,
+            tried: Some(Arc::new(tried)),
+        };
+        let before = lock(&self.trying.0).replace(now);
+        drop(tokio::task::spawn_blocking(move || drop(before)));
         tokio::spawn(end_in_time(Arc::downgrade(&self.trying.0), key, gone));
         Ok(told)
     }

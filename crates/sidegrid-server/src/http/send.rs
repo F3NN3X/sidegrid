@@ -2,7 +2,7 @@
 //! It is only for this PC, so nobody who edits from another one publishes in the user's name.
 use super::answer::{Answer, Wrong, json};
 use super::{Shared, asked, said};
-use crate::market::Thing;
+use crate::market::{Thing, ToLook};
 use crate::packages::{Cover, sent::Names};
 use axum::body::Bytes;
 use axum::extract::{Path, State};
@@ -35,8 +35,9 @@ pub async fn done(State(shared): App) -> Answer {
 pub async fn about(State(shared): App, uri: Uri) -> Answer {
     let word = |name: &str| asked(&uri, name).unwrap_or_default();
     let thing = Thing::of(&word("kind"), word("name")).ok_or_else(Wrong::missing)?;
-    let told = shared.market.about_to_send(&shared.packages, thing).await?;
-    Ok(json(StatusCode::OK, &told))
+    let pc = shared.here.pc.clone();
+    let told = shared.market.about_to_send(&shared.packages, thing, pc);
+    Ok(json(StatusCode::OK, &told.await?))
 }
 
 pub async fn look(State(shared): App, body: Bytes) -> Answer {
@@ -52,23 +53,26 @@ pub async fn look(State(shared): App, body: Bytes) -> Answer {
         credits: own.credits.iter().map(|line| line.to_string()).collect(),
         names: Names::default(),
     };
-    let asked = (
-        thing.ok_or_else(Wrong::missing)?,
-        own.short.to_string(),
+    let asked = ToLook {
+        thing: thing.ok_or_else(Wrong::missing)?,
+        name: own.short.to_string(),
         cover,
-    );
+        changes: own.changes.trim().to_string(),
+        is_next: own.next == Some(true),
+    };
     let pc = shared.here.pc.clone();
     let told = shared.market.look_at_send(&shared.packages, asked, pc);
     Ok(json(StatusCode::CREATED, &told.await?))
 }
 
 pub async fn send(State(shared): App, Path(look): Path<String>, body: Bytes) -> Answer {
-    let WireSendNow { changes, mine } = said(&body)?;
-    let told = shared.market.send(&look, &changes, mine == Some(true));
+    let WireSendNow { mine } = said(&body)?;
+    let told = shared.market.send(&look, mine == Some(true));
     Ok(json(StatusCode::OK, &told.await?))
 }
 
 pub async fn sent(State(shared): App, uri: Uri) -> Answer {
-    let told = shared.market.sent(is_now(&uri)).await?;
-    Ok(json(StatusCode::OK, &told))
+    let only = asked(&uri, "id");
+    let told = shared.market.sent(is_now(&uri), only.as_deref());
+    Ok(json(StatusCode::OK, &told.await?))
 }

@@ -14,7 +14,8 @@ mod shelf;
 mod trying;
 mod updates;
 
-pub use publish::Thing;
+pub use ask::page;
+pub use publish::{Thing, ToLook};
 
 use crate::connections::Saved;
 use crate::packages::{self, Named, Packages, sentences};
@@ -85,6 +86,10 @@ pub enum Not {
     },
     /// Nobody is signed in to send packages, or not any more.
     NoSender,
+    /// What was looked at can't be sent any more: why. It has to be looked at again.
+    NoLook(&'static str),
+    /// There is one by this name on Themely, and only the author knows whether this is its next version.
+    IsNext(String),
     Say(String),
     /// What was got can't be installed.
     Package(packages::Not),
@@ -153,7 +158,8 @@ impl fmt::Display for Not {
                 "Can't verify the plugin signature with Themely. Try again later. {FOLDER}"
             ),
             Self::NoSender => f.write_str("Sign in to Themely to send packages first."),
-            Self::Say(say) => f.write_str(say),
+            Self::NoLook(say) => f.write_str(say),
+            Self::Say(say) | Self::IsNext(say) => f.write_str(say),
             Self::Package(_) | Self::Failed => f.write_str("Something went wrong."),
         }
     }

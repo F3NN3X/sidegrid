@@ -10,7 +10,7 @@ const widget = {
   icon: "cpu",
   view: { col: [{ text: "Processor" }, { gauge: "cpu.load", grow: 1 }] },
 };
-const now = { state: "in", name: "Somebody", publisher: "acme" };
+const now = { state: "in", publisher: "acme" };
 const about = {
   short: "load-tile",
   title: "Load tile",
@@ -18,6 +18,7 @@ const about = {
   license: "",
   credits: [],
   version: "1.0.0",
+  author: "acme",
   fixed: false,
 };
 const sent = (id, title, state, more) => ({
@@ -35,9 +36,15 @@ const look = {
   id: "acme.load-tile",
   title: "Load tile",
   version: "1.2.0",
+  author: "acme",
   bytes: 48_000,
   inside: [{ say: "Your widget “Load tile”, with its script" }],
   left: [{ say: "Addresses", more: "On the widget “Load tile”." }],
+  own: [],
+  drawn: {
+    ...{ key: "a", id: "acme.load-tile", title: "Load tile", version: "1.2.0", publisher: "acme", themes: [] },
+    widgets: [{ name: "acme.load-tile/load-tile", doc: widget }],
+  },
   may: [{ say: "Runs its own code, shut in." }],
   findings: [],
   stops: false,
@@ -99,7 +106,6 @@ export const states = [
   }),
   signIn("no-publisher", {
     state: "in",
-    name: "Somebody",
     missing: "publisher",
     page: "https://themely.dev/author/settings/packages",
   }),
@@ -120,6 +126,36 @@ export const states = [
     },
   },
   looked("look-itself", {}),
+  {
+    name: "about-asks",
+    at,
+    until,
+    answers: {
+      ...answers,
+      "/api/send/look": {
+        refuses: {
+          code: "send-next",
+          say: "acme.load-tile is already on Themely, as version 1.1.0. Is this its next version? Whoever has it gets this in its place.",
+        },
+      },
+    },
+    act: async (p) => {
+      await open(p);
+      await button(p, "Next").click();
+      await p.getByRole("alert").waitFor();
+    },
+  },
+  looked("look-may", { goes: "unknown", because: "unpublished", before: undefined }),
+  looked("look-folder", {
+    drawn: undefined,
+    left: [],
+    files: ["README.md", "plugin/main.js", "plugin/plugin.json", "sidegrid.json", "widgets/box/widget.json"],
+    own: [
+      { say: "An address", more: "plugin/main.js, lines 3, 12" },
+      { say: "What looks like a key or a password", more: "README.md, line 8" },
+      { say: "An address", more: "What's new" },
+    ],
+  }),
   looked("look-more", { goes: "person", because: "more", more: look.may, others: true, costs: ["Holo"] }),
   looked("look-stops", {
     findings: [
@@ -140,6 +176,8 @@ export const states = [
       why: "The title is somebody else's name. Choose another one, and send it again.",
     }),
     sent("glass", "Glass", "accepted"),
+    sent("rain", "Rain", "unknown"),
+    sent("tide", "Tide", "lost"),
   ]),
   list("yours-out", [sent("heat", "Heat", "checking")], { state: "out" }),
   list("yours-none", []),

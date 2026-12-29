@@ -17,6 +17,10 @@
     "version": {
       "type": "string"
     },
+    "author": {
+      "type": "string",
+      "description": "Who the package says it is by."
+    },
     "bytes": {
       "type": "integer",
       "minimum": 0
@@ -34,6 +38,24 @@
         "$ref": "may.schema.json"
       },
       "description": "What was left out, and where or why."
+    },
+    "own": {
+      "type": "array",
+      "items": {
+        "$ref": "may.schema.json"
+      },
+      "description": "What is still in it that looks like the user's own: what it is, and in which text or file. None of it is taken out."
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Every file, of a package from a folder. It is sent as it is. Left out: Sidegrid put it together."
+    },
+    "drawn": {
+      "$ref": "market-try.schema.json",
+      "description": "What is in it, to draw it from. Its files are where those of a package that is tried are, until another one is looked at or tried."
     },
     "may": {
       "type": "array",
@@ -75,7 +97,7 @@
         "person",
         "unknown"
       ],
-      "description": "What happens to it after the checks: it goes live by itself, a person at Themely looks at it first, or nobody can say which."
+      "description": "What happens to it after the checks: it goes live by itself, a person at Themely looks at it first, or nobody can say which. The first two are only said when they are certain."
     },
     "because": {
       "type": "string",
@@ -85,7 +107,7 @@
         "more",
         "other"
       ],
-      "description": "Why a person looks at it."
+      "description": "Why a person looks at it, or with goes: unknown, why one may."
     },
     "more": {
       "type": "array",
@@ -100,9 +122,11 @@
     "id",
     "title",
     "version",
+    "author",
     "bytes",
     "inside",
     "left",
+    "own",
     "may",
     "findings",
     "stops",

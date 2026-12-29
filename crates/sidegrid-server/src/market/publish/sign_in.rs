@@ -1,10 +1,10 @@
 //! The sign-in that can send packages, and who that is.
 use super::*;
+use std::sync::Weak;
 
 /// Who is signed in, as Themely says it.
 #[derive(Clone, Default)]
 pub(super) struct Who {
-    pub(super) name: String,
     pub(super) publisher: Option<String>,
     pub(super) is_author: bool,
 }
@@ -60,7 +60,7 @@ impl Sender {
                 Asked::Waiting => {}
                 Asked::Slower => every += Duration::from_secs(5),
                 Asked::Over(why) => break (None, Some(why)),
-                Asked::Done(token) => break (Some(token), None),
+                Asked::Done(token, lasts) => break (Some((token, lasts)), None),
             }
         };
         {
@@ -71,12 +71,25 @@ impl Sender {
             }
             now.waits = None;
             now.said = why.map(str::to_string);
-            if let Some(token) = &token {
+            if let Some((token, lasts)) = &token {
+                let lasts = lasts.map_or(LONGEST_SIGN_IN, |own| own.min(LONGEST_SIGN_IN));
+                now.over = clock::millis() + lasts.as_millis() as u64;
                 (now.token, now.who, now.draft) = (Some(token.clone()), None, None);
+                tokio::spawn(Self::end_in_time(Arc::downgrade(&self), number, lasts));
             }
         }
-        if let Some(token) = token {
+        if let Some((token, _)) = token {
             self.look_who(&token, Pace::Own).await;
+        }
+    }
+
+    /// Forgets this sign-in when its time is over, also when nobody asks for it any more.
+    async fn end_in_time(own: Weak<Self>, number: u64, lasts: Duration) {
+        tokio::time::sleep(lasts).await;
+        if let Some(own) = own.upgrade()
+            && lock(&own.now).number == number
+        {
+            own.end(Some(OVER));
         }
     }
 
@@ -89,7 +102,6 @@ impl Sender {
                 // What would be no name of a package is none to send one by.
                 let publisher = publisher.filter(|own| is_package(&format!("{own}.a")));
                 Ok(Who {
-                    name: line(own["name"].as_str().unwrap_or_default()),
                     publisher: publisher.map(str::to_string),
                     is_author: own.is_object(),
                 })

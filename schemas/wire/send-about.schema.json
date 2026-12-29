@@ -34,6 +34,10 @@
       "type": "string",
       "description": "The next one, or that of the package."
     },
+    "author": {
+      "type": "string",
+      "description": "Who the package says it is by: the publisher name, or what its own file says."
+    },
     "fixed": {
       "type": "boolean",
       "description": "true: it is a package with a file of its own that says all this, so it is changed there."
@@ -49,7 +53,8 @@
     "license",
     "credits",
     "version",
-    "fixed"
+    "fixed",
+    "author"
   ],
   "additionalProperties": false
 }

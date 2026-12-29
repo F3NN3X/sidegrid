@@ -38,11 +38,20 @@ pub(super) fn learn(last: &mut Last, own: &Value) {
     last.product_url = page("productUrl");
 }
 
+/// What there is to say of one that was sent. What a file says besides isn't known.
+const STATES: [&str; 8] = [
+    UNKNOWN, NEVER, "checking", "person", "accepted", "live", "refused", "pulled",
+];
+/// Nobody knows whether Themely has it.
+pub(super) const UNKNOWN: &str = "unknown";
+/// Themely never got it.
+pub(super) const NEVER: &str = "lost";
+
 /// As `WireSent`.
-pub(super) fn told_of(id: &str, own: &Own) -> Option<Value> {
-    let last = own.last.as_ref()?;
+pub(super) fn told_of(id: &str, title: &str, last: &Last) -> Value {
+    let state = STATES.iter().find(|own| **own == last.state);
     let mut told = json!({
-        "id": id, "title": own.title, "version": last.version, "at": last.at, "state": last.state,
+        "id": id, "title": title, "version": last.version, "at": last.at, "state": state.unwrap_or(&UNKNOWN),
     });
     let more = [
         ("why", &last.why),
@@ -54,7 +63,7 @@ pub(super) fn told_of(id: &str, own: &Own) -> Option<Value> {
             told[name] = text.as_str().into();
         }
     }
-    Some(told)
+    told
 }
 
 /// What Themely has against it, as the checker here says such things.
@@ -112,26 +121,48 @@ pub(super) fn changed(before: &Value, now: &[Access]) -> Option<Changed> {
     })
 }
 
-/// What happens to it after the checks: `goes`, `because` and `more` of `WireSendLook`. Only what is certain is said to be so.
-pub(super) fn outcome(
-    own: &Value,
-    now: &[Access],
-) -> (&'static str, Option<&'static str>, Vec<Access>) {
-    let signed = &own["signed"];
-    if own["exists"] == false || (signed.is_null() && own["nextGoesLive"] == "person") {
-        return ("person", Some("first"), Vec::new());
-    }
-    match (own["nextGoesLive"].as_str(), changed(&signed["may"], now)) {
-        (Some("person"), _) if own["productUrl"].is_null() => {
-            ("person", Some("unpublished"), Vec::new())
+/// What happens to it after the checks, as `WireSendLook` has it.
+#[derive(Debug, Clone, PartialEq)]
+pub(super) struct Comes {
+    pub(super) goes: &'static str,
+    pub(super) because: Option<&'static str>,
+    pub(super) more: Vec<Access>,
+    /// The version people have now.
+    pub(super) before: Option<String>,
+}
+
+impl Comes {
+    /// By what Themely says of the package, and what this version may do by the checks here. Only what is certain is said to be so.
+    pub(super) fn of(own: &Value, now: &[Access], checks: u32) -> Self {
+        let signed = &own["signed"];
+        let is_first =
+            own["exists"] == false || (signed.is_null() && own["nextGoesLive"] == "person");
+        let (goes, because, more) =
+            match (own["nextGoesLive"].as_str(), changed(&signed["may"], now)) {
+                _ if is_first => ("person", Some("first"), Vec::new()),
+                // Its author can publish its page before the checks are over, and then it goes live by itself.
+                (Some("person"), _) if own["productUrl"].is_null() => {
+                    ("unknown", Some("unpublished"), Vec::new())
+                }
+                (Some("person"), _) => ("unknown", Some("other"), Vec::new()),
+                (Some("itself"), Some(changed)) if !changed.new.is_empty() => {
+                    // Other checks can have another name for what it could do before too.
+                    let is_same = signed["checksVersion"] == checks;
+                    let goes = if is_same { "person" } else { "unknown" };
+                    (goes, Some("more"), changed.new)
+                }
+                // The words can be another version's of the checker, and Themely's own are the same as before then.
+                (Some("itself"), Some(changed)) if !changed.is_reworded => {
+                    ("itself", None, Vec::new())
+                }
+                _ => ("unknown", None, Vec::new()),
+            };
+        Self {
+            goes,
+            because,
+            more,
+            before: signed["version"].as_str().map(line),
         }
-        (Some("person"), _) => ("person", Some("other"), Vec::new()),
-        (Some("itself"), Some(changed)) if !changed.new.is_empty() => {
-            ("person", Some("more"), changed.new)
-        }
-        // The words can be another version's of the checker, and Themely's own are the same as before then.
-        (Some("itself"), Some(changed)) if !changed.is_reworded => ("itself", None, Vec::new()),
-        _ => ("unknown", None, Vec::new()),
     }
 }
 
@@ -139,4 +170,39 @@ pub(super) fn outcome(
 pub(super) fn is_name(name: &str) -> bool {
     let is_one = |b: u8| b.is_ascii_alphanumeric() || b == b'-';
     (1..=80).contains(&name.len()) && name.bytes().all(is_one)
+}
+
+#[test]
+fn a_person_is_promised_only_when_that_is_certain() {
+    let one = |id: &str| Access {
+        id: id.into(),
+        title: id.into(),
+        detail: id.into(),
+    };
+    let (code, host) = (one("code"), one("host:x"));
+    let there = |next: &str, page: Value, checks: u32| {
+        json!({
+            "exists": true, "nextGoesLive": next, "productUrl": page,
+            "signed": { "version": "1.0.0", "checksVersion": checks, "may": [code] },
+        })
+    };
+    let of = |there: &Value, now: &[Access]| {
+        let comes = Comes::of(there, now, 2);
+        (comes.goes, comes.because)
+    };
+    let page = json!("https://themely.dev/product/x");
+    let same = [code.clone()];
+    let more = [code.clone(), host];
+    // Its page can be published, and its author verified, while it is checked.
+    let unpublished = there("person", Value::Null, 2);
+    assert_eq!(of(&unpublished, &same), ("unknown", Some("unpublished")));
+    let other = there("person", page.clone(), 2);
+    assert_eq!(of(&other, &same), ("unknown", Some("other")));
+    let known = there("itself", page.clone(), 2);
+    assert_eq!(of(&known, &same), ("itself", None));
+    assert_eq!(of(&known, &more), ("person", Some("more")));
+    let older = there("itself", page, 1);
+    assert_eq!(of(&older, &more), ("unknown", Some("more")));
+    let first = json!({ "exists": false, "nextGoesLive": "person" });
+    assert_eq!(of(&first, &more), ("person", Some("first")));
 }

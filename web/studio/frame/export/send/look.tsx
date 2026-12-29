@@ -1,51 +1,56 @@
 // The third step: what others get, and what happens then. The sentence over the button is always there, and says only what is certain.
 import { useMemo } from "react";
-import type { Card, WireSendLook } from "../../../../formats/types.ts";
+import type { Card, WireMarketTry, WireSendLook } from "../../../../formats/types.ts";
 import { Note } from "../../../../ui/note.tsx";
 import { Tick } from "../../../../ui/switch.tsx";
-import { type Around, useAround } from "../../../draw/around.ts";
+import { useAround } from "../../../draw/around.ts";
 import { oneCard } from "../../../draw/one.ts";
 import { Picture } from "../../../draw/picture.tsx";
+import { asTried } from "../../../marketplace/try/shown.ts";
 import { mockUp, readBy } from "../../../pick/theme/mock-up.ts";
 import { sizeOf } from "../../../pick/widget/shelf.tsx";
 import { MayList } from "../../open/package-question.tsx";
 import { inWords } from "../../save-as.ts";
 import styles from "./send.module.css";
-import type { Thing } from "./thing.ts";
 
 const WORN = { theme: "sidegrid/classic" };
 
-/** How it looks with made-up values, so nothing of the user's is seen in a picture of it. */
-function Drawn({ thing, around }: { thing: Thing; around: Around }) {
-  const { name, kind } = thing;
-  const { widgets, known } = around;
+/** How it looks in the file that is sent, with made-up values, so nothing of the user's is seen in a picture of it. */
+function Drawn({ drawn }: { drawn: WireMarketTry }) {
+  const known = useAround()?.known;
+  const tried = useMemo(() => {
+    const at = `/api/market-try/${drawn.key}`;
+    return { ...asTried(drawn, at), at };
+  }, [drawn]);
+  const [theme, widget] = [drawn.themes[0]?.name, drawn.widgets[0]?.name];
   const screen = useMemo(() => {
-    if (kind === "theme") return mockUp(name);
-    const { width, height } = sizeOf({ widgets }, name);
-    const card: Card = { id: "one", widget: name, at: [0, 0, 1, 1] };
+    if (widget === undefined) return theme === undefined ? undefined : mockUp(theme);
+    const { width, height } = sizeOf(tried, widget);
+    const card: Card = { id: "one", widget, at: [0, 0, 1, 1] };
     return oneCard(WORN, card, width, height);
-  }, [kind, name, widgets]);
-  const read = useMemo(() => (kind === "theme" ? readBy(known) : known), [kind, known]);
-  return <Picture className={styles.drawn} name={name} screen={screen} known={read} />;
+  }, [theme, widget, tried]);
+  const read = useMemo(() => (known && widget === undefined ? readBy(known) : known), [known, widget]);
+  return screen && read && <Picture className={styles.drawn} name="mine/sent" {...{ screen, tried }} known={read} />;
 }
+
+/** Why a person at Themely may look at it all the same. */
+const WHY = {
+  first: "",
+  none: "",
+  unpublished: "A person looks at it first only while its page on Themely isn't published. ",
+  more: "A person may look at it first, because it may do more. ",
+  other: "A person may look at it first. ",
+};
 
 /** What comes after the checks. */
 function Outcome({ look }: { look: WireSendLook }) {
   const all =
     "Everyone who has it gets it as an update, also those who update automatically. You can't take it back from here.";
   if (look.goes === "itself") return <p>{`This goes live by itself as soon as Themely's checks pass. ${all}`}</p>;
-  if (look.goes === "unknown") return <p>{`This may go live by itself as soon as Themely's checks pass. ${all}`}</p>;
-  const first = "A person at Themely looks at this version first";
-  if (look.because === "more")
-    return (
-      <>
-        <p>{`${first}, because it may do more:`}</p>
-        <MayList may={look.more} />
-      </>
-    );
-  if (look.because === "first") return <p>{`${first}, because it is the first one.`}</p>;
-  if (look.because === "unpublished") return <p>{`${first}, because its page on Themely isn't published yet.`}</p>;
-  return <p>{`${first}.`}</p>;
+  if (look.goes === "unknown")
+    return <p>{`This may go live by itself as soon as Themely's checks pass. ${WHY[look.because ?? "none"]}${all}`}</p>;
+  if (look.because === "more") return <p>A person at Themely looks at this version first, because it may do more.</p>;
+  return <p>A person at Themely looks at this version first, because it is the first one.</p>;
 }
 
 /** What the button for it says. */
@@ -62,24 +67,44 @@ function List({ title, lines }: { title: string; lines: WireSendLook["inside"] }
 }
 
 interface Props {
-  thing: Thing;
   look: WireSendLook;
   isMine: boolean;
   onMine: (isMine: boolean) => void;
 }
 
-export function Look({ thing, look, isMine, onMine }: Props) {
-  const around = useAround();
-  const { id, version, bytes, inside, left, may, findings, stops, others, costs } = look;
+export function Look({ look, isMine, onMine }: Props) {
+  const { id, title, author, before, version, bytes, inside, left, own, files, may, more } = look;
+  const { findings, stops, others, costs, drawn } = look;
   return (
     <>
       <p>
-        <b>{id}</b> {version}, {inWords(bytes)}
+        <b>{title}</b> by {author}
+        <br />
+        {`${id} ${version}, ${inWords(bytes)}. `}
+        {before ? `The next version after ${before}.` : "Nobody has a version of it yet."}
       </p>
-      {thing.kind !== "package" && around && <Drawn thing={thing} around={around} />}
+      {own.length > 0 && (
+        <Note kind="alert">
+          <p>This looks like yours, and everybody would see it. Go back and change it, or send it if it may be seen.</p>
+          <MayList may={own} />
+        </Note>
+      )}
+      {drawn && <Drawn drawn={drawn} />}
       <List title="In the file" lines={inside} />
       <List title="Left out" lines={left} />
+      {files && (
+        <section className={styles.list} aria-label="Files">
+          <h3>Files</h3>
+          <p>Sent as it is. Sidegrid removes nothing.</p>
+          <ul className={styles.files}>
+            {files.map((file) => (
+              <li key={file}>{file}</li>
+            ))}
+          </ul>
+        </section>
+      )}
       <List title="What it may do" lines={may.length > 0 ? may : [{ say: "Nothing that has to be asked about." }]} />
+      <List title="What the version before may not do" lines={more} />
       {findings.length > 0 && (
         <Note kind={stops ? "alert" : "info"}>
           <p>
@@ -100,8 +125,9 @@ export function Look({ thing, look, isMine, onMine }: Props) {
       {costs.length > 0 && <p>{`Whoever uses this needs ${costs.join(" and ")}, which costs money.`}</p>}
       <Note>
         <p>
-          Everybody can see what you send. Sidegrid leaves out the addresses, keys, places of files and names of yours
-          that it recognises, and it can't recognise them all. Read its titles and texts, and look at its pictures.
+          {files
+            ? "Everybody can see what you send. Sidegrid looked for addresses, keys, places of files and names of yours in its texts, and can't recognise them all. It doesn't look into pictures and other files that aren't text. Look through the folder yourself."
+            : "Everybody can see what you send. Sidegrid leaves out the addresses, keys, places of files and names of yours that it recognises, and it can't recognise them all. Read its titles and texts, and look at its pictures."}
         </p>
       </Note>
       <section className={styles.outcome} aria-label="What happens then">

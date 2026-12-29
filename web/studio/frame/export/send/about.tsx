@@ -45,7 +45,7 @@ interface Props {
 
 export function About({ about, publisher, filled, onFill }: Props) {
   const when = useWhen();
-  const { last, id, fixed } = about;
+  const { last, id, fixed, author } = about;
   const line = (label: string, key: "title" | "about" | "version", most: number, hint?: ReactNode) => (
     <Field label={label} hint={hint}>
       <Text value={filled[key]} maxLength={most} onChange={(event) => onFill({ [key]: event.target.value })} />
@@ -53,7 +53,7 @@ export function About({ about, publisher, filled, onFill }: Props) {
   );
   const isListed = filled.license === "" || LICENCES.some(({ value }) => value === filled.license);
   const news = (
-    <Field label="What's new" hint="Whoever has it already reads this with the update.">
+    <Field label="What's new" hint="Everybody can read this. Whoever has it already reads it with the update.">
       <Area rows={3} maxLength={10_000} value={filled.changes} onValue={(changes) => onFill({ changes })} />
     </Field>
   );
@@ -69,6 +69,7 @@ export function About({ about, publisher, filled, onFill }: Props) {
           <b>{filled.title}</b> {filled.version}
         </p>
         {before}
+        <p>{`By ${author}`}</p>
         {filled.about && <p>{filled.about}</p>}
         <p className={styles.dim}>
           Its file sidegrid.json says all this. To change it, edit that file and install the package from its folder
@@ -90,9 +91,17 @@ export function About({ about, publisher, filled, onFill }: Props) {
       >
         <span className={styles.name}>
           <span>{publisher}.</span>
-          <Text value={filled.short} maxLength={48} onChange={(event) => onFill({ short: event.target.value })} />
+          <Text
+            data-short
+            value={filled.short}
+            maxLength={48}
+            onChange={(event) => onFill({ short: event.target.value })}
+          />
         </span>
       </Field>
+      <p className={styles.dim}>
+        It says it is by <b>{author}</b>, your publisher name. What your account is called isn't in it.
+      </p>
       {line("Title", "title", 60)}
       {line("Description", "about", 300, "One or two sentences.")}
       <Field label="Licence" hint="What others may do with it.">

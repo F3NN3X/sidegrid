@@ -8470,6 +8470,14 @@
         },
         "last": {
           "$ref": "#/$defs/SentLast"
+        },
+        "trying": {
+          "$ref": "#/$defs/SentLast",
+          "description": "A version that was sent, and nobody knows whether Themely has it. Written before it is sent."
+        },
+        "gone": {
+          "type": "string",
+          "description": "What it is of here was deleted, in this version. What has its name now is another thing."
         }
       },
       "required": [
@@ -16009,6 +16017,15 @@
         "version": {
           "type": "string",
           "maxLength": 40
+        },
+        "changes": {
+          "type": "string",
+          "maxLength": 10000,
+          "description": "What is new in it, for whoever has it already."
+        },
+        "next": {
+          "type": "boolean",
+          "description": "The author said that it is the next version of what Themely has by this name. Asked for with the code send-next when this PC doesn't know that."
         }
       },
       "required": [
@@ -16019,7 +16036,8 @@
         "about",
         "license",
         "credits",
-        "version"
+        "version",
+        "changes"
       ],
       "additionalProperties": false
     },
@@ -18339,10 +18357,6 @@
             "in"
           ]
         },
-        "name": {
-          "type": "string",
-          "description": "What the author is called on Themely."
-        },
         "publisher": {
           "type": "string",
           "description": "What the name of each of their packages begins with."
@@ -18407,6 +18421,10 @@
           "type": "string",
           "description": "The next one, or that of the package."
         },
+        "author": {
+          "type": "string",
+          "description": "Who the package says it is by: the publisher name, or what its own file says."
+        },
         "fixed": {
           "type": "boolean",
           "description": "true: it is a package with a file of its own that says all this, so it is changed there."
@@ -18422,7 +18440,8 @@
         "license",
         "credits",
         "version",
-        "fixed"
+        "fixed",
+        "author"
       ],
       "additionalProperties": false
     },
@@ -18444,6 +18463,10 @@
         "version": {
           "type": "string"
         },
+        "author": {
+          "type": "string",
+          "description": "Who the package says it is by."
+        },
         "bytes": {
           "type": "integer",
           "minimum": 0
@@ -18461,6 +18484,24 @@
             "$ref": "#/$defs/WireMay"
           },
           "description": "What was left out, and where or why."
+        },
+        "own": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WireMay"
+          },
+          "description": "What is still in it that looks like the user's own: what it is, and in which text or file. None of it is taken out."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Every file, of a package from a folder. It is sent as it is. Left out: Sidegrid put it together."
+        },
+        "drawn": {
+          "$ref": "#/$defs/WireMarketTry",
+          "description": "What is in it, to draw it from. Its files are where those of a package that is tried are, until another one is looked at or tried."
         },
         "may": {
           "type": "array",
@@ -18502,7 +18543,7 @@
             "person",
             "unknown"
           ],
-          "description": "What happens to it after the checks: it goes live by itself, a person at Themely looks at it first, or nobody can say which."
+          "description": "What happens to it after the checks: it goes live by itself, a person at Themely looks at it first, or nobody can say which. The first two are only said when they are certain."
         },
         "because": {
           "type": "string",
@@ -18512,7 +18553,7 @@
             "more",
             "other"
           ],
-          "description": "Why a person looks at it."
+          "description": "Why a person looks at it, or with goes: unknown, why one may."
         },
         "more": {
           "type": "array",
@@ -18527,9 +18568,11 @@
         "id",
         "title",
         "version",
+        "author",
         "bytes",
         "inside",
         "left",
+        "own",
         "may",
         "findings",
         "stops",
@@ -18545,19 +18588,11 @@
       "description": "POST /api/send/<look>: sends it to Themely, and answers with WireSent.",
       "type": "object",
       "properties": {
-        "changes": {
-          "type": "string",
-          "maxLength": 10000,
-          "description": "What is new in it, for whoever has it already."
-        },
         "mine": {
           "type": "boolean",
           "description": "The author said that they made the pictures, videos and fonts in it, or may share them. It has to be true when there are any."
         }
       },
-      "required": [
-        "changes"
-      ],
       "additionalProperties": false
     },
     "WireSensorPrograms": {
@@ -18640,6 +18675,8 @@
         "state": {
           "type": "string",
           "enum": [
+            "unknown",
+            "lost",
             "checking",
             "person",
             "accepted",
@@ -18647,7 +18684,7 @@
             "refused",
             "pulled"
           ],
-          "description": "checking: Themely's program looks at it. person: it waits for somebody there. accepted: it is good, and its author hasn't shown the package to anybody yet. live: everybody can get it."
+          "description": "unknown: the connection broke off while it was sent, so nobody knows yet whether Themely has it. lost: Themely doesn't have it. checking: Themely's program looks at it. person: it waits for somebody there. accepted: it is good, and its author hasn't shown the package to anybody yet. live: everybody can get it."
         },
         "why": {
           "type": "string",
@@ -18673,7 +18710,7 @@
     },
     "WireSentAll": {
       "title": "WireSentAll",
-      "description": "GET /api/sent: the last version of each package that was sent from this PC, the newest first. With ?now=true Themely is asked how they stand, when somebody is signed in to send.",
+      "description": "GET /api/sent: the last version of each package that was sent from this PC, the newest first. With ?now=true Themely is asked how they stand, when somebody is signed in to send. With ?id=<package> too, Themely is asked only about that one.",
       "type": "object",
       "properties": {
         "sent": {

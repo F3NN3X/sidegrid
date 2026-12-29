@@ -3,7 +3,7 @@
 //!
 //! cargo run -p sidegrid-formats --example looked_at -- <package folder or file> <file>
 use serde_json::{Value, json};
-use sidegrid_formats::{Helper, Refused, Setup, packed, unpack_in};
+use sidegrid_formats::{CHECKS, Helper, Refused, Setup, packed, unpack_in};
 use std::error::Error;
 use std::path::Path;
 use std::process::ExitCode;
@@ -32,7 +32,7 @@ fn look(folder: &Path, file: &Path) -> Result<Value, Box<dyn Error>> {
     let kinds = kinds.map(|kind| package.path().join(kind).is_dir().then_some(kind));
     Ok(json!({
         "id": report.package, "manifest": manifest, "moves": report.moves, "may": report.access,
-        "kinds": kinds.into_iter().flatten().collect::<Vec<_>>(), "folder": package.digest(),
+        "kinds": kinds.into_iter().flatten().collect::<Vec<_>>(), "folder": package.digest(), "checksVersion": CHECKS,
     }))
 }
 

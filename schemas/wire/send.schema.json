@@ -11,10 +11,6 @@
         "in"
       ]
     },
-    "name": {
-      "type": "string",
-      "description": "What the author is called on Themely."
-    },
     "publisher": {
       "type": "string",
       "description": "What the name of each of their packages begins with."

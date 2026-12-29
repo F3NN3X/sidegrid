@@ -16,7 +16,7 @@ mod version;
 mod vouched;
 mod wrap;
 
-pub use give::{Ready, Wanted, Which};
+pub use give::{Ready, Search, Wanted, Which, cleaned};
 pub use list::{for_backup, read as installed_now};
 pub use offer::{is_new_enough, own_version};
 pub use swap::notes_in;
@@ -38,7 +38,7 @@ use serde_json::{Value, json};
 use sidegrid_formats::installed::{self, List, Record};
 use sidegrid_formats::names::is_package;
 use sidegrid_formats::signed::{Off, State};
-use sidegrid_formats::{Finding, Known, Unpacked, check_with, clear_unpacked};
+use sidegrid_formats::{Finding, Known, Unpacked, check_with, clear_unpacked, unpack_in};
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
@@ -455,8 +455,21 @@ impl Packages {
         })
     }
 
-    /// One that was installed from a folder, as it is now, for Themely.
-    pub fn ready_installed(&self, id: &str) -> Result<Ready, Not> {
+    /// Looks for what is the user's own.
+    pub fn search(&self, pc: &str) -> Result<Search, Not> {
+        Search::open(&self.store, pc)
+    }
+
+    /// The file of a package that nobody has yet, unpacked, to draw what is in it.
+    pub fn opened(&self, bytes: &[u8]) -> Result<Unpacked, Not> {
+        let folder = self.store.root().join(PACKAGES);
+        std::fs::create_dir_all(&folder).map_err(|e| Not::Files(disk::refused(&e)))?;
+        let done = unpack_in(bytes, &folder);
+        done.map_err(|_| Refused::Failed("it can't be unpacked".into()).into())
+    }
+
+    /// One that was installed from a folder, as it is now, for Themely. Nothing is taken out of it.
+    pub fn ready_installed(&self, id: &str, pc: &str) -> Result<Ready, Not> {
         let manifest = self.to_send(id)?;
         let root = self.store.root();
         let list = self.store.within(list::read)?;
@@ -475,12 +488,18 @@ impl Packages {
             .map(|(other, _)| Known::read(&root.join(PACKAGES).join(other), other))
             .collect();
         let report = check_with(&folder, &[], &given, &offer::setup());
+        let bytes = offer::packed_folder(&folder)?;
+        // What is told of it is what is sent, whatever becomes of its folder.
+        let package = self.opened(&bytes)?;
+        let mut files = files_in(package.path());
+        files.sort();
         Ok(Ready {
             id: id.to_string(),
-            bytes: offer::packed_folder(&folder)?,
+            bytes,
             inside: inside_of(&Known::read(&folder, id), folder.join("plugin").is_dir()),
             left: Vec::new(),
-            files: files_in(&folder),
+            own: self.search(pc)?.files(package.path(), &files)?,
+            files,
             manifest,
             names: sent::Names::default(),
             report,

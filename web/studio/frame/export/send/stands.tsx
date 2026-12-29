@@ -5,6 +5,13 @@ import { Dot, type State } from "../../../../ui/dot.tsx";
 import styles from "./send.module.css";
 
 const STANDS: Record<WireSent["state"], { state: State; title: string; about: string }> = {
+  unknown: {
+    state: "warn",
+    title: "Not known whether it arrived",
+    about:
+      "The connection broke off while it was sent. While you are signed in to send, Themely is asked whether it has it.",
+  },
+  lost: { state: "bad", title: "Didn't arrive", about: "Themely doesn't have it. Send it again." },
   checking: {
     state: "none",
     title: "Being checked",
@@ -42,7 +49,7 @@ export function Stands({ sent }: { sent: WireSent }) {
 /** Where its author goes on with it: a page that nobody sees yet has to be filled in first. */
 export function Pages({ sent }: { sent: WireSent }) {
   const { page, edit, title, state } = sent;
-  const isOver = state === "refused" || state === "pulled";
+  const isOver = state === "refused" || state === "pulled" || state === "lost";
   const to = (address: string) => () => void window.open(address, "_blank", "noopener");
   return (
     <>
