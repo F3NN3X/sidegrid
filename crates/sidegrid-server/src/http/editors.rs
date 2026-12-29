@@ -117,7 +117,7 @@ fn carries_with(doc: &Value, pieces: &Pieces) -> bool {
 }
 
 /// The same of the one with this name. One that can't be read can be any when it is back.
-fn is_carrier(store: &Store, name: &str) -> bool {
+fn is_carrier(store: &Store, name: &str, pieces: &Pieces) -> bool {
     let doc = match name.split_once('/') {
         Some(("sidegrid", id)) => Known::builtin().widgets.get(id).cloned(),
         Some(("mine", id)) => stored(store, Kind::Widgets, id).ok().flatten(),
@@ -126,7 +126,7 @@ fn is_carrier(store: &Store, name: &str) -> bool {
             serde_json::from_slice(&std::fs::read(file).ok()?).ok()
         }),
     };
-    doc.is_none_or(|doc| carries_with(&doc, &store.within(shared_parts)))
+    doc.is_none_or(|doc| carries_with(&doc, pieces))
 }
 
 /// Whether it is what a widget draws, or a part of that.
@@ -158,11 +158,7 @@ fn why_not(store: &Store, doc: &Doc, new: &Value) -> Result<Option<&'static str>
     // One with a shared part has what that has, and says there which address it is.
     if doc.kind == Kind::Widgets {
         let pieces = store.within(shared_parts);
-        if [new, &old]
-            .map(|own| piece::filled_in(own.clone(), &pieces))
-            .iter()
-            .any(carries)
-        {
+        if [new, &old].iter().any(|own| carries_with(own, &pieces)) {
             return Ok(Some(WIDGET));
         }
     }
@@ -178,8 +174,13 @@ fn why_not(store: &Store, doc: &Doc, new: &Value) -> Result<Option<&'static str>
         return Ok(Some(OUTSIDE));
     }
     let had = cards(&old);
-    let mut others = cards(new).into_iter().filter(|card| !had.contains(card));
-    let is_new = others.any(|(widget, _)| widget != WEB_PAGE && is_carrier(store, widget));
+    let others = cards(new).into_iter().filter(|card| !had.contains(card));
+    let mut others = others.filter(|(widget, _)| *widget != WEB_PAGE).peekable();
+    if others.peek().is_none() {
+        return Ok(None);
+    }
+    let pieces = store.within(shared_parts);
+    let is_new = others.any(|(widget, _)| is_carrier(store, widget, &pieces));
     Ok(is_new.then_some(CARD))
 }
 

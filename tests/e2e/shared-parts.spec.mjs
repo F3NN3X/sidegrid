@@ -106,4 +106,29 @@ test("a part is shared by two widgets, changed in one place, and each keeps a co
   await expect.poll(async () => (await own("first")).view.col[1]).toEqual({ col: [{ text: "Crate" }, box.col[1]] });
   expect((await own("second")).view.col[1].piece).toBe("load-tile");
   await expect(first).toContainText("Crate");
+
+  // A widget that was changed here and deleted, and its shared part after it, has what it showed when it is back: not what is missing, and
+  // not another part that is called the same by now.
+  await open("builder/mine/second");
+  await tree.getByRole("treeitem", { name: /^Text/ }).first().click();
+  await details.getByLabel("Text", { exact: true }).fill("There");
+  await expect.poll(async () => (await own("second")).view.col[0].text).toBe("There");
+  await open("widgets");
+  await studio
+    .getByRole("button", { name: /Second one/ })
+    .first()
+    .click();
+  await details.getByRole("button", { name: "Delete" }).click();
+  await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect.poll(async () => (await pc.ask("GET", "api/files/widgets/second")).status).toBe(404);
+  await open("widgets/shared-parts");
+  await studio.getByRole("button", { name: "Delete Load tile" }).click();
+  await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect.poll(async () => (await pc.ask("GET", "api/files/pieces/load-tile")).status).toBe(404);
+  const other = { format: 1, title: "Load tile", view: { text: "Another" } };
+  await pc.ask("PUT", "api/files/pieces/load-tile", other, isNew);
+  await open("widgets");
+  await studio.getByRole("button", { name: "Undo delete · Second one" }).click();
+  await expect.poll(async () => (await own("second")).view?.col[1].col?.[0]).toEqual({ text: "Crate" });
+  expect((await own("second")).view.col[0].text).toBe("There");
 });

@@ -26,6 +26,17 @@ interface Asked {
 const has = (widget: Widget | undefined, id: string) => widget !== undefined && sharedIn(widget).includes(id);
 const never = { waits: () => false };
 
+/**
+ * The widget as its file is now. One that nobody looks at here hears of nothing as long as it knows its steps back, and what was done just
+ * now can still be on its way to this window.
+ */
+async function asItIs(file: Doc<Widget>): Promise<Widget | undefined> {
+  // No file ever has this version, so it is read again.
+  file.told("?");
+  await file.flush();
+  return (await settled(file, never)).doc;
+}
+
 /** Gives each of them its copy. `why`: one can't have it, and then nothing was changed. */
 export async function leaveCopies(asked: Asked): Promise<Copies | { why: string }> {
   const { files, id, title, pieces, used, calledOf } = asked;
@@ -52,7 +63,7 @@ export async function leaveCopies(asked: Asked): Promise<Copies | { why: string 
     const file = files.open("widgets", name);
     // As long as somebody listens it knows its steps back.
     const stop = file.listen(() => {});
-    const { doc } = await settled(file, never);
+    const doc = await asItIs(file);
     if (!doc) {
       stop();
       return not(`${calledOf(name)} uses it and can't be changed now.`);
@@ -62,6 +73,8 @@ export async function leaveCopies(asked: Asked): Promise<Copies | { why: string 
     if (has(file.state().doc, id))
       return not(`${doc.title} doesn't say everything that it needs. Open that widget and fill it in first.`);
     if (!(await made.save())) return not(`${doc.title} uses it and can't be saved now.`);
+    // Somebody can have put it in there meanwhile.
+    if (has(file.state().doc, id)) return not(`${doc.title} was changed elsewhere just now. Try again.`);
   }
   return copies;
 }
@@ -73,7 +86,7 @@ export async function giveCopies(files: Files, name: string, gone: Pieces): Prom
   const file = files.open("widgets", name);
   const stop = file.listen(() => {});
   try {
-    if (!(await settled(file, never)).doc) return false;
+    if (!(await asItIs(file))) return false;
     const made = file.change((widget) => ids.reduce((now, id) => without(now, id, gone), widget), { isWhole: true });
     return (await made.save()) && !ids.some((id) => has(file.state().doc, id));
   } finally {

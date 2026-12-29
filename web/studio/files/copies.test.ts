@@ -57,6 +57,39 @@ it("names the widget that keeps its copy, as somebody changed it meanwhile", asy
   expect(docs()[0]).toEqual(shared("One"));
 });
 
+/** Changed in this window, and nobody looks at it any more. It keeps its steps back, and hears of nothing until somebody asks. */
+async function idle(name: string) {
+  const file = files.open("widgets", name);
+  const stop = file.listen(() => {});
+  await file.flush();
+  const made = file.change((doc) => ({ ...doc, title: "Changed" }));
+  await made.save();
+  stop();
+  await undefined;
+  return file;
+}
+
+it("leaves a copy in a widget that got the part in another window", async () => {
+  put("two", widget("Two", { text: "Nothing" }));
+  await idle("two");
+  servers.two.put(() => shared("Changed") as unknown as Screen);
+  files.told("widgets", "two", servers.two.version());
+  expect(await leave()).toHaveProperty("takeBack");
+  expect(docs()).toEqual([copied("One"), copied("Changed")]);
+});
+
+it("gives its copy to a widget that was changed here, deleted, and is there again", async () => {
+  await idle("one");
+  const { doc } = servers.one;
+  servers.one.doc = undefined;
+  files.told("widgets", "one");
+  await undefined;
+  servers.one.doc = doc;
+  files.told("widgets", "one", servers.one.version());
+  expect(await giveCopies(files, "one", { tile: pieces.tile })).toBe(true);
+  expect(docs()[0]).toEqual(copied("Changed"));
+});
+
 it("changes none when the second can't be saved", async () => {
   servers.two.refuses = () => true;
   expect(await leave()).toEqual({ why: "Couldn't delete Tile, because Two uses it and can't be saved now." });

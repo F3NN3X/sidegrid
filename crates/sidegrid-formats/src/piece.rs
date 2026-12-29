@@ -249,10 +249,9 @@ fn written(text: &str, takes: &[Taken<'_>]) -> String {
 }
 
 /// What is wrong with a shared part itself. `check` holds it to what any widget is: as one that uses it and says nothing, with something
-/// made up for what each widget has to say itself. What is only wrong with that isn't said.
+/// made up for what each widget has to say itself, once with each kind of value.
 pub(crate) fn check(piece: &Value, sink: &mut Sink, check: &mut dyn FnMut(&Value, &mut Sink)) {
     let mut seen = Vec::new();
-    let (mut made_up, mut with) = (Vec::new(), Object::new());
     for (i, take) in list(piece, "takes").enumerate() {
         let id = take["id"].as_str().unwrap_or_default();
         if seen.contains(&id) {
@@ -264,14 +263,6 @@ pub(crate) fn check(piece: &Value, sink: &mut Sink, check: &mut dyn FnMut(&Value
             );
         }
         seen.push(id);
-        if !take["default"].is_string() {
-            let sample = match take["type"] == "text" {
-                true => take["title"].clone(),
-                false => "cpu.load".into(),
-            };
-            with.insert(id.to_string(), sample);
-            made_up.push(id);
-        }
     }
     let before = sink.findings.len();
     let mut view = piece["view"].clone();
@@ -299,17 +290,100 @@ pub(crate) fn check(piece: &Value, sink: &mut Sink, check: &mut dyn FnMut(&Value
     if sink.findings[before..].iter().any(is_error) {
         return;
     }
-    let element = json!({ "piece": "itself", "with": with });
     let pieces = Pieces::from([("itself".to_string(), piece.clone())]);
-    let view = placed(&element, &pieces, "view", false, &mut Vec::new());
-    let alone = json!({ "format": 1, "title": piece["title"], "view": view });
-    let before = sink.findings.len();
-    check(&alone, sink);
-    let said = sink.findings.split_off(before);
-    let said = said
-        .into_iter()
-        .filter(|own| !is_of_made_up(piece, &own.at, &made_up));
-    sink.findings.extend(said);
+    let mut kept: Option<Vec<Finding>> = None;
+    for at in 0..VALUES.len() {
+        let element = json!({ "piece": "itself", "with": made_up(piece, at) });
+        let view = placed(&element, &pieces, "view", false, &mut Vec::new());
+        let alone = json!({ "format": 1, "title": piece["title"], "view": view });
+        let before = sink.findings.len();
+        check(&alone, sink);
+        let said = sink.findings.split_off(before);
+        kept = Some(match kept {
+            None => said,
+            Some(mut kept) => {
+                kept.retain(|own| said.iter().any(|other| is_same(own, other)));
+                kept
+            }
+        });
+    }
+    let kept = kept.into_iter().flatten();
+    sink.findings
+        .extend(kept.filter(|own| !is_of_an_item(piece, own)));
+}
+
+/// What stands for a value that each widget has to say: one of each kind. What is wrong with the shared part itself is wrong with all of
+/// them, and what is wrong with only some comes from those.
+const VALUES: [&str; 5] = [
+    "cpu.load",
+    "media.title",
+    "media.playing",
+    "media.cover",
+    "drives",
+];
+/// For one that something is drawn for each item of: what is inside that is looked at only with a list.
+const VALUES_OF_MANY: [&str; 2] = ["drives", "pc.sensors"];
+/// The same for a text, which can be a name of something too.
+const TEXTS: [&str; 5] = ["Text", "cpu", "1", "", "Another text"];
+
+fn made_up(piece: &Value, at: usize) -> Object {
+    let mut many = Vec::new();
+    lists_of(&piece["view"], &mut many);
+    let all = list(piece, "takes").filter(|take| !take["default"].is_string());
+    let one = |take: &Value| {
+        let id = take["id"].as_str()?;
+        let is = if take["type"] == "text" {
+            TEXTS[at]
+        } else if many.iter().any(|text| names(text, id)) {
+            VALUES_OF_MANY[at % VALUES_OF_MANY.len()]
+        } else {
+            VALUES[at]
+        };
+        Some((id.to_string(), Value::from(is)))
+    };
+    all.filter_map(one).collect()
+}
+
+/// The lists that something is drawn for each item of.
+fn lists_of<'a>(value: &'a Value, all: &mut Vec<&'a str>) {
+    match value {
+        Value::Array(list) => list.iter().for_each(|one| lists_of(one, all)),
+        Value::Object(map) => {
+            let own = EACH.iter().filter_map(|key| map.get(*key)?.as_str());
+            all.extend(own);
+            map.values().for_each(|one| lists_of(one, all));
+        }
+        _ => {}
+    }
+}
+
+fn is_same(one: &Finding, other: &Finding) -> bool {
+    (one.level, one.rule, &one.at, &one.problem)
+        == (other.level, other.rule, &other.at, &other.problem)
+}
+
+/// Whether it is about a field of an item of a list that each widget has to say. Nobody knows here which fields those have.
+fn is_of_an_item(piece: &Value, found: &Finding) -> bool {
+    let takes: Vec<&str> = list(piece, "takes")
+        .filter(|take| !take["default"].is_string())
+        .filter_map(|take| take["id"].as_str())
+        .collect();
+    let reads = |value: &Value| {
+        let text = value.as_str().unwrap_or_default();
+        takes.iter().any(|id| names(text, id))
+    };
+    let mut now = piece;
+    let steps = found.at.split(['.', '[', ']']);
+    for step in steps.filter(|step| !step.is_empty()) {
+        if EACH.iter().any(|key| reads(&now[key])) {
+            return found.problem.contains("item.");
+        }
+        now = match step.parse::<usize>() {
+            Ok(i) if now.is_array() => &now[i],
+            _ => &now[step],
+        };
+    }
+    false
 }
 
 /// Whether this text reads the take with this id.
@@ -319,40 +393,6 @@ fn names(text: &str, id: &str) -> bool {
         let rest = after.strip_prefix(id);
         rest.is_some_and(|rest| !rest.starts_with(|c: char| c.is_ascii_alphanumeric() || c == '-'))
     })
-}
-
-/// Whether what was found here can come from a value that was made up: it is in the same element, or this is drawn for each of its items.
-fn is_of_made_up(piece: &Value, at: &str, made_up: &[&str]) -> bool {
-    let reads = |value: &Value| {
-        let text = value.as_str().unwrap_or_default();
-        made_up.iter().any(|id| names(text, id))
-    };
-    let mut now = piece;
-    let mut is_near = false;
-    let steps = at.split(['.', '[', ']']).filter(|step| !step.is_empty());
-    for step in steps {
-        if EACH.iter().any(|key| reads(&now[key])) {
-            return true;
-        }
-        if let Some(own) = now.as_object() {
-            is_near = own.values().any(reads);
-        }
-        now = match step.parse::<usize>() {
-            Ok(i) if now.is_array() => &now[i],
-            _ => &now[step],
-        };
-    }
-    let is_own = match now.as_object() {
-        Some(own) => own.values().any(reads),
-        None => {
-            let mut inside = Vec::new();
-            texts_of(now, &mut inside);
-            inside
-                .iter()
-                .any(|text| made_up.iter().any(|id| names(text, id)))
-        }
-    };
-    is_near || is_own
 }
 
 fn is_error(finding: &Finding) -> bool {

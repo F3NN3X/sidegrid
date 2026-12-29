@@ -516,7 +516,18 @@ fn web_widgets_stay_as_they_are(server: &Server, editor: &Editor) {
     assert!(own.status < 300);
     let back = server.ask("POST", "/api/files/widgets/around/back", &from, b"");
     assert_eq!((back.status, code(&back).as_str()), (403, "this-pc"));
-    // Of one that isn't there nobody knows what it is once it is back.
+    // Of one that isn't there nobody knows what it is once it is back, whichever part of it that is.
+    put(server, "pieces/gone", &part(json!({ "text": "{take.at}" })));
+    let mut lost = of("gone");
+    lost["view"]["with"]["at"] = "here".into();
+    put(server, "widgets/lost", &lost);
+    let now = server.as_app("GET", "/api/files/pieces/gone", &[], b"");
+    let from = [("If-Match", now.header("etag").expect("a version"))];
+    let own = server.as_app("DELETE", "/api/files/pieces/gone", &from, b"");
+    assert!(own.status < 300);
+    let changed = json!({ "format": 1, "title": "Its", "icon": "cpu", "view": { "text": "Now" } });
+    editor.may_not_say("widgets/lost", &changed);
+    editor.may_not_say("widgets/its", &of("gone"));
     editor.may_not_say("screens/web", &screen_with(&json!([card("Theirs")])));
 }
 

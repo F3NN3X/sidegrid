@@ -27,6 +27,8 @@ export interface Deleted {
   others?: Copies;
   /** Of a widget: the shared parts in it, as they were last. One can be deleted before the widget comes back. */
   pieces?: Pieces;
+  /** Those of them that were deleted here since. Another one can have the name of one by now. */
+  gone?: readonly string[];
 }
 
 /** The newest first. */
@@ -52,7 +54,16 @@ export function forget(one: Deleted) {
 }
 /** A shared part went that was this. */
 export const keepFor = (id: string, piece: Piece) =>
-  put(all.map((one) => (one.pieces?.[id] ? { ...one, pieces: { ...one.pieces, [id]: piece } } : one)));
+  put(
+    all.map((one) =>
+      one.pieces?.[id] && !one.gone?.includes(id)
+        ? { ...one, pieces: { ...one.pieces, [id]: piece }, gone: [...(one.gone ?? []), id] }
+        : one,
+    ),
+  );
+/** It is there again, and is the same. */
+const isBack = (id: string) =>
+  put(all.map((one) => (one.gone?.includes(id) ? { ...one, gone: one.gone.filter((own) => own !== id) } : one)));
 export const remember = (one: Deleted) => put([one, ...all]);
 
 /**
@@ -113,8 +124,9 @@ export interface Back {
 }
 
 /** The widget is there. Those of its shared parts that went meanwhile are parts of its own from now on. Whether it has all. */
-async function hasAll({ pieces = {} }: Deleted, id: string): Promise<boolean> {
+async function hasAll({ pieces = {}, gone = [] }: Deleted, id: string): Promise<boolean> {
   const each = Object.entries(pieces).map(async ([name, piece]) => {
+    if (gone.includes(name)) return [[name, piece] as const];
     const now = await versionOf("pieces", name);
     return now.version === undefined && now.why === undefined ? [[name, piece] as const] : [];
   });
@@ -132,6 +144,7 @@ export async function takeBack(one: Deleted): Promise<{ why: string } | Back> {
   const back = await putBack(one.kind, one.id, one.version);
   if (!("why" in back)) {
     const isBeside = back.id !== one.id;
+    if (one.kind === "pieces" && !isBeside) isBack(one.id);
     const keep = isBeside ? [] : ((await one.others?.takeBack()) ?? []);
     one.others?.drop();
     return { id: back.id, isBeside, keep, lacks: !(await hasAll(one, back.id)) };

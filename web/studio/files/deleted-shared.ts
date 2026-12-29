@@ -10,6 +10,8 @@ import { MINE } from "./whole.ts";
 /** Why it isn't deleted, or undefined when it is. Then nothing of it was changed. */
 export async function removeShared(id: string, title: string, around: Around): Promise<string | undefined> {
   const pieces = docsOf(around.pieces);
+  // Nothing can be left of one that can't be read, which the user was told. What has it misses it already.
+  if (!pieces[id]) return remove("pieces", MINE + id, title, around);
   const calledOf = (name: string) => around.widgets.get(MINE + name)?.doc?.title ?? name;
   // Nobody can tell whether one that can't be read has it, and then it would miss it.
   const broken = [...around.widgets].find(([name, { doc }]) => name.startsWith(MINE) && !doc)?.[0];
@@ -25,6 +27,6 @@ export async function removeShared(id: string, title: string, around: Around): P
     return why;
   }
   // A widget that was deleted before can still come back.
-  if (pieces[id]) keepFor(id, pieces[id]);
+  keepFor(id, pieces[id]);
   return undefined;
 }

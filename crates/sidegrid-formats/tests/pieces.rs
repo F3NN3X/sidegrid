@@ -137,6 +137,41 @@ fn one_that_needs_something_of_each_widget_is_checked_too() {
     );
 }
 
+/// What is wrong with the shared part itself is said, however near it is to something that each widget has to say.
+#[test]
+fn a_mistake_beside_what_each_widget_says_is_found() {
+    let folder = Folder::new("beside");
+    let takes = json!([
+        { "id": "name", "title": "Name", "type": "value" }, { "id": "all", "title": "All", "type": "value" },
+    ]);
+    let wrong = json!({ "gauge": "cpu.nothing" });
+    let row = json!({ "row": [wrong], "if": "take.name" });
+    let each =
+        json!({ "repeat": "take.all", "as": { "col": [{ "text": "{item.anything}" }, wrong] } });
+    let same = json!({ "gauge": "cpu.nothing", "label": "{take.name}" });
+    for (view, at) in [
+        (
+            json!({ "col": [same, { "text": "{take.all}" }] }),
+            "view.col[0]",
+        ),
+        (
+            json!({ "col": [row, { "text": "{take.all}" }] }),
+            "view.col[0].row[0]",
+        ),
+        (
+            json!({ "col": [{ "text": "{take.name}" }, each] }),
+            "view.col[1].as.col[1]",
+        ),
+    ] {
+        let part = json!({ "format": 1, "title": "P", "takes": takes, "view": view });
+        let said = folder.wrong(Place::Piece("p"), &part);
+        assert!(
+            said.iter().all(|(_, own)| own.starts_with(at)) && !said.is_empty(),
+            "only {at}: {said:?}"
+        );
+    }
+}
+
 /// `sidegrid check` on the user's own folder.
 #[test]
 fn the_folder_with_shared_parts_is_checked_whole() {
