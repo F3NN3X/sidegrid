@@ -27,6 +27,8 @@ const SCENE: &str = "scene";
 const RUN_ACTION: &str = "streamerbot.run";
 /// Whoever runs one hears how it went when that takes no longer. A page waits for ten seconds.
 const ANSWERS: Duration = Duration::from_secs(8);
+/// From one look at what was changed since to the next.
+const BETWEEN: Duration = Duration::from_millis(100);
 /// That it is done is shown for so long.
 const SHOWN: Duration = Duration::from_secs(5);
 
@@ -121,16 +123,20 @@ impl Scenes {
         values.scenes(own.rows());
     }
 
-    /// Changes what of a scene can go back, and has it written.
-    async fn change(shared: &Arc<Shared>, id: &str, change: impl FnOnce(&mut back::Kept)) {
-        {
+    /// Changes what can go back, by the scenes, and has it written.
+    async fn change<T>(
+        shared: &Arc<Shared>,
+        change: impl FnOnce(&mut HashMap<String, back::Kept>) -> T,
+    ) -> T {
+        let done = {
             let mut own = shared.scenes.lock();
-            let mut kept = own.kept.remove(id).unwrap_or_default();
-            change(&mut kept);
-            if !kept.is_empty() && own.all.iter().any(|scene| *scene.id == *id) {
-                own.kept.insert(id.to_string(), kept);
-            }
-        }
+            let own = &mut *own;
+            let done = change(&mut own.kept);
+            let is_there = |id: &String| own.all.iter().any(|scene| *scene.id == **id);
+            own.kept.retain(|id, kept| !kept.is_empty() && is_there(id));
+            shared.values.scenes(own.rows());
+            done
+        };
         let again = Arc::clone(shared);
         let write = move || {
             let _alone = again
@@ -142,6 +148,24 @@ impl Scenes {
             back::write(&again.store, &kept);
         };
         let _ = tokio::task::spawn_blocking(write).await;
+        done
+    }
+
+    /// Follows what somebody changes that a scene left, as long as Sidegrid runs: it is theirs from then on.
+    pub async fn follow(shared: Arc<Shared>) {
+        let mut news = shared.values.slow.subscribe();
+        loop {
+            tokio::select! {
+                news = news.changed() => if news.is_err() { return },
+                () = shared.stop.wait() => return,
+            }
+            let is_new = back::look(&mut shared.scenes.lock().kept, &shared.values);
+            if is_new {
+                Self::change(&shared, |_| ()).await;
+            }
+            // Many come at once, and nobody is this fast.
+            tokio::time::sleep(BETWEEN).await;
+        }
     }
 
     /// It has ended like this. Gives the number of that.
@@ -401,10 +425,11 @@ fn begin(
     if !own.all.iter().any(|one| one.id == scene.id) {
         return Err(missing());
     }
-    let kept = own.kept.get(scene.id.as_str());
-    let kept = kept.cloned().filter(|_| job == Job::Back);
-    if job == Job::Back && kept.is_none() {
-        let say = "There is nothing to go back to. Run the scene first.";
+    let kept = own.kept.get(scene.id.as_str()).cloned();
+    let mut kept = kept.unwrap_or_default();
+    kept.retain(|one| one.is_for(&by.caller));
+    if job == Job::Back && kept.is_empty() {
+        let say = "There is nothing to go back to here.";
         return Err(Wrong::new(StatusCode::CONFLICT, "nothing", say));
     }
     let (says, hears) = watch::channel(None);
@@ -420,9 +445,9 @@ fn begin(
     drop(own);
     let shared = Arc::clone(shared);
     tokio::spawn(async move {
-        let end = match &kept {
-            Some(kept) => goes_back(&shared, &by, &scene.id, kept).await,
-            None => steps(&shared, &by, &scene, &mut ending).await,
+        let end = match job {
+            Job::Back => goes_back(&shared, &by, &scene.id, &kept).await,
+            Job::Run => steps(&shared, &by, &scene, &mut ending).await,
         };
         let passes = matches!(end, End::Done(_) | End::Stopped(_));
         let number = shared
@@ -437,12 +462,11 @@ fn begin(
     Ok(hears)
 }
 
-/// Puts back what it changed. After that there is nothing more to go back to, whatever was left.
+/// Puts back what it changed. What can't be now stays for the next time.
 async fn goes_back(shared: &Arc<Shared>, by: &By, id: &str, kept: &back::Kept) -> End {
     let text = "Going back…".to_string();
     shared.scenes.is_at(&shared.values, id, text);
     let (went, left) = back::go(shared, by, id, kept).await;
-    Scenes::change(shared, id, back::Kept::clear).await;
     match (went, left.join(", ")) {
         (_, left) if left.is_empty() => End::Done("Back."),
         (0, left) => End::Failed(format!("Not put back: {left}.")),
@@ -505,9 +529,10 @@ async fn one(shared: &Arc<Shared>, by: &By, id: &str, action: &Value) -> Result<
     let went = does(shared, by, id, action).await;
     if let Some((on, before)) = on.zip(before)
         && let Some(left) = back::shown(shared, on)
+        && (went.is_ok() || left != before)
     {
         let turned = back::One::turned(on, before, left);
-        Scenes::change(shared, id, |all| back::keep(all, turned)).await;
+        Scenes::change(shared, |all| back::take(all, id, turned)).await;
     }
     went
 }
@@ -520,21 +545,15 @@ async fn sends(
     confirmed: bool,
     mut one: back::One,
 ) -> Result<(), Wrong> {
-    let mut were = None;
     let first = one.clone();
-    Scenes::change(shared, id, |all| {
-        were = Some(all.clone());
-        back::keep(all, first);
-    })
-    .await;
-    let were = were.unwrap_or_default();
+    let were = Scenes::change(shared, |all| back::take(all, id, first)).await;
     let went = back::ask_of(&shared.values, id, command, with, confirmed).await;
     match went {
-        Ok(was) => {
-            if one.told(&was) {
-                Scenes::change(shared, id, |all| {
-                    *all = were;
-                    back::keep(all, one);
+        Ok(found) => {
+            if one.told(&found["was"]) {
+                Scenes::change(shared, |all| {
+                    back::give(all, id, &one, were);
+                    back::take(all, id, one);
                 })
                 .await;
             }
@@ -542,11 +561,23 @@ async fn sends(
         }
         Err(wrong) => {
             if !one.has_changed(&shared.values) {
-                Scenes::change(shared, id, |all| *all = were).await;
+                Scenes::change(shared, |all| back::give(all, id, &one, were)).await;
             }
             Err(wrong)
         }
     }
+}
+
+/// The same for the lights, whose source remembers itself how they were.
+async fn lights(
+    shared: &Arc<Shared>,
+    id: &str,
+    (command, with): (&str, Map<String, Value>),
+    confirmed: bool,
+) -> Result<(), Wrong> {
+    let found = back::ask_of(&shared.values, id, command, with, confirmed).await?;
+    Scenes::change(shared, |all| back::lights(all, &found["scenes"])).await;
+    Ok(())
 }
 
 async fn does(shared: &Arc<Shared>, by: &By, id: &str, action: &Value) -> Result<(), Wrong> {
@@ -580,6 +611,9 @@ async fn does(shared: &Arc<Shared>, by: &By, id: &str, action: &Value) -> Result
     display::is_allowed(shared, &by.caller, command)?;
     let done = match back::One::sent(&shared.values, command, &with) {
         Some(one) => sends(shared, id, (command, with), by.confirmed, one).await,
+        None if back::is_of_lights(command) => {
+            lights(shared, id, (command, with), by.confirmed).await
+        }
         None => display::send(shared, (&by.caller, on), command, with, by.confirmed).await,
     };
     done.map_err(|wrong| match wrong.status {

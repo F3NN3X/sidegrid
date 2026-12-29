@@ -92,6 +92,24 @@ impl Desk {
         }
     }
 
+    /// Why some lights didn't go back, and the scenes that have something left.
+    async fn give_back(&self, scene: &str) -> (Value, Value) {
+        let found = self.find("return", json!({ "scene": scene })).await;
+        (found["left"].clone(), found["scenes"].clone())
+    }
+
+    /// What it says with its answer.
+    async fn find(&self, name: &str, with: Value) -> Value {
+        let name = format!("openrgb.{name}");
+        let found = crate::reading::Found::default();
+        let asks = self.running.asks();
+        let hears = asks.ask_for(Command { name, with }, found.clone());
+        let hears = hears.expect("it runs").expect("it answers");
+        let went = timeout(Duration::from_secs(8), hears).await;
+        assert_eq!(went.expect("in time").expect("an answer"), Ok(()));
+        found.get().cloned().unwrap_or_default()
+    }
+
     async fn ask(&self, name: &str, with: Value) -> Went {
         let name = format!("openrgb.{name}");
         let hears = self.running.asks().ask(Command { name, with });
@@ -210,7 +228,6 @@ async fn a_scene_gives_back_the_light_there_was_before_it_and_not_one_that_is_an
         with.as_object_mut().expect("an object").extend(more);
         with
     };
-    let back = json!({ "scene": "film" });
     // The strip writes each change to its own memory, so the second waits.
     for (name, with) in [
         ("color", json!({ "color": "#ff8800" })),
@@ -219,20 +236,79 @@ async fn a_scene_gives_back_the_light_there_was_before_it_and_not_one_that_is_an
         assert_eq!(desk.ask(name, of(with)).await, Ok(()));
     }
     assert_ne!(lights(&desk), before);
-    assert_eq!(desk.ask("return", back.clone()).await, Ok(()));
+    assert_eq!(desk.give_back("film").await, (Value::Null, json!([])));
     assert_eq!(lights(&desk), before);
     let is_changed = |name: &str| desk.row(name)["changed"] == true;
     assert!(is_changed("Keyboard") && !is_changed("Strip"));
-    assert!(desk.ask("return", back.clone()).await.is_err(), "only once");
+    assert_eq!(desk.give_back("film").await.0, "changed since", "only once");
 
     assert_eq!(desk.ask("off", of(json!({}))).await, Ok(()));
     let green = json!({ "device": ids[0], "color": "#00ff00" });
     assert_eq!(desk.ask("color", green).await, Ok(()));
-    let went = desk.ask("return", back).await;
-    assert_eq!(went, Err("1 of 2 changed since".into()));
+    assert_eq!(desk.give_back("film").await.0, "1 of 2 changed since");
     let now = lights(&desk);
     assert_eq!(now[0].colors, [0x0000_ff00; 3], "that one is the user's");
     assert_eq!(now[1], before[1]);
+    desk.running.stop().await;
+}
+
+#[tokio::test]
+async fn a_light_is_of_the_last_scene_that_wants_it() {
+    let desk = Desk::open(5, vec![keyboard(), strip()]).await;
+    let light = |desk: &Desk, at: usize| desk.server.room().devices[at].clone();
+    let before = desk.server.room().devices.clone();
+    let id = |name: &str| desk.row(name)["id"].clone();
+    let off = |scene: &str| json!({ "scene": scene, "device": id("Keyboard") });
+    // It is off already, and is the second one's all the same.
+    assert_eq!(
+        desk.find("off", off("break")).await["scenes"],
+        json!(["break"])
+    );
+    assert_eq!(
+        desk.find("off", off("night")).await["scenes"],
+        json!(["night"])
+    );
+    assert_eq!(desk.give_back("break").await.0, "changed since");
+    assert_eq!(light(&desk, 0).colors, [0; 3], "night holds it");
+    assert_eq!(desk.give_back("night").await, (Value::Null, json!([])));
+    assert!(light(&desk, 0).is_lit_as(&before[0]));
+    // What is nothing new is nothing to go back to.
+    let same = json!({ "scene": "break", "device": id("Strip"), "color": "#ff0000" });
+    assert_eq!(desk.find("color", same).await["scenes"], json!([]));
+
+    // The step waits, as the strip was changed just now. What the user picks meanwhile is theirs.
+    let strip = |more: Value| {
+        let mut with = json!({ "device": id("Strip") });
+        let more = more.as_object().expect("an object").clone();
+        with.as_object_mut().expect("an object").extend(more);
+        with
+    };
+    let green = json!({ "color": "#00ff00" });
+    let blue = json!({ "color": "#0000ff", "scene": "film" });
+    assert_eq!(desk.ask("color", strip(green.clone())).await, Ok(()));
+    assert_eq!(
+        desk.find("color", strip(blue)).await["scenes"],
+        json!(["film"])
+    );
+    assert_eq!(
+        desk.ask("color", strip(json!({ "color": "#ffffff" })))
+            .await,
+        Ok(())
+    );
+    desk.give_back("film").await;
+    assert_eq!(light(&desk, 1).modes[0].colors, [0x00ff_ffff]);
+
+    // The line is cut before it can go back: it still can afterwards.
+    assert_eq!(
+        desk.find("off", off("night")).await["scenes"],
+        json!(["night"])
+    );
+    desk.server.room().cut = Some(1);
+    let night = json!({ "scene": "night" });
+    assert!(desk.ask("return", night).await.is_err());
+    desk.line(2).await;
+    assert_eq!(desk.give_back("night").await.0, Value::Null);
+    assert!(light(&desk, 0).is_lit_as(&before[0]));
     desk.running.stop().await;
 }
 
