@@ -116,7 +116,8 @@ fn an_article_of_two_feeds_is_marked_the_second_time_and_an_old_answer_is_no_new
     assert_eq!(of(1), (json!("three"), json!(false)));
     assert_eq!(of(2), (json!("one"), json!(true)));
     // Each entry of a status page leads to the same page.
-    let status = rows(&[paper("c", vec![entry("up", 5, 2), entry("down", 5, 1)])]);
+    let of_status = |id| paper(id, vec![entry("up", 5, 2), entry("down", 5, 1)]);
+    let status = rows(&[of_status("c"), of_status("d")]);
     assert_eq!(
         (&status[0]["again"], &status[1]["again"]),
         (&json!(false), &json!(false))

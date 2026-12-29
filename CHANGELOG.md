@@ -13,7 +13,6 @@
 - For such a page you choose what the site sees, such as an iPhone for a layout that fits a narrow card, and whether it goes on while another page of the screen is shown, so its music doesn't stop. If it stops, a button on the card loads it again.
 - The **Web page** widget has a **Zoom** setting, from 50 to 150 %.
 - The new widget **News headlines** shows the latest headlines of the sites you choose. Add the address of their RSS or Atom feed under Data sources › **News feed**. Tap a headline for its summary.
-- The **Web page** widget can keep you signed in to a site, on a display that is a window of the Sidegrid app. Turn on **Keep me signed in** on the card, allow the site and sign in. **Settings › Safety › Signed-in web pages** lists the sites and signs you out of all of them.
 
 ## 2026.1229.2-beta.1, 29 December 2026
 
