@@ -2,6 +2,9 @@
 // `<!-- end -->`.
 import { readdirSync, readFileSync } from "node:fs";
 
+/** An http address in a step is an example of one at home: code, so that nobody makes a link of it. */
+const asText = (step) => step.replace(/http:\/\/[^\s]*[^\s.,]/g, "`$&`");
+
 const byTitle = (a, b) => a.title.localeCompare(b.title);
 const under = (title, lines) => [`## ${title}`, "", ...lines, ""];
 
@@ -69,7 +72,7 @@ function connectionList() {
     .flatMap(({ title, about, setup = [], copy }) =>
       under(title, [
         about,
-        ...(setup.length > 0 ? ["", ...setup.map((step, i) => `${i + 1}. ${step}`)] : []),
+        ...(setup.length > 0 ? ["", ...setup.map((step, i) => `${i + 1}. ${asText(step)}`)] : []),
         ...(copy ? ["", `The address: \`${copy}\``] : []),
       ]),
     );
