@@ -398,6 +398,14 @@ const ALL = [
     path: "safety.twitch",
   },
   {
+    id: "streamerbot",
+    group: "safety",
+    title: "Streamer.bot actions",
+    hint: "Anyone at a display can run the actions that you put on its buttons. An action can do anything that you made it do in Streamer.bot.",
+    words: "streamer bot run action",
+    path: "safety.streamerbot",
+  },
+  {
     id: "stream",
     group: "safety",
     title: "Start and stop the stream in OBS or Meld Studio",

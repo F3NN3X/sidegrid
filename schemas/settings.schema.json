@@ -341,6 +341,10 @@
           "type": "boolean",
           "description": "Keys may start the games on this PC, as long as they may start programs. Left out: false."
         },
+        "streamerbot": {
+          "type": "boolean",
+          "description": "Keys may run the actions of Streamer.bot. Left out: false."
+        },
         "twitch": {
           "type": "boolean",
           "description": "Keys may make clips and markers, change the title and category, run ads and give shout-outs on the user's Twitch channel. Left out: false."

@@ -166,6 +166,7 @@ fn a_remote_reads_what_it_may_and_nothing_private() {
             "chat",
             "calendar.next",
             "calendar.events",
+            "streamerbot.actions",
         ];
         let all = [&*diary, &*notes, &*days, &*photo, "services", "source.back"];
         all.contains(name) || fronts.iter().any(|front| name.starts_with(front))
@@ -174,8 +175,18 @@ fn a_remote_reads_what_it_may_and_nothing_private() {
 
     // One that is private and one that never was are the same to it.
     let none = "pkg.acme.box.none.load";
-    let asked = [&*name, &diary, &notes, &days, "alerts", "services", none].join(",");
-    let expected = json!({ "values": { (name.clone()): 41, (diary.clone()): null, (notes.clone()): null, (days.clone()): null, "alerts": null, "services": null, (none): null } });
+    let asked = [
+        &*name,
+        &diary,
+        &notes,
+        &days,
+        "alerts",
+        "services",
+        "streamerbot.actions",
+        none,
+    ]
+    .join(",");
+    let expected = json!({ "values": { (name.clone()): 41, (diary.clone()): null, (notes.clone()): null, (days.clone()): null, "alerts": null, "services": null, "streamerbot.actions": null, (none): null } });
     assert_eq!(remote.now(&asked), (200, expected.clone()));
     let below = format!("pkg.acme.box.{home}.*");
     for star in ["*", "agents.*", &*below] {
