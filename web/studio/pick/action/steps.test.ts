@@ -152,5 +152,6 @@ it("begins none of Sidegrid's own commands with a number that does nothing or ma
     "timer.start minutes": 1,
     "wavelink.input.gain value": 50,
     "wavelink.level value": 10,
+    "wavelink.send.level value": 10,
   });
 });

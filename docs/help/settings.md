@@ -37,6 +37,7 @@ Most settings apply immediately. Press `Ctrl+Z` to undo. **Let other devices con
 - **Let other devices connect.** Allow displays on your local network or VPN, such as Tailscale. When off, only this PC can connect.
 - **Allow editing from other PCs.** Pair a PC in Screens to let it edit screens, widgets, themes and your library in a browser. Turning this off disconnects all remote editors immediately.
 - **Port.** Change this only if another app uses the same port.
+- **Addresses for other programs.** For a script or an app that controls your displays or reads values. Each program needs its own key.
 - **Other hostnames for this PC.** Enter names your router or DNS server assigns to this PC.
 - **Local web addresses.** Allow the Web page widget to open these local addresses. Reload each display to apply changes. When other devices can connect, anyone on your network can see these addresses.
 - **Sensor app address.** Enter a Rust Panel or InfoPanel 2 address. Leave blank to detect a local app or choose one in Data sources.
@@ -57,7 +58,9 @@ Most settings apply immediately. Press `Ctrl+Z` to undo. **Let other devices con
 ## Backups
 
 - **Create a backup.** Saves screens, widgets, themes, library, displays, connections and settings on this PC. Excludes passwords and keys.
-- **Saved backups.** Sidegrid backs up before updates and restores. It keeps the last ten automatic backups and all other backups until you delete them.
+- **Scheduled backups.** Daily at 12:00, or Mondays at 12:00. If the PC is off or asleep then, Sidegrid makes one backup when it's back.
+- **Scheduled backups to keep.** Each new scheduled backup deletes the oldest scheduled ones above this number. Other backups aren't affected.
+- **Saved backups.** Sidegrid backs up before updates and restores, and keeps the last ten of those. All others, except scheduled ones, stay until you delete them.
 - **Import a backup.** Sidegrid checks the file and adds it to the list. Nothing changes until you restore it.
 
 ## Safety

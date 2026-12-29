@@ -5,12 +5,27 @@ import { ready } from "../actions/run";
 import type { Scope, Shown } from "../scope";
 import type { Look } from "../values/readers";
 import { mark } from "../write";
+import { numberOf } from "./sound/given";
+import { Wheel } from "./wheel";
 
 interface Moved {
   name: string;
   command: string;
   with?: Record<string, string | number | boolean>;
   isUpright: boolean;
+  /** How far an arrow key and the wheel move it, in the unit that is shown. */
+  step?: number | string;
+}
+
+const WAYS: Record<string, number> = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 };
+
+/** Whether it is in something that the wheel would scroll. */
+function scrolls(node: HTMLElement): boolean {
+  for (let at = node.parentElement; at; at = at.parentElement) {
+    if (at.scrollHeight > at.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(at).overflowY)) return true;
+    if (at.classList.contains("card")) return false;
+  }
+  return false;
 }
 
 let last = 0;
@@ -20,7 +35,7 @@ export const draggedTo = (place: string) => `dragged to ${place}`;
 /** `ends`: the px its lowest and its highest stand at. The whole of the node, when nobody says. */
 export function dragged(
   node: HTMLElement,
-  { name, command, with: given, isUpright }: Moved,
+  { name, command, with: given, isUpright, step }: Moved,
   scope: Scope,
   ends?: () => [number, number],
 ) {
@@ -55,8 +70,44 @@ export function dragged(
     ready: (value) => ready(command, given, scope, { value }),
     changed: () => scope.changed([key, ...tell(drag.mine)]),
   });
-  const typed = () => drag.type(input.valueAsNumber);
+  /** With one of these the key is for the browser or for Windows, such as Alt and the left arrow for the page before. */
+  let isTheirs = false;
+  const typed = () => {
+    if (!isTheirs) drag.type(input.valueAsNumber);
+    // The browser moved it all the same.
+    else if (typeof shown?.value === "number") input.value = String(shown.value);
+  };
   input.addEventListener("input", typed);
+  const readStep = step === undefined ? undefined : numberOf(scope, step, 0, Number.MAX_VALUE);
+  /** One step up or down from what is shown. Whether it could be moved. */
+  const by = (steps: number): boolean => {
+    const [own, range] = [readStep && scope.now(readStep), scale()];
+    if (!own || !range || typeof shown?.value !== "number") return false;
+    const { mine } = drag;
+    drag.type((mine === undefined ? shown.value : mine * (shown.how.times || 1)) + steps * Math.max(own, range.step));
+    return true;
+  };
+  const keyed = (event: KeyboardEvent) => {
+    isTheirs = event.altKey || event.ctrlKey || event.metaKey;
+    const way = WAYS[event.key];
+    if (way && !isTheirs && by(way)) event.preventDefault();
+  };
+  /** A finger or a screen reader can move it next, and that tells no key. */
+  const released = () => {
+    isTheirs = false;
+  };
+  const wheel = new Wheel();
+  const wheeled = (event: WheelEvent) => {
+    // With Ctrl it is the browser's own, and a list that scrolls is meant itself.
+    if (event.ctrlKey || event.deltaY === 0 || scrolls(node)) return;
+    const steps = wheel.steps(event);
+    if (steps === 0 ? scale() !== undefined : by(-steps)) event.preventDefault();
+  };
+  input.addEventListener("keydown", keyed);
+  input.addEventListener("keyup", released);
+  if (readStep) {
+    node.addEventListener("wheel", wheeled, { passive: false });
+  }
   const leave = scope.fingers.add(node, drag);
   const readName = scope.text(name);
   const raw = scope.raw(name);
@@ -80,6 +131,9 @@ export function dragged(
     },
     end() {
       input.removeEventListener("input", typed);
+      input.removeEventListener("keydown", keyed);
+      input.removeEventListener("keyup", released);
+      node.removeEventListener("wheel", wheeled);
       leave();
       drag.close();
       tell(undefined);

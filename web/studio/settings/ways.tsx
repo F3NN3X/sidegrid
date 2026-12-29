@@ -2,6 +2,7 @@
 import type { ComponentType } from "react";
 import { addressOf, NO_ADDRESS, typedFor } from "../files/sensor-address.ts";
 import { Licences, News, Version, Website } from "./about.tsx";
+import { Addresses } from "./addresses.tsx";
 import { Backups, BringBackup, MakeBackup } from "./backups/backups.tsx";
 import { type Control, fromList, line, lines, oneOf, onOff } from "./controls.tsx";
 import { FirstStart } from "./first-start.tsx";
@@ -100,6 +101,7 @@ export const WAYS: Record<RowId, Way> = {
   others: { Whole: Others },
   edit: { control: onOff(false) },
   port: { Whole: Port },
+  addresses: { Whole: Addresses },
   names: { control: lines({ placeholder: "desk.lan", read: nameOf, what: "the name" }), isTall: true },
   pages: {
     control: lines({ placeholder: "http://192.168.1.20:8123", read: placeOf, what: "the place" }),
@@ -123,6 +125,20 @@ export const WAYS: Record<RowId, Way> = {
   fetch: { control: onOff(false) },
   packages: { control: onOff(true) },
   backup: { Whole: MakeBackup },
+  schedule: {
+    control: oneOf("off", [
+      { value: "off", title: "Off" },
+      { value: "day", title: "Daily" },
+      { value: "week", title: "Weekly" },
+    ]),
+  },
+  keep: {
+    control: fromList(
+      "7",
+      [3, 5, 7, 14, 30].map((count) => ({ value: String(count), title: String(count) })),
+      Number,
+    ),
+  },
   backups: { Whole: Backups },
   bring: { Whole: BringBackup },
   scripts: { control: onOff(true) },

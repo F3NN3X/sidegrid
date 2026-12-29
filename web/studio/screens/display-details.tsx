@@ -209,6 +209,15 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
             onValue={(effects) => put({ effects: effects === "all" ? undefined : effects })}
           />
         </Field>
+        {!isWindow && (
+          <Turn
+            label="Full screen on first tap"
+            hint="Not on iPhone: its browsers can't."
+            value={own.full}
+            usual={false}
+            onValue={(full) => put({ full })}
+          />
+        )}
         <Field label="Blur" hint="Blur the background behind alerts, the island and transparent cards." across>
           <Switch {...flip("blur", true)} />
         </Field>
@@ -242,6 +251,15 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
               />
             </Field>
           </>
+        )}
+        {!isWindow && (
+          <Turn
+            label="Keep device awake"
+            hint="Only in a browser on this PC or at an https address. On a tablet that opens an http address, turn off its screen timeout instead."
+            value={own.awake}
+            usual={false}
+            onValue={(awake) => put({ awake })}
+          />
         )}
         <Turn
           label="Pixel shift"

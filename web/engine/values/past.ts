@@ -56,9 +56,9 @@ class Past {
 /** Several that ask for the same at the same time get one answer. */
 export function together(ask: Source["history"]): Source["history"] {
   const waits = new Map<string, ReturnType<Source["history"]>>();
-  return (name, minutes) => {
-    const key = `${name} ${minutes}`;
-    const answer = waits.get(key) ?? ask(name, minutes).finally(() => waits.delete(key));
+  return (name, minutes, above) => {
+    const key = `${name} ${minutes} ${above}`;
+    const answer = waits.get(key) ?? ask(name, minutes, above).finally(() => waits.delete(key));
     waits.set(key, answer);
     return answer;
   };

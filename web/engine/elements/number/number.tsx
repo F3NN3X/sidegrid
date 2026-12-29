@@ -127,10 +127,14 @@ export function NumberElement({ spec, zone, isInside, scope }: Props) {
   const given = spec.live ? { format: "int" as const, ...spec } : spec;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const start = (node: HTMLDivElement) => {
+    const plain = () =>
+      scope.value(spec.number, given, undefined, zone === undefined ? undefined : zoneOf(zone, scope));
     const [read, readState, update] = [
-      spec.change === undefined
-        ? scope.value(spec.number, given, undefined, zone === undefined ? undefined : zoneOf(zone, scope))
-        : changeOf(spec, key, scope),
+      spec.above !== undefined
+        ? scope.above(spec.number, spec.above)
+        : spec.change !== undefined
+          ? changeOf(spec, key, scope)
+          : plain(),
       scope.states(spec.state),
       figure(node, scope, spec.bare),
     ];

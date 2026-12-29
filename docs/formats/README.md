@@ -157,9 +157,9 @@ The words: `%`, `°C`, `W`, `V`, `A`, `Hz`, `rpm`, `bpm`, `fps`, `B`, `iB`, `B/s
 
 ### ValueFormat
 
-How a value is written. Left out, the unit decides.
+How a value is written. Left out, the unit decides. Of a moment, y, mo and md are the whole years, months and days between it and now, and calendar the two largest of them.
 
-The words: `int`, `1`, `2`, `3`, `compact`, `signed`, `time`, `hours`, `days`, `ago`, `until`, `clock`, `seconds`, `short`, `day`, `daynumber`, `weekday`, `letter`, `date`, `month`, `d`, `h`, `m`, `s`.
+The words: `int`, `1`, `2`, `3`, `compact`, `signed`, `time`, `hours`, `days`, `ago`, `until`, `clock`, `seconds`, `short`, `day`, `daynumber`, `weekday`, `letter`, `date`, `month`, `calendar`, `y`, `mo`, `md`, `d`, `h`, `m`, `s`.
 
 ### ValueName
 

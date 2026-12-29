@@ -118,6 +118,7 @@ impl<'r> Run<'r> {
                 self.ids
                     .push((join(&here, "id"), text(card, "id").to_string()));
                 self.card(card, &here);
+                self.shown_when(card, &here);
                 self.colors(card, page.get("theme").or(self.doc.get("theme")), &here);
                 if let Some(at) = place(card.get("at")) {
                     inside(at, self.grid, &join(&here, "at"), self.sink);
@@ -137,6 +138,21 @@ impl<'r> Run<'r> {
         }
         self.unique("page", &pages);
         self.belonging();
+    }
+
+    /// When a card is there. It is asked before the card is, so it can't name a setting of its widget.
+    fn shown_when(&mut self, card: &Value, at: &str) {
+        if let Some(when) = card.get("when") {
+            let (scope, scene) = (self.scope, self.scene);
+            widget::condition(when, scope, scene, &join(at, "when"), self.used, self.sink);
+        } else if card.get("closes") == Some(&Value::Bool(true)) {
+            self.sink.warning(
+                Rule::Meaning,
+                &join(at, "closes"),
+                "\"closes\" does nothing on a card that is always shown",
+                "add \"when\", or remove \"closes\"",
+            );
+        }
     }
 
     /// A page can be under another one that is under none. One that isn't there counts as none, as after somebody took it away.

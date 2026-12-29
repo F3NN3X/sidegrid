@@ -2,6 +2,25 @@
 
 ## Next
 
+- A widget can be shown only while something is true, such as a frame rate while a game runs. Open **Show only when** in its settings. Its place stays empty, or the widgets beside it fill it.
+- Countdown can show years and months. Turn on **Years and months**.
+- Day planner can show the weather behind your events: turn on **Weather behind events**.
+- Weather has two new views: **Wind**, with a compass, and **Sun**, with the path of the sun.
+- **Spacing** in the page settings sets the space between widgets and around the page at once: compact, standard, spacious, or to the edge of the screen.
+- A display in a browser can go full screen on the first tap, and keep its device awake where the browser allows it. At an `http://` address, as on a tablet in your network, browsers don't: turn off the tablet's screen timeout instead.
+- Widget authors can use the elements `compass` and `sunpath`, `behind` in a `timeline`, and the formats `calendar`, `y`, `mo` and `md` for a moment. A card in a screen can have `when` and `closes`.
+- **Status tracker** says how many values are OK, such as "4 of 5 OK". **Drives** says how many are almost full, and **Drive health** how many are healthy.
+- The new **Sensors** widget shows every temperature, fan and power reading of your PC, found automatically.
+- The new **Channels in a mix** widget sets the volume and mute of each Wave Link channel in one mix. The other mixes stay as they are.
+- **Lowest and highest** can show how long a value was above a threshold in the last 24 hours. Times when the PC was off don't count.
+- **GPU** has a new view, **Engines**: the load of 3D, compute, copy, and video decoding and encoding.
+- Meters of this PC's sound devices can go down to -120 dB.
+- Volumes can be changed with the arrow keys and the mouse wheel, in steps you choose.
+- Choose how often the YouTube chat is checked, under Data sources. Each check costs 5 of the 10,000 units Google gives you a day.
+- Give drives your own names in the **Drives** widget, under **Your drives**.
+- Settings › Network lists the addresses that a script or another app can use.
+- Widget authors can count the items of a list with `counts`, show how long a number was above a threshold with `above`, have a number typed in the unit of a value with `of`, and set `step` on a bar or fader for arrow keys and the wheel. They can also read `pc.sensors`, `gpu.engine.*`, `wavelink.sends` and `wavelink.mix`.
+- Sidegrid can back up on a schedule: daily or weekly, under Settings › Backups. A time missed while the PC was off or asleep is made up once. Choose how many scheduled backups to keep. Other backups are never deleted by the schedule. If one fails, Studio says why.
 - Two quick taps on a key now count as two, also while the first command is still running. The second one used to get lost.
 - While you drag a fader, the number beside it shows the volume you are setting.
 - Meters keep their bars on small cards: the numbers make room. **Now playing** keeps its progress bar on low cards.

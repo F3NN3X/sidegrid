@@ -83,6 +83,8 @@ pub struct Level {
     /// The left and right meter, each 0 to 1.
     pub left: f64,
     pub right: f64,
+    /// Both in dB, also where the meters show nothing any more. None for silence.
+    pub db: [Option<f64>; 2],
     /// The average of the last moments, on the scale of the meters.
     pub average: f64,
 }
@@ -452,14 +454,20 @@ fn level_readings(levels: &Levels, channels: &[Channel], measuring: &Measure) ->
             .map(|c| {
                 let silent = Level::default();
                 let own = levels.devices.iter().find(|level| level.id == c.id);
-                let Level { left, right, average, .. } = own.unwrap_or(&silent);
+                let Level { left, right, db: [left_db, right_db], average, .. } = own.unwrap_or(&silent);
                 let db = |fraction: f64| scale::meter_db(fraction).map_or(Value::Null, finite);
+                let mut meter = json!({ "left": finite(scale::round2(left * 100.0)), "right": finite(scale::round2(right * 100.0)) });
+                for (side, db) in [("leftDb", left_db), ("rightDb", right_db)] {
+                    if let Some(db) = db {
+                        meter[side] = finite(*db);
+                    }
+                }
                 json!({
                     "id": c.id,
                     "name": c.name,
                     "kind": c.kind.word(),
                     "level": c.level,
-                    "meter": { "left": finite(scale::round2(left * 100.0)), "right": finite(scale::round2(right * 100.0)) },
+                    "meter": meter,
                     "peak": db(left.max(*right)),
                     "rms": db(*average),
                 })

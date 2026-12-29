@@ -48,6 +48,12 @@ fn a_card_uses_what_it_was_given_and_not_what_it_could_be() {
         (vec!["calendar.next", "calendar.next.at"], true)
     );
 
+    // Without the value that a card waits for, its display could never show it.
+    let mut waits = card("sidegrid/clock", json!({}));
+    waits["when"] = json!({ "value": "game.running", "is": true });
+    let waits = of(json!([waits]), json!({}));
+    assert!(values(&waits).contains(&"game.running"));
+
     // One of a list by its key is read from the list, and the end of a scale that is a value comes with it.
     let row = of(
         json!([card(
@@ -108,6 +114,13 @@ fn a_choice_that_names_a_value_is_read() {
     };
     assert!(values(&playing("media.tint")).contains(&"media.tint"));
     assert!(!values(&playing("none")).contains(&"media.tint"));
+}
+
+#[test]
+fn what_a_switch_shows_is_read_only_when_it_is_on() {
+    let day = |settings: Value| of(json!([card("sidegrid/day", settings)]), json!({}));
+    assert!(values(&day(json!({ "weather": true }))).contains(&"weather.hours"));
+    assert!(!values(&day(json!({}))).contains(&"weather.hours"));
 }
 
 #[test]

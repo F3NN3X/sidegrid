@@ -1,7 +1,10 @@
+import { useState } from "react";
+import { measureOf, typedOf, untypedOf } from "../../engine/values/format.ts";
 import type { NumberSetting, Setting } from "../../formats/types.ts";
 import { Button } from "../../ui/button.tsx";
 import { NumberField } from "../../ui/number.tsx";
 import { Slider } from "../../ui/slider.tsx";
+import { useAround } from "../draw/around.ts";
 import type { How, Made } from "../files/document.ts";
 import { settled } from "../pick/picture/address.ts";
 import { PictureButton } from "../pick/picture/button.tsx";
@@ -38,6 +41,31 @@ export function NumberControl(props: Control<number | undefined, NumberSetting> 
     <span className={styles.number}>
       <NumberField {...{ value, min, max, step }} onValue={drag} />
       {unit && <span>{unit}</span>}
+    </span>
+  );
+}
+
+/** A number that is held against a value: typed in the unit that value is read in, and kept in the value's own. */
+export function MeasuredControl(props: Control<number | undefined, NumberSetting> & { of: string }) {
+  const { of, value, onValue } = props;
+  const { names, readers } = useFormAround();
+  const { units } = useAround() ?? {};
+  const { unit, suffix, format, network } = names.info(of);
+  const way = { unit: unit ?? suffix, format, network };
+  // As long as the field is there it is the same unit, whatever is typed and however the value goes up and down.
+  const [measure] = useState(() => {
+    const now = readers.once((look) => names.get(names.whole(of)(look), look));
+    return units && measureOf(value ?? (typeof now === "number" ? now : undefined), way, units);
+  });
+  if (of === "") return <small>Choose a value first.</small>;
+  if (!units || !measure) return null;
+  return (
+    <span className={styles.number}>
+      <NumberField
+        value={value === undefined ? undefined : typedOf(value, way, units, measure)}
+        onValue={(next) => onValue(next === undefined ? undefined : untypedOf(next, way, units, measure), DRAGGED)}
+      />
+      {measure.unit && <span>{measure.unit}</span>}
     </span>
   );
 }

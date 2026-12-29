@@ -66,6 +66,41 @@ function part(seconds: number, which: string): string {
   if (which === "h") return two(Math.floor((seconds % DAY) / 3600));
   return two(Math.floor(which === "m" ? (seconds % 3600) / 60 : seconds % 60));
 }
+/**
+ * How far a moment is from now by the calendar: whole years, whole months after those, and whole days after those. The months are counted
+ * from the moment, back from one to come: so each day until then is one less. A month from the 31st is the last day of a shorter one. By
+ * the clock on the wall: the day the clock is changed is a day like any other.
+ */
+function apart(now: number, at: number): [years: number, months: number, days: number] {
+  const [from, to] = [at, now].map((at) => {
+    const on = new Date(at);
+    return Date.UTC(on.getFullYear(), on.getMonth(), on.getDate(), on.getHours(), on.getMinutes(), on.getSeconds());
+  });
+  const [first, last] = [new Date(from), new Date(to)];
+  const way = from > to ? -1 : 1;
+  /** So many months from the moment, towards now. */
+  const stepped = (months: number) => {
+    const day = new Date(from);
+    day.setUTCDate(1);
+    day.setUTCMonth(day.getUTCMonth() + months * way);
+    const longest = new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth() + 1, 0)).getUTCDate();
+    return day.setUTCDate(Math.min(first.getUTCDate(), longest));
+  };
+  const years = last.getUTCFullYear() - first.getUTCFullYear();
+  let months = (years * 12 + last.getUTCMonth() - first.getUTCMonth()) * way;
+  if ((to - stepped(months)) * way < 0) months--;
+  const days = Math.floor(((to - stepped(months)) * way) / (DAY * 1000));
+  return [Math.floor(months / 12), months % 12, days];
+}
+const APART = ["y", "mo", "md"];
+
+/** How far they are apart in the two largest parts of the calendar: 2y 3mo, 3mo 12d. Less than a month is as any length of time. */
+function calendar(now: number, at: number): string {
+  const [years, months, days] = apart(now, at);
+  if (years) return `${years}y ${months}mo`;
+  return months ? `${months}mo ${days}d` : duration(Math.abs(now - at) / 1000);
+}
+
 const isPart = (format?: string) => format === "d" || format === "h" || format === "m" || format === "s";
 
 const dates = new Map<string, Intl.DateTimeFormat>();
@@ -98,6 +133,8 @@ function time(at: number, format: ValueFormat | undefined, units: Units, now: nu
   // Further from 1970 than a date can be.
   if (Number.isNaN(new Date(at).getTime())) return UNKNOWN;
   if (isPart(format)) return part(Math.abs(at - now) / 1000, format as string);
+  if (format && APART.includes(format)) return String(apart(now, at)[APART.indexOf(format)]);
+  if (format === "calendar") return calendar(now, at);
   if (format === "ago") return duration((now - at) / 1000);
   if (format === "until") return duration((at - now) / 1000);
   // Of a zone that nobody knows there is no date either.
@@ -247,3 +284,44 @@ export function format(value: number, way: Way, units: Units, now: number): Writ
 
 /** A text with its unit behind it. */
 export const joined = ([text, unit]: Written) => (unit ? `${text}${unit.startsWith("°") ? "" : " "}${unit}` : text);
+
+/** The unit a number is typed in, and how many of the value's own go into one of it. */
+export interface Measure {
+  unit: string;
+  times: number;
+}
+
+/** What is written before a unit for each thousand of it. */
+const LARGE = ["K", "M", "G", "T", "P"];
+const OWN: Readonly<Record<string, number>> = { cm: 0.01, km: 1000, kg: 1000, min: 60, h: 3600, days: 86_400 };
+/** The least there is any use for typing it in, and what it is typed in when nobody has read it yet. */
+const FROM: Readonly<Record<string, number>> = { B: 1e6, iB: 1024 ** 2, "B/s": 1e6, "bit/s": 1e6 };
+const UNREAD: Readonly<Record<string, number>> = { B: 1e9, iB: 1024 ** 3 };
+
+/** The unit this number of a value is read in, for typing another one: GB for 12,000,000,000 B, °F for those who chose that. */
+export function measureOf(
+  value: number | undefined,
+  { unit = "", format: wanted, network }: Way,
+  units: Units,
+): Measure {
+  const [size, base] = chosen(value ?? UNREAD[unit] ?? 0, unit, units, network);
+  if (base === "usd") return { unit: "$", times: 1 };
+  if (wanted === "compact") return { unit: "", times: 1 };
+  if (base === "s") {
+    const own = wanted === "days" ? "days" : wanted === "hours" || size >= 3600 ? "h" : size >= 60 ? "min" : "s";
+    return { unit: own, times: OWN[own] ?? 1 };
+  }
+  const read = format(Math.max(Math.abs(size), FROM[base] ?? 0), { unit: base }, units, 0)[1];
+  if (read === base || !(base in STEPPED)) return { unit: read, times: 1 };
+  if (OWN[read]) return { unit: read, times: OWN[read] };
+  return { unit: read, times: (base === "iB" ? 1024 : 1000) ** (LARGE.indexOf(read[0].toUpperCase()) + 1) };
+}
+
+/** Those whose number is written with a K, M or G before its unit, or in another length or weight. */
+const STEPPED = { B: 1, iB: 1, "B/s": 1, "bit/s": 1, Wh: 1, Hz: 1, m: 1, g: 1 };
+
+/** What is typed for a number of the value's own, and back. */
+export const typedOf = (value: number, { unit = "", network }: Way, units: Units, { times }: Measure): number =>
+  Number((chosen(value, unit, units, network)[0] / times).toFixed(3));
+export const untypedOf = (typed: number, { unit = "", network }: Way, units: Units, { times }: Measure): number =>
+  Number(unchosen(typed * times, unit, units, network).toFixed(6));

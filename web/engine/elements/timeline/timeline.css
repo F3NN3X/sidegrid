@@ -12,6 +12,46 @@
   position: relative;
   min-height: 0;
 }
+/* What lies behind the blocks is faint: they are what somebody looks for. */
+.timeline .outlook {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.timeline .outlook > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.timeline .outlook .area {
+  fill: var(--shape-lit);
+  opacity: 0.1;
+}
+.timeline .outlook .rain {
+  fill: var(--own-series-2);
+  opacity: 0.35;
+}
+.timeline .outlook .line {
+  fill: none;
+  stroke: var(--shape-lit);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  opacity: 0.55;
+  vector-effect: non-scaling-stroke;
+}
+.timeline .numbers {
+  position: absolute;
+  inset: 0;
+  font-size: max(11px, calc(11px * var(--text)));
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.timeline .numbers > span {
+  position: absolute;
+  top: 1px;
+  translate: -50%;
+}
 .timeline .span {
   position: absolute;
   min-width: 4px;
@@ -159,4 +199,9 @@
 }
 .timeline[data-upright] .span > div > * {
   line-height: 19px;
+}
+.timeline[data-upright] .numbers > span {
+  top: auto;
+  right: 2px;
+  translate: 0 -50%;
 }

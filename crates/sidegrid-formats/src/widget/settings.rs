@@ -28,6 +28,14 @@ impl Check<'_> {
                     }
                 }
             }
+            if setting.get("of").is_some() {
+                self.sink.error(
+                    Rule::Meaning,
+                    &join(&at, "of"),
+                    "\"of\" is only for a field of a list",
+                    "take it out, or put the number in a list beside its value",
+                );
+            }
             self.setting(setting, &at);
         }
     }
@@ -153,6 +161,29 @@ impl Check<'_> {
         }
     }
 
+    /// A number in the unit of a value: that value is a field beside it.
+    fn number_of(&mut self, field: &Value, beside: &[Value], ids: &[&str], at: &str) {
+        let Some(of) = field.get("of").and_then(Value::as_str) else {
+            return;
+        };
+        let here = join(at, "of");
+        match beside.iter().find(|f| f["id"] == of) {
+            None => self.sink.error(
+                Rule::Names,
+                &here,
+                format!("the list has no field called \"{of}\""),
+                Self::fix_for(of, ids),
+            ),
+            Some(other) if other["type"] != "value" => self.sink.error(
+                Rule::Meaning,
+                &here,
+                format!("\"{of}\" is no value, so it has no unit"),
+                "name a field of type value",
+            ),
+            Some(_) => {}
+        }
+    }
+
     /// The fields of a list setting are settings too, and the default has an item of them per entry.
     fn list_setting(&mut self, setting: &Value, at: &str) {
         let fields: &[Value] = setting
@@ -174,6 +205,7 @@ impl Check<'_> {
                 ids.push(id);
             }
             self.setting(field, &here);
+            self.number_of(field, fields, &ids, &here);
         }
         self.list_key(setting, &ids, at);
         let size = setting

@@ -176,8 +176,10 @@ function chosen({ version, palette, options }: ThemeAsked): string {
  */
 export function drawnWith(ask: Ask, beside: string): Pick<Source, Asked> {
   return {
-    async history(name, minutes) {
-      const answer = await ask(`/api/history?${new URLSearchParams({ name, span: String(minutes) })}`);
+    async history(name, minutes, above) {
+      const query = new URLSearchParams({ name, span: String(minutes) });
+      if (above !== undefined) query.set("above", String(above));
+      const answer = await ask(`/api/history?${query}`);
       // The server is busy or not well, and will be again.
       if (answer.status >= 500 || answer.status === 429) throw new Error(`server returned HTTP ${answer.status}`);
       return answer.ok ? ((await answer.json()) as WireHistory) : undefined;

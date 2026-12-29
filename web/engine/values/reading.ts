@@ -87,6 +87,7 @@ const OF_TIMES = [
   "letter",
   "date",
   "month",
+  "calendar",
 ];
 
 /** Of a value that has only just come, and that nobody has said anything of yet: asked for as a date it is none but a moment. */

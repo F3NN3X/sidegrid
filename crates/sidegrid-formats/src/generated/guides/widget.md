@@ -246,6 +246,7 @@ widget.json: which values to show and how they belong together. No colours, no s
 - `presets` (list of Preset): Ready-made choices of settings.
 - `my` (object of text, number or `true` or `false`, by name): The widget's own memory, with what it starts as. Read it as my. and its name.
 - `decides` (object of Decision, by name): What the widget works out by itself and remembers, by its name in my.
+- `counts` (object of Count, by name): Counts over lists, each a number by its name in my: with ok here, {my.ok} is how many. Don't declare them in my. A count is empty while its list isn't known.
 - `rest` (number (5 to 3600)): Seconds without a touch before my goes back to the start.
 - `view` (Element): What the widget shows.
 - `layouts` (object of Element, by name): Other arrangements, by name. pick chooses them, or the card.
@@ -369,6 +370,7 @@ A number.
 - `max` (number): The highest it can be.
 - `step` (number): How far one press goes.
 - `unit` (Unit): Shown after the number.
+- `of` (Id): Only for a field of a list: the field beside it that is a value. The number is then typed and written in the unit that value is read in, such as GB or °F, and is kept in the value's own unit, such as B or °C. A new item starts without it, whatever default says.
 - `more` (`true` or `false`): Folded away under More settings. Left out: false.
 
 It also has the fields every form of Setting has.
@@ -505,6 +507,16 @@ A word, and when it is the one.
 - `if` (Condition): Left out: always.
 - `say` (Id, needed): The word.
 
+## Count
+
+How many items of a list something is true of.
+
+- `of` (ValueName, needed): The list.
+- `where` (Condition): Only the items this holds for. item is the one being looked at.
+- `value` (ValueName): A value of each item, such as item.load. Items whose value nobody knows, or whose value is old, aren't counted, and while that is all of them there is no count.
+- `means` (StateWord or list of StateWord): Only the items whose value means this, or one of these: by its own levels or states, as it is coloured. A number with levels that has reached neither warning nor danger is ok. What nothing judges, such as a number without levels, means none of these.
+- `well` (Template): For a word, or on and off: the word that is well. Then it means ok when it is that, and danger when it isn't, as with blocks. While it is empty this does nothing.
+
 ## Element
 
 One building block of a widget. Its first word says which.
@@ -533,6 +545,8 @@ One building block of a widget. Its first word says which.
 - `table`: Table. Rows that line up.
 - `timeline`: Timeline. Things that last, on a time scale with a line for now.
 - `clock`: Clock. A clock face with hands.
+- `compass`: Compass. A compass.
+- `sunpath`: Sunpath. The path of the sun, and where it is now.
 - `image`: Image. A picture.
 - `video`: Video. A camera or a clip that a value of a plugin names: MP4, WebM, or a stream of pictures (MJPEG).
 - `art`: Art. The theme's picture of the weather.
@@ -717,6 +731,7 @@ It starts with the word `number`.
 - `number` (ValueName, needed): The value.
 - `bare` (`true` or `false`): Without the unit.
 - `change` (Minutes): Instead of the value: by how many per cent it rose or fell in so many minutes, with an arrow. Nothing is there while that is less than 1 per cent or not known. The value has to keep its history.
+- `above` (number or ValueName): Instead of the value: for how long it was above this in the last 24 hours, in the unit of the value. Times without a reading don't count. The value has to keep its history, and without any reading this is empty.
 - `live` (`true` or `false`): For how loud something is now, in dB, such as the peak of a channel: it is written three times a second, as the loudest since the last time and in whole dB, and says Quiet when nothing was heard for a second. With the state off it says Muted.
 - `dragged` (ValueName): With `live`, the value of a fader or a bar on the same card. While that is dragged, the number is what it is set to.
 - `align` (`start`, `center` or `end`): Where it stands.
@@ -821,6 +836,7 @@ How full something is. The value needs a top.
 It starts with the word `bar`.
 
 - `bar` (ValueName, needed): The value that fills it.
+- `step` (number (at least 0.001) or ValueName): With do. How far one press of an arrow key moves it, in the unit that is shown. With it the mouse wheel over it moves it by as much too, except in a list that scrolls. Left out: the finest step it is written in, and the wheel does nothing.
 - `upright` (`true` or `false`): Stands instead of lies.
 - `blocks` (whole number (2 to 20) or ValueName): Made of so many blocks, up to 20. The last one that is filled can be so in part. A value below 2 stands for none.
 - `wave` (`true` or `false`): Drawn as a wave of sound, for the place in a track.
@@ -854,7 +870,7 @@ It starts with the word `meter`.
 
 - `meter` (ValueName, needed): The value with the sound, of the type meter.
 - `upright` (`true` or `false`): Stands instead of lies.
-- `min` (number (-60 to -10) or ValueName): Where it begins, in dB. -60 when left out, and no meter says less.
+- `min` (number (-120 to -10) or ValueName): Where it begins, in dB. -60 when left out. Below that, down to -120, is for a meter whose source hears so little, as the sound devices of this PC do: the meters of Wave Link end at -60.
 - `max` (number (-30 to 6) or ValueName): Where it ends, in dB. 0 when left out, which is as loud as sound gets.
 - `levels` (SoundLevels): From how many dB on it is amber, and red.
 - `response` (`instant`, `quick` or `smooth` or ValueName): How it follows the sound. instant shows each reading as it comes, and is what it does when this is left out. quick is up at once and down slowly, as on a mixer. smooth is slow both ways, as an old meter with a needle.
@@ -870,8 +886,8 @@ It also takes everything in ElementCommon.
 
 From how many dB on it is amber, and red.
 
-- `warning` (number (-60 to 0) or ValueName): Amber from here on.
-- `danger` (number (-60 to 0) or ValueName): Red from here on.
+- `warning` (number (-120 to 0) or ValueName): Amber from here on.
+- `danger` (number (-120 to 0) or ValueName): Red from here on.
 
 ## MeterLook
 
@@ -1092,9 +1108,20 @@ It starts with the word `timeline`.
 - `upright` (`true` or `false`): The time goes down instead of to the right.
 - `where` (Condition): Only the items this holds for.
 - `as` (Element): What stands in each block.
+- `behind` (TimelineBehind): Another list with times, faint behind the blocks, such as a forecast.
 - `empty` (Template): What to say when there's nothing in it.
 
 It also takes everything in ElementCommon and ElementState.
+
+## TimelineBehind
+
+Another list with times, faint behind the blocks, such as a forecast.
+
+- `list` (ValueName, needed): A list.
+- `at` (Id, needed): The field with the time.
+- `line` (Id, needed): The field for the line, written at some times too.
+- `bars` (Id): The field for the bars, in per cent.
+- `if` (Condition): Only while this holds.
 
 ## Clock
 
@@ -1105,6 +1132,27 @@ It starts with the word `clock`.
 - `clock` (ValueName, needed): A time, such as now.
 - `showSeconds` (SwitchOrName): Shows a hand for the seconds.
 - `zone` (Template): Another time zone, such as Europe/Oslo. Empty: this PC's.
+
+It also takes everything in ElementCommon.
+
+## Compass
+
+A compass. Its arrow points where the wind blows.
+
+It starts with the word `compass`.
+
+- `compass` (ValueName, needed): Where it comes from, in degrees.
+
+It also takes everything in ElementCommon.
+
+## Sunpath
+
+The path of the sun, and where it is now.
+
+It starts with the word `sunpath`.
+
+- `sunpath` (list of ValueName, needed): Sunrise and sunset.
+- `stays` (ValueName): up or down, on days when it stays so.
 
 It also takes everything in ElementCommon.
 
@@ -1178,6 +1226,7 @@ It starts with the word `fader`.
 - `fader` (ValueName, needed): The value it shows and changes.
 - `label` (Template): Left out, the value's own name.
 - `look` (FaderLook): How it is drawn, where the widget says so instead of the theme.
+- `step` (number (at least 0.001) or ValueName): How far one press of an arrow key moves it, in the unit that is shown. With it the mouse wheel over it moves it by as much too, except in a list that scrolls. Left out: the finest step it is written in, and the wheel does nothing.
 - `axis` (SwitchOrName): Shows the numbers of its scale beside it, from its lowest to its highest.
 
 It also takes everything in ElementCommon, ElementState, ElementReading, ElementFormat and ElementCommand.
@@ -1321,9 +1370,9 @@ The words: `%`, `°C`, `W`, `V`, `A`, `Hz`, `rpm`, `bpm`, `fps`, `B`, `iB`, `B/s
 
 ### ValueFormat
 
-How a value is written. Left out, the unit decides.
+How a value is written. Left out, the unit decides. Of a moment, y, mo and md are the whole years, months and days between it and now, and calendar the two largest of them.
 
-The words: `int`, `1`, `2`, `3`, `compact`, `signed`, `time`, `hours`, `days`, `ago`, `until`, `clock`, `seconds`, `short`, `day`, `daynumber`, `weekday`, `letter`, `date`, `month`, `d`, `h`, `m`, `s`.
+The words: `int`, `1`, `2`, `3`, `compact`, `signed`, `time`, `hours`, `days`, `ago`, `until`, `clock`, `seconds`, `short`, `day`, `daynumber`, `weekday`, `letter`, `date`, `month`, `calendar`, `y`, `mo`, `md`, `d`, `h`, `m`, `s`.
 
 ### ValueName
 
@@ -1348,7 +1397,7 @@ A widget reads these by name.
 - **Meld Studio**: `meld.connected`, `meld.streaming`, `meld.recording`, `meld.state`, `meld.since`, `meld.recording-since`, `meld.muted`, `meld.level`, `meld.scenes`. Commands: `meld.scene`, `meld.mic`, `meld.replay`, `meld.screenshot`, `meld.record`, `meld.stream`.
 - **OBS**: `obs.connected`, `obs.streaming`, `obs.recording`, `obs.state`, `obs.since`, `obs.recording-since`, `obs.bitrate`, `obs.fps`, `obs.dropped`, `obs.muted`, `obs.paused`, `obs.buffer`, `obs.level`, `obs.scenes`. Commands: `obs.scene`, `obs.mic`, `obs.replay`, `obs.record`, `obs.pause`, `obs.stream`.
 - **On air**: `onair.auto.program`, `onair.auto.connected`, `onair.auto.streaming`, `onair.auto.recording`, `onair.auto.state`, `onair.auto.since`, `onair.auto.recording-since`, `onair.auto.bitrate`, `onair.auto.fps`, `onair.auto.dropped`, `onair.auto.muted`, `onair.auto.paused`, `onair.auto.buffer`, `onair.auto.level`, `onair.auto.scenes`. Each is there as `onair.obs.…` and `onair.meld.…` too, for one of the two. Commands: `onair.scene`, `onair.mic`, `onair.replay`, `onair.record`, `onair.pause`, `onair.stream`.
-- **This PC**: `pc.name`, `pc.uptime`, `cpu.id`, `cpu.name`, `cpu.load`, `cpu.temp`, `cpu.power`, `cpu.clock`, `cpu.peak`, `cpu.cores`, `cpu.*.cores`, `cpus`, `gpu.id`, `gpu.name`, `gpu.load`, `gpu.temp`, `gpu.hotspot`, `gpu.memtemp`, `gpu.power`, `gpu.power.limit`, `gpu.power.share`, `gpu.clock`, `gpu.memclock`, `gpu.fan`, `gpu.fan.duty`, `gpu.vram`, `gpu.vram.total`, `gpu.vram.load`, `gpu.vram.free`, `gpus`, `mem.load`, `mem.used`, `mem.free`, `mem.total`, `page.load`, `page.used`, `page.total`, `net.id`, `net.name`, `net.down`, `net.up`, `net.down.total`, `net.up.total`, `net.use`, `net.adapters`, `net.kind`, `net.cards`, `drives`, `drives.read`, `drives.write`, `drives.hottest`, `temps`, `power.total`, `power.parts`, `fans`, `programs`, `programs.count`, `programs.threads`, `programs.front`, `display.hz`, `display.size`.
+- **This PC**: `pc.name`, `pc.uptime`, `cpu.id`, `cpu.name`, `cpu.load`, `cpu.temp`, `cpu.power`, `cpu.clock`, `cpu.peak`, `cpu.cores`, `cpu.*.cores`, `cpus`, `gpu.id`, `gpu.name`, `gpu.load`, `gpu.temp`, `gpu.hotspot`, `gpu.memtemp`, `gpu.power`, `gpu.power.limit`, `gpu.power.share`, `gpu.clock`, `gpu.memclock`, `gpu.fan`, `gpu.fan.duty`, `gpu.vram`, `gpu.vram.total`, `gpu.vram.load`, `gpu.vram.free`, `gpu.engine.3d`, `gpu.engine.copy`, `gpu.engine.compute`, `gpu.engine.decode`, `gpu.engine.encode`, `gpus`, `mem.load`, `mem.used`, `mem.free`, `mem.total`, `page.load`, `page.used`, `page.total`, `net.id`, `net.name`, `net.down`, `net.up`, `net.down.total`, `net.up.total`, `net.use`, `net.adapters`, `net.kind`, `net.cards`, `drives`, `drives.read`, `drives.write`, `drives.hottest`, `pc.sensors`, `temps`, `power.total`, `power.parts`, `fans`, `programs`, `programs.count`, `programs.threads`, `programs.front`, `display.hz`, `display.size`.
 - **Ping**: `ping.name`, `ping.ms`, `ping.mean`, `ping.jitter`, `ping.lost`, `ping.state`.
 - **Programs**: . Commands: `programs.start`.
 - **Sensors**: `sensors.*.*`.
@@ -1356,6 +1405,6 @@ A widget reads these by name.
 - **Steam**: `steam.name`, `steam.picture`, `steam.level`, `steam.state`, `steam.friends`, `steam.online`, `steam.total`, `steam.playing`, `steam.friend`, `steam.friend.game`, `steam.game`, `steam.status`, `steam.session`, `steam.played`, `steam.started`, `steam.average`, `steam.banner`, `steam.logo`, `steam.poster`, `steam.icon`, `steam.unlocked`, `steam.all`, `steam.achievements`, `steam.latest`, `steam.latest.picture`, `steam.today`, `steam.most`, `steam.news`, `steam.recent`, `steam.recent.time`, `steam.recent.sessions`, `steam.games`, `steam.lifetime`.
 - **Timer**: `timer.length`, `timer.left`, `timer.state`, `timer.ends`, `timer.round`, `timer.round.kind`. Commands: `timer.start`, `timer.focus`, `timer.pause`, `timer.stop`.
 - **Twitch**: `twitch.channel`, `twitch.live`, `twitch.viewers`.
-- **Wave Link**: `wavelink.connected`, `wavelink.channels`, `wavelink.mixes`, `wavelink.inputs`, `wavelink.soloed`, `wavelink.silenced`, `wavelink.muted`. Commands: `wavelink.level`, `wavelink.mute`, `wavelink.input.mute`, `wavelink.input.gain`, `wavelink.solo`.
+- **Wave Link**: `wavelink.connected`, `wavelink.channels`, `wavelink.mixes`, `wavelink.inputs`, `wavelink.sends`, `wavelink.mix`, `wavelink.soloed`, `wavelink.silenced`, `wavelink.muted`. Commands: `wavelink.level`, `wavelink.mute`, `wavelink.input.mute`, `wavelink.input.gain`, `wavelink.send.level`, `wavelink.send.mute`, `wavelink.solo`.
 - **Weather**: `weather.place`, `weather.text`, `weather.kind`, `weather.temp`, `weather.feels`, `weather.wind`, `weather.gust`, `weather.wind.from`, `weather.wind.point`, `weather.clouds`, `weather.tint`, `weather.humidity`, `weather.pressure`, `weather.rain`, `weather.low`, `weather.high`, `weather.uv`, `weather.uv-high`, `weather.sun`, `weather.sunrise`, `weather.sunset`, `weather.zone`, `weather.temps`, `weather.days`, `weather.hours`.
 - **YouTube**: `youtube.channel`, `youtube.live`, `youtube.viewers`.

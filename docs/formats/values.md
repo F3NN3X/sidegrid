@@ -496,7 +496,12 @@ What the sensors of this PC say: processor, graphics card, memory, drives, netwo
 | `gpu.vram.total` | Graphics memory | number, iB |
 | `gpu.vram.load` | Graphics memory load | number, % |
 | `gpu.vram.free` | Graphics memory free | number, iB |
-| `gpus` | Graphics cards | list of items with id, name, load, temp, hotspot, memtemp, power, power-limit, power-share, clock, memclock, fan, fan-duty, vram, vram-total, vram-load, vram-free |
+| `gpu.engine.3d` | Graphics card load, 3D | number, % |
+| `gpu.engine.copy` | Graphics card load, copy | number, % |
+| `gpu.engine.compute` | Graphics card load, compute | number, % |
+| `gpu.engine.decode` | Graphics card load, video decoding | number, % |
+| `gpu.engine.encode` | Graphics card load, video encoding | number, % |
+| `gpus` | Graphics cards | list of items with id, name, load, temp, hotspot, memtemp, power, power-limit, power-share, clock, memclock, fan, fan-duty, vram, vram-total, vram-load, vram-free, engine-3d, engine-copy, engine-compute, engine-decode, engine-encode |
 | `mem.load` | Memory load | number, % |
 | `mem.used` | Memory used | number, iB |
 | `mem.free` | Memory free | number, iB |
@@ -518,6 +523,7 @@ What the sensors of this PC say: processor, graphics card, memory, drives, netwo
 | `drives.read` | Combined drive read speed | number, B/s |
 | `drives.write` | Combined drive write speed | number, B/s |
 | `drives.hottest` | Hottest drive | number, °C |
+| `pc.sensors` | All temperatures, fans and power | list of items with id, name, kind, temp, fan, power |
 | `temps` | Temperatures | list of items with name, temp, limit, kind |
 | `power.total` | Processor and graphics power | number, W |
 | `power.parts` | Power by component | list of items with name, power, limit |
@@ -647,6 +653,8 @@ The channels and mixes of Elgato Wave Link.
 | `wavelink.channels` | Wave Link channels | list of items with id, name, level, db, muted, meter, peak, apps |
 | `wavelink.mixes` | Wave Link mixes | list of items with id, name, level, db, muted, meter, peak, apps |
 | `wavelink.inputs` | Wave Link microphones | list of items with id, name, gain, db, muted, meter, peak |
+| `wavelink.sends` | Wave Link channels in each mix | list of items with id, channel, mix, name, in, level, db, muted |
+| `wavelink.mix` | First Wave Link mix ID | id |
 | `wavelink.soloed` | Solo Wave Link channel ID | id |
 | `wavelink.silenced` | Wave Link channels muted by solo | number |
 | `wavelink.muted` | Just muted in Wave Link | text |
@@ -657,6 +665,8 @@ The channels and mixes of Elgato Wave Link.
 | `wavelink.mute` | Mute or unmute in Wave Link | channel (text) |
 | `wavelink.input.mute` | Mute or unmute a Wave Link microphone | channel (text) |
 | `wavelink.input.gain` | Set the gain of a Wave Link microphone | channel (text), value (number) |
+| `wavelink.send.level` | Set a channel's volume in one Wave Link mix | channel (text), mix (text), value (number) |
+| `wavelink.send.mute` | Mute or unmute a channel in one Wave Link mix | channel (text), mix (text) |
 | `wavelink.solo` | Mute every other Wave Link channel | channel (text) |
 
 ### Weather

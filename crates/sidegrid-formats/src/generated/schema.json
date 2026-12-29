@@ -1032,6 +1032,18 @@
           "$ref": "#/$defs/ValueName",
           "description": "The value that fills it."
         },
+        "step": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0.001
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "With do. How far one press of an arrow key moves it, in the unit that is shown. With it the mouse wheel over it moves it by as much too, except in a list that scrolls. Left out: the finest step it is written in, and the wheel does nothing."
+        },
         "upright": {
           "type": "boolean",
           "description": "Stands instead of lies."
@@ -1568,6 +1580,14 @@
         "effects": {
           "type": "boolean",
           "description": "false: no effects on this card."
+        },
+        "when": {
+          "$ref": "#/$defs/Condition",
+          "description": "Only shown on a display while this holds. It goes a few seconds after it holds no more. Left out: always. The studio always shows it."
+        },
+        "closes": {
+          "type": "boolean",
+          "description": "With when: while it isn't shown, the cards beside it take its place, where they are together as long as it is. Left out: its place stays empty."
         },
         "off": {
           "type": "boolean",
@@ -2361,6 +2381,46 @@
         }
       ]
     },
+    "Compass": {
+      "title": "Compass",
+      "description": "A compass. Its arrow points where the wind blows.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "A name of its own, so a card can remember something about it. Never change it once it's shared."
+        },
+        "optional": {
+          "type": "string",
+          "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
+          "maxLength": 40
+        },
+        "grow": {
+          "type": "number",
+          "description": "Its share of the room that is left.",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Shown only while this holds."
+        },
+        "drop": {
+          "type": "integer",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "compass": {
+          "$ref": "#/$defs/ValueName",
+          "description": "Where it comes from, in degrees."
+        }
+      },
+      "required": [
+        "compass"
+      ],
+      "additionalProperties": false
+    },
     "Condition": {
       "title": "Condition",
       "description": "Something that is true or not. A name alone: there is one, and it isn't empty, off or 0. With ! in front: the opposite.",
@@ -2800,6 +2860,14 @@
           "type": "boolean",
           "description": "Moves the picture a little now and then, for panels that burn in. Left out: false."
         },
+        "awake": {
+          "type": "boolean",
+          "description": "With page: asks the browser to keep the device's screen on while the page is seen. A browser does so only at an https address, or on this PC. Left out: false."
+        },
+        "full": {
+          "type": "boolean",
+          "description": "With page: the first tap after it was loaded has it fill the device's screen, where the browser can. Left out: false."
+        },
         "refresh": {
           "type": "boolean",
           "description": "Loads again every night. Left out: true."
@@ -3104,6 +3172,12 @@
         },
         {
           "$ref": "#/$defs/Clock"
+        },
+        {
+          "$ref": "#/$defs/Compass"
+        },
+        {
+          "$ref": "#/$defs/Sunpath"
         },
         {
           "$ref": "#/$defs/Image"
@@ -3774,6 +3848,18 @@
         "look": {
           "$ref": "#/$defs/FaderLook",
           "description": "How it is drawn, where the widget says so instead of the theme."
+        },
+        "step": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0.001
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "How far one press of an arrow key moves it, in the unit that is shown. With it the mouse wheel over it moves it by as much too, except in a list that scrolls. Left out: the finest step it is written in, and the wheel does nothing."
         },
         "axis": {
           "$ref": "#/$defs/SwitchOrName",
@@ -5471,14 +5557,14 @@
           "anyOf": [
             {
               "type": "number",
-              "minimum": -60,
+              "minimum": -120,
               "maximum": -10
             },
             {
               "$ref": "#/$defs/ValueName"
             }
           ],
-          "description": "Where it begins, in dB. -60 when left out, and no meter says less."
+          "description": "Where it begins, in dB. -60 when left out. Below that, down to -120, is for a meter whose source hears so little, as the sound devices of this PC do: the meters of Wave Link end at -60."
         },
         "max": {
           "anyOf": [
@@ -5502,7 +5588,7 @@
               "anyOf": [
                 {
                   "type": "number",
-                  "minimum": -60,
+                  "minimum": -120,
                   "maximum": 0
                 },
                 {
@@ -5515,7 +5601,7 @@
               "anyOf": [
                 {
                   "type": "number",
-                  "minimum": -60,
+                  "minimum": -120,
                   "maximum": 0
                 },
                 {
@@ -5783,6 +5869,17 @@
           "$ref": "#/$defs/Minutes",
           "description": "Instead of the value: by how many per cent it rose or fell in so many minutes, with an arrow. Nothing is there while that is less than 1 per cent or not known. The value has to keep its history."
         },
+        "above": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "Instead of the value: for how long it was above this in the last 24 hours, in the unit of the value. Times without a reading don't count. The value has to keep its history, and without any reading this is empty."
+        },
         "live": {
           "type": "boolean",
           "description": "For how loud something is now, in dB, such as the peak of a channel: it is written three times a second, as the loudest since the last time and in whole dB, and says Quiet when nothing was heard for a second. With the state off it says Muted."
@@ -5911,6 +6008,10 @@
         "unit": {
           "$ref": "#/$defs/Unit",
           "description": "Shown after the number."
+        },
+        "of": {
+          "$ref": "#/$defs/Id",
+          "description": "Only for a field of a list: the field beside it that is a value. The number is then typed and written in the unit that value is read in, such as GB or °F, and is kept in the value's own unit, such as B or °C. A new item starts without it, whatever default says."
         },
         "more": {
           "type": "boolean",
@@ -7967,7 +8068,7 @@
             },
             "pad": {
               "type": "number",
-              "description": "Round all of them, in px.",
+              "description": "Round all of them, in px. With 0 they go to the edges of the screen, and keep the gap to what is pinned beside them.",
               "minimum": 0,
               "maximum": 200
             }
@@ -8528,6 +8629,29 @@
           "additionalProperties": false,
           "title": "UpdateSettings",
           "description": "New versions of the app and of packages."
+        },
+        "backups": {
+          "type": "object",
+          "properties": {
+            "every": {
+              "type": "string",
+              "enum": [
+                "off",
+                "day",
+                "week"
+              ],
+              "description": "day: at 12:00. week: on Monday at 12:00. A time that passed while the PC was off or asleep is made up once. Left out: off."
+            },
+            "keep": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 30,
+              "description": "So many of those on a schedule stay. The oldest go when a new one is made. Left out: 7."
+            }
+          },
+          "additionalProperties": false,
+          "title": "BackupSettings",
+          "description": "Backups on a schedule. A backup that is put back leaves this as it is."
         },
         "safety": {
           "type": "object",
@@ -9664,6 +9788,55 @@
       },
       "additionalProperties": false,
       "minProperties": 1
+    },
+    "Sunpath": {
+      "title": "Sunpath",
+      "description": "The path of the sun, and where it is now.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "A name of its own, so a card can remember something about it. Never change it once it's shared."
+        },
+        "optional": {
+          "type": "string",
+          "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
+          "maxLength": 40
+        },
+        "grow": {
+          "type": "number",
+          "description": "Its share of the room that is left.",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Shown only while this holds."
+        },
+        "drop": {
+          "type": "integer",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "sunpath": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ValueName"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "Sunrise and sunset."
+        },
+        "stays": {
+          "$ref": "#/$defs/ValueName",
+          "description": "up or down, on days when it stays so."
+        }
+      },
+      "required": [
+        "sunpath"
+      ],
+      "additionalProperties": false
     },
     "Swatch": {
       "title": "Swatch",
@@ -11302,6 +11475,39 @@
           "$ref": "#/$defs/Element",
           "description": "What stands in each block."
         },
+        "behind": {
+          "type": "object",
+          "title": "TimelineBehind",
+          "description": "Another list with times, faint behind the blocks, such as a forecast.",
+          "properties": {
+            "list": {
+              "$ref": "#/$defs/ValueName",
+              "description": "A list."
+            },
+            "at": {
+              "$ref": "#/$defs/Id",
+              "description": "The field with the time."
+            },
+            "line": {
+              "$ref": "#/$defs/Id",
+              "description": "The field for the line, written at some times too."
+            },
+            "bars": {
+              "$ref": "#/$defs/Id",
+              "description": "The field for the bars, in per cent."
+            },
+            "if": {
+              "$ref": "#/$defs/Condition",
+              "description": "Only while this holds."
+            }
+          },
+          "required": [
+            "list",
+            "at",
+            "line"
+          ],
+          "additionalProperties": false
+        },
         "empty": {
           "$ref": "#/$defs/Template",
           "description": "What to say when there's nothing in it."
@@ -11880,7 +12086,7 @@
     },
     "ValueFormat": {
       "title": "ValueFormat",
-      "description": "How a value is written. Left out, the unit decides.",
+      "description": "How a value is written. Left out, the unit decides. Of a moment, y, mo and md are the whole years, months and days between it and now, and calendar the two largest of them.",
       "type": "string",
       "enum": [
         "int",
@@ -11903,6 +12109,10 @@
         "letter",
         "date",
         "month",
+        "calendar",
+        "y",
+        "mo",
+        "md",
         "d",
         "h",
         "m",
@@ -12361,6 +12571,57 @@
           },
           "maxProperties": 8,
           "description": "What the widget works out by itself and remembers, by its name in my."
+        },
+        "counts": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/Id"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "title": "Count",
+            "description": "How many items of a list something is true of.",
+            "properties": {
+              "of": {
+                "$ref": "#/$defs/ValueName",
+                "description": "The list."
+              },
+              "where": {
+                "$ref": "#/$defs/Condition",
+                "description": "Only the items this holds for. item is the one being looked at."
+              },
+              "value": {
+                "$ref": "#/$defs/ValueName",
+                "description": "A value of each item, such as item.load. Items whose value nobody knows, or whose value is old, aren't counted, and while that is all of them there is no count."
+              },
+              "means": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/StateWord"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/StateWord"
+                    },
+                    "minItems": 1,
+                    "maxItems": 9
+                  }
+                ],
+                "description": "Only the items whose value means this, or one of these: by its own levels or states, as it is coloured. A number with levels that has reached neither warning nor danger is ok. What nothing judges, such as a number without levels, means none of these."
+              },
+              "well": {
+                "$ref": "#/$defs/Template",
+                "description": "For a word, or on and off: the word that is well. Then it means ok when it is that, and danger when it isn't, as with blocks. While it is empty this does nothing."
+              }
+            },
+            "required": [
+              "of"
+            ],
+            "additionalProperties": false
+          },
+          "maxProperties": 8,
+          "description": "Counts over lists, each a number by its name in my: with ok here, {my.ok} is how many. Don't declare them in my. A count is empty while its list isn't known."
         },
         "rest": {
           "type": "number",
@@ -13249,10 +13510,11 @@
                   "update",
                   "restore",
                   "reset",
+                  "schedule",
                   "file",
                   "unknown"
                 ],
-                "description": "you: the user made it. update: before another version changed anything. restore: before another one was put back. reset: before everything began anew. file: it was brought here. unknown: it doesn't say. Only those before an update or a restore go by themselves: the last ten stay."
+                "description": "you: the user made it. update: before another version changed anything. restore: before another one was put back. reset: before everything began anew. schedule: its time came. file: it was brought here. unknown: it doesn't say. Only some go by themselves: of those before an update or a restore the last ten stay, and of those on a schedule as many as the settings say."
               },
               "program": {
                 "type": "string",
@@ -14472,6 +14734,11 @@
             "number",
             "null"
           ]
+        },
+        "above": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "With &above=80, and a span of at most a day: for how many seconds it was above that. Times without a reading count for nothing. Left out when there are no readings."
         }
       },
       "required": [
@@ -18183,6 +18450,27 @@
                 "type": "string"
               },
               "description": "What the user should know, each in a sentence: a restore that isn't finished, a file that is in use."
+            },
+            "backup": {
+              "type": "object",
+              "title": "WireBackupTrouble",
+              "properties": {
+                "since": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Since when, in seconds since 1970. Another moment is another trouble: there was a good one in between."
+                },
+                "say": {
+                  "type": "string",
+                  "description": "What it is and what happens now, in sentences."
+                }
+              },
+              "required": [
+                "since",
+                "say"
+              ],
+              "additionalProperties": false,
+              "description": "Why the last backup on a schedule wasn't made, or lacks something. Left out: nothing is wrong with them."
             },
             "aside": {
               "type": "array",

@@ -297,7 +297,7 @@ export type Unit =
   | "usd"
   | "dB";
 /**
- * How a value is written. Left out, the unit decides.
+ * How a value is written. Left out, the unit decides. Of a moment, y, mo and md are the whole years, months and days between it and now, and calendar the two largest of them.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "ValueFormat".
@@ -323,6 +323,10 @@ export type ValueFormat =
   | "letter"
   | "date"
   | "month"
+  | "calendar"
+  | "y"
+  | "mo"
+  | "md"
   | "d"
   | "h"
   | "m"
@@ -486,6 +490,8 @@ export type Element =
   | Table
   | Timeline
   | Clock
+  | Compass
+  | Sunpath
   | Image
   | Video
   | Art
@@ -1516,6 +1522,10 @@ export interface Bar {
   };
   bar: ValueName;
   /**
+   * With do. How far one press of an arrow key moves it, in the unit that is shown. With it the mouse wheel over it moves it by as much too, except in a list that scrolls. Left out: the finest step it is written in, and the wheel does nothing.
+   */
+  step?: number | ValueName;
+  /**
    * Stands instead of lies.
    */
   upright?: boolean;
@@ -2257,6 +2267,11 @@ export interface Card {
    * false: no effects on this card.
    */
   effects?: boolean;
+  when?: Condition;
+  /**
+   * With when: while it isn't shown, the cards beside it take its place, where they are together as long as it is. Left out: its place stays empty.
+   */
+  closes?: boolean;
   /**
    * Not shown, but kept.
    */
@@ -2838,6 +2853,10 @@ export interface Number {
   bare?: boolean;
   change?: Minutes;
   /**
+   * Instead of the value: for how long it was above this in the last 24 hours, in the unit of the value. Times without a reading don't count. The value has to keep its history, and without any reading this is empty.
+   */
+  above?: number | ValueName;
+  /**
    * For how loud something is now, in dB, such as the peak of a channel: it is written three times a second, as the loudest since the last time and in whole dB, and says Quiet when nothing was heard for a second. With the state off it says Muted.
    */
   live?: boolean;
@@ -3158,7 +3177,7 @@ export interface Meter {
    */
   upright?: boolean;
   /**
-   * Where it begins, in dB. -60 when left out, and no meter says less.
+   * Where it begins, in dB. -60 when left out. Below that, down to -120, is for a meter whose source hears so little, as the sound devices of this PC do: the meters of Wave Link end at -60.
    */
   min?: number | ValueName;
   /**
@@ -3820,7 +3839,71 @@ export interface Timeline {
   upright?: boolean;
   where?: Condition;
   as?: Element;
+  behind?: TimelineBehind;
   empty?: Template;
+}
+/**
+ * Another list with times, faint behind the blocks, such as a forecast.
+ */
+export interface TimelineBehind {
+  list: ValueName;
+  at: Id;
+  line: Id;
+  bars?: Id;
+  if?: Condition;
+}
+/**
+ * A compass. Its arrow points where the wind blows.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Compass".
+ */
+export interface Compass {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
+   */
+  drop?: number;
+  compass: ValueName;
+}
+/**
+ * The path of the sun, and where it is now.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Sunpath".
+ */
+export interface Sunpath {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
+   */
+  drop?: number;
+  /**
+   * Sunrise and sunset.
+   *
+   * @minItems 2
+   * @maxItems 2
+   */
+  sunpath: [ValueName, ValueName];
+  stays?: ValueName;
 }
 /**
  * A picture.
@@ -3983,6 +4066,10 @@ export interface Fader {
   fader: ValueName;
   label?: Template;
   look?: FaderLook;
+  /**
+   * How far one press of an arrow key moves it, in the unit that is shown. With it the mouse wheel over it moves it by as much too, except in a list that scrolls. Left out: the finest step it is written in, and the wheel does nothing.
+   */
+  step?: number | ValueName;
   axis?: SwitchOrName;
 }
 /**
@@ -4725,6 +4812,14 @@ export interface Display {
    * Moves the picture a little now and then, for panels that burn in. Left out: false.
    */
   shift?: boolean;
+  /**
+   * With page: asks the browser to keep the device's screen on while the page is seen. A browser does so only at an https address, or on this PC. Left out: false.
+   */
+  awake?: boolean;
+  /**
+   * With page: the first tap after it was loaded has it fill the device's screen, where the browser can. Left out: false.
+   */
+  full?: boolean;
   /**
    * Loads again every night. Left out: true.
    */
@@ -5486,6 +5581,7 @@ export interface NumberSetting {
    */
   step?: number;
   unit?: Unit;
+  of?: Id;
   /**
    * Folded away under More settings. Left out: false.
    */
@@ -6990,7 +7086,7 @@ export interface Grid {
    */
   gap?: number;
   /**
-   * Round all of them, in px.
+   * Round all of them, in px. With 0 they go to the edges of the screen, and keep the gap to what is pinned beside them.
    */
   pad?: number;
 }
@@ -7027,6 +7123,7 @@ export interface Settings {
   };
   sources?: SourceSettings;
   updates?: UpdateSettings;
+  backups?: BackupSettings;
   safety?: SafetySettings;
   notices?: NoticeSettings;
   pc?: PcSettings;
@@ -7452,6 +7549,19 @@ export interface UpdateSettings {
    * Packages from Themely update by themselves when they want nothing more. Left out: true.
    */
   packages?: boolean;
+}
+/**
+ * Backups on a schedule. A backup that is put back leaves this as it is.
+ */
+export interface BackupSettings {
+  /**
+   * day: at 12:00. week: on Monday at 12:00. A time that passed while the PC was off or asleep is made up once. Left out: off.
+   */
+  every?: "off" | "day" | "week";
+  /**
+   * So many of those on a schedule stay. The oldest go when a new one is made. Left out: 7.
+   */
+  keep?: number;
 }
 /**
  * What a display and a package may do.
@@ -8708,6 +8818,12 @@ export interface Widget {
     [k: string]: Decision;
   };
   /**
+   * Counts over lists, each a number by its name in my: with ok here, {my.ok} is how many. Don't declare them in my. A count is empty while its list isn't known.
+   */
+  counts?: {
+    [k: string]: Count;
+  };
+  /**
    * Seconds without a touch before my goes back to the start.
    */
   rest?: number;
@@ -8816,6 +8932,29 @@ export interface Decision {
 export interface DecisionWord {
   if?: Condition;
   say: Id;
+}
+/**
+ * How many items of a list something is true of.
+ */
+export interface Count {
+  of: ValueName;
+  where?: Condition;
+  value?: ValueName;
+  /**
+   * Only the items whose value means this, or one of these: by its own levels or states, as it is coloured. A number with levels that has reached neither warning nor danger is ok. What nothing judges, such as a number without levels, means none of these.
+   */
+  means?:
+    | StateWord
+    | [StateWord]
+    | [StateWord, StateWord]
+    | [StateWord, StateWord, StateWord]
+    | [StateWord, StateWord, StateWord, StateWord]
+    | [StateWord, StateWord, StateWord, StateWord, StateWord]
+    | [StateWord, StateWord, StateWord, StateWord, StateWord, StateWord]
+    | [StateWord, StateWord, StateWord, StateWord, StateWord, StateWord, StateWord]
+    | [StateWord, StateWord, StateWord, StateWord, StateWord, StateWord, StateWord, StateWord]
+    | [StateWord, StateWord, StateWord, StateWord, StateWord, StateWord, StateWord, StateWord, StateWord];
+  well?: Template;
 }
 export interface Pick {
   below?: CardSize;
@@ -9301,9 +9440,9 @@ export interface WireBackupFile {
    */
   made: string;
   /**
-   * you: the user made it. update: before another version changed anything. restore: before another one was put back. reset: before everything began anew. file: it was brought here. unknown: it doesn't say. Only those before an update or a restore go by themselves: the last ten stay.
+   * you: the user made it. update: before another version changed anything. restore: before another one was put back. reset: before everything began anew. schedule: its time came. file: it was brought here. unknown: it doesn't say. Only some go by themselves: of those before an update or a restore the last ten stay, and of those on a schedule as many as the settings say.
    */
-  why: "you" | "update" | "restore" | "reset" | "file" | "unknown";
+  why: "you" | "update" | "restore" | "reset" | "schedule" | "file" | "unknown";
   /**
    * The version of Sidegrid that made it. Left out: it doesn't say.
    */
@@ -10052,6 +10191,10 @@ export interface WireHistory {
   min: number | null;
   mean: number | null;
   max: number | null;
+  /**
+   * With &above=80, and a span of at most a day: for how many seconds it was above that. Times without a reading count for nothing. Left out when there are no readings.
+   */
+  above?: number;
 }
 /**
  * What is in a package.
@@ -12405,6 +12548,7 @@ export interface WireData {
    * What the user should know, each in a sentence: a restore that isn't finished, a file that is in use.
    */
   notes: string[];
+  backup?: WireBackupTrouble;
   /**
    * Files that could not be used and were put aside, the newest first.
    */
@@ -12417,6 +12561,19 @@ export interface WireData {
    * Files that a later Sidegrid saved and this one can't read. They stay as they are.
    */
   later: WireLater[];
+}
+/**
+ * Why the last backup on a schedule wasn't made, or lacks something. Left out: nothing is wrong with them.
+ */
+export interface WireBackupTrouble {
+  /**
+   * Since when, in seconds since 1970. Another moment is another trouble: there was a good one in between.
+   */
+  since: number;
+  /**
+   * What it is and what happens now, in sentences.
+   */
+  say: string;
 }
 export interface WireAside {
   /**

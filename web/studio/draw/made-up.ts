@@ -49,9 +49,9 @@ export function madeUp(base: Source, known: readonly WireValue[], sample: Sample
     values,
     // It stands still: the made-up times are round this one.
     clock: { now: () => NOW, every: () => () => {} },
-    history: async (name, minutes) => {
+    history: async (name, minutes, above) => {
       const own = without(name);
-      return historyOf(own, minutes, nowOf(own, made, [...known]));
+      return historyOf(own, minutes, nowOf(own, made, [...known]), above);
     },
     wonder: () => {},
     file: (name, stop) => (REAL.test(name) ? base.file(name, stop) : pictureOf(name)),

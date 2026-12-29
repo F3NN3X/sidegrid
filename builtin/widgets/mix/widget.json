@@ -13,10 +13,7 @@
       "id": "view",
       "title": "View",
       "default": "rows",
-      "options": [
-        { "value": "rows", "title": "Rows" },
-        { "value": "strips", "title": "Upright faders" }
-      ]
+      "options": [{ "value": "rows", "title": "Rows" }, { "value": "strips", "title": "Upright faders" }]
     },
     {
       "type": "choice",
@@ -41,13 +38,7 @@
       "key": "channel",
       "max": 24,
       "fields": [
-        {
-          "type": "choice",
-          "id": "channel",
-          "title": "Channel",
-          "from": "wavelink.channels",
-          "default": ""
-        },
+        { "type": "choice", "id": "channel", "title": "Channel", "from": "wavelink.channels", "default": "" },
         { "type": "text", "id": "name", "title": "Name", "default": "", "max": 40 },
         { "type": "icon", "id": "icon", "title": "Icon", "default": "" },
         {
@@ -73,13 +64,7 @@
       "key": "channel",
       "max": 24,
       "fields": [
-        {
-          "type": "choice",
-          "id": "channel",
-          "title": "Mix",
-          "from": "wavelink.mixes",
-          "default": ""
-        },
+        { "type": "choice", "id": "channel", "title": "Mix", "from": "wavelink.mixes", "default": "" },
         { "type": "text", "id": "name", "title": "Name", "default": "", "max": 40 },
         { "type": "icon", "id": "icon", "title": "Icon", "default": "" },
         {
@@ -135,18 +120,9 @@
       "hint": "Live levels use dB. The maximum is 0 dB.",
       "if": { "value": "set.value", "not": "off" },
       "default": "set",
-      "options": [
-        { "value": "set", "title": "Set volume" },
-        { "value": "now", "title": "Live level" }
-      ]
+      "options": [{ "value": "set", "title": "Set volume" }, { "value": "now", "title": "Live level" }]
     },
-    {
-      "type": "switch",
-      "id": "mute",
-      "title": "Tap to mute",
-      "hint": "Tap the icon.",
-      "default": true
-    },
+    { "type": "switch", "id": "mute", "title": "Tap to mute", "hint": "Tap the icon.", "default": true },
     {
       "type": "choice",
       "id": "meter",
@@ -201,12 +177,7 @@
       "default": true,
       "if": { "value": "set.show", "is": ["channels", "mixes", "both", "all"] }
     },
-    {
-      "type": "switch",
-      "id": "badge",
-      "title": "Show live or muted status",
-      "default": false
-    },
+    { "type": "switch", "id": "badge", "title": "Show live or muted status", "default": false },
     {
       "type": "switch",
       "id": "loud",
@@ -260,10 +231,7 @@
       "title": "Meter style",
       "if": { "value": "set.meter", "not": "off" },
       "default": "theme",
-      "options": [
-        { "value": "theme", "title": "Theme default" },
-        { "value": "segments", "title": "LED cells" }
-      ]
+      "options": [{ "value": "theme", "title": "Theme default" }, { "value": "segments", "title": "LED cells" }]
     },
     {
       "type": "choice",
@@ -288,12 +256,7 @@
       "type": "number",
       "id": "amber",
       "title": "Amber threshold",
-      "if": {
-        "all": [
-          { "value": "set.meter", "not": "off" },
-          { "value": "set.coloring", "is": ["theme", "levels"] }
-        ]
-      },
+      "if": { "all": [{ "value": "set.meter", "not": "off" }, { "value": "set.coloring", "is": ["theme", "levels"] }] },
       "unit": "dB",
       "min": -60,
       "max": 0,
@@ -303,12 +266,7 @@
       "type": "number",
       "id": "red",
       "title": "Red threshold",
-      "if": {
-        "all": [
-          { "value": "set.meter", "not": "off" },
-          { "value": "set.coloring", "is": ["theme", "levels"] }
-        ]
-      },
+      "if": { "all": [{ "value": "set.meter", "not": "off" }, { "value": "set.coloring", "is": ["theme", "levels"] }] },
       "unit": "dB",
       "min": -60,
       "max": 0,
@@ -379,10 +337,20 @@
       "title": "Meter scale",
       "if": { "value": "set.meter", "not": "off" },
       "default": "even",
-      "options": [
-        { "value": "even", "title": "Even" },
-        { "value": "console", "title": "Expand louder levels" }
-      ]
+      "options": [{ "value": "even", "title": "Even" }, { "value": "console", "title": "Expand louder levels" }]
+    },
+    {
+      "type": "number",
+      "id": "step",
+      "title": "Volume step",
+      "hint": "For arrow keys and the mouse wheel. Lists that scroll keep the wheel.",
+      "min": 1,
+      "max": 10,
+      "step": 1,
+      "default": 2,
+      "unit": "%",
+      "more": true,
+      "if": "set.faders"
     }
   ],
   "presets": [
@@ -408,47 +376,25 @@
     {
       "id": "cells",
       "title": "LED cells",
-      "settings": {
-        "view": "strips",
-        "knob": "segments",
-        "style": "segments",
-        "solo": true,
-        "sub": false
-      }
+      "settings": { "view": "strips", "knob": "segments", "style": "segments", "solo": true, "sub": false }
     }
   ],
   "pick": [
     { "below": { "width": 300, "height": 210 }, "if": { "value": "set.show", "is": "channels" }, "use": "narrow" },
-    {
-      "below": { "height": 280 },
-      "if": { "value": "set.show", "is": ["both", "all"] },
-      "use": "channels"
-    },
-    {
-      "below": { "width": 560 },
-      "if": { "value": "set.show", "is": ["both", "all"] },
-      "use": "rows"
-    },
+    { "below": { "height": 280 }, "if": { "value": "set.show", "is": ["both", "all"] }, "use": "channels" },
+    { "below": { "width": 560 }, "if": { "value": "set.show", "is": ["both", "all"] }, "use": "rows" },
     { "below": { "height": 210 }, "if": { "value": "set.show", "is": "inputs" }, "use": "inputs" },
     { "below": { "height": 210 }, "if": { "value": "set.show", "is": "mixes" }, "use": "mixes" },
     { "below": { "height": 210 }, "use": "rows" },
     {
-      "if": {
-        "all": [{ "value": "set.view", "is": "rows" }, { "value": "set.show", "is": "mixes" }]
-      },
+      "if": { "all": [{ "value": "set.view", "is": "rows" }, { "value": "set.show", "is": "mixes" }] },
       "use": "mixes"
     },
     { "if": { "value": "set.view", "is": "rows" }, "use": "rows" }
   ],
   "view": {
     "col": [
-      {
-        "heading": "Wave Link",
-        "icon": "sliders",
-        "id": "heading",
-        "optional": "Heading",
-        "drop": 8
-      },
+      { "heading": "Wave Link", "icon": "sliders", "id": "heading", "optional": "Heading", "drop": 8 },
       {
         "row": [
           {
@@ -460,11 +406,7 @@
             "where": "wavelink.channels.{item.channel}.id",
             "empty": "Selected channels unavailable",
             "if": {
-              "all": [
-                { "value": "set.show", "is": ["both", "channels", "all"] },
-                "set.channels",
-                "!set.others"
-              ]
+              "all": [{ "value": "set.show", "is": ["both", "channels", "all"] }, "set.channels", "!set.others"]
             },
             "as": {
               "col": [
@@ -474,15 +416,9 @@
                       "symbol": "mute",
                       "size": "XS",
                       "state": "off",
-                      "if": {
-                        "all": ["!set.mute", "!set.icons", "wavelink.channels.{item.channel}.muted"]
-                      }
+                      "if": { "all": ["!set.mute", "!set.icons", "wavelink.channels.{item.channel}.muted"] }
                     },
-                    {
-                      "text": "{item.name}",
-                      "align": "center",
-                      "if": { "all": ["set.names", "item.name"] }
-                    },
+                    { "text": "{item.name}", "align": "center", "if": { "all": ["set.names", "item.name"] } },
                     {
                       "text": "{wavelink.channels.{item.channel}.name}",
                       "align": "center",
@@ -504,9 +440,7 @@
                   "text": "{wavelink.channels.{item.channel}.apps}",
                   "style": "label",
                   "align": "center",
-                  "if": {
-                    "all": ["set.sub", "!item.note", "wavelink.channels.{item.channel}.apps"]
-                  },
+                  "if": { "all": ["set.sub", "!item.note", "wavelink.channels.{item.channel}.apps"] },
                   "drop": 4
                 },
                 {
@@ -525,10 +459,7 @@
                       "size": "XS",
                       "state": "ok",
                       "if": {
-                        "all": [
-                          "set.badge",
-                          { "value": "wavelink.channels.{item.channel}.muted", "is": false }
-                        ]
+                        "all": ["set.badge", { "value": "wavelink.channels.{item.channel}.muted", "is": false }]
                       },
                       "drop": 5
                     }
@@ -546,7 +477,8 @@
                       "state": { "off": "wavelink.channels.{item.channel}.muted" },
                       "grow": 2,
                       "axis": "set.numbers",
-                      "look": { "style": "set.knob", "hollow": "set.hollow" }
+                      "look": { "style": "set.knob", "hollow": "set.hollow" },
+                      "step": "set.step"
                     },
                     {
                       "meter": "wavelink.channels.{item.channel}.meter",
@@ -562,11 +494,7 @@
                       "if": { "value": "set.meter", "is": "beside" },
                       "drop": 6,
                       "axis": "set.axis",
-                      "look": {
-                        "style": "set.style",
-                        "coloring": "set.coloring",
-                        "clip": "set.clip"
-                      }
+                      "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                     }
                   ],
                   "grow": 1,
@@ -587,11 +515,7 @@
                       "response": "set.response",
                       "linger": "set.linger",
                       "axis": "set.axis",
-                      "look": {
-                        "style": "set.style",
-                        "coloring": "set.coloring",
-                        "clip": "set.clip"
-                      }
+                      "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                     }
                   ],
                   "justify": "center",
@@ -696,30 +620,18 @@
                     {
                       "symbol": "mute",
                       "state": "off",
-                      "if": {
-                        "all": ["!set.mute", "set.icons", "wavelink.channels.{item.channel}.muted"]
-                      }
+                      "if": { "all": ["!set.mute", "set.icons", "wavelink.channels.{item.channel}.muted"] }
                     },
                     {
                       "symbol": "{item.icon}",
                       "if": {
-                        "all": [
-                          "!set.mute",
-                          "!wavelink.channels.{item.channel}.muted",
-                          "set.icons",
-                          "item.icon"
-                        ]
+                        "all": ["!set.mute", "!wavelink.channels.{item.channel}.muted", "set.icons", "item.icon"]
                       }
                     },
                     {
                       "symbol": "volume",
                       "if": {
-                        "all": [
-                          "!set.mute",
-                          "!wavelink.channels.{item.channel}.muted",
-                          "set.icons",
-                          "!item.icon"
-                        ]
+                        "all": ["!set.mute", "!wavelink.channels.{item.channel}.muted", "set.icons", "!item.icon"]
                       }
                     }
                   ],
@@ -740,35 +652,21 @@
                       "button": "",
                       "icon": "{item.icon}",
                       "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
-                      "if": {
-                        "all": [
-                          "set.mute",
-                          "!wavelink.channels.{item.channel}.muted",
-                          "set.icons",
-                          "item.icon"
-                        ]
-                      }
+                      "if": { "all": ["set.mute", "!wavelink.channels.{item.channel}.muted", "set.icons", "item.icon"] }
                     },
                     {
                       "button": "",
                       "icon": "volume",
                       "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
                       "if": {
-                        "all": [
-                          "set.mute",
-                          "!wavelink.channels.{item.channel}.muted",
-                          "set.icons",
-                          "!item.icon"
-                        ]
+                        "all": ["set.mute", "!wavelink.channels.{item.channel}.muted", "set.icons", "!item.icon"]
                       }
                     },
                     {
                       "button": "",
                       "icon": "volume",
                       "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
-                      "if": {
-                        "all": ["set.mute", "!wavelink.channels.{item.channel}.muted", "!set.icons"]
-                      }
+                      "if": { "all": ["set.mute", "!wavelink.channels.{item.channel}.muted", "!set.icons"] }
                     }
                   ],
                   "justify": "center",
@@ -878,7 +776,8 @@
                       "state": { "off": "item.muted" },
                       "grow": 2,
                       "axis": "set.numbers",
-                      "look": { "style": "set.knob", "hollow": "set.hollow" }
+                      "look": { "style": "set.knob", "hollow": "set.hollow" },
+                      "step": "set.step"
                     },
                     {
                       "meter": "item.meter",
@@ -894,11 +793,7 @@
                       "if": { "value": "set.meter", "is": "beside" },
                       "drop": 6,
                       "axis": "set.axis",
-                      "look": {
-                        "style": "set.style",
-                        "coloring": "set.coloring",
-                        "clip": "set.clip"
-                      }
+                      "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                     }
                   ],
                   "grow": 1,
@@ -919,11 +814,7 @@
                       "response": "set.response",
                       "linger": "set.linger",
                       "axis": "set.axis",
-                      "look": {
-                        "style": "set.style",
-                        "coloring": "set.coloring",
-                        "clip": "set.clip"
-                      }
+                      "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                     }
                   ],
                   "justify": "center",
@@ -1025,32 +916,14 @@
                 },
                 {
                   "row": [
-                    {
-                      "symbol": "mute",
-                      "state": "off",
-                      "if": { "all": ["!set.mute", "set.icons", "item.muted"] }
-                    },
+                    { "symbol": "mute", "state": "off", "if": { "all": ["!set.mute", "set.icons", "item.muted"] } },
                     {
                       "symbol": "{set.channels.{item.id}.icon}",
-                      "if": {
-                        "all": [
-                          "!set.mute",
-                          "!item.muted",
-                          "set.icons",
-                          "set.channels.{item.id}.icon"
-                        ]
-                      }
+                      "if": { "all": ["!set.mute", "!item.muted", "set.icons", "set.channels.{item.id}.icon"] }
                     },
                     {
                       "symbol": "volume",
-                      "if": {
-                        "all": [
-                          "!set.mute",
-                          "!item.muted",
-                          "set.icons",
-                          "!set.channels.{item.id}.icon"
-                        ]
-                      }
+                      "if": { "all": ["!set.mute", "!item.muted", "set.icons", "!set.channels.{item.id}.icon"] }
                     }
                   ],
                   "justify": "center",
@@ -1070,27 +943,13 @@
                       "button": "",
                       "icon": "{set.channels.{item.id}.icon}",
                       "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
-                      "if": {
-                        "all": [
-                          "set.mute",
-                          "!item.muted",
-                          "set.icons",
-                          "set.channels.{item.id}.icon"
-                        ]
-                      }
+                      "if": { "all": ["set.mute", "!item.muted", "set.icons", "set.channels.{item.id}.icon"] }
                     },
                     {
                       "button": "",
                       "icon": "volume",
                       "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
-                      "if": {
-                        "all": [
-                          "set.mute",
-                          "!item.muted",
-                          "set.icons",
-                          "!set.channels.{item.id}.icon"
-                        ]
-                      }
+                      "if": { "all": ["set.mute", "!item.muted", "set.icons", "!set.channels.{item.id}.icon"] }
                     },
                     {
                       "button": "",
@@ -1131,13 +990,7 @@
             "grow": 1,
             "where": "wavelink.mixes.{item.channel}.id",
             "empty": "Selected channels unavailable",
-            "if": {
-              "all": [
-                { "value": "set.show", "is": ["both", "mixes", "all"] },
-                "set.mixes",
-                "!set.others"
-              ]
-            },
+            "if": { "all": [{ "value": "set.show", "is": ["both", "mixes", "all"] }, "set.mixes", "!set.others"] },
             "as": {
               "col": [
                 {
@@ -1146,15 +999,9 @@
                       "symbol": "mute",
                       "size": "XS",
                       "state": "off",
-                      "if": {
-                        "all": ["!set.mute", "!set.icons", "wavelink.mixes.{item.channel}.muted"]
-                      }
+                      "if": { "all": ["!set.mute", "!set.icons", "wavelink.mixes.{item.channel}.muted"] }
                     },
-                    {
-                      "text": "{item.name}",
-                      "align": "center",
-                      "if": { "all": ["set.names", "item.name"] }
-                    },
+                    { "text": "{item.name}", "align": "center", "if": { "all": ["set.names", "item.name"] } },
                     {
                       "text": "{wavelink.mixes.{item.channel}.name}",
                       "align": "center",
@@ -1194,12 +1041,7 @@
                       "style": "chip",
                       "size": "XS",
                       "state": "ok",
-                      "if": {
-                        "all": [
-                          "set.badge",
-                          { "value": "wavelink.mixes.{item.channel}.muted", "is": false }
-                        ]
-                      },
+                      "if": { "all": ["set.badge", { "value": "wavelink.mixes.{item.channel}.muted", "is": false }] },
                       "drop": 5
                     }
                   ],
@@ -1216,7 +1058,8 @@
                       "state": { "off": "wavelink.mixes.{item.channel}.muted" },
                       "grow": 2,
                       "axis": "set.numbers",
-                      "look": { "style": "set.knob", "hollow": "set.hollow" }
+                      "look": { "style": "set.knob", "hollow": "set.hollow" },
+                      "step": "set.step"
                     },
                     {
                       "meter": "wavelink.mixes.{item.channel}.meter",
@@ -1232,11 +1075,7 @@
                       "if": { "value": "set.meter", "is": "beside" },
                       "drop": 6,
                       "axis": "set.axis",
-                      "look": {
-                        "style": "set.style",
-                        "coloring": "set.coloring",
-                        "clip": "set.clip"
-                      }
+                      "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                     }
                   ],
                   "grow": 1,
@@ -1257,11 +1096,7 @@
                       "response": "set.response",
                       "linger": "set.linger",
                       "axis": "set.axis",
-                      "look": {
-                        "style": "set.style",
-                        "coloring": "set.coloring",
-                        "clip": "set.clip"
-                      }
+                      "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                     }
                   ],
                   "justify": "center",
@@ -1366,31 +1201,15 @@
                     {
                       "symbol": "mute",
                       "state": "off",
-                      "if": {
-                        "all": ["!set.mute", "set.icons", "wavelink.mixes.{item.channel}.muted"]
-                      }
+                      "if": { "all": ["!set.mute", "set.icons", "wavelink.mixes.{item.channel}.muted"] }
                     },
                     {
                       "symbol": "{item.icon}",
-                      "if": {
-                        "all": [
-                          "!set.mute",
-                          "!wavelink.mixes.{item.channel}.muted",
-                          "set.icons",
-                          "item.icon"
-                        ]
-                      }
+                      "if": { "all": ["!set.mute", "!wavelink.mixes.{item.channel}.muted", "set.icons", "item.icon"] }
                     },
                     {
                       "symbol": "headphones",
-                      "if": {
-                        "all": [
-                          "!set.mute",
-                          "!wavelink.mixes.{item.channel}.muted",
-                          "set.icons",
-                          "!item.icon"
-                        ]
-                      }
+                      "if": { "all": ["!set.mute", "!wavelink.mixes.{item.channel}.muted", "set.icons", "!item.icon"] }
                     }
                   ],
                   "justify": "center",
@@ -1410,35 +1229,19 @@
                       "button": "",
                       "icon": "{item.icon}",
                       "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
-                      "if": {
-                        "all": [
-                          "set.mute",
-                          "!wavelink.mixes.{item.channel}.muted",
-                          "set.icons",
-                          "item.icon"
-                        ]
-                      }
+                      "if": { "all": ["set.mute", "!wavelink.mixes.{item.channel}.muted", "set.icons", "item.icon"] }
                     },
                     {
                       "button": "",
                       "icon": "headphones",
                       "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
-                      "if": {
-                        "all": [
-                          "set.mute",
-                          "!wavelink.mixes.{item.channel}.muted",
-                          "set.icons",
-                          "!item.icon"
-                        ]
-                      }
+                      "if": { "all": ["set.mute", "!wavelink.mixes.{item.channel}.muted", "set.icons", "!item.icon"] }
                     },
                     {
                       "button": "",
                       "icon": "volume",
                       "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
-                      "if": {
-                        "all": ["set.mute", "!wavelink.mixes.{item.channel}.muted", "!set.icons"]
-                      }
+                      "if": { "all": ["set.mute", "!wavelink.mixes.{item.channel}.muted", "!set.icons"] }
                     }
                   ],
                   "justify": "center",
@@ -1459,10 +1262,7 @@
             "grow": 1,
             "empty": "No mixes in Wave Link",
             "if": {
-              "all": [
-                { "value": "set.show", "is": ["both", "mixes", "all"] },
-                { "any": ["!set.mixes", "set.others"] }
-              ]
+              "all": [{ "value": "set.show", "is": ["both", "mixes", "all"] }, { "any": ["!set.mixes", "set.others"] }]
             },
             "as": {
               "col": [
@@ -1535,7 +1335,8 @@
                       "state": { "off": "item.muted" },
                       "grow": 2,
                       "axis": "set.numbers",
-                      "look": { "style": "set.knob", "hollow": "set.hollow" }
+                      "look": { "style": "set.knob", "hollow": "set.hollow" },
+                      "step": "set.step"
                     },
                     {
                       "meter": "item.meter",
@@ -1551,11 +1352,7 @@
                       "if": { "value": "set.meter", "is": "beside" },
                       "drop": 6,
                       "axis": "set.axis",
-                      "look": {
-                        "style": "set.style",
-                        "coloring": "set.coloring",
-                        "clip": "set.clip"
-                      }
+                      "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                     }
                   ],
                   "grow": 1,
@@ -1576,11 +1373,7 @@
                       "response": "set.response",
                       "linger": "set.linger",
                       "axis": "set.axis",
-                      "look": {
-                        "style": "set.style",
-                        "coloring": "set.coloring",
-                        "clip": "set.clip"
-                      }
+                      "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                     }
                   ],
                   "justify": "center",
@@ -1682,27 +1475,14 @@
                 },
                 {
                   "row": [
-                    {
-                      "symbol": "mute",
-                      "state": "off",
-                      "if": { "all": ["!set.mute", "set.icons", "item.muted"] }
-                    },
+                    { "symbol": "mute", "state": "off", "if": { "all": ["!set.mute", "set.icons", "item.muted"] } },
                     {
                       "symbol": "{set.mixes.{item.id}.icon}",
-                      "if": {
-                        "all": ["!set.mute", "!item.muted", "set.icons", "set.mixes.{item.id}.icon"]
-                      }
+                      "if": { "all": ["!set.mute", "!item.muted", "set.icons", "set.mixes.{item.id}.icon"] }
                     },
                     {
                       "symbol": "headphones",
-                      "if": {
-                        "all": [
-                          "!set.mute",
-                          "!item.muted",
-                          "set.icons",
-                          "!set.mixes.{item.id}.icon"
-                        ]
-                      }
+                      "if": { "all": ["!set.mute", "!item.muted", "set.icons", "!set.mixes.{item.id}.icon"] }
                     }
                   ],
                   "justify": "center",
@@ -1722,17 +1502,13 @@
                       "button": "",
                       "icon": "{set.mixes.{item.id}.icon}",
                       "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
-                      "if": {
-                        "all": ["set.mute", "!item.muted", "set.icons", "set.mixes.{item.id}.icon"]
-                      }
+                      "if": { "all": ["set.mute", "!item.muted", "set.icons", "set.mixes.{item.id}.icon"] }
                     },
                     {
                       "button": "",
                       "icon": "headphones",
                       "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
-                      "if": {
-                        "all": ["set.mute", "!item.muted", "set.icons", "!set.mixes.{item.id}.icon"]
-                      }
+                      "if": { "all": ["set.mute", "!item.muted", "set.icons", "!set.mixes.{item.id}.icon"] }
                     },
                     {
                       "button": "",
@@ -1808,7 +1584,8 @@
                       "state": { "off": "item.muted" },
                       "grow": 2,
                       "axis": "set.numbers",
-                      "look": { "style": "set.knob", "hollow": "set.hollow" }
+                      "look": { "style": "set.knob", "hollow": "set.hollow" },
+                      "step": "set.step"
                     },
                     {
                       "meter": "item.meter",
@@ -1824,11 +1601,7 @@
                       "if": { "value": "set.meter", "is": "beside" },
                       "drop": 6,
                       "axis": "set.axis",
-                      "look": {
-                        "style": "set.style",
-                        "coloring": "set.coloring",
-                        "clip": "set.clip"
-                      }
+                      "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                     }
                   ],
                   "grow": 1,
@@ -1849,11 +1622,7 @@
                       "response": "set.response",
                       "linger": "set.linger",
                       "axis": "set.axis",
-                      "look": {
-                        "style": "set.style",
-                        "coloring": "set.coloring",
-                        "clip": "set.clip"
-                      }
+                      "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                     }
                   ],
                   "justify": "center",
@@ -1955,11 +1724,7 @@
                 },
                 {
                   "row": [
-                    {
-                      "symbol": "mute",
-                      "state": "off",
-                      "if": { "all": ["!set.mute", "set.icons", "item.muted"] }
-                    },
+                    { "symbol": "mute", "state": "off", "if": { "all": ["!set.mute", "set.icons", "item.muted"] } },
                     { "symbol": "mic", "if": { "all": ["!set.mute", "!item.muted", "set.icons"] } }
                   ],
                   "justify": "center",
@@ -2007,13 +1772,7 @@
   "layouts": {
     "rows": {
       "col": [
-        {
-          "heading": "Wave Link",
-          "icon": "sliders",
-          "id": "heading",
-          "optional": "Heading",
-          "drop": 8
-        },
+        { "heading": "Wave Link", "icon": "sliders", "id": "heading", "optional": "Heading", "drop": 8 },
         {
           "repeat": "set.channels",
           "across": "auto",
@@ -2021,13 +1780,7 @@
           "gap": 10,
           "where": "wavelink.channels.{item.channel}.id",
           "empty": "Selected channels unavailable",
-          "if": {
-            "all": [
-              { "value": "set.show", "is": ["both", "channels", "all"] },
-              "set.channels",
-              "!set.others"
-            ]
-          },
+          "if": { "all": [{ "value": "set.show", "is": ["both", "channels", "all"] }, "set.channels", "!set.others"] },
           "as": {
             "row": [
               {
@@ -2041,64 +1794,32 @@
                 "button": "",
                 "icon": "{item.icon}",
                 "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
-                "if": {
-                  "all": [
-                    "set.mute",
-                    "!wavelink.channels.{item.channel}.muted",
-                    "set.icons",
-                    "item.icon"
-                  ]
-                }
+                "if": { "all": ["set.mute", "!wavelink.channels.{item.channel}.muted", "set.icons", "item.icon"] }
               },
               {
                 "button": "",
                 "icon": "volume",
                 "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
-                "if": {
-                  "all": [
-                    "set.mute",
-                    "!wavelink.channels.{item.channel}.muted",
-                    "set.icons",
-                    "!item.icon"
-                  ]
-                }
+                "if": { "all": ["set.mute", "!wavelink.channels.{item.channel}.muted", "set.icons", "!item.icon"] }
               },
               {
                 "button": "",
                 "icon": "volume",
                 "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
-                "if": {
-                  "all": ["set.mute", "!wavelink.channels.{item.channel}.muted", "!set.icons"]
-                }
+                "if": { "all": ["set.mute", "!wavelink.channels.{item.channel}.muted", "!set.icons"] }
               },
               {
                 "symbol": "mute",
                 "state": "off",
-                "if": {
-                  "all": ["!set.mute", "set.icons", "wavelink.channels.{item.channel}.muted"]
-                }
+                "if": { "all": ["!set.mute", "set.icons", "wavelink.channels.{item.channel}.muted"] }
               },
               {
                 "symbol": "{item.icon}",
-                "if": {
-                  "all": [
-                    "!set.mute",
-                    "!wavelink.channels.{item.channel}.muted",
-                    "set.icons",
-                    "item.icon"
-                  ]
-                }
+                "if": { "all": ["!set.mute", "!wavelink.channels.{item.channel}.muted", "set.icons", "item.icon"] }
               },
               {
                 "symbol": "volume",
-                "if": {
-                  "all": [
-                    "!set.mute",
-                    "!wavelink.channels.{item.channel}.muted",
-                    "set.icons",
-                    "!item.icon"
-                  ]
-                }
+                "if": { "all": ["!set.mute", "!wavelink.channels.{item.channel}.muted", "set.icons", "!item.icon"] }
               },
               {
                 "col": [
@@ -2108,13 +1829,7 @@
                         "symbol": "mute",
                         "size": "XS",
                         "state": "off",
-                        "if": {
-                          "all": [
-                            "!set.mute",
-                            "!set.icons",
-                            "wavelink.channels.{item.channel}.muted"
-                          ]
-                        }
+                        "if": { "all": ["!set.mute", "!set.icons", "wavelink.channels.{item.channel}.muted"] }
                       },
                       { "text": "{item.name}", "if": { "all": ["set.names", "item.name"] } },
                       {
@@ -2134,9 +1849,7 @@
                         "style": "label",
                         "grow": 1,
                         "align": "end",
-                        "if": {
-                          "all": ["set.sub", "!item.note", "wavelink.channels.{item.channel}.apps"]
-                        },
+                        "if": { "all": ["set.sub", "!item.note", "wavelink.channels.{item.channel}.apps"] },
                         "drop": 4
                       },
                       {
@@ -2153,10 +1866,7 @@
                         "size": "XS",
                         "state": "ok",
                         "if": {
-                          "all": [
-                            "set.badge",
-                            { "value": "wavelink.channels.{item.channel}.muted", "is": false }
-                          ]
+                          "all": ["set.badge", { "value": "wavelink.channels.{item.channel}.muted", "is": false }]
                         },
                         "drop": 5
                       },
@@ -2210,7 +1920,8 @@
                         "do": "wavelink.level",
                         "with": { "channel": "{item.channel}" },
                         "state": { "off": "wavelink.channels.{item.channel}.muted" },
-                        "blocks": "set.blocks"
+                        "blocks": "set.blocks",
+                        "step": "set.step"
                       },
                       {
                         "meter": "wavelink.channels.{item.channel}.meter",
@@ -2224,11 +1935,7 @@
                         "axis": "set.axis",
                         "if": { "value": "set.meter", "is": "beside" },
                         "drop": 6,
-                        "look": {
-                          "style": "set.style",
-                          "coloring": "set.coloring",
-                          "clip": "set.clip"
-                        }
+                        "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                       }
                     ],
                     "gap": 10,
@@ -2305,17 +2012,13 @@
                 "button": "",
                 "icon": "{set.channels.{item.id}.icon}",
                 "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
-                "if": {
-                  "all": ["set.mute", "!item.muted", "set.icons", "set.channels.{item.id}.icon"]
-                }
+                "if": { "all": ["set.mute", "!item.muted", "set.icons", "set.channels.{item.id}.icon"] }
               },
               {
                 "button": "",
                 "icon": "volume",
                 "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
-                "if": {
-                  "all": ["set.mute", "!item.muted", "set.icons", "!set.channels.{item.id}.icon"]
-                }
+                "if": { "all": ["set.mute", "!item.muted", "set.icons", "!set.channels.{item.id}.icon"] }
               },
               {
                 "button": "",
@@ -2323,22 +2026,14 @@
                 "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
                 "if": { "all": ["set.mute", "!item.muted", "!set.icons"] }
               },
-              {
-                "symbol": "mute",
-                "state": "off",
-                "if": { "all": ["!set.mute", "set.icons", "item.muted"] }
-              },
+              { "symbol": "mute", "state": "off", "if": { "all": ["!set.mute", "set.icons", "item.muted"] } },
               {
                 "symbol": "{set.channels.{item.id}.icon}",
-                "if": {
-                  "all": ["!set.mute", "!item.muted", "set.icons", "set.channels.{item.id}.icon"]
-                }
+                "if": { "all": ["!set.mute", "!item.muted", "set.icons", "set.channels.{item.id}.icon"] }
               },
               {
                 "symbol": "volume",
-                "if": {
-                  "all": ["!set.mute", "!item.muted", "set.icons", "!set.channels.{item.id}.icon"]
-                }
+                "if": { "all": ["!set.mute", "!item.muted", "set.icons", "!set.channels.{item.id}.icon"] }
               },
               {
                 "col": [
@@ -2354,10 +2049,7 @@
                         "text": "{set.channels.{item.id}.name}",
                         "if": { "all": ["set.names", "set.channels.{item.id}.name"] }
                       },
-                      {
-                        "text": "{item.name}",
-                        "if": { "all": ["set.names", "!set.channels.{item.id}.name"] }
-                      },
+                      { "text": "{item.name}", "if": { "all": ["set.names", "!set.channels.{item.id}.name"] } },
                       {
                         "text": "{set.channels.{item.id}.note}",
                         "style": "label",
@@ -2440,7 +2132,8 @@
                         "do": "wavelink.level",
                         "with": { "channel": "{item.id}" },
                         "state": { "off": "item.muted" },
-                        "blocks": "set.blocks"
+                        "blocks": "set.blocks",
+                        "step": "set.step"
                       },
                       {
                         "meter": "item.meter",
@@ -2454,11 +2147,7 @@
                         "axis": "set.axis",
                         "if": { "value": "set.meter", "is": "beside" },
                         "drop": 6,
-                        "look": {
-                          "style": "set.style",
-                          "coloring": "set.coloring",
-                          "clip": "set.clip"
-                        }
+                        "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                       }
                     ],
                     "gap": 10,
@@ -2518,13 +2207,7 @@
           "gap": 10,
           "where": "wavelink.mixes.{item.channel}.id",
           "empty": "Selected channels unavailable",
-          "if": {
-            "all": [
-              { "value": "set.show", "is": ["both", "mixes", "all"] },
-              "set.mixes",
-              "!set.others"
-            ]
-          },
+          "if": { "all": [{ "value": "set.show", "is": ["both", "mixes", "all"] }, "set.mixes", "!set.others"] },
           "as": {
             "row": [
               {
@@ -2538,27 +2221,13 @@
                 "button": "",
                 "icon": "{item.icon}",
                 "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
-                "if": {
-                  "all": [
-                    "set.mute",
-                    "!wavelink.mixes.{item.channel}.muted",
-                    "set.icons",
-                    "item.icon"
-                  ]
-                }
+                "if": { "all": ["set.mute", "!wavelink.mixes.{item.channel}.muted", "set.icons", "item.icon"] }
               },
               {
                 "button": "",
                 "icon": "headphones",
                 "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
-                "if": {
-                  "all": [
-                    "set.mute",
-                    "!wavelink.mixes.{item.channel}.muted",
-                    "set.icons",
-                    "!item.icon"
-                  ]
-                }
+                "if": { "all": ["set.mute", "!wavelink.mixes.{item.channel}.muted", "set.icons", "!item.icon"] }
               },
               {
                 "button": "",
@@ -2573,25 +2242,11 @@
               },
               {
                 "symbol": "{item.icon}",
-                "if": {
-                  "all": [
-                    "!set.mute",
-                    "!wavelink.mixes.{item.channel}.muted",
-                    "set.icons",
-                    "item.icon"
-                  ]
-                }
+                "if": { "all": ["!set.mute", "!wavelink.mixes.{item.channel}.muted", "set.icons", "item.icon"] }
               },
               {
                 "symbol": "headphones",
-                "if": {
-                  "all": [
-                    "!set.mute",
-                    "!wavelink.mixes.{item.channel}.muted",
-                    "set.icons",
-                    "!item.icon"
-                  ]
-                }
+                "if": { "all": ["!set.mute", "!wavelink.mixes.{item.channel}.muted", "set.icons", "!item.icon"] }
               },
               {
                 "col": [
@@ -2601,15 +2256,10 @@
                         "symbol": "mute",
                         "size": "XS",
                         "state": "off",
-                        "if": {
-                          "all": ["!set.mute", "!set.icons", "wavelink.mixes.{item.channel}.muted"]
-                        }
+                        "if": { "all": ["!set.mute", "!set.icons", "wavelink.mixes.{item.channel}.muted"] }
                       },
                       { "text": "{item.name}", "if": { "all": ["set.names", "item.name"] } },
-                      {
-                        "text": "{wavelink.mixes.{item.channel}.name}",
-                        "if": { "all": ["set.names", "!item.name"] }
-                      },
+                      { "text": "{wavelink.mixes.{item.channel}.name}", "if": { "all": ["set.names", "!item.name"] } },
                       {
                         "text": "{item.note}",
                         "style": "label",
@@ -2623,9 +2273,7 @@
                         "style": "label",
                         "grow": 1,
                         "align": "end",
-                        "if": {
-                          "all": ["set.sub", "!item.note", "wavelink.mixes.{item.channel}.apps"]
-                        },
+                        "if": { "all": ["set.sub", "!item.note", "wavelink.mixes.{item.channel}.apps"] },
                         "drop": 4
                       },
                       {
@@ -2641,12 +2289,7 @@
                         "style": "chip",
                         "size": "XS",
                         "state": "ok",
-                        "if": {
-                          "all": [
-                            "set.badge",
-                            { "value": "wavelink.mixes.{item.channel}.muted", "is": false }
-                          ]
-                        },
+                        "if": { "all": ["set.badge", { "value": "wavelink.mixes.{item.channel}.muted", "is": false }] },
                         "drop": 5
                       },
                       {
@@ -2699,7 +2342,8 @@
                         "do": "wavelink.level",
                         "with": { "channel": "{item.channel}" },
                         "state": { "off": "wavelink.mixes.{item.channel}.muted" },
-                        "blocks": "set.blocks"
+                        "blocks": "set.blocks",
+                        "step": "set.step"
                       },
                       {
                         "meter": "wavelink.mixes.{item.channel}.meter",
@@ -2713,11 +2357,7 @@
                         "axis": "set.axis",
                         "if": { "value": "set.meter", "is": "beside" },
                         "drop": 6,
-                        "look": {
-                          "style": "set.style",
-                          "coloring": "set.coloring",
-                          "clip": "set.clip"
-                        }
+                        "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                       }
                     ],
                     "gap": 10,
@@ -2768,10 +2408,7 @@
           "gap": 10,
           "empty": "No mixes in Wave Link",
           "if": {
-            "all": [
-              { "value": "set.show", "is": ["both", "mixes", "all"] },
-              { "any": ["!set.mixes", "set.others"] }
-            ]
+            "all": [{ "value": "set.show", "is": ["both", "mixes", "all"] }, { "any": ["!set.mixes", "set.others"] }]
           },
           "as": {
             "row": [
@@ -2786,17 +2423,13 @@
                 "button": "",
                 "icon": "{set.mixes.{item.id}.icon}",
                 "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
-                "if": {
-                  "all": ["set.mute", "!item.muted", "set.icons", "set.mixes.{item.id}.icon"]
-                }
+                "if": { "all": ["set.mute", "!item.muted", "set.icons", "set.mixes.{item.id}.icon"] }
               },
               {
                 "button": "",
                 "icon": "headphones",
                 "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
-                "if": {
-                  "all": ["set.mute", "!item.muted", "set.icons", "!set.mixes.{item.id}.icon"]
-                }
+                "if": { "all": ["set.mute", "!item.muted", "set.icons", "!set.mixes.{item.id}.icon"] }
               },
               {
                 "button": "",
@@ -2804,22 +2437,14 @@
                 "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
                 "if": { "all": ["set.mute", "!item.muted", "!set.icons"] }
               },
-              {
-                "symbol": "mute",
-                "state": "off",
-                "if": { "all": ["!set.mute", "set.icons", "item.muted"] }
-              },
+              { "symbol": "mute", "state": "off", "if": { "all": ["!set.mute", "set.icons", "item.muted"] } },
               {
                 "symbol": "{set.mixes.{item.id}.icon}",
-                "if": {
-                  "all": ["!set.mute", "!item.muted", "set.icons", "set.mixes.{item.id}.icon"]
-                }
+                "if": { "all": ["!set.mute", "!item.muted", "set.icons", "set.mixes.{item.id}.icon"] }
               },
               {
                 "symbol": "headphones",
-                "if": {
-                  "all": ["!set.mute", "!item.muted", "set.icons", "!set.mixes.{item.id}.icon"]
-                }
+                "if": { "all": ["!set.mute", "!item.muted", "set.icons", "!set.mixes.{item.id}.icon"] }
               },
               {
                 "col": [
@@ -2835,10 +2460,7 @@
                         "text": "{set.mixes.{item.id}.name}",
                         "if": { "all": ["set.names", "set.mixes.{item.id}.name"] }
                       },
-                      {
-                        "text": "{item.name}",
-                        "if": { "all": ["set.names", "!set.mixes.{item.id}.name"] }
-                      },
+                      { "text": "{item.name}", "if": { "all": ["set.names", "!set.mixes.{item.id}.name"] } },
                       {
                         "text": "{set.mixes.{item.id}.note}",
                         "style": "label",
@@ -2921,7 +2543,8 @@
                         "do": "wavelink.level",
                         "with": { "channel": "{item.id}" },
                         "state": { "off": "item.muted" },
-                        "blocks": "set.blocks"
+                        "blocks": "set.blocks",
+                        "step": "set.step"
                       },
                       {
                         "meter": "item.meter",
@@ -2935,11 +2558,7 @@
                         "axis": "set.axis",
                         "if": { "value": "set.meter", "is": "beside" },
                         "drop": 6,
-                        "look": {
-                          "style": "set.style",
-                          "coloring": "set.coloring",
-                          "clip": "set.clip"
-                        }
+                        "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                       }
                     ],
                     "gap": 10,
@@ -3012,11 +2631,7 @@
                 "tap": { "do": "wavelink.input.mute", "with": { "channel": "{item.id}" } },
                 "if": { "all": ["set.mute", "!item.muted", "!set.icons"] }
               },
-              {
-                "symbol": "mute",
-                "state": "off",
-                "if": { "all": ["!set.mute", "set.icons", "item.muted"] }
-              },
+              { "symbol": "mute", "state": "off", "if": { "all": ["!set.mute", "set.icons", "item.muted"] } },
               { "symbol": "mic", "if": { "all": ["!set.mute", "!item.muted", "set.icons"] } },
               {
                 "col": [
@@ -3095,7 +2710,8 @@
                         "do": "wavelink.input.gain",
                         "with": { "channel": "{item.id}" },
                         "state": { "off": "item.muted" },
-                        "blocks": "set.blocks"
+                        "blocks": "set.blocks",
+                        "step": "set.step"
                       },
                       {
                         "meter": "item.meter",
@@ -3109,11 +2725,7 @@
                         "axis": "set.axis",
                         "if": { "value": "set.meter", "is": "beside" },
                         "drop": 6,
-                        "look": {
-                          "style": "set.style",
-                          "coloring": "set.coloring",
-                          "clip": "set.clip"
-                        }
+                        "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                       }
                     ],
                     "gap": 10,
@@ -3309,7 +2921,8 @@
                         "do": "wavelink.level",
                         "with": { "channel": "{item.channel}" },
                         "state": { "off": "wavelink.channels.{item.channel}.muted" },
-                        "blocks": "set.blocks"
+                        "blocks": "set.blocks",
+                        "step": "set.step"
                       },
                       {
                         "meter": "wavelink.channels.{item.channel}.meter",
@@ -3520,7 +3133,8 @@
                         "do": "wavelink.level",
                         "with": { "channel": "{item.id}" },
                         "state": { "off": "item.muted" },
-                        "blocks": "set.blocks"
+                        "blocks": "set.blocks",
+                        "step": "set.step"
                       },
                       {
                         "meter": "item.meter",
@@ -3591,13 +3205,7 @@
     },
     "channels": {
       "col": [
-        {
-          "heading": "Wave Link",
-          "icon": "sliders",
-          "id": "heading",
-          "optional": "Heading",
-          "drop": 8
-        },
+        { "heading": "Wave Link", "icon": "sliders", "id": "heading", "optional": "Heading", "drop": 8 },
         {
           "repeat": "set.channels",
           "across": "auto",
@@ -3605,13 +3213,7 @@
           "gap": 10,
           "where": "wavelink.channels.{item.channel}.id",
           "empty": "Selected channels unavailable",
-          "if": {
-            "all": [
-              { "value": "set.show", "is": ["both", "channels", "all"] },
-              "set.channels",
-              "!set.others"
-            ]
-          },
+          "if": { "all": [{ "value": "set.show", "is": ["both", "channels", "all"] }, "set.channels", "!set.others"] },
           "as": {
             "row": [
               {
@@ -3625,64 +3227,32 @@
                 "button": "",
                 "icon": "{item.icon}",
                 "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
-                "if": {
-                  "all": [
-                    "set.mute",
-                    "!wavelink.channels.{item.channel}.muted",
-                    "set.icons",
-                    "item.icon"
-                  ]
-                }
+                "if": { "all": ["set.mute", "!wavelink.channels.{item.channel}.muted", "set.icons", "item.icon"] }
               },
               {
                 "button": "",
                 "icon": "volume",
                 "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
-                "if": {
-                  "all": [
-                    "set.mute",
-                    "!wavelink.channels.{item.channel}.muted",
-                    "set.icons",
-                    "!item.icon"
-                  ]
-                }
+                "if": { "all": ["set.mute", "!wavelink.channels.{item.channel}.muted", "set.icons", "!item.icon"] }
               },
               {
                 "button": "",
                 "icon": "volume",
                 "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
-                "if": {
-                  "all": ["set.mute", "!wavelink.channels.{item.channel}.muted", "!set.icons"]
-                }
+                "if": { "all": ["set.mute", "!wavelink.channels.{item.channel}.muted", "!set.icons"] }
               },
               {
                 "symbol": "mute",
                 "state": "off",
-                "if": {
-                  "all": ["!set.mute", "set.icons", "wavelink.channels.{item.channel}.muted"]
-                }
+                "if": { "all": ["!set.mute", "set.icons", "wavelink.channels.{item.channel}.muted"] }
               },
               {
                 "symbol": "{item.icon}",
-                "if": {
-                  "all": [
-                    "!set.mute",
-                    "!wavelink.channels.{item.channel}.muted",
-                    "set.icons",
-                    "item.icon"
-                  ]
-                }
+                "if": { "all": ["!set.mute", "!wavelink.channels.{item.channel}.muted", "set.icons", "item.icon"] }
               },
               {
                 "symbol": "volume",
-                "if": {
-                  "all": [
-                    "!set.mute",
-                    "!wavelink.channels.{item.channel}.muted",
-                    "set.icons",
-                    "!item.icon"
-                  ]
-                }
+                "if": { "all": ["!set.mute", "!wavelink.channels.{item.channel}.muted", "set.icons", "!item.icon"] }
               },
               {
                 "col": [
@@ -3692,13 +3262,7 @@
                         "symbol": "mute",
                         "size": "XS",
                         "state": "off",
-                        "if": {
-                          "all": [
-                            "!set.mute",
-                            "!set.icons",
-                            "wavelink.channels.{item.channel}.muted"
-                          ]
-                        }
+                        "if": { "all": ["!set.mute", "!set.icons", "wavelink.channels.{item.channel}.muted"] }
                       },
                       { "text": "{item.name}", "if": { "all": ["set.names", "item.name"] } },
                       {
@@ -3718,9 +3282,7 @@
                         "style": "label",
                         "grow": 1,
                         "align": "end",
-                        "if": {
-                          "all": ["set.sub", "!item.note", "wavelink.channels.{item.channel}.apps"]
-                        },
+                        "if": { "all": ["set.sub", "!item.note", "wavelink.channels.{item.channel}.apps"] },
                         "drop": 4
                       },
                       {
@@ -3737,10 +3299,7 @@
                         "size": "XS",
                         "state": "ok",
                         "if": {
-                          "all": [
-                            "set.badge",
-                            { "value": "wavelink.channels.{item.channel}.muted", "is": false }
-                          ]
+                          "all": ["set.badge", { "value": "wavelink.channels.{item.channel}.muted", "is": false }]
                         },
                         "drop": 5
                       },
@@ -3794,7 +3353,8 @@
                         "do": "wavelink.level",
                         "with": { "channel": "{item.channel}" },
                         "state": { "off": "wavelink.channels.{item.channel}.muted" },
-                        "blocks": "set.blocks"
+                        "blocks": "set.blocks",
+                        "step": "set.step"
                       },
                       {
                         "meter": "wavelink.channels.{item.channel}.meter",
@@ -3808,11 +3368,7 @@
                         "axis": "set.axis",
                         "if": { "value": "set.meter", "is": "beside" },
                         "drop": 6,
-                        "look": {
-                          "style": "set.style",
-                          "coloring": "set.coloring",
-                          "clip": "set.clip"
-                        }
+                        "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                       }
                     ],
                     "gap": 10,
@@ -3889,17 +3445,13 @@
                 "button": "",
                 "icon": "{set.channels.{item.id}.icon}",
                 "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
-                "if": {
-                  "all": ["set.mute", "!item.muted", "set.icons", "set.channels.{item.id}.icon"]
-                }
+                "if": { "all": ["set.mute", "!item.muted", "set.icons", "set.channels.{item.id}.icon"] }
               },
               {
                 "button": "",
                 "icon": "volume",
                 "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
-                "if": {
-                  "all": ["set.mute", "!item.muted", "set.icons", "!set.channels.{item.id}.icon"]
-                }
+                "if": { "all": ["set.mute", "!item.muted", "set.icons", "!set.channels.{item.id}.icon"] }
               },
               {
                 "button": "",
@@ -3907,22 +3459,14 @@
                 "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
                 "if": { "all": ["set.mute", "!item.muted", "!set.icons"] }
               },
-              {
-                "symbol": "mute",
-                "state": "off",
-                "if": { "all": ["!set.mute", "set.icons", "item.muted"] }
-              },
+              { "symbol": "mute", "state": "off", "if": { "all": ["!set.mute", "set.icons", "item.muted"] } },
               {
                 "symbol": "{set.channels.{item.id}.icon}",
-                "if": {
-                  "all": ["!set.mute", "!item.muted", "set.icons", "set.channels.{item.id}.icon"]
-                }
+                "if": { "all": ["!set.mute", "!item.muted", "set.icons", "set.channels.{item.id}.icon"] }
               },
               {
                 "symbol": "volume",
-                "if": {
-                  "all": ["!set.mute", "!item.muted", "set.icons", "!set.channels.{item.id}.icon"]
-                }
+                "if": { "all": ["!set.mute", "!item.muted", "set.icons", "!set.channels.{item.id}.icon"] }
               },
               {
                 "col": [
@@ -3938,10 +3482,7 @@
                         "text": "{set.channels.{item.id}.name}",
                         "if": { "all": ["set.names", "set.channels.{item.id}.name"] }
                       },
-                      {
-                        "text": "{item.name}",
-                        "if": { "all": ["set.names", "!set.channels.{item.id}.name"] }
-                      },
+                      { "text": "{item.name}", "if": { "all": ["set.names", "!set.channels.{item.id}.name"] } },
                       {
                         "text": "{set.channels.{item.id}.note}",
                         "style": "label",
@@ -4024,7 +3565,8 @@
                         "do": "wavelink.level",
                         "with": { "channel": "{item.id}" },
                         "state": { "off": "item.muted" },
-                        "blocks": "set.blocks"
+                        "blocks": "set.blocks",
+                        "step": "set.step"
                       },
                       {
                         "meter": "item.meter",
@@ -4038,11 +3580,7 @@
                         "axis": "set.axis",
                         "if": { "value": "set.meter", "is": "beside" },
                         "drop": 6,
-                        "look": {
-                          "style": "set.style",
-                          "coloring": "set.coloring",
-                          "clip": "set.clip"
-                        }
+                        "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                       }
                     ],
                     "gap": 10,
@@ -4099,25 +3637,13 @@
     },
     "mixes": {
       "col": [
-        {
-          "heading": "Wave Link",
-          "icon": "sliders",
-          "id": "heading",
-          "optional": "Heading",
-          "drop": 8
-        },
+        { "heading": "Wave Link", "icon": "sliders", "id": "heading", "optional": "Heading", "drop": 8 },
         {
           "repeat": "set.mixes",
           "gap": 10,
           "where": "wavelink.mixes.{item.channel}.id",
           "empty": "Selected channels unavailable",
-          "if": {
-            "all": [
-              { "value": "set.show", "is": ["both", "mixes", "all"] },
-              "set.mixes",
-              "!set.others"
-            ]
-          },
+          "if": { "all": [{ "value": "set.show", "is": ["both", "mixes", "all"] }, "set.mixes", "!set.others"] },
           "as": {
             "row": [
               {
@@ -4131,27 +3657,13 @@
                 "button": "",
                 "icon": "{item.icon}",
                 "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
-                "if": {
-                  "all": [
-                    "set.mute",
-                    "!wavelink.mixes.{item.channel}.muted",
-                    "set.icons",
-                    "item.icon"
-                  ]
-                }
+                "if": { "all": ["set.mute", "!wavelink.mixes.{item.channel}.muted", "set.icons", "item.icon"] }
               },
               {
                 "button": "",
                 "icon": "headphones",
                 "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
-                "if": {
-                  "all": [
-                    "set.mute",
-                    "!wavelink.mixes.{item.channel}.muted",
-                    "set.icons",
-                    "!item.icon"
-                  ]
-                }
+                "if": { "all": ["set.mute", "!wavelink.mixes.{item.channel}.muted", "set.icons", "!item.icon"] }
               },
               {
                 "button": "",
@@ -4166,25 +3678,11 @@
               },
               {
                 "symbol": "{item.icon}",
-                "if": {
-                  "all": [
-                    "!set.mute",
-                    "!wavelink.mixes.{item.channel}.muted",
-                    "set.icons",
-                    "item.icon"
-                  ]
-                }
+                "if": { "all": ["!set.mute", "!wavelink.mixes.{item.channel}.muted", "set.icons", "item.icon"] }
               },
               {
                 "symbol": "headphones",
-                "if": {
-                  "all": [
-                    "!set.mute",
-                    "!wavelink.mixes.{item.channel}.muted",
-                    "set.icons",
-                    "!item.icon"
-                  ]
-                }
+                "if": { "all": ["!set.mute", "!wavelink.mixes.{item.channel}.muted", "set.icons", "!item.icon"] }
               },
               {
                 "col": [
@@ -4194,15 +3692,9 @@
                         "symbol": "mute",
                         "size": "XS",
                         "state": "off",
-                        "if": {
-                          "all": ["!set.mute", "!set.icons", "wavelink.mixes.{item.channel}.muted"]
-                        }
+                        "if": { "all": ["!set.mute", "!set.icons", "wavelink.mixes.{item.channel}.muted"] }
                       },
-                      {
-                        "text": "{item.name}",
-                        "if": { "all": ["set.names", "item.name"] },
-                        "size": "M"
-                      },
+                      { "text": "{item.name}", "if": { "all": ["set.names", "item.name"] }, "size": "M" },
                       {
                         "text": "{wavelink.mixes.{item.channel}.name}",
                         "if": { "all": ["set.names", "!item.name"] },
@@ -4221,9 +3713,7 @@
                         "style": "label",
                         "grow": 1,
                         "align": "end",
-                        "if": {
-                          "all": ["set.sub", "!item.note", "wavelink.mixes.{item.channel}.apps"]
-                        },
+                        "if": { "all": ["set.sub", "!item.note", "wavelink.mixes.{item.channel}.apps"] },
                         "drop": 4
                       },
                       {
@@ -4239,12 +3729,7 @@
                         "style": "chip",
                         "size": "XS",
                         "state": "ok",
-                        "if": {
-                          "all": [
-                            "set.badge",
-                            { "value": "wavelink.mixes.{item.channel}.muted", "is": false }
-                          ]
-                        },
+                        "if": { "all": ["set.badge", { "value": "wavelink.mixes.{item.channel}.muted", "is": false }] },
                         "drop": 5
                       },
                       {
@@ -4297,7 +3782,8 @@
                         "do": "wavelink.level",
                         "with": { "channel": "{item.channel}" },
                         "state": { "off": "wavelink.mixes.{item.channel}.muted" },
-                        "blocks": "set.blocks"
+                        "blocks": "set.blocks",
+                        "step": "set.step"
                       },
                       {
                         "meter": "wavelink.mixes.{item.channel}.meter",
@@ -4311,11 +3797,7 @@
                         "axis": "set.axis",
                         "if": { "value": "set.meter", "is": "beside" },
                         "drop": 6,
-                        "look": {
-                          "style": "set.style",
-                          "coloring": "set.coloring",
-                          "clip": "set.clip"
-                        }
+                        "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                       }
                     ],
                     "gap": 10,
@@ -4366,10 +3848,7 @@
           "gap": 10,
           "empty": "No mixes in Wave Link",
           "if": {
-            "all": [
-              { "value": "set.show", "is": ["both", "mixes", "all"] },
-              { "any": ["!set.mixes", "set.others"] }
-            ]
+            "all": [{ "value": "set.show", "is": ["both", "mixes", "all"] }, { "any": ["!set.mixes", "set.others"] }]
           },
           "as": {
             "row": [
@@ -4384,17 +3863,13 @@
                 "button": "",
                 "icon": "{set.mixes.{item.id}.icon}",
                 "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
-                "if": {
-                  "all": ["set.mute", "!item.muted", "set.icons", "set.mixes.{item.id}.icon"]
-                }
+                "if": { "all": ["set.mute", "!item.muted", "set.icons", "set.mixes.{item.id}.icon"] }
               },
               {
                 "button": "",
                 "icon": "headphones",
                 "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
-                "if": {
-                  "all": ["set.mute", "!item.muted", "set.icons", "!set.mixes.{item.id}.icon"]
-                }
+                "if": { "all": ["set.mute", "!item.muted", "set.icons", "!set.mixes.{item.id}.icon"] }
               },
               {
                 "button": "",
@@ -4402,22 +3877,14 @@
                 "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
                 "if": { "all": ["set.mute", "!item.muted", "!set.icons"] }
               },
-              {
-                "symbol": "mute",
-                "state": "off",
-                "if": { "all": ["!set.mute", "set.icons", "item.muted"] }
-              },
+              { "symbol": "mute", "state": "off", "if": { "all": ["!set.mute", "set.icons", "item.muted"] } },
               {
                 "symbol": "{set.mixes.{item.id}.icon}",
-                "if": {
-                  "all": ["!set.mute", "!item.muted", "set.icons", "set.mixes.{item.id}.icon"]
-                }
+                "if": { "all": ["!set.mute", "!item.muted", "set.icons", "set.mixes.{item.id}.icon"] }
               },
               {
                 "symbol": "headphones",
-                "if": {
-                  "all": ["!set.mute", "!item.muted", "set.icons", "!set.mixes.{item.id}.icon"]
-                }
+                "if": { "all": ["!set.mute", "!item.muted", "set.icons", "!set.mixes.{item.id}.icon"] }
               },
               {
                 "col": [
@@ -4521,7 +3988,8 @@
                         "do": "wavelink.level",
                         "with": { "channel": "{item.id}" },
                         "state": { "off": "item.muted" },
-                        "blocks": "set.blocks"
+                        "blocks": "set.blocks",
+                        "step": "set.step"
                       },
                       {
                         "meter": "item.meter",
@@ -4535,11 +4003,7 @@
                         "axis": "set.axis",
                         "if": { "value": "set.meter", "is": "beside" },
                         "drop": 6,
-                        "look": {
-                          "style": "set.style",
-                          "coloring": "set.coloring",
-                          "clip": "set.clip"
-                        }
+                        "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                       }
                     ],
                     "gap": 10,
@@ -4590,13 +4054,7 @@
     },
     "inputs": {
       "col": [
-        {
-          "heading": "Wave Link",
-          "icon": "sliders",
-          "id": "heading",
-          "optional": "Heading",
-          "drop": 8
-        },
+        { "heading": "Wave Link", "icon": "sliders", "id": "heading", "optional": "Heading", "drop": 8 },
         {
           "repeat": "wavelink.inputs",
           "gap": 10,
@@ -4623,11 +4081,7 @@
                 "tap": { "do": "wavelink.input.mute", "with": { "channel": "{item.id}" } },
                 "if": { "all": ["set.mute", "!item.muted", "!set.icons"] }
               },
-              {
-                "symbol": "mute",
-                "state": "off",
-                "if": { "all": ["!set.mute", "set.icons", "item.muted"] }
-              },
+              { "symbol": "mute", "state": "off", "if": { "all": ["!set.mute", "set.icons", "item.muted"] } },
               { "symbol": "mic", "if": { "all": ["!set.mute", "!item.muted", "set.icons"] } },
               {
                 "col": [
@@ -4706,7 +4160,8 @@
                         "do": "wavelink.input.gain",
                         "with": { "channel": "{item.id}" },
                         "state": { "off": "item.muted" },
-                        "blocks": "set.blocks"
+                        "blocks": "set.blocks",
+                        "step": "set.step"
                       },
                       {
                         "meter": "item.meter",
@@ -4720,11 +4175,7 @@
                         "axis": "set.axis",
                         "if": { "value": "set.meter", "is": "beside" },
                         "drop": 6,
-                        "look": {
-                          "style": "set.style",
-                          "coloring": "set.coloring",
-                          "clip": "set.clip"
-                        }
+                        "look": { "style": "set.style", "coloring": "set.coloring", "clip": "set.clip" }
                       }
                     ],
                     "gap": 10,

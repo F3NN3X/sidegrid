@@ -18,6 +18,7 @@ import type {
   WireValue,
   WireValueList,
 } from "../formats/types.ts";
+import { useDevice } from "./device.ts";
 import { type Lost, useLost } from "./lost.ts";
 import { Marks } from "./marks/marks.tsx";
 import { Name } from "./name.tsx";
@@ -204,6 +205,7 @@ export function Shown({ gone }: { gone: () => void }) {
   const display = (own?.display ?? {}) as Partial<Display>;
   const tuning = useMemo(() => tuningOf(display.touch), [display.touch]);
   useSettings(display, own !== undefined);
+  const cannot = useDevice(display);
   const hasPanel = setup ? setup.reads === true : display.panel !== undefined;
   const isTapTaken = display.gestures?.three?.tap !== undefined;
   const panel = usePanel(hasPanel && status === "open", { ...tuning, isTapTaken });
@@ -226,6 +228,7 @@ export function Shown({ gone }: { gone: () => void }) {
             says={says}
             isDark={power?.brightness === 0}
             isShut={isShut}
+            hides
             holds={holds}
           />
         </div>
@@ -239,6 +242,9 @@ export function Shown({ gone }: { gone: () => void }) {
       <aside>
         {lost && <Note lost={lost} />}
         {notes.map((say) => (
+          <p key={say}>{say}</p>
+        ))}
+        {cannot.map((say) => (
           <p key={say}>{say}</p>
         ))}
         {trouble && !setup && !isShut && <p>{trouble}</p>}

@@ -105,7 +105,7 @@ fn counted<'a>(
 
 /// What there is now. None when it is more than a backup can hold, or can't be read.
 pub fn now(root: &Path) -> Option<Counts> {
-    let (files, _) = backup::listed(root).ok()?;
+    let files = backup::listed(root).ok()?.files;
     let read = |name: &str| disk::read(root, &root.join(name)).ok().flatten();
     Some(counted(files.iter().map(String::as_str), read))
 }

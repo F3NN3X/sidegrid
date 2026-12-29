@@ -276,6 +276,54 @@ test("a double tap counts twice, also while the first command is on its way, and
   }
 });
 
+test("a tap counts when what it is on is drawn again under the finger", async ({ page }) => {
+  const { display, touch, at, button, done, down } = await opened(page);
+  try {
+    await touch("touchStart", await at(button("Good")));
+    await expect(down).toHaveCount(1);
+    // The same key with other words in it, and everything around it.
+    display.set({
+      "made.level": 77,
+      "made.on": true,
+      "made.word": "word",
+      "made.rows": [row("Cold", 21), row("Hot", 95)],
+    });
+    await pause(200);
+    await touch("touchEnd");
+    await expect.poll(done).toEqual([{ do: "made.good", with: { how: "word" } }]);
+
+    // A card, while the display's brightness, its page's rules and a value on it change.
+    await touch("touchStart", await at(page.locator('[data-card="rows"]'), 0.95));
+    await expect(down).toHaveCount(1);
+    display.say("power", { brightness: 60, idle: false });
+    display.set({ "made.rows": [row("Cold", 1), row("Hot", 2), row("New", 3)] });
+    await pause(200);
+    await touch("touchEnd");
+    await expect.poll(() => done().slice(1)).toEqual([{ do: "made.good", with: { how: "card" } }]);
+    display.say("power", { brightness: 100, idle: false });
+
+    // A switch that somebody else turns meanwhile.
+    const turn = page.getByRole("switch");
+    await touch("touchStart", await at(turn));
+    await pause(50);
+    display.set({ "made.on": false });
+    await pause(200);
+    await touch("touchEnd");
+    await expect.poll(() => done().slice(2)).toEqual([{ do: "made.turn" }]);
+
+    display.show("two");
+    const one = page.getByText("Row 1", { exact: true });
+    await touch("touchStart", await at(one));
+    await expect(down).toHaveCount(1);
+    display.set({ "made.many": Array.from({ length: 40 }, (_, i) => row(`Row ${i}`, i + 50)) });
+    await pause(200);
+    await touch("touchEnd");
+    await expect.poll(() => done().length).toBe(4);
+  } finally {
+    await display.remove();
+  }
+});
+
 test("a pointer that goes up outside the page leaves the swipes after it", async ({ page }) => {
   const { display, touch, turned } = await opened(page, {
     // One that the rail leaves out is reached as any other.
