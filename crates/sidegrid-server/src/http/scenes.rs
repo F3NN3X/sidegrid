@@ -22,6 +22,7 @@ use tokio::sync::watch;
 /// The commands, and what they are given.
 pub use sidegrid_formats::foreign::{RUN_SCENE as RUN, STOP_SCENE as STOP};
 const SCENE: &str = "scene";
+const RUN_ACTION: &str = "streamerbot.run";
 /// Whoever runs one hears how it went when that takes no longer. A page waits for ten seconds.
 const ANSWERS: Duration = Duration::from_secs(8);
 /// That it is done is shown for so long.
@@ -441,6 +442,9 @@ fn given(
         let Some(name) = name.and_then(|text| text.strip_suffix('}')) else {
             return Ok((key.clone(), as_kind(value, kind)));
         };
+        if command == RUN_ACTION {
+            return no("A value can't choose which action is run. Choose it in the scene.");
+        }
         if is_for_audience(command) {
             return no("A value can't choose what your viewers get. Enter it in the scene.");
         }

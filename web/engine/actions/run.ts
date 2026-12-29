@@ -16,13 +16,13 @@ const not = (why: string): Went => ({ isDone: false, why });
 type Word = string | number | boolean;
 type Kind = "text" | "number" | "bool";
 const [START_GAME, RUN_SCENE] = ["games.start", "scenes.run"];
-/** The server holds these to the card they come from (`is_ours_only` in sidegrid-formats), and all of Twitch and Discord. */
+/** The server holds these to the card they come from (`is_ours_only` in sidegrid-formats), and all of Twitch, Discord and Streamer.bot. */
 const OF_CARD = [START_GAME, RUN_SCENE, "scenes.stop"];
 /** What acts before the audience of the user's channel (`is_for_audience` there): not even our own widgets do on the screen of a package. */
-const isForAudience = (name: string) => name.startsWith("twitch.");
+const isForAudience = (name: string) => name.startsWith("twitch.") || name.startsWith("streamerbot.");
 const isOfCard = (name: string) => OF_CARD.includes(name) || isForAudience(name) || isPersonal(name);
 /** What makes something of its own each time, or can. */
-const STARTS = [START_GAME, "programs.start", RUN_SCENE, "twitch.clip", "twitch.marker"];
+const STARTS = [START_GAME, "programs.start", RUN_SCENE, "twitch.clip", "twitch.marker", "streamerbot.run"];
 /** The longest text a widget remembers or sends, as template.schema.json has it: one made of itself would be longer with every touch. */
 const LONGEST = 400;
 

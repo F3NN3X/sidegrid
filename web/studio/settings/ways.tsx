@@ -160,6 +160,7 @@ export const WAYS: Record<RowId, Way> = {
   trial: { control: onOff(false) },
   starts: { Whole: Started },
   twitch: { control: onOff(false) },
+  streamerbot: { control: onOff(false) },
   stream: { control: onOff(false) },
   agents: { control: onOff(false) },
   log: { Whole: Log },

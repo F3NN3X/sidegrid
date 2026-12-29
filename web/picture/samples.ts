@@ -353,6 +353,8 @@ const TEXTS: Record<string, string[]> = {
   "calendar.next": ["Team lunch"],
   "calendar.month": ["September 2026"],
   "scenes.list.name": ["Start streaming", "Good night", "Film"],
+  "streamerbot.actions.name": ["Wave hello", "Start the quiz", "Thank the raid"],
+  "streamerbot.actions.group": ["Chat"],
   "scenes.list.text": ["Step 2 of 5"],
   "agents.sessions.agent": ["Claude Code", "Codex"],
   "agents.done": ["harbour"],

@@ -43,6 +43,7 @@ mod sensors;
 pub mod snmp;
 mod spotify;
 mod steam;
+mod streamerbot;
 mod ticker;
 mod timer;
 mod twitch;
@@ -109,6 +110,7 @@ pub use sensors::{
 };
 pub use spotify::Spotify;
 pub use steam::Steam;
+pub use streamerbot::StreamerBot;
 pub use timer::TimerSource;
 pub use twitch::Twitch;
 pub use wavelink::WaveLink;
@@ -128,6 +130,7 @@ pub async fn attempt(source: &str, connection: &Connection) -> Result<(), String
         "news" => news::attempt(connection).await,
         "ping" => ping::attempt(connection).await,
         "steam" => steam::attempt(connection).await,
+        "streamerbot" => streamerbot::attempt(connection).await,
         infopanel::ID => sensors::infopanel::attempt(connection).await,
         _ => Err("This can't be tried.".into()),
     }
@@ -170,6 +173,7 @@ pub fn all() -> Vec<Arc<dyn Source>> {
         Arc::new(Ping::default()),
         Arc::new(deck::StreamDeck::default()),
         Arc::new(Steam),
+        Arc::new(StreamerBot),
         Arc::new(Games),
         Arc::new(Twitch::new(Arc::clone(&began), Arc::clone(&stage.crowd))),
         Arc::new(YouTube::new(Arc::clone(&stage))),
