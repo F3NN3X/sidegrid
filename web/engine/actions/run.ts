@@ -17,9 +17,11 @@ type Kind = "text" | "number" | "bool";
 const [START_GAME, RUN_SCENE] = ["games.start", "scenes.run"];
 /** The server holds these to the card they come from (`is_ours_only` in sidegrid-formats), and all of Twitch and Discord. */
 const OF_CARD = [START_GAME, RUN_SCENE, "scenes.stop"];
-const isOfCard = (name: string) => OF_CARD.includes(name) || name.startsWith("twitch.") || isPersonal(name);
-/** What opens something of its own each time, or can. */
-const STARTS = [START_GAME, "programs.start", RUN_SCENE];
+/** What acts before the audience of the user's channel (`is_for_audience` there): not even our own widgets do on the screen of a package. */
+const isForAudience = (name: string) => name.startsWith("twitch.");
+const isOfCard = (name: string) => OF_CARD.includes(name) || isForAudience(name) || isPersonal(name);
+/** What makes something of its own each time, or can. */
+const STARTS = [START_GAME, "programs.start", RUN_SCENE, "twitch.clip", "twitch.marker"];
 /** The longest text a widget remembers or sends, as template.schema.json has it: one made of itself would be longer with every touch. */
 const LONGEST = 400;
 
@@ -85,6 +87,7 @@ export function ready(
   const not = (why: string) => async (): Promise<Went> => ({ isDone: false, why });
   const name = scope.command(command);
   if (name === undefined) return not("Select one connection for this action.");
+  if (isForAudience(name) && scope.isForeign) return not("Make a copy of this screen to use this button.");
   const known = scope.about(name);
   const kinds = known?.with;
   const all: Record<string, Word> = {};
@@ -120,6 +123,14 @@ const meant = ({ with: given }: { with?: Record<string, Word> }, scope: Scope) =
     const now = fill(word, scope);
     return now === undefined || typeof now === "string" ? [[key, now]] : [];
   });
+
+/** What is asked before the second touch, with what this one gives in it. A part that comes out empty is left out. */
+const askedOf = (ask: string, given: Record<string, Word> | undefined, scope: Scope) =>
+  ask
+    .split(" · ")
+    .map((part) => part.replace(/\{([\w-]+)\}/g, (_, key) => String(fill(own(given ?? {}, key) ?? "", scope) ?? "")))
+    .filter((part) => part.trim() !== "")
+    .join(" · ");
 
 /** Those of each command. From where the widget remembers something they can be others, and that is meant. */
 function meantBy(all: readonly Action[], scope: Scope): string {
@@ -187,9 +198,12 @@ export function deedOf(
   const asks = abouts.map((about) => about?.confirm);
   const needs = asks.includes("hold") ? "hold" : asks.includes("twice") ? "twice" : undefined;
   const was = touched ?? meantBy(all, scope);
+  const first = abouts.findIndex((about) => about?.confirm);
+  const ask = needs === "twice" ? abouts[first]?.ask : undefined;
   const deed: Deed = {
     needs,
-    ask: needs === "twice" ? abouts.find((about) => about?.confirm)?.ask : undefined,
+    ask: ask && askedOf(ask, commands[first]?.with, scope),
+    tells: abouts.find((about) => about?.tells)?.tells,
     of: JSON.stringify(all),
     isSent: commands.length > 0,
     isOnce: commands.some((one) => STARTS.includes(scope.command(one.do) ?? "")),

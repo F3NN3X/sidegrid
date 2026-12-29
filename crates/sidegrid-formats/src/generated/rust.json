@@ -2395,7 +2395,14 @@
         },
         "ask": {
           "type": "string",
-          "description": "With confirm twice: what is said after the first touch, instead of Tap again to confirm.",
+          "description": "With confirm twice: what is said after the first touch, instead of Tap again to confirm. A name from with in braces is what this touch gives, as in Stop {scene}? · {reason}. Of parts with · between them, one that comes out empty is left out.",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "\\S"
+        },
+        "tells": {
+          "type": "string",
+          "description": "What is said once it is done, when that is less than it seems, such as Clip started.",
           "minLength": 1,
           "maxLength": 40,
           "pattern": "\\S"
@@ -18018,7 +18025,11 @@
               },
               "ask": {
                 "type": "string",
-                "description": "What is said after the first of two touches, instead of Tap again to confirm."
+                "description": "What is said after the first of two touches, instead of Tap again to confirm. A name from with in braces is what the touch gives."
+              },
+              "tells": {
+                "type": "string",
+                "description": "What is said once it is done."
               },
               "with": {
                 "type": "object",

@@ -118,7 +118,8 @@ Something a plugin or Sidegrid can do.
 | `about` | text | A sentence more. | no |
 | `with` | object of [CommandParameter](plugin.md#commandparameter), by name | What it needs to know. | no |
 | `confirm` | `hold` or `twice` | Has to be held, or touched twice. A widget can't leave that out. | no |
-| `ask` | text | With confirm twice: what is said after the first touch, instead of Tap again to confirm. | no |
+| `ask` | text | With confirm twice: what is said after the first touch, instead of Tap again to confirm. A name from with in braces is what this touch gives, as in Stop {scene}? · {reason}. Of parts with · between them, one that comes out empty is left out. | no |
+| `tells` | text | What is said once it is done, when that is less than it seems, such as Clip started. | no |
 
 ## Places
 
@@ -785,6 +786,7 @@ Twitch live status and viewer count.
 | --- | --- | --- |
 | `twitch.channel` | Twitch channel | text |
 | `twitch.live` | Live on Twitch | bool |
+| `twitch.own` | Your own stream is live on Twitch | bool |
 | `twitch.viewers` | Twitch viewers | number |
 
 | Command | What it does | Needs |

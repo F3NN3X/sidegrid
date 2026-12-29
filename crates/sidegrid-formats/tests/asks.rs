@@ -216,6 +216,10 @@ fn a_screen_of_a_package_shows_the_call_and_hands_it_to_nobody() {
         all.iter().any(|a| a.id == "private:discord.people"),
         "{all:?}"
     );
+    // Buttons that act before an audience do nothing there.
+    let twitch = json!({ "widget": "sidegrid/twitch-buttons" });
+    let all = asked(&folder, &[], &twitch, &json!({}));
+    assert!(!format!("{all:?}").contains("twitch.clip"), "{all:?}");
     let give = json!({ "do": "obs.scene", "with": { "scene": "{discord.channel}" } });
     let button = json!([{ "title": "x", "do": give }]);
     let rail = json!([{ "id": "p", "edge": "top", "size": 40, "rail": [{ "id": "r", "title": "x", "icon": "play", "tap": give }] }]);

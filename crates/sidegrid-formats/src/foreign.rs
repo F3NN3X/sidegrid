@@ -1,6 +1,8 @@
 //! What a package can't do, however its files say it. A game's id is no secret, as that of a program on the user's list is: it is the same
 //! on every PC, and a scene can do anything its user can. So only the widgets of Sidegrid and what the user made start a game, or run or stop
-//! a scene, or do something on the user's Twitch channel. A package can have those widgets on its screens, but not choose scenes for them: the user does that in a copy.
+//! a scene, or do something on the user's Twitch channel.
+//! A package can have those widgets on its screens, but not choose scenes for them: the user does that in a copy. Buttons for an audience do
+//! nothing at all there, and a copy of the screen has none of their settings: what they say would be somebody else's words.
 //!
 //! What is of a person's calls ([`PERSONAL`]) is for no package either, and neither are the values of it: [`may_read`] says that one.
 //!
@@ -19,8 +21,8 @@ pub const RUN_SCENE: &str = "scenes.run";
 /// The command that ends one that runs.
 pub const STOP_SCENE: &str = "scenes.stop";
 
-/// What the commands for streamers begin with: they act before the audience of the user's channel.
-pub const TWITCH: &str = "twitch.";
+/// What the commands begin with that act before the audience of the user's channel.
+const AUDIENCE: [&str; 1] = ["twitch."];
 
 /// The widget that can keep its user signed in, and its setting for that.
 const WEB_PAGE: &str = "sidegrid/web-page";
@@ -38,10 +40,15 @@ pub fn is_personal(name: &str) -> bool {
     PERSONAL.iter().any(|front| name.starts_with(front))
 }
 
+/// Whether a command acts before the audience of the user's channel. Not even the widgets of Sidegrid send one on the screen of a package.
+pub fn is_for_audience(command: &str) -> bool {
+    AUDIENCE.iter().any(|front| command.starts_with(front))
+}
+
 /// Whether only the widgets of Sidegrid and what the user made send this command.
 pub fn is_ours_only(command: &str) -> bool {
     [START_GAME, RUN_SCENE, STOP_SCENE].contains(&command)
-        || command.starts_with(TWITCH)
+        || is_for_audience(command)
         || is_personal(command)
 }
 
@@ -159,12 +166,19 @@ impl<'a> Whose<'a> {
     }
 
     /// Takes out of a card's settings what only its user chooses: the scenes and the channels of calls, which are somebody else's, and the user
-    /// can have some with the same ids; and that a web page keeps its user signed in.
+    /// can have some with the same ids; all that a widget is told that acts before an audience, such as a title or a channel, which two taps
+    /// would publish; and that a web page keeps its user signed in.
     fn unpick(&self, widget: &str, settings: &mut Value) {
         if widget == WEB_PAGE {
             settings.as_object_mut().map(|own| own.remove(KEEP));
         }
-        let known = self.widget(widget).and_then(|w| w["settings"].as_array());
+        let found = self.widget(widget);
+        if found.is_some_and(acts_before_an_audience)
+            && let Some(own) = settings.as_object_mut()
+        {
+            own.clear();
+        }
+        let known = found.and_then(|w| w["settings"].as_array());
         let is_theirs = |from: &str| from == SCENES || is_personal(from);
         let picked = known.into_iter().flatten();
         let picked = picked.filter(|s| s["from"].as_str().is_some_and(is_theirs));
@@ -214,6 +228,20 @@ impl<'a> Whose<'a> {
             }
             _ => {}
         }
+    }
+}
+
+/// Whether a widget's file sends one of [`AUDIENCE`] anywhere.
+fn acts_before_an_audience(widget: &Value) -> bool {
+    match widget {
+        Value::Array(all) => all.iter().any(acts_before_an_audience),
+        Value::Object(all) => {
+            all.get("do")
+                .and_then(Value::as_str)
+                .is_some_and(is_for_audience)
+                || all.values().any(acts_before_an_audience)
+        }
+        _ => false,
     }
 }
 
@@ -295,7 +323,8 @@ mod tests {
         let mut screen = json!({ "pages": [{ "cards": [
             { "widget": "sidegrid/scenes", "settings": { "scenes": ["night"], "columns": 2 } },
             { "widget": "sidegrid/value", "tap": { "do": "scenes.stop", "with": { "scene": "night" } } },
-            { "widget": "sidegrid/voice-channels", "settings": { "channels": ["10"], "people": false } }
+            { "widget": "sidegrid/voice-channels", "settings": { "channels": ["10"], "people": false } },
+            { "widget": "sidegrid/twitch-buttons", "settings": { "ads": true, "length": 180, "plans": [{ "title": "Mine" }], "friends": [{ "channel": "x" }] } }
         ] }] });
         let was = screen.clone();
         of_screen("mine", &mut screen, &[]);
@@ -303,7 +332,8 @@ mod tests {
         of_screen("shared.desk", &mut screen, &[]);
         let left = json!({ "pages": [{ "cards": [
             { "widget": "sidegrid/scenes", "settings": { "columns": 2 } }, { "widget": "sidegrid/value" },
-            { "widget": "sidegrid/voice-channels", "settings": { "people": false } }
+            { "widget": "sidegrid/voice-channels", "settings": { "people": false } },
+            { "widget": "sidegrid/twitch-buttons", "settings": {} }
         ] }] });
         assert_eq!(screen, left);
     }

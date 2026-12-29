@@ -35,7 +35,9 @@ export interface Deed {
   needs?: "hold" | "twice";
   /** What is said after the first of two touches, when a command has words of its own for it. */
   ask?: string;
-  /** It starts a program or a game, or runs a scene: a second one while the first is on its way isn't meant. */
+  /** What is said once it is done, when a command has words for it. */
+  tells?: string;
+  /** It starts a program or a game, runs a scene, or makes a clip: a second one while the first is on its way isn't meant. */
   isOnce?: boolean;
   /** It sends something, and how that went is worth a mark. */
   isSent?: boolean;
@@ -223,7 +225,7 @@ export class Key implements Touched {
     this.#marks.clear();
     if (went.asks) this.#wait({ ...deed, run: went.again ?? deed.run }, went.asks);
     else if (!went.isDone) this.#marks.show("failed", { say: went.why ?? "Action failed. Check the connection." });
-    else if (deed.isSent) this.#marks.show("done");
+    else if (deed.isSent) this.#marks.show("done", deed.tells ? { say: deed.tells, lasts: HINT } : undefined);
     return went.isDone && !went.asks;
   }
 

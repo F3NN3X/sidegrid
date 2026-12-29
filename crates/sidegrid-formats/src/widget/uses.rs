@@ -152,8 +152,33 @@ fn filled_in(widget: &Value, card: &Value) -> Value {
         if let (Some(chosen), Some(setting)) = (chosen, setting.as_object_mut()) {
             setting.insert("default".into(), chosen);
         }
+        complete(setting);
     }
     doc
+}
+
+/// Gives the rows of a list what the Studio left out of them, as `whole` in names.ts does: a text that is empty isn't saved, and neither is
+/// what is as it was declared. A number that follows a value stays open.
+fn complete(setting: &mut Value) {
+    if setting["type"] != "list" {
+        return;
+    }
+    let Some(fields) = setting["fields"].as_array().cloned() else {
+        return;
+    };
+    let rows = setting.get_mut("default").and_then(Value::as_array_mut);
+    for row in rows.into_iter().flatten().filter_map(Value::as_object_mut) {
+        for field in &fields {
+            let left = match field["type"].as_str() {
+                Some("text") => Some("".into()),
+                Some("number") if field.get("of").is_some() => None,
+                _ => field.get("default").cloned(),
+            };
+            if let (Some(id), Some(left)) = (field["id"].as_str(), left) {
+                row.entry(id).or_insert(left);
+            }
+        }
+    }
 }
 
 /// The same for a widget that is checked, for the list of what it does. It can keep what is no name too, and nothing is wrong with that.

@@ -75,6 +75,23 @@ test("a value comes to a command as the command takes it", async () => {
   }
 });
 
+test("the second touch says what goes out, without what is empty", () => {
+  const { scope } = card({ "item.title": "Boats", "item.category": "" });
+  const about = () => ({ confirm: "twice", ask: "Set on Twitch? · {title} · {category}" });
+  const given = { title: "{item.title}", category: "{item.category}" };
+  const deed = deedOf([{ do: "twitch.info", with: given } as Action], { ...scope, about } as unknown as Scope);
+  expect(deed?.ask).toBe("Set on Twitch? · Boats");
+});
+
+test("nothing is done before an audience from the screen of a package", async () => {
+  const { sent, scope } = card({});
+  const own = { ...scope, card: { id: "a" }, isForeign: true } as unknown as Scope;
+  const [clip, next] = ["twitch.clip", "media.next"].map((name) => deedOf([{ do: name } as Action], own));
+  expect((await clip?.run(true))?.why).toContain("Make a copy");
+  await next?.run(true);
+  expect(sent.map((one) => one.do)).toEqual(["media.next"]);
+});
+
 test("what only some cards may send says which card it comes from", async () => {
   const { sent, scope } = card({ "made.word": "one" });
   const own = { ...scope, card: { id: "call" } } as unknown as Scope;

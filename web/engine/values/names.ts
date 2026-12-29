@@ -186,6 +186,23 @@ interface All {
   joined: Map<string, { of: unknown[]; rows: unknown }>;
 }
 
+/**
+ * The rows of a list with what the Studio left out of them, as `complete` in widget/uses.rs does: a text that is empty isn't saved. A number
+ * that follows a value stays open.
+ */
+function whole(setting: NonNullable<Widget["settings"]>[number], value: unknown): unknown {
+  if (setting.type !== "list" || !Array.isArray(value)) return value;
+  const left = setting.fields.flatMap((one): [string, unknown][] => {
+    if (one.type === "text") return [[one.id, ""]];
+    if ((one.type === "number" && one.of) || !("default" in one) || one.default === undefined) return [];
+    return [[one.id, one.default]];
+  });
+  const isRow = (row: unknown) => typeof row === "object" && row !== null && !Array.isArray(row);
+  return value.map((row) =>
+    isRow(row) && left.some(([id]) => !Object.hasOwn(row, id)) ? { ...Object.fromEntries(left), ...row } : row,
+  );
+}
+
 /** What each name on one card stands for: a live value, a setting, what the widget remembers, or a part of the item it is drawn for. */
 export class Names {
   readonly #all: All;
@@ -213,7 +230,7 @@ export class Names {
     const typed: All["typed"] = new Map();
     for (const setting of widget.settings ?? []) {
       if (setting.type === "choice" && setting.options) options.set(setting.id, setting.options);
-      const value = own(given, setting.id) ?? ("default" in setting ? setting.default : undefined);
+      const value = whole(setting, own(given, setting.id) ?? ("default" in setting ? setting.default : undefined));
       // A time is written as text in the file, in the time of whoever reads it.
       const isTime = setting.type === "time" && typeof value === "string";
       if (setting.type === "time") times.add(setting.id);

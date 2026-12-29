@@ -12,6 +12,7 @@ use crate::values::commands::{NotDone, check, declared};
 use crate::values::known::Known;
 use axum::http::StatusCode;
 use serde_json::{Map, Value, json};
+use sidegrid_formats::foreign::is_for_audience;
 use sidegrid_formats::types::{Scene, SceneStep, SceneStepElse, Scenes as File};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -393,6 +394,9 @@ fn given(
         let Some(name) = name.and_then(|text| text.strip_suffix('}')) else {
             return Ok((key.clone(), as_kind(value, kind)));
         };
+        if is_for_audience(command) {
+            return no("A value can't choose what your viewers get. Enter it in the scene.");
+        }
         if command == START || command == START_GAME {
             return no("A value can't choose what is started. Choose it in the scene.");
         }

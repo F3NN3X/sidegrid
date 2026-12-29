@@ -1,19 +1,25 @@
 //! What the buttons for streamers do at Twitch: a clip, a marker, the title and category, an ad and a shout-out. Only while the user has
-//! them on in the settings, and always for the channel of who is signed in: Twitch says who that is, before each of them. Nothing is sent
+//! them on in the settings, and always for the channel of who is signed in: Twitch says who that is. Nothing is sent
 //! a second time when nobody knows whether it was done.
 use super::api::{LARGEST, get};
 use crate::accounts::twitch::{API, CLIENT, ID, RIGHTS};
 use crate::accounts::{Not, with_token};
-use crate::connection::{Connection, Secret};
+use crate::connection::Secret;
 use crate::host::Context;
 use crate::net::service::{Ask, Said, Sent};
 use crate::net::{Net, Pace};
-use crate::reading::{Command, Went};
+use crate::reading::{Asked, Command, Went};
 use crate::words::{clean, is_channel};
 use serde_json::{Value, json};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, PoisonError};
+use std::time::Duration;
+use tokio::time::{Instant, timeout_at};
 use url::Url;
 
 const ON: &str = "safety.twitch";
+/// All of it takes no longer: after six seconds the server says that it wasn't done (`values/commands.rs`).
+const LASTS: Duration = Duration::from_secs(5);
 /// The longest title that Twitch takes, in characters.
 const TITLE: usize = 140;
 const CATEGORY: usize = 100;
@@ -25,6 +31,7 @@ const NO_ONE: &str = "Sign in to Twitch in Data sources.";
 const AGAIN: &str =
     "Sign in to Twitch again in Data sources. The buttons need more rights than you gave before.";
 const BUSY: &str = "Twitch didn't answer. Look on Twitch whether it was done before you try again.";
+const SLOW: &str = "Twitch took too long, so nothing was sent. Try again.";
 const ODD: &str = "Twitch didn't take this. Try again later.";
 
 /// What is to be done, with all that was typed looked at.
@@ -93,14 +100,53 @@ fn said(why: &str) -> Not {
     Not::Said(why.into())
 }
 
+/// Who a token is of, so that Twitch isn't asked that before each press.
+#[derive(Default)]
+pub(super) struct Known(Mutex<Option<(Secret, Who, Instant)>>);
+
+#[derive(Clone)]
+struct Who {
+    id: String,
+    rights: Vec<String>,
+}
+
+/// Twitch wants to be asked at least once an hour whether a token is still good.
+const GOOD_FOR: Duration = Duration::from_secs(10 * 60);
+
+impl Known {
+    fn of(&self, token: &Secret) -> Option<Who> {
+        let own = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let own = own
+            .as_ref()
+            .filter(|(of, _, at)| of == token && at.elapsed() < GOOD_FOR);
+        own.map(|(_, who, _)| who.clone())
+    }
+
+    fn keep(&self, own: Option<(Secret, Who, Instant)>) {
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = own;
+    }
+}
+
 /// The id of who the token is of, when it has this right.
-async fn who(token: &Secret, right: &str) -> Result<String, Not> {
+async fn who(known: &Known, token: &Secret, right: &str) -> Result<String, Not> {
     debug_assert!(RIGHTS.contains(&right));
+    let who = match known.of(token) {
+        Some(who) => who,
+        None => {
+            let who = asked_who(token).await?;
+            known.keep(Some((token.clone(), who.clone(), Instant::now())));
+            who
+        }
+    };
+    let has = who.rights.iter().any(|own| own == right);
+    has.then_some(who.id).ok_or_else(|| said(AGAIN))
+}
+
+async fn asked_who(token: &Secret) -> Result<Who, Not> {
     let url = Url::parse(&format!("{ID}/oauth2/validate")).map_err(|_| said(ODD))?;
     let own = format!("OAuth {}", token.expose());
     let ask = Ask {
         headers: &[("Authorization", own.as_str())],
-        pace: Pace::Person,
         largest: LARGEST,
         ..Ask::of(url)
     };
@@ -112,14 +158,15 @@ async fn who(token: &Secret, right: &str) -> Result<String, Not> {
         _ => return Err(said(ODD)),
     }
     let answer = answer.json();
-    let has = |all: &Value| {
-        all.as_array()
-            .is_some_and(|all| all.iter().any(|one| one == right))
-    };
-    if answer["client_id"] != CLIENT || !has(&answer["scopes"]) {
+    if answer["client_id"] != CLIENT {
         return Err(said(AGAIN));
     }
-    id_of(&answer["user_id"]).ok_or_else(|| said(ODD))
+    let id = id_of(&answer["user_id"]).ok_or_else(|| said(ODD))?;
+    let rights = answer["scopes"].as_array().into_iter().flatten();
+    let rights = rights
+        .filter_map(|one| one.as_str().map(str::to_string))
+        .collect();
+    Ok(Who { id, rights })
 }
 
 /// An id of Twitch is digits, and it goes into an address.
@@ -129,28 +176,141 @@ fn id_of(value: &Value) -> Option<String> {
     is_id.then(|| id.to_string())
 }
 
-async fn send(
-    token: &Secret,
-    method: &str,
-    path: &str,
-    query: &[(&str, &str)],
-    body: Option<&Value>,
-) -> Result<Said, Not> {
-    let mut url = Url::parse(&format!("{API}{path}")).map_err(|_| said(ODD))?;
-    if !query.is_empty() {
-        url.query_pairs_mut().extend_pairs(query);
+/// One press, from the last look at who asked to the answer.
+struct Press<'a> {
+    context: &'a Context,
+    known: &'a Known,
+    asked: &'a Asked,
+    /// It went out, and until there is an answer nobody knows whether it was done.
+    is_sent: AtomicBool,
+}
+
+impl Press<'_> {
+    /// Sends it, unless whoever asked was told meanwhile that it wasn't done, or the user turned it off.
+    async fn send(
+        &self,
+        token: &Secret,
+        method: &str,
+        path: &str,
+        query: &[(&str, &str)],
+        body: Option<&Value>,
+    ) -> Result<Said, Not> {
+        let mut url = Url::parse(&format!("{API}{path}")).map_err(|_| said(ODD))?;
+        if !query.is_empty() {
+            url.query_pairs_mut().extend_pairs(query);
+        }
+        let bearer = format!("Bearer {}", token.expose());
+        let ask = Ask {
+            headers: &[("Authorization", bearer.as_str()), ("Client-Id", CLIENT)],
+            sent: Some(Sent::Json(method, body)),
+            // It waits behind nothing else that is asked of Twitch.
+            aside: true,
+            largest: LARGEST,
+            takes_any: true,
+            ..Ask::of(url)
+        };
+        if !is_on(self.context) {
+            return Err(said(OFF));
+        }
+        if self.asked.is_gone() {
+            return Err(said(SLOW));
+        }
+        self.is_sent.store(true, Ordering::Relaxed);
+        let answer = Net::shared().map_err(Not::Said)?.service(&ask).await;
+        let answer = answer.map_err(|_| said(BUSY))?;
+        if answer.status == 401 {
+            // Refused, so it can be sent again with a new token.
+            self.is_sent.store(false, Ordering::Relaxed);
+            self.known.keep(None);
+            return Err(Not::Token);
+        }
+        Ok(answer)
     }
-    let bearer = format!("Bearer {}", token.expose());
-    let ask = Ask {
-        headers: &[("Authorization", bearer.as_str()), ("Client-Id", CLIENT)],
-        sent: Some(Sent::Json(method, body)),
-        pace: Pace::Person,
-        largest: LARGEST,
-        takes_any: true,
-        ..Ask::of(url)
-    };
-    let answer = Net::shared().map_err(Not::Said)?.service(&ask).await;
-    answer.map_err(|_| said(BUSY))
+
+    async fn done(&self, token: Secret, act: &Act) -> Result<(), Not> {
+        let own = who(self.known, &token, act.right()).await?;
+        let own = own.as_str();
+        let answer = match act {
+            Act::Clip => {
+                let query = [("broadcaster_id", own)];
+                self.send(&token, "POST", "/helix/clips", &query, None)
+                    .await?
+            }
+            Act::Marker => {
+                let body = json!({ "user_id": own });
+                self.send(&token, "POST", "/helix/streams/markers", &[], Some(&body))
+                    .await?
+            }
+            Act::Info {
+                title,
+                category: named,
+            } => {
+                let mut body = json!({});
+                if let Some(title) = title {
+                    body["title"] = title.as_str().into();
+                }
+                // Before anything is changed: a wrong name changes neither.
+                if let Some(name) = named {
+                    body["game_id"] = category(&token, name).await?.into();
+                }
+                let query = [("broadcaster_id", own)];
+                self.send(&token, "PATCH", "/helix/channels", &query, Some(&body))
+                    .await?
+            }
+            Act::Ad(seconds) => {
+                let body = json!({ "broadcaster_id": own, "length": seconds });
+                self.send(
+                    &token,
+                    "POST",
+                    "/helix/channels/commercial",
+                    &[],
+                    Some(&body),
+                )
+                .await?
+            }
+            Act::Shoutout(name) => {
+                let to = get(
+                    token.clone(),
+                    "/helix/users",
+                    &[("login", name.as_str())],
+                    Pace::Own,
+                )
+                .await?;
+                let no = || said("Twitch has no such channel. Check the name for the shout-out.");
+                let to = id_of(&to["data"][0]["id"]).ok_or_else(no)?;
+                let query = [
+                    ("from_broadcaster_id", own),
+                    ("to_broadcaster_id", to.as_str()),
+                    ("moderator_id", own),
+                ];
+                self.send(&token, "POST", "/helix/chat/shoutouts", &query, None)
+                    .await?
+            }
+        };
+        match answer.status {
+            200..=299 if matches!(act, Act::Ad(_)) => ad_of(&answer),
+            200..=299 => Ok(()),
+            status => Err(said(why(act, status))),
+        }
+    }
+}
+
+/// Twitch says 200 also for an ad that it didn't run, and why in its own words.
+fn ad_of(answer: &Said) -> Result<(), Not> {
+    let answer = answer.json();
+    let ad = &answer["data"][0];
+    if ad["length"].as_u64().is_some_and(|length| length > 0) {
+        return Ok(());
+    }
+    if !ad.is_object() {
+        return Err(said(BUSY));
+    }
+    let wait = ad["retry_after"].as_u64().filter(|seconds| *seconds > 0);
+    Err(match wait.map(|seconds| seconds.div_ceil(60)) {
+        Some(1) => said("Twitch ran no ad. Try again in a minute."),
+        Some(minutes) => Not::Said(format!("Twitch ran no ad. Try again in {minutes} minutes.")),
+        None => said("Twitch ran no ad. Try again later."),
+    })
 }
 
 /// Why it wasn't done, in our words: those of Twitch are for programmers.
@@ -183,93 +343,60 @@ fn why(act: &Act, status: u16) -> &'static str {
     }
 }
 
-/// The id of the category that is called just this.
+/// The id of the category that is called just this. By its name first: a search lists the most watched, and a rare one isn't among them.
 async fn category(token: &Secret, name: &str) -> Result<String, Not> {
-    let found = get(
-        token.clone(),
-        "/helix/search/categories",
-        Some(("query", name)),
-    )
-    .await?;
-    let mut all = found["data"].as_array().into_iter().flatten();
     let is_it = |one: &&Value| {
         let own = one["name"].as_str().unwrap_or_default();
         own.to_lowercase() == name.to_lowercase()
     };
-    let id = all.find(is_it).and_then(|one| id_of(&one["id"]));
-    id.ok_or_else(|| Not::Said(format!("Twitch has no category called {name}.")))
-}
-
-async fn done(token: Secret, act: &Act) -> Result<(), Not> {
-    let own = who(&token, act.right()).await?;
-    let own = own.as_str();
-    let answer = match act {
-        Act::Clip => {
-            let query = [("broadcaster_id", own)];
-            send(&token, "POST", "/helix/clips", &query, None).await?
+    for (path, query) in [
+        ("/helix/games", vec![("name", name)]),
+        (
+            "/helix/search/categories",
+            vec![("query", name), ("first", "100")],
+        ),
+    ] {
+        let found = get(token.clone(), path, &query, Pace::Own).await?;
+        let mut all = found["data"].as_array().into_iter().flatten();
+        if let Some(id) = all.find(is_it).and_then(|one| id_of(&one["id"])) {
+            return Ok(id);
         }
-        Act::Marker => {
-            let body = json!({ "user_id": own });
-            send(&token, "POST", "/helix/streams/markers", &[], Some(&body)).await?
-        }
-        Act::Info {
-            title,
-            category: named,
-        } => {
-            let mut body = json!({});
-            if let Some(title) = title {
-                body["title"] = title.as_str().into();
-            }
-            // Before anything is changed: a wrong name changes neither.
-            if let Some(name) = named {
-                body["game_id"] = category(&token, name).await?.into();
-            }
-            let query = [("broadcaster_id", own)];
-            send(&token, "PATCH", "/helix/channels", &query, Some(&body)).await?
-        }
-        Act::Ad(seconds) => {
-            let body = json!({ "broadcaster_id": own, "length": seconds });
-            send(
-                &token,
-                "POST",
-                "/helix/channels/commercial",
-                &[],
-                Some(&body),
-            )
-            .await?
-        }
-        Act::Shoutout(name) => {
-            let to = get(
-                token.clone(),
-                "/helix/users",
-                Some(("login", name.as_str())),
-            )
-            .await?;
-            let no = || said("Twitch has no such channel. Check the name for the shout-out.");
-            let to = id_of(&to["data"][0]["id"]).ok_or_else(no)?;
-            let query = [
-                ("from_broadcaster_id", own),
-                ("to_broadcaster_id", to.as_str()),
-                ("moderator_id", own),
-            ];
-            send(&token, "POST", "/helix/chat/shoutouts", &query, None).await?
-        }
-    };
-    match answer.status {
-        200..=299 => Ok(()),
-        401 => Err(Not::Token),
-        status => Err(said(why(act, status))),
     }
+    Err(Not::Said(format!("Twitch has no category called {name}.")))
 }
 
-/// Does one, and says how it went.
-pub(super) async fn act(context: &Context, saved: Option<&Connection>, command: &Command) -> Went {
-    if context.setting(ON) != Some(Value::Bool(true)) {
+fn is_on(context: &Context) -> bool {
+    context.setting(ON) == Some(Value::Bool(true))
+}
+
+/// Does one, and says how it went before whoever asked gives up. One that nobody waits for any more isn't done: they were told so.
+pub(super) async fn one(context: &Context, known: &Known, asked: Asked) {
+    if asked.is_gone() {
+        return;
+    }
+    let press = Press {
+        context,
+        known,
+        asked: &asked,
+        is_sent: AtomicBool::new(false),
+    };
+    let went = timeout_at(asked.at + LASTS, act(&press)).await;
+    let is_sent = press.is_sent.into_inner();
+    let went = went.unwrap_or_else(|_| Err(if is_sent { BUSY } else { SLOW }.into()));
+    asked.answer(went);
+}
+
+async fn act(press: &Press<'_>) -> Went {
+    let Press { context, asked, .. } = press;
+    if !is_on(context) {
         return Err(OFF.into());
     }
-    let act = Act::of(command)?;
-    let saved = saved.ok_or(NO_ONE)?;
-    let done = with_token(context, "twitch", &saved.id, |token| done(token, &act)).await;
+    let act = Act::of(&asked.command)?;
+    let saved = context.connections().into_iter().next().ok_or(NO_ONE)?;
+    let done = with_token(context, "twitch", &saved.id, |token| {
+        press.done(token, &act)
+    })
+    .await;
     done.map_err(|not| match not {
         Not::Said(why) => why,
         Not::Token | Not::SignedOut => NO_ONE.into(),
@@ -280,6 +407,28 @@ pub(super) async fn act(context: &Context, saved: Option<&Connection>, command: 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_ad_that_twitch_didnt_run_isnt_done() {
+        let of = |body: Value| {
+            let went = ad_of(&Said {
+                status: 200,
+                body: body.to_string().into_bytes(),
+                is_whole: true,
+                headers: Default::default(),
+            });
+            went.map_err(|not| match not {
+                Not::Said(why) => why,
+                _ => String::new(),
+            })
+        };
+        let ad = |length: u64, wait: u64| json!({ "data": [{ "length": length, "message": "x", "retry_after": wait }] });
+        assert_eq!(of(ad(60, 480)), Ok(()));
+        let later = "Twitch ran no ad. Try again in 7 minutes.";
+        assert_eq!(of(ad(0, 400)), Err(later.into()));
+        assert!(of(ad(0, 0)).is_err());
+        assert_eq!(of(Value::Null), Err(BUSY.into()));
+    }
 
     #[test]
     fn what_is_typed_is_looked_at_before_anything_is_sent() {

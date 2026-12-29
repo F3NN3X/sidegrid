@@ -5,7 +5,7 @@ use super::resolve::Frame;
 use crate::bundle;
 use crate::explain::join;
 use crate::finding::Rule;
-use crate::foreign::TWITCH;
+use crate::foreign::is_for_audience;
 use crate::levels;
 use crate::limit::is_over;
 use crate::names::{Slot, slots};
@@ -150,7 +150,7 @@ impl Check<'_> {
             let is_off = object.get("if").is_some_and(|c| self.is_switched_off(c));
             let is_left = |action: &Value| {
                 let command = action["do"].as_str().unwrap_or_default();
-                is_off && command.starts_with(TWITCH)
+                is_off && is_for_audience(command)
             };
             for key in ["tap", "hold"] {
                 if let Some(action) = object.get(key).filter(|action| !is_left(action)) {
