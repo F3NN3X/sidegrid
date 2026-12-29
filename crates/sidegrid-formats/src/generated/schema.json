@@ -15636,6 +15636,53 @@
       ],
       "additionalProperties": false
     },
+    "WireFound": {
+      "title": "WireFound",
+      "description": "The answer of POST /api/search to words. It goes to who asked and is kept nowhere under those words.",
+      "type": "object",
+      "properties": {
+        "found": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "song",
+                  "album",
+                  "artist",
+                  "playlist"
+                ]
+              },
+              "uri": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "by": {
+                "type": "string",
+                "description": "The artists. Left out: it has none, or it is a playlist."
+              },
+              "explicit": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "kind",
+              "uri",
+              "title"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "found"
+      ],
+      "additionalProperties": false
+    },
     "WireGetFont": {
       "title": "WireGetFont",
       "description": "POST /api/fonts: has a font from Google fetched into the library. The answer is WireAddedFile, with the name of its first file.",
@@ -19141,6 +19188,33 @@
       ],
       "additionalProperties": false
     },
+    "WireSearch": {
+      "title": "WireSearch",
+      "description": "The body of POST /api/search: what somebody looks for in Spotify on a display, or what they play of what was found. Only a display can, and only from a card that opens the search.",
+      "type": "object",
+      "properties": {
+        "card": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "The card it comes from, by its id on the screen."
+        },
+        "find": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "The words. Only the first 100 characters count."
+        },
+        "play": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Instead of words: what is to be played, by the uri it was found with."
+        }
+      },
+      "required": [
+        "card"
+      ],
+      "additionalProperties": false
+    },
     "WireSecure": {
       "title": "WireSecure",
       "description": "GET /api/secure, and the answer of whatever changes it: https for other devices, and the certificate they need for that.",
@@ -20845,6 +20919,10 @@
         "date": {
           "type": "string",
           "description": "The language dates are written in, such as en-GB."
+        },
+        "language": {
+          "type": "string",
+          "description": "The language of the PC, such as nb-NO, whatever is chosen for dates. Keys to type with follow it."
         }
       },
       "required": [

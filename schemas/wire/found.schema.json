@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireFound",
+  "description": "The answer of POST /api/search to words. It goes to who asked and is kept nowhere under those words.",
+  "type": "object",
+  "properties": {
+    "found": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "song",
+              "album",
+              "artist",
+              "playlist"
+            ]
+          },
+          "uri": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "description": "The artists. Left out: it has none, or it is a playlist."
+          },
+          "explicit": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "uri",
+          "title"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "found"
+  ],
+  "additionalProperties": false
+}

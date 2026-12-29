@@ -69,6 +69,10 @@ export function Panels(reads: Reads) {
       </Panel>
     );
   }
+  if ("searches" in panel) {
+    const { View, ...given } = panel;
+    return <View {...given} />;
+  }
   const ask = asks.find(({ id }) => id === panel.ask);
   return ask ? <Ask key={ask.id} of={ask} scope={own} /> : null;
 }

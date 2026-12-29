@@ -11,7 +11,7 @@ use services::{Accounts, accounts};
 use sidegrid_formats::types::WireSignIn;
 use std::time::{Duration, Instant};
 use studio::{STAND_IN, Studio, which, with};
-use support::Page;
+use support::{Page, told};
 
 const TITLE: &str = "Paper Boats 5519";
 
@@ -240,4 +240,144 @@ fn playlists_say_why_to_sign_in_again_and_play_from_a_song() {
     assert!(last().contains("spotify:playlist:Cd2"));
     // A song that isn't on the page is none.
     assert!(start(json!({ "from": "ab1", "song": "1-c3" })).0 >= 400);
+}
+
+/// A display that shows this widget, and the key it has.
+fn display(studio: &Studio, name: &str, widget: &str) -> String {
+    let server = &studio.server;
+    let doc = json!({
+        "format": 1, "title": name, "size": { "width": 800, "height": 480 }, "grid": { "columns": 1, "rows": 1 },
+        "theme": "sidegrid/classic",
+        "pages": [{ "id": "one", "title": "One", "cards": [{ "id": "a", "widget": widget, "at": [0, 0, 1, 1] }] }]
+    });
+    let path = format!("/api/files/screens/{name}");
+    let new = [("If-None-Match", "*")];
+    let done = server.as_app("PUT", &path, &new, doc.to_string().as_bytes());
+    assert_eq!(done.status, 201, "{}", String::from_utf8_lossy(&done.body));
+    let (typed, secret) = server.wait();
+    let more = json!({ "title": name, "screen": format!("mine/{name}") });
+    assert_eq!(server.let_in("displays", &typed, &more).status, 201);
+    let paired = told(&server.fetch(&secret));
+    format!("Bearer {}", paired["key"].as_str().expect("a key"))
+}
+
+#[test]
+fn what_one_display_searches_for_reaches_nobody_else() {
+    const WORDS: &str = "harbour lights 7741";
+    const FOUND: &str = "Quiet Water 6620";
+    let accounts = accounts();
+    let row = |kind: &str, id: &str, name: &str| json!({ "uri": format!("spotify:{kind}:{id}"), "name": name });
+    accounts.state().spotify.insert(
+        "/search",
+        json!({
+            "tracks": { "items": [row("track", "a1", FOUND)] }, "albums": { "items": [row("album", "b2", "Tides")] }
+        }),
+    );
+    let studio = Studio::start("spotify-search", accounts.at, "spotify");
+    let id = studio.add(&json!({ "for": "spotify", "fields": { "client": "cid" } }));
+    sign_in(&studio, &accounts, &id);
+    studio.until(&id, "ok");
+    let mine = display(&studio, "mine", "sidegrid/playlists-spotify");
+    let other = display(&studio, "other", "sidegrid/playlists-spotify");
+    let music = display(&studio, "music", "sidegrid/music-spotify");
+    let ask = |key: &str, mut body: Value| {
+        body["card"] = "a".into();
+        let as_it = [("Authorization", key)];
+        let body = body.to_string();
+        let reply = studio
+            .server
+            .ask("POST", "/api/search", &as_it, body.as_bytes());
+        let said = String::from_utf8_lossy(&reply.body).to_string();
+        (reply.status, said)
+    };
+    let find = |key: &str, words: &str| ask(key, json!({ "find": words }));
+    let searches = || accounts.state().count("/v1/search?");
+    let mut hears = Page::with(&studio.server, &other, "names=spotify.on");
+    studio.value("spotify.on", &|on| *on == false);
+
+    let (status, said) = find(&mine, &format!(" {WORDS}\n"));
+    assert_eq!(status, 200, "{said}");
+    assert!(
+        said.contains(FOUND) && said.contains("spotify:album:b2"),
+        "{said}"
+    );
+    let asked = accounts.state().asked.join("\n");
+    assert!(
+        asked.contains("q=harbour+lights+7741&") && asked.contains("limit=10"),
+        "{asked}"
+    );
+    // The same again costs Spotify nothing.
+    assert_eq!((find(&mine, WORDS).0, searches()), (200, 1));
+
+    // Not from a card that has no search, not the app, and not by the way of all other commands.
+    assert_eq!(find(&music, WORDS).0, 403);
+    let as_app = json!({ "card": "a", "find": WORDS });
+    assert_eq!(studio.ask("POST", "/api/search", &as_app).0, 403);
+    let hidden = json!({ "do": "spotify.find", "card": "a", "with": { "words": "x" } });
+    assert!(studio.ask("POST", "/api/do", &hidden).0 >= 400);
+    assert_eq!(searches(), 1);
+
+    // One that waits for its turn, and that nobody waits for any more, is never asked.
+    {
+        let mut state = accounts.state();
+        (state.slow_at, state.slow) = ("/v1/search", Duration::from_millis(1500));
+    }
+    std::thread::scope(|all| {
+        let first = all.spawn(|| find(&mine, "first").0);
+        studio.wait("it is asked", || (searches() == 2).then_some(()));
+        use std::io::Write;
+        let host = format!("127.0.0.1:{}", studio.server.port);
+        let body = json!({ "card": "a", "find": "left behind" }).to_string();
+        let mut left = std::net::TcpStream::connect(&host).expect("connected");
+        let long = body.len();
+        write!(left, "POST /api/search HTTP/1.1\r\nHost: {host}\r\nAuthorization: {other}\r\nContent-Type: application/json\r\nContent-Length: {long}\r\n\r\n{body}").expect("asked");
+        std::thread::sleep(Duration::from_millis(300));
+        drop(left);
+        assert_eq!(first.join().expect("an answer"), 200);
+    });
+    accounts.state().slow = Duration::ZERO;
+    assert_eq!((find(&mine, "third").0, searches()), (200, 3));
+
+    // It plays just what was touched, and then the other display is told that something plays.
+    accounts.state().player =
+        json!({ "is_playing": true, "item": { "uri": "spotify:track:zz", "name": "Else" } });
+    let play = |uri: &str| ask(&mine, json!({ "play": uri })).0;
+    let last = || {
+        let asked = accounts.state().asked.clone();
+        let plays = |asked: &&String| asked.starts_with("/v1/me/player/play");
+        asked.iter().rfind(plays).cloned().unwrap_or_default()
+    };
+    assert_eq!(play("spotify:track:a1"), 202);
+    assert!(
+        last().contains(r#"{"uris":["spotify:track:a1"]}"#),
+        "{}",
+        last()
+    );
+    assert_eq!(play("spotify:album:b2"), 202);
+    assert!(last().contains("spotify:album:b2"), "{}", last());
+    assert!(play("spotify:user:b2") >= 400);
+    let heard = hears.heard(r#""spotify.on":true"#).expect("it is told");
+    assert_eq!(
+        which(heard.as_bytes(), &[WORDS, FOUND]).collect::<Vec<_>>(),
+        [""; 0]
+    );
+
+    // A break holds it, and what is known already is still told.
+    accounts.state().rests = Some(20_000);
+    let (status, said) = find(&mine, "something new");
+    assert!(
+        status >= 400 && said.contains("wants a break until"),
+        "{said}"
+    );
+    let before = searches();
+    assert!(find(&other, "another one").0 >= 400);
+    assert_eq!((searches(), find(&mine, WORDS).0), (before, 200));
+
+    studio.get("/api/report");
+    let keys = [WORDS, "harbour+lights", FOUND];
+    let mut found = Vec::new();
+    assert!(with(&studio.server.root, &keys, &mut found) > 0);
+    assert_eq!(found, [""; 0]);
+    let heard = studio.heard.lock().expect("kept").clone();
+    assert_eq!(which(&heard, &keys).collect::<Vec<_>>(), [""; 0]);
 }

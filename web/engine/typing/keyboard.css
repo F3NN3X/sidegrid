@@ -1,0 +1,48 @@
+/* The keys share the room there is, in lines as high as each other. None is smaller than a finger needs (40 px, as in fingers.ts): the gap
+   between two is a part of it. */
+.typing {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 168px;
+  max-height: 480px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.typing[hidden] {
+  display: none;
+}
+.typing > .line {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 42px;
+}
+.typing > .line > i {
+  flex: 0 1 0;
+}
+.typing > .line > .button {
+  flex: 1 1 0;
+  align-self: stretch;
+  min-width: 0;
+  min-height: 0;
+  margin: 1px;
+  padding: 0;
+  font-size: 18px;
+  touch-action: none;
+}
+.typing > [data-last] > .button {
+  font-size: 15px;
+}
+.typing[data-none] {
+  justify-content: center;
+  gap: 12px;
+}
+.typing[data-none] > p {
+  margin: 0;
+  font-size: 16px;
+}
+.typing[data-none] > .line {
+  flex: none;
+  min-height: 48px;
+}

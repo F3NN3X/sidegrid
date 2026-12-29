@@ -46,6 +46,7 @@ mod rounds;
 mod rules;
 mod rust_panel;
 pub mod scenes;
+mod search;
 mod secure;
 mod send;
 mod sensors;
@@ -100,6 +101,7 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 pub use ticket::Tickets;
+use tokio::task::AbortHandle;
 
 /// So many times it is asked again whether the displays were told of something that was saved.
 const AGAIN: u32 = 30;
@@ -277,6 +279,15 @@ fn elsewhere(shared: &Shared, request: &Request) -> Option<Response> {
     Some(answer)
 }
 
+/// Ends a task when whoever waits for it is gone.
+struct Ends(AbortHandle);
+
+impl Drop for Ends {
+    fn drop(&mut self) {
+        self.0.abort();
+    }
+}
+
 async fn gate(State(shared): State<Arc<Shared>>, request: Request, next: Next) -> Response {
     let own = Arc::clone(&shared);
     let told = match let_in(&shared, &request) {
@@ -292,9 +303,13 @@ async fn gate(State(shared): State<Arc<Shared>>, request: Request, next: Next) -
         Some(answer) => answer,
         // On its own, so a panic ends this answer and not the connection, and a write goes on when whoever asked is gone. The log
         // has the text of a panic already.
-        None => tokio::spawn(next.run(request))
-            .await
-            .unwrap_or_else(|_| Wrong::failed().into_response()),
+        None => {
+            let run = tokio::spawn(next.run(request));
+            // A search saves nothing, and one that nobody waits for would hold up the next.
+            let _ends = (path == search::PATH).then(|| Ends(run.abort_handle()));
+            run.await
+                .unwrap_or_else(|_| Wrong::failed().into_response())
+        }
     };
     let is = |answer: &Response, kind: &str| {
         let found = answer.headers().get(header::CONTENT_TYPE);

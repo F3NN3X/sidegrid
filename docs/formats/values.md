@@ -773,6 +773,7 @@ What plays in your Spotify on any device, with buttons for it.
 | `spotify.move` | Play on another device | device (text) |
 | `spotify.look` | Look for devices with Spotify | nothing |
 | `spotify.start` | Play a Spotify playlist | from (text), song (text) |
+| `spotify.search` | Search in Spotify | nothing |
 | `spotify.open` | Open Spotify on this PC | from (text) |
 
 ### Steam

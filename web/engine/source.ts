@@ -1,8 +1,10 @@
 // What a stage is given to draw. The engine asks for nothing itself and knows no address: a display hands it the live ones, a preview
 // samples.
+import type { ComponentType } from "react";
 import type {
   WireAnswerAgent,
   WireDo,
+  WireFound,
   WireHistory,
   WireOwnScreen,
   WireTheme,
@@ -10,6 +12,7 @@ import type {
   WireUnits,
   WireValue,
 } from "../formats/types";
+import type { Scope } from "./scope";
 
 /** The values, as a live connection has them (see values/live.ts). */
 export interface Values {
@@ -85,6 +88,18 @@ export interface Sites {
   again(node: HTMLElement): void;
 }
 
+/** The search in Spotify, for the card with this id. */
+export interface Search {
+  /** The device brings a keyboard, or can have one. In a window of the app nobody can type. */
+  hasKeyboard: boolean;
+  /** What draws it (over/search.tsx). It is loaded for the first touch, and fails when it can't be. */
+  panel(): Promise<ComponentType<{ searches: Search; scope: Scope }>>;
+  /** What is found, or why nothing came. It is for this display alone. */
+  find(card: string, words: string, stop: AbortSignal): Promise<{ found?: WireFound["found"]; why?: string }>;
+  /** Plays one that was found, by its uri. */
+  play(card: string, uri: string): Promise<Went>;
+}
+
 /** What stays the same as long as the stage is there. */
 export interface Source {
   values: Values;
@@ -118,6 +133,8 @@ export interface Source {
   font(name: string): Promise<FontFile[]>;
   /** Sends a command, now or never: one that can't go out at once isn't kept. `last`: the page may be closing. */
   run(command: WireDo, last?: boolean): Promise<Went>;
+  /** Left out: nothing is searched for here. */
+  search?: Search;
   /** Says what a finger chose, such as a page. Who decides says when that is shown. */
   touch(touch: WireTouch): Promise<Went>;
   /** Says what somebody answers to a request of an agent. */

@@ -22,6 +22,7 @@ mod api;
 mod lists;
 mod now;
 mod open;
+mod search;
 
 use api::{Api, Break, How, NOWHERE, PLAYLISTS, PRESS, cover};
 use lists::{Held, LISTS, Of, PAGE, Page, SONGS, Shelf};
@@ -310,6 +311,8 @@ struct Card<'a> {
     lists: Tries,
     covers: Tries,
     shelf: Shelf,
+    /// What was searched for lately.
+    lately: search::Lately,
 }
 
 impl<'a> Card<'a> {
@@ -343,6 +346,7 @@ impl<'a> Card<'a> {
             lists: Tries::default(),
             covers: Tries::default(),
             shelf: Shelf::default(),
+            lately: search::Lately::default(),
         }
     }
 
@@ -402,6 +406,7 @@ impl<'a> Card<'a> {
                 () = sleep_until(self.next), if is_due && reading.is_none() => {}
                 _ = beat.tick() => {
                     ctx.fresh();
+                    self.lately.let_go();
                     if seen.elapsed() > FORGET && (self.read.is_some() || !self.shelf.is_empty()) {
                         self.forget();
                         self.next = Instant::now();
@@ -576,6 +581,7 @@ impl<'a> Card<'a> {
             // The server says it at the connection. Signing in again wakes this up.
             Not::SignedOut => {
                 self.forget();
+                self.lately = search::Lately::default();
                 return self.show_trouble(Some(SIGN_IN));
             }
             Not::Waiting | Not::Token => return,
@@ -658,6 +664,11 @@ impl<'a> Card<'a> {
             press: Some(asked),
             ..self.api
         };
+        let text = |key: &str| command.with[key].as_str().unwrap_or_default();
+        if name == search::FIND {
+            asked.find(self.find(api, text("words")).await.map_err(say)?);
+            return Ok(());
+        }
         let done = self.ask(api, name, command).await;
         if !matches!(name, "look" | "like") {
             self.next = Instant::now() + AFTER;
@@ -748,6 +759,14 @@ impl<'a> Card<'a> {
             }
             "like" => self.like(api, command).await?,
             "start" => self.start(api, command).await?,
+            search::PLAY => {
+                let uri = command.with["uri"].as_str().unwrap_or_default();
+                let body = search::played(uri);
+                let body = body.ok_or_else(|| Not::Said("This can't be played here.".into()))?;
+                let how = How::Do("PUT", Some(&body));
+                api.call(how, "player/play", &[]).await?;
+                self.has_queue = false;
+            }
             "move" => {
                 let to = command.with["device"].as_str().unwrap_or_default();
                 if !is_device(to) {
@@ -874,6 +893,21 @@ impl<'a> Card<'a> {
         };
         self.ctx.publish(all);
         self.hold(page, STAYS, songs);
+    }
+
+    /// What Spotify finds for these words. A break holds this as everything else, and is said by whoever asked.
+    async fn find(&mut self, api: Api<'_>, typed: &str) -> Result<Value, Not> {
+        let words = search::words(typed);
+        let words = words.ok_or_else(|| Not::Said("Type something to search for.".into()))?;
+        if let Some(found) = self.lately.get(&words) {
+            return Ok(found);
+        }
+        let limit = "10";
+        let with = [("q", &*words), ("type", search::TYPES), ("limit", limit)];
+        let said = api.call(How::Get, "/search", &with).await?;
+        let found = search::found(&said.unwrap_or_default());
+        self.lately.keep(&words, &found);
+        Ok(found)
     }
 
     /// Plays a playlist or Liked Songs, from the song that was touched.

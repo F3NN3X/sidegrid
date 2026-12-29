@@ -1,6 +1,6 @@
 //! Runs a source, and runs it again when it ends. Each source has a task of its own, so none can hold up another.
 use crate::host::{Context, Host, Source};
-use crate::reading::{Asked, Command, State, Stop, Went};
+use crate::reading::{Asked, Command, Found, State, Stop, Went};
 use crate::wake::Wakes;
 use std::sync::Arc;
 use std::time::Duration;
@@ -69,12 +69,22 @@ impl Asks {
 
     /// The same, and how to hear how it went, from a source that says so. None when the source does not take it.
     pub fn ask(&self, command: Command) -> Option<Option<oneshot::Receiver<Went>>> {
+        self.ask_for(command, Found::default())
+    }
+
+    /// The same, for a command that brings something back: it is in `found` once it is done.
+    pub fn ask_for(
+        &self,
+        command: Command,
+        found: Found,
+    ) -> Option<Option<oneshot::Receiver<Went>>> {
         if !self.answers {
             return self.command(command).then_some(None);
         }
         let (went, hears) = oneshot::channel();
         let asked = Asked {
             went: Some(went),
+            found,
             ..command.into()
         };
         self.commands.try_send(asked).ok()?;

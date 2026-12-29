@@ -1,7 +1,8 @@
 // What a display gives the engine: the live connection, and what else is asked of the server for a screen.
-import type { Playable, Sites, Source, ThemeAsked, Went } from "../engine/source.ts";
+import type { Playable, Search, Sites, Source, ThemeAsked, Went } from "../engine/source.ts";
 import type { Live } from "../engine/values/live.ts";
-import type { WireError, WireFont, WireHistory, WireStreamAddress, WireTheme } from "../formats/types.ts";
+import type { WireError, WireFont, WireFound, WireHistory, WireStreamAddress, WireTheme } from "../formats/types.ts";
+import { appHere } from "./app.ts";
 import { frameOf } from "./frame.ts";
 import { ask, send } from "./server.ts";
 
@@ -219,6 +220,13 @@ const done = async (path: string, body: unknown, options?: RequestInit) =>
 /** Milliseconds an answer is waited for: a plugin's command is only answered when its server has done it. */
 const [ANSWERS, OF_PLUGIN] = [10_000, 40_000];
 
+interface Asks {
+  /** What is done with an answer that has more in it than that it was done. */
+  read?: (answer: Response) => Promise<void>;
+  /** Nobody waits for it any more. */
+  stop?: AbortSignal;
+}
+
 /**
  * Sends what a finger did, and says how it went. It goes out now or never: without a link it isn't sent, and what is on its way when the
  * link is lost is called back, so nothing that was pressed then happens later.
@@ -228,15 +236,26 @@ function sender(live: Live) {
   live.onStatus((status) => {
     if (status !== "open") for (const one of open) one.abort("lost");
   });
-  return async (path: string, body: unknown, patience = ANSWERS, isLast = false): Promise<Went> => {
+  return async (
+    path: string,
+    body: unknown,
+    patience = ANSWERS,
+    isLast = false,
+    { read, stop }: Asks = {},
+  ): Promise<Went> => {
     if (live.status() !== "open") return { isDone: false, why: "Disconnected. Reconnect before sending." };
     const mine = new AbortController();
     // The up of a key is said also when the link ends.
     if (!isLast) open.add(mine);
     const timer = setTimeout(() => mine.abort("late"), patience);
+    const leave = () => mine.abort("left");
+    stop?.addEventListener("abort", leave);
     try {
       const answer = await send(path, body, { signal: mine.signal, keepalive: isLast });
-      if (answer.ok) return { isDone: true };
+      if (answer.ok) {
+        await read?.(answer);
+        return { isDone: true };
+      }
       const { code, say } = ((await answer.json()) as WireError).error;
       return { isDone: false, why: say, asks: code === "hold" || code === "twice" ? code : undefined };
     } catch {
@@ -246,12 +265,35 @@ function sender(live: Live) {
       return { isDone: false, why: `${why}. Check whether the action took effect before retrying.` };
     } finally {
       clearTimeout(timer);
+      stop?.removeEventListener("abort", leave);
       open.delete(mine);
     }
   };
 }
 /** Milliseconds somebody waits for an alert to go. */
 const SOON = 2000;
+
+/** The search in Spotify. A window of the app never has the focus of the keyboard, and any other page can have it. */
+function searchOf(say: ReturnType<typeof sender>): Search {
+  const PATH = "/api/search";
+  return {
+    get hasKeyboard() {
+      return appHere() === undefined;
+    },
+    panel: async () => (await import("../engine/over/search.tsx")).SearchPanel,
+    async find(card, words, stop) {
+      let found: WireFound["found"] | undefined;
+      const went = await say(PATH, { card, find: words }, ANSWERS, false, {
+        stop,
+        read: async (answer) => {
+          found = ((await answer.json()) as WireFound).found;
+        },
+      });
+      return stop.aborted ? {} : { found, why: went.why };
+    },
+    play: (card, uri) => say(PATH, { card, play: uri }),
+  };
+}
 
 /** `listed` gives the addresses on the user's own network that web pages may be from, as the server says them now. */
 export function sourceOf(
@@ -270,6 +312,7 @@ export function sourceOf(
     sites,
     run: (command, last) => say("/api/do", command, command.do.startsWith("pkg.") ? OF_PLUGIN : ANSWERS, last),
     touch: (touch) => say("/api/touch", touch),
+    search: searchOf(say),
     answer: (answer) => say("/api/answer", answer),
     connection: live.connection,
     onLost: (listener) => live.onStatus((status) => status === "lost" && listener()),

@@ -22,6 +22,13 @@ pub fn note(address: &str) {
     asked().insert(address.to_string(), Instant::now());
 }
 
+/// Whether an address with this in it is held.
+#[cfg(test)]
+pub fn holds(part: &str) -> bool {
+    let all = ASKED.lock().unwrap_or_else(PoisonError::into_inner);
+    all.keys().any(|address| address.contains(part))
+}
+
 /// Waits until this address may be asked again, and counts it as asked.
 pub async fn turn(address: &str) {
     loop {

@@ -3,7 +3,7 @@ use super::{Values, lock};
 use serde_json::{Map, Value, json};
 use sidegrid_formats::embedded_sources;
 use sidegrid_sources::deck::GONE;
-use sidegrid_sources::{Asks, Command, Running};
+use sidegrid_sources::{Asks, Command, Found, Running};
 use std::collections::HashMap;
 use std::sync::Mutex;
 use std::time::Duration;
@@ -131,16 +131,31 @@ impl Values {
         command: &str,
         with: Map<String, Value>,
     ) -> Result<(), NotDone> {
+        self.find(source, command, with).await.map(|_| ())
+    }
+
+    /// The same, for what brings something back. It is told to nobody else. Null: nothing came.
+    pub async fn find(
+        &self,
+        source: &str,
+        command: &str,
+        with: Map<String, Value>,
+    ) -> Result<Value, NotDone> {
         let Some((asks, command)) = self.reached(source, command, with)? else {
-            return Ok(());
+            return Ok(Value::Null);
         };
-        let Some(hears) = asks.ask(command).ok_or(NotDone::Stopped)? else {
-            return Ok(());
+        let found = Found::default();
+        let Some(hears) = asks
+            .ask_for(command, found.clone())
+            .ok_or(NotDone::Stopped)?
+        else {
+            return Ok(Value::Null);
         };
         let went = tokio::time::timeout(PATIENCE, hears).await;
         let nothing = || Err("This wasn't done.".to_string());
         let went = went.map_or_else(|_| nothing(), |heard| heard.unwrap_or_else(|_| nothing()));
-        went.map_err(NotDone::Failed)
+        went.map_err(NotDone::Failed)?;
+        Ok(found.get().cloned().unwrap_or_default())
     }
 
     /// The way to the source that does it. None: it is done already.

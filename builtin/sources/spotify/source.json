@@ -361,6 +361,9 @@
         }
       }
     },
+    "spotify.search": {
+      "title": "Search in Spotify"
+    },
     "spotify.open": {
       "title": "Open Spotify on this PC",
       "with": {

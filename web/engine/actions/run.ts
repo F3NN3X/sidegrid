@@ -3,7 +3,7 @@ import type { Action, Actions } from "../../formats/types";
 import type { To } from "../over/wide";
 import { own } from "../own";
 import type { Scope } from "../scope";
-import type { Went } from "../source";
+import type { Search, Went } from "../source";
 import { pieces } from "../values/names";
 import { isPersonal } from "../values/personal";
 import type { Deed } from "./key";
@@ -16,6 +16,8 @@ const not = (why: string): Went => ({ isDone: false, why });
 type Word = string | number | boolean;
 type Kind = "text" | "number" | "bool";
 const [START_GAME, RUN_SCENE] = ["games.start", "scenes.run"];
+/** It is sent to nobody: the page opens its search. Only a widget that is made for Spotify can name it (`is_bound` in foreign.rs). */
+const SEARCH = "spotify.search";
 /** The server holds these to the card they come from (`is_ours_only` in sidegrid-formats), and all of Twitch, Discord and Streamer.bot. */
 const OF_CARD = [START_GAME, RUN_SCENE, "scenes.stop"];
 /** What acts before the audience of the user's channel (`is_for_audience` there): not even our own widgets do on the screen of a package. */
@@ -148,6 +150,20 @@ interface Way {
   to?: To;
 }
 
+/** Opens the search. It is loaded for the first touch, as most displays never have one. */
+async function search(searches: Search, scope: Scope): Promise<Went> {
+  const { opened } = scope;
+  const { closed } = opened;
+  try {
+    const View = await searches.panel();
+    if (opened.closed === closed) opened.show({ searches, scope, View });
+    return DONE;
+  } catch {
+    // Such as after an update, when the server has other files by now.
+    return not("Search didn't load. Reload this display.");
+  }
+}
+
 async function step(
   action: Action,
   scope: Scope,
@@ -175,6 +191,10 @@ async function step(
   if ("full" in action) {
     if (way.to && !(await scope.wide.comes(way.to))) return not("The page took too long to open. Try again.");
     return scope.wide.turn(scope.card.id, action.full, way.from);
+  }
+  if ("do" in action && scope.command(action.do) === SEARCH) {
+    if (!source.search) return not("Search works on a display.");
+    return search(source.search, scope);
   }
   if ("do" in action) return send(action.do, action.with, scope, { isSure });
   const to = fill("page" in action ? action.page : action.screen, scope);
@@ -215,7 +235,7 @@ export function deedOf(
     ask: (needs === "twice" || sure.length > 1) && asked.length > 0 ? asked.join("\n") : undefined,
     tells: abouts.find((about) => about?.tells)?.tells,
     of: JSON.stringify(all),
-    isSent: commands.length > 0,
+    isSent: commands.some((one) => scope.command(one.do) !== SEARCH),
     isOnce: commands.some((one) => STARTS.includes(scope.command(one.do) ?? "")),
     run: async (isSure) => {
       // While the finger was there, or before the second touch, the card can have gone on to another program. Asked only once: what one

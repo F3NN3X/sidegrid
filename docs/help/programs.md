@@ -56,7 +56,17 @@ The widget **Playlists from Spotify** has your playlists and Liked Songs. Touch 
 - A song from Liked Songs plays, and then those after it, 50 in all. A playlist plays to its end.
 - Spotify doesn't show apps what is in the playlists it makes itself. They still play.
 - Files of your own in a playlist aren't listed. They still play when Spotify comes to them.
-- Whoever can touch the display can read the names of your playlists and start them.
+- Whoever can touch the display can read the names of your playlists and start them. They can also search and play what they find.
+
+### Search in Spotify
+
+Touch the magnifying glass at the top of the card. Type, touch **Search** (the magnifying glass among the keys), and touch what you want to play. An album, an artist or a playlist plays from its start. Spotify gives at most 10 of each kind.
+
+- On a display of this PC, Sidegrid shows its own keys, because the program you work in keeps the keyboard. They follow the region set in Windows (Settings › Time & language › Language & region › Regional format): QWERTY, QWERTZ or AZERTY with the letters of your language, Cyrillic or Greek. **áëñ** has more accents, and **123** has digits and signs. Hold the delete key to go on deleting.
+- On a phone, a tablet or in a browser, touch the field and use the keyboard of the device. If it has none, touch **Keys**.
+- There are no keys for other scripts yet, such as Arabic, Chinese, Hebrew, Hindi, Japanese, Korean and Thai. The search says so, and has Latin letters if you want them. A phone or tablet as a display can type them. Vietnamese has its letters, but not every one with a tone.
+- What you type and find is only on that display. It is gone when you close the search, and after a minute without a touch. This PC keeps what Spotify answered in memory for up to 5 minutes, without your words, so that the same search again doesn't ask Spotify.
+- An **E** marks a song that Spotify calls explicit.
 
 ## Your Discord call
 

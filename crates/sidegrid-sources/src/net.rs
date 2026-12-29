@@ -422,7 +422,9 @@ impl Net {
         if by_person {
             pace::turn(&address).await;
         } else {
-            pace::note(&address);
+            // What a person looks for can be behind the question mark, and is noted nowhere.
+            let end = address.find('?').filter(|_| pace == Pace::Own);
+            pace::note(&address[..end.unwrap_or(address.len())]);
         }
         let sent = tokio::time::timeout(longest, sent)
             .await
