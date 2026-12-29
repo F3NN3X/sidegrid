@@ -71,6 +71,7 @@ const ICONS: Readonly<Record<string, string>> = {
   meld: "scene",
   notices: "bell",
   obs: "record",
+  openrgb: "light",
   ping: "network",
   steam: "game",
   timer: "timer",

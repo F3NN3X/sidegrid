@@ -1,0 +1,445 @@
+//! OpenRGB, over the SDK server that its user turns on: the lights it knows, its profiles, and one color, brightness or nothing for them.
+//! Only on this PC. It answers for nothing it is told, so what is done here is that it was sent. Nobody owns the lights in it: whoever
+//! speaks last is right, so nothing is sent again to win them back.
+use crate::connection::Connection;
+use crate::host::{Context, Run, Source};
+use crate::reading::{Asked, Command, NOT_RUNNING, State, Stop, Went};
+use crate::ticker::every;
+use std::collections::{BTreeMap, HashMap};
+use std::time::Duration;
+use tokio::time::{Instant, sleep};
+
+mod lights;
+mod link;
+#[cfg(test)]
+mod stand_in;
+#[cfg(test)]
+mod tests;
+mod wire;
+
+use lights::{ALL, Kept, Look, Want};
+use link::{Fail, Link};
+use wire::{Device, Put};
+
+const PORT: u16 = 6742;
+/// How long until it is tried again, and at most.
+#[cfg(not(test))]
+const AGAIN: [Duration; 2] = [Duration::from_secs(5), Duration::from_secs(300)];
+#[cfg(test)]
+const AGAIN: [Duration; 2] = [Duration::from_millis(50), Duration::from_millis(200)];
+/// A device that writes each change to its own memory is changed no more often than this.
+#[cfg(not(test))]
+const SAVES: Duration = Duration::from_secs(2);
+#[cfg(test)]
+const SAVES: Duration = Duration::from_millis(400);
+/// What was sent is looked at again after this.
+const AFTER: Duration = Duration::from_secs(1);
+/// Somebody else can change the lights, and nobody says so. The first is for when somebody looks here.
+const LOOKS: [Duration; 2] = [Duration::from_secs(10), Duration::from_secs(60)];
+
+#[derive(Default)]
+pub struct OpenRgb;
+
+impl Source for OpenRgb {
+    fn id(&self) -> &'static str {
+        "openrgb"
+    }
+    fn declares(&self) -> &'static [&'static str] {
+        &["openrgb"]
+    }
+    fn answers(&self) -> bool {
+        true
+    }
+    fn run<'a>(&'a self, ctx: &'a Context) -> Run<'a> {
+        Box::pin(run(ctx))
+    }
+}
+
+/// What was changed from here, also while the line is cut: by the device, and which it is of those that nobody can tell apart.
+type Memory = HashMap<(String, usize), Kept>;
+
+fn port_of(connection: &Connection) -> u16 {
+    let port = connection.number("port").map(|port| port as u16);
+    port.filter(|port| *port > 0).unwrap_or(PORT)
+}
+
+/// Asks once whether OpenRGB is there.
+pub(crate) async fn attempt(connection: &Connection) -> Result<(), String> {
+    let opened = Link::open(port_of(connection)).await;
+    opened.map(|_| ()).map_err(|why| why.say().into())
+}
+
+async fn run(ctx: &Context) -> Result<(), Stop> {
+    let mut memory = Memory::new();
+    loop {
+        let saved = ctx.connections().into_iter().next();
+        let changed = async {
+            loop {
+                ctx.changed().await;
+                if ctx.connections().first() != saved.as_ref() {
+                    break;
+                }
+            }
+        };
+        tokio::select! {
+            biased;
+            () = ctx.stopped() => return Ok(()),
+            () = changed => {}
+            () = keep(ctx, saved.as_ref(), &mut memory) => {}
+        }
+    }
+}
+
+/// Connects, and again when the line was cut.
+async fn keep(ctx: &Context, saved: Option<&Connection>, memory: &mut Memory) {
+    let nothing = || {
+        ctx.publish(lights::nothing());
+        ctx.state(State::Ok { note: None });
+    };
+    nothing();
+    let Some(saved) = saved else {
+        let say = "Add OpenRGB in Data sources first.";
+        return refuse(ctx, say, std::future::pending()).await;
+    };
+    let mut wait = AGAIN[0];
+    loop {
+        let opened = refuse(
+            ctx,
+            "Connecting to OpenRGB. Try again.",
+            Link::open(port_of(saved)),
+        );
+        let why = match opened.await {
+            Ok(link) => {
+                ctx.connection(&saved.id, State::Ok { note: None });
+                wait = AGAIN[0];
+                let why = Session::new(ctx, link, memory).run().await;
+                nothing();
+                why
+            }
+            Err(why) => why,
+        };
+        let code = match why {
+            Fail::NotRunning => NOT_RUNNING,
+            _ => "openrgb",
+        };
+        let (code, say) = (code.to_string(), why.say().to_string());
+        ctx.connection(&saved.id, State::Stopped { code, say });
+        // What trying soon can't mend is left alone for longer.
+        if matches!(why, Fail::Strange | Fail::TooOld) {
+            wait = AGAIN[1];
+        }
+        refuse(ctx, why.say(), sleep(wait)).await;
+        wait = (wait * 2).min(AGAIN[1]);
+    }
+}
+
+/// Waits, and says no to all that is asked meanwhile: done later, it would come out of nowhere.
+async fn refuse<T>(ctx: &Context, say: &str, until: impl Future<Output = T>) -> T {
+    let mut beat = every(Duration::from_secs(5));
+    tokio::pin!(until);
+    loop {
+        tokio::select! {
+            biased;
+            Some(asked) = ctx.asked() => asked.answer(Err(say.into())),
+            done = &mut until => return done,
+            _ = beat.tick() => ctx.fresh(),
+        }
+    }
+}
+
+/// Which devices a command is for, and what it wants of them.
+fn want_of(command: &Command) -> Result<(String, Want), &'static str> {
+    let text = |key: &str| command.with[key].as_str().unwrap_or_default();
+    let id = Some(text("device")).filter(|id| !id.is_empty());
+    let look = |look| Want {
+        look: Some(look),
+        level: None,
+    };
+    let want = match command.name.as_str() {
+        "openrgb.color" => {
+            let color = lights::color_of(text("color"));
+            look(Look::Color(
+                color.ok_or("Choose a color, such as #ff8800.")?,
+            ))
+        }
+        "openrgb.brightness" => {
+            let level = command.with["value"].as_f64().filter(|l| l.is_finite());
+            Want {
+                look: None,
+                level: Some(
+                    level
+                        .ok_or("Choose a brightness from 0 to 100.")?
+                        .clamp(0.0, 100.0),
+                ),
+            }
+        }
+        "openrgb.off" => look(Look::Off),
+        "openrgb.back" => look(Look::Back),
+        _ => return Err("OpenRGB can't do this."),
+    };
+    Ok((id.unwrap_or(ALL).to_string(), want))
+}
+
+struct Session<'a> {
+    ctx: &'a Context,
+    link: Link,
+    memory: &'a mut Memory,
+    devices: Vec<Device>,
+    profiles: Vec<String>,
+    /// What waits until its device may be changed again.
+    waits: BTreeMap<(String, usize), Want>,
+    /// When each that saves by itself was changed last.
+    saved: HashMap<(String, usize), Instant>,
+    /// When all is read again.
+    looks: Instant,
+}
+
+/// Each device with which it is of those with its id.
+fn keys(devices: &[Device]) -> Vec<(String, usize)> {
+    let mut count: HashMap<String, usize> = HashMap::new();
+    let one = |device: &Device| {
+        let id = device.id();
+        let nth = count.entry(id.clone()).or_default();
+        *nth += 1;
+        (id, *nth - 1)
+    };
+    devices.iter().map(one).collect()
+}
+
+impl<'a> Session<'a> {
+    fn new(ctx: &'a Context, link: Link, memory: &'a mut Memory) -> Self {
+        Self {
+            ctx,
+            link,
+            memory,
+            devices: Vec::new(),
+            profiles: Vec::new(),
+            waits: BTreeMap::new(),
+            saved: HashMap::new(),
+            looks: Instant::now(),
+        }
+    }
+
+    /// Until the line is cut: why.
+    async fn run(mut self) -> Fail {
+        let mut tick = every(Duration::from_millis(250));
+        loop {
+            let went = tokio::select! {
+                biased;
+                _ = tick.tick() => self.beat().await,
+                said = self.link.next() => {
+                    // The list is another one. More of these come while OpenRGB still looks for devices.
+                    if self.link.is_changed {
+                        self.looks = self.looks.min(Instant::now() + Duration::from_millis(250));
+                    }
+                    said.map(|_| ())
+                }
+                Some(asked) = self.ctx.asked() => self.answer(asked).await,
+            };
+            if let Err(why) = went {
+                return why;
+            }
+        }
+    }
+
+    async fn beat(&mut self) -> Result<(), Fail> {
+        self.ctx.fresh();
+        let ready: Vec<_> = self
+            .waits
+            .keys()
+            .filter(|key| self.may(key))
+            .cloned()
+            .collect();
+        for key in ready {
+            if let Some(want) = self.waits.remove(&key) {
+                // Whoever asked has gone. The next look says how it is.
+                let _ = self.change(&key, want).await?;
+            }
+        }
+        if self.looks <= Instant::now() {
+            self.look().await?;
+        }
+        Ok(())
+    }
+
+    /// Reads all of it. A device keeps its place only until the list is another one.
+    async fn look(&mut self) -> Result<(), Fail> {
+        (self.devices, self.profiles) = self.link.all().await?;
+        let is_wanted = self.ctx.wanted("openrgb.devices") || self.ctx.wanted("openrgb.profiles");
+        self.looks = Instant::now() + LOOKS[usize::from(!is_wanted)];
+        self.publish();
+        Ok(())
+    }
+
+    fn publish(&self) {
+        let keys = keys(&self.devices);
+        let all = self.devices.iter().zip(&keys);
+        let all = all.filter(|(device, _)| !device.is_hidden);
+        let all: Vec<_> = all
+            .map(|(device, key)| (device, self.memory.get(key)))
+            .collect();
+        self.ctx.publish(lights::readings(&all, &self.profiles));
+    }
+
+    /// Whether this device may be changed now.
+    fn may(&self, key: &(String, usize)) -> bool {
+        self.saved.get(key).is_none_or(|at| at.elapsed() >= SAVES)
+    }
+
+    async fn answer(&mut self, asked: Asked) -> Result<(), Fail> {
+        let went = match asked.command.name.as_str() {
+            "openrgb.profile" => {
+                let name = asked.command.with["profile"].as_str();
+                self.load(name.unwrap_or_default()).await
+            }
+            _ => self.all(&asked.command).await,
+        };
+        match went {
+            Ok(went) => {
+                asked.answer(went);
+                self.publish();
+                self.looks = self.looks.min(Instant::now() + AFTER);
+                Ok(())
+            }
+            Err(why) => {
+                asked.answer(Err(why.say().into()));
+                Err(why)
+            }
+        }
+    }
+
+    /// One color, brightness and the like, for the devices it is for.
+    async fn all(&mut self, command: &Command) -> Result<Went, Fail> {
+        let (id, want) = match want_of(command) {
+            Ok(found) => found,
+            Err(why) => return Ok(Err(why.into())),
+        };
+        if self.link.is_changed || self.devices.is_empty() {
+            self.look().await?;
+        }
+        let found = keys(&self.devices).into_iter().zip(&self.devices);
+        let found = found.filter(|((own, _), device)| match id == ALL {
+            true => !device.is_hidden,
+            false => *own == id,
+        });
+        let found: Vec<_> = found.map(|(key, _)| key).collect();
+        if found.is_empty() {
+            return Ok(Err(match id == ALL {
+                true => "OpenRGB has found no lights.".into(),
+                false => "OpenRGB doesn't have this light now.".into(),
+            }));
+        }
+        let (mut done, mut first) = (0, None);
+        for key in found {
+            let want = self.waits.remove(&key).unwrap_or_default().then(want);
+            if !self.may(&key) {
+                self.waits.insert(key, want);
+                done += 1;
+                continue;
+            }
+            match self.change(&key, want).await? {
+                Ok(()) => done += 1,
+                Err(why) => first = first.or(Some(why)),
+            }
+        }
+        Ok(match first {
+            // Of several, those that can have done it.
+            Some(why) if done == 0 => Err(why),
+            _ => Ok(()),
+        })
+    }
+
+    /// The device with this key as it is now, and its place. It is read right before it is changed: by its place alone, what is sent could
+    /// reach another device.
+    async fn find(&mut self, key: &(String, usize)) -> Result<Option<usize>, Fail> {
+        for _ in 0..5 {
+            if self.link.is_changed {
+                self.look().await?;
+            }
+            let Some(at) = keys(&self.devices).iter().position(|own| own == key) else {
+                return Ok(None);
+            };
+            let device = self.link.device(at).await;
+            self.link.settle().await?;
+            if self.link.is_changed {
+                continue;
+            }
+            let device = device?;
+            if device.id() == key.0 {
+                self.devices[at] = device;
+                return Ok(Some(at));
+            }
+            self.look().await?;
+        }
+        Ok(None)
+    }
+
+    async fn change(&mut self, key: &(String, usize), want: Want) -> Result<Went, Fail> {
+        let Some(at) = self.find(key).await? else {
+            return Ok(Err("OpenRGB doesn't have this light now.".into()));
+        };
+        let device = &self.devices[at];
+        let is_back = want.look == Some(Look::Back);
+        // What was never changed from here is as it was.
+        if is_back && !self.memory.contains_key(key) {
+            return Ok(Ok(()));
+        }
+        let mut kept = self
+            .memory
+            .get(key)
+            .cloned()
+            .unwrap_or_else(|| Kept::new(device));
+        let next = match device.with(want, &mut kept) {
+            Ok(next) => next,
+            Err(why) => return Ok(Err(why.into())),
+        };
+        let puts = next.puts(Some(device));
+        for put in &puts {
+            self.link.put(at, put).await?;
+        }
+        if !puts.is_empty() && next.saves_itself() {
+            self.saved.insert(key.clone(), Instant::now());
+        }
+        match is_back {
+            true => self.memory.remove(key),
+            false => self.memory.insert(key.clone(), kept),
+        };
+        self.devices[at] = next;
+        Ok(Ok(()))
+    }
+
+    /// Has OpenRGB load a profile. That changes only its own picture of the devices, and then each of them has to be told.
+    async fn load(&mut self, name: &str) -> Result<Went, Fail> {
+        self.look().await?;
+        if !self.profiles.iter().any(|own| own == name) {
+            return Ok(Err("OpenRGB has no profile with this name.".into()));
+        }
+        let was = std::mem::take(&mut self.devices);
+        for (key, device) in keys(&was).into_iter().zip(&was) {
+            self.memory.entry(key).or_insert_with(|| Kept::new(device));
+        }
+        self.waits.clear();
+        self.link.put(0, &Put::LoadProfile(name)).await?;
+        self.look().await?;
+        let was: HashMap<_, _> = keys(&was).into_iter().zip(was).collect();
+        for key in keys(&self.devices) {
+            let Some(at) = self.find(&key).await? else {
+                continue;
+            };
+            let device = &self.devices[at];
+            // One that writes each change to its own memory is told only what is another thing.
+            let was = was.get(&key).filter(|_| device.saves_itself());
+            let puts = device.puts(was);
+            for put in &puts {
+                self.link.put(at, put).await?;
+            }
+            if !puts.is_empty() && device.saves_itself() {
+                self.saved.insert(key.clone(), Instant::now());
+            }
+            if let Some(kept) = self.memory.get_mut(&key) {
+                kept.forget(device);
+            }
+        }
+        Ok(Ok(()))
+    }
+}

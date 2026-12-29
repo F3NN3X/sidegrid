@@ -191,6 +191,7 @@ The least size is in px. The settings are those a card can give.
 | `sidegrid/one-mix` | Channels in a mix: How loud each Wave Link channel is in one mix. | 220 x 110 | `view`, `mix`, `channels`, `value`, `mute`, `step` |
 | `sidegrid/one-sound` | Single volume control: Large fader and mute or solo control for one output, microphone, app or Wave Link source. | 170 x 120 | `view`, `of`, `does`, `link`, `count`, `pc`, `channels`, `mixes`, `outputs`, `name`, `icon`, `value`, `says`, `knob`, `hollow`, `numbers`, `blocks`, `step` |
 | `sidegrid/page-keys` | Page buttons: One button per page with the current page highlighted. | 120 x 72 | `pages`, `names`, `columns` |
+| `sidegrid/pc-lights` | PC lights: Color, brightness and profiles for the lights in OpenRGB, all of them or one. | 180 x 130 | `device`, `name`, `dim`, `palette`, `colors`, `keys`, `profiles` |
 | `sidegrid/picture` | Picture: Show a local or online picture. | 80 x 60 | `picture`, `fit`, `position`, `caption` |
 | `sidegrid/ping` | Ping: Response times and missed replies for a host such as a router or website. | 160 x 90 | none |
 | `sidegrid/playing` | Current track: Track title over cover art. | — | none |

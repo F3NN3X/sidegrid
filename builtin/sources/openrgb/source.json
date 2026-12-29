@@ -1,0 +1,112 @@
+{
+  "format": 1,
+  "title": "PC lights",
+  "about": "The lights and profiles of OpenRGB.",
+  "connection": {
+    "title": "OpenRGB",
+    "about": "Profiles, colors and brightness for the lights that OpenRGB knows. Only on this PC.",
+    "one": true,
+    "fields": [
+      {
+        "type": "number",
+        "id": "port",
+        "title": "Port",
+        "hint": "The one in OpenRGB, under SDK Server.",
+        "min": 1,
+        "max": 65535,
+        "default": 6742
+      }
+    ],
+    "setup": [
+      "Install OpenRGB 0.7 or newer on this PC, and see that it finds your lights.",
+      "In OpenRGB, open SDK Server and start the server. Have it start with OpenRGB in its settings.",
+      "Save a profile in OpenRGB with your lights as they are now. Loading it brings them back.",
+      "Leave the port as it is."
+    ]
+  },
+  "values": {
+    "openrgb.connected": { "label": "OpenRGB is connected", "type": "bool" },
+    "openrgb.main": { "label": "All lights together, as in the list", "type": "id" },
+    "openrgb.devices": {
+      "label": "Lights",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": { "type": "id" },
+        "name": { "type": "text", "label": "Name" },
+        "kind": {
+          "type": "word",
+          "label": "Kind",
+          "map": {
+            "motherboard": "Motherboard",
+            "memory": "Memory",
+            "graphics": "Graphics card",
+            "cooler": "Cooler",
+            "strip": "Light strip",
+            "keyboard": "Keyboard",
+            "mouse": "Mouse",
+            "mousemat": "Mouse mat",
+            "headset": "Headset",
+            "headset-stand": "Headset stand",
+            "gamepad": "Gamepad",
+            "light": "Light",
+            "speaker": "Speaker",
+            "virtual": "Virtual",
+            "drive": "Drive",
+            "case": "Case",
+            "microphone": "Microphone",
+            "accessory": "Accessory",
+            "keypad": "Keypad",
+            "laptop": "Laptop",
+            "monitor": "Monitor",
+            "other": "Other"
+          }
+        },
+        "lights": { "label": "Number of lights" },
+        "color": { "type": "color", "label": "Color" },
+        "brightness": { "label": "Brightness", "unit": "%", "min": 0, "max": 100, "format": "int" },
+        "state": { "type": "word", "label": "On or off", "states": { "on": "on", "off": "off" }, "map": { "on": "On", "off": "Off" } },
+        "saves": { "type": "bool", "label": "Saves every change" },
+        "changed": { "type": "bool", "label": "Changed from Sidegrid" }
+      }
+    },
+    "openrgb.profiles": {
+      "label": "Profiles of OpenRGB",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": { "type": "id" },
+        "name": { "type": "text" }
+      }
+    }
+  },
+  "commands": {
+    "openrgb.profile": {
+      "title": "Load a profile of OpenRGB",
+      "with": { "profile": { "type": "text", "required": true } }
+    },
+    "openrgb.color": {
+      "title": "Set lights to a color",
+      "with": {
+        "color": { "type": "text", "required": true, "about": "Such as #ff8800." },
+        "device": { "type": "text", "about": "Left out, it's for all lights." }
+      }
+    },
+    "openrgb.brightness": {
+      "title": "Set the brightness of lights",
+      "with": {
+        "value": { "type": "number", "required": true, "about": "0 to 100." },
+        "device": { "type": "text", "about": "Left out, it's for all lights." }
+      }
+    },
+    "openrgb.off": {
+      "title": "Turn lights off",
+      "with": { "device": { "type": "text", "about": "Left out, it's for all lights." } }
+    },
+    "openrgb.back": {
+      "title": "Give lights back",
+      "about": "Has them as they were before Sidegrid changed them.",
+      "with": { "device": { "type": "text", "about": "Left out, it's for all lights." } }
+    }
+  }
+}
