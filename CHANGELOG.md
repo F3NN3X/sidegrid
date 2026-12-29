@@ -4,6 +4,7 @@
 
 - A scene can set Windows' wallpaper to a picture of your library, and **Back** brings the old one. Turn on **Let scenes change the wallpaper** in Settings › Safety first. While a slideshow, Windows Spotlight, a plain color or a wallpaper app is on, nothing changes and the scene says why.
 - Scenes can go back: **Back**, in the widget **Scenes** and in Studio, puts volume, mute, output, page, screen and lights as they were before the scene. What you changed since stays as it is, and the scene says what didn't go back. Each step of a scene now says whether it can. Any button can do it with **Go back from a scene**.
+- A web page in Sidegrid's own browser, such as YouTube, no longer starts from the beginning when the display shows another screen for a moment, for example for an alert. It goes on for up to 5 minutes. The app's log now says why such a page was closed or stopped, without its address.
 - **Settings › Network** lists the hostnames of this PC that can't be in the certificate for the secure connection, and says why.
 - Before you send a package to Themely, Sidegrid says if it has code in it that runs on the PC of everybody who installs it.
 - When the PC wakes up, a live connection of a data source that broke off just before is opened again at once.
