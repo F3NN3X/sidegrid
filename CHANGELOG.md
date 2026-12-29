@@ -5,6 +5,7 @@
 - The new widget **Call** shows who is in your Discord call and who talks, with buttons for mute, deafen and leave. Add Discord in Data sources: you make a small app of your own there first, which is free and takes about five minutes. Names are hidden while OBS or Meld Studio records or streams. If Sidegrid muted you, it asks before it quits, because Discord probably unmutes you then. See Help › Programs you can control.
 - The new widget **Energy used** shows the energy your PC used today, yesterday and this month. Enter a price under Data sources › **Energy price** to see what it cost. Only time that was measured counts, and the widget says when just the processor and graphics card are measured.
 - The new widget **Connection health** says where your connection has trouble: at this PC, your router, your provider or the internet, with response time and lost data for each. There is nothing to set up.
+- **Test** in Data sources shows a green check mark when the connection works. It was a warning sign.
 - Graphics that are part of the processor are no longer counted twice in the total power and the power breakdown. On such a PC the total goes down, and the row for graphics is gone when the processor reports its own power.
 - The **Web page** widget can keep you signed in to a site, on a display that is a window of the Sidegrid app. Turn on **Keep me signed in** on the card, allow the site and sign in. **Settings › Safety › Signed-in web pages** lists the sites and signs you out of all of them.
 

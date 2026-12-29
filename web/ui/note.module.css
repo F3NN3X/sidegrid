@@ -17,6 +17,10 @@
   color: var(--warn);
 }
 
+.good > svg {
+  color: var(--good);
+}
+
 .note > div {
   display: grid;
   flex: 1;
