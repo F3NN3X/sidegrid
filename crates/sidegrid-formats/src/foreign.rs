@@ -248,6 +248,8 @@ mod tests {
             (None, RUN_SCENE),
             (Some("scenes"), "this.run"),
             (None, "discord.mute"),
+            (None, "streamerbot.run"),
+            (None, "twitch.ad"),
             (Some("discord"), "this.leave"),
         ] {
             let start = json!({ "do": name, "with": { "game": "steam-10" } });
