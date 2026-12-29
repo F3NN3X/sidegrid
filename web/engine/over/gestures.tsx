@@ -1,7 +1,7 @@
 // What several fingers do on the whole display, as the user set it: whatever page is shown, and wherever on it they come down.
 import { useEffect } from "react";
 import type { Actions, Gestures as Given } from "../../formats/types";
-import type { Deed } from "../actions/key";
+import { askedDeed, type Deed } from "../actions/key";
 import { Marks } from "../actions/marks";
 import { deedOf } from "../actions/run";
 import type { Gesture } from "../actions/strokes";
@@ -35,11 +35,10 @@ export function Gestures({ given, ...reads }: Reads & { given: Given }) {
       isRunning = false;
       if (went.isDone || isOver) return;
       // A step of a scene has to be confirmed, and only the server knew that.
-      if (went.asks) {
-        const [needs, run, lines] = [went.asks, went.again ?? deed.run, went.why?.split("\n") ?? []];
-        // The first line of a hold only says that it is one.
-        const ask = lines.slice(needs === "hold" ? 1 : 0).join("\n") || undefined;
-        return askFirst(actions, needs, scope, { needs, run, ask });
+      const { asks } = went;
+      if (asks) {
+        const { run, ask } = askedDeed(deed, { ...went, asks });
+        return askFirst(actions, asks, scope, { needs: asks, run, ask });
       }
       if (!fingers.layer) return;
       marks = new Marks(fingers.layer, fingers);
