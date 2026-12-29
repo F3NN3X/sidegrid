@@ -3,6 +3,7 @@
 //   node tools/release/over-1x.mjs real    makes this checkout the real one
 //   node tools/release/over-1x.mjs try     does it, with the installer that was built
 //   node tools/release/over-1x.mjs empty   the same installer on an empty Windows: the first start shows, and the program goes again
+//   node tools/release/over-1x.mjs beside  InfoPanel Studio 1.3, which stays installed beside it and wants the same port
 //   node tools/release/over-1x.mjs logs    what Sidegrid wrote down, when one of them failed
 // It installs over whatever is there and deletes data, so it only runs on a machine of GitHub's that is thrown away.
 import { execFileSync, spawn, spawnSync } from "node:child_process";
@@ -23,6 +24,17 @@ const LAST = {
   file: "Sidegrid_1.4.0-beta.9_x64-setup.exe",
   sum: "370959a83ad6877ce3272e1584e34cab9a647ac4945386b6aac085aff33a7d81",
   port: 3922,
+};
+/** Windows takes this one for another program: it has another name, and folders of its own. */
+const OLDER = {
+  tag: "v1.3.0",
+  file: "InfoPanel-Studio_1.3.0_x64-setup.exe",
+  sum: "237ced72a93e763f264606eb0ca31dc6f3acfde15661fd57d05f2d48bef0895b",
+  name: "InfoPanel Studio",
+  program: "infopanel-studio.exe",
+  data: "InfoPanel/Dashboard",
+  /** What a user has in it. The rest it writes itself while it runs, such as its log. */
+  made: ["made-up.txt", "config.json", "studio-prefs.json", "integrations.json"],
 };
 const { LOCALAPPDATA: local, APPDATA: roaming } = process.env;
 const program = join(local, real.name);
@@ -66,8 +78,8 @@ async function answers(port, path = "/") {
   throw new Error(`nothing answers at port ${port}`);
 }
 /** 1.x knows nothing of being told to quit. */
-async function end() {
-  spawnSync("taskkill", ["/f", "/t", "/im", "sidegrid.exe"], { stdio: "inherit" });
+async function end(name = "sidegrid.exe") {
+  spawnSync("taskkill", ["/f", "/t", "/im", name], { stdio: "inherit" });
   await wait(3000);
 }
 
@@ -94,12 +106,18 @@ function makeOld() {
   writeFileSync(join(itsRoaming, "made-up.txt"), "made up");
 }
 
+/** The installer of an old version, as it was published. */
+function published({ tag, file, sum: known }) {
+  execFileSync("gh", ["release", "download", tag, "-R", REPO, "-p", file, "-D", "target"]);
+  const old = resolve("target", file);
+  must(sum(old) === known, `it is the ${tag} that was published`);
+  return old;
+}
+
 async function tryIt() {
   must(IS_REAL, "this is the real one");
   nothingIsInstalled();
-  execFileSync("gh", ["release", "download", LAST.tag, "-R", REPO, "-p", LAST.file, "-D", "target"]);
-  const old = resolve("target", LAST.file);
-  must(sum(old) === LAST.sum, "it is the 1.4 that was published");
+  const old = published(LAST);
   const { version } = JSON.parse(readFileSync("package.json", "utf8"));
 
   run(old, ["/S"]);
@@ -151,28 +169,29 @@ function letWindowBeRead() {
   must(status === 0, "the app's window may be read");
 }
 
-/** Waits until the first start is what the app's window shows. */
-async function showsFirstStart() {
+/** Waits until the app's window shows this. */
+async function shows(what, find) {
   let browser;
   for (let i = 0; !browser && i < 60; i++) {
     browser = await chromium.connectOverCDP(`http://127.0.0.1:${WINDOW}`).catch(() => wait(1000));
   }
   must(browser, "the app has a window");
-  const isFirst = (page) =>
-    page
-      .getByRole("heading", { name: /1 of 5: / })
+  const isThere = (page) =>
+    find(page)
+      .first()
       .isVisible()
       .catch(() => false);
-  let shows = false;
-  for (let i = 0; !shows && i < 60; i++) {
+  let isShown = false;
+  for (let i = 0; !isShown && i < 60; i++) {
     const pages = browser.contexts().flatMap((context) => context.pages());
-    shows = (await Promise.all(pages.map(isFirst))).includes(true);
-    if (!shows) await wait(1000);
+    isShown = (await Promise.all(pages.map(isThere))).includes(true);
+    if (!isShown) await wait(1000);
   }
   // Only the connection to it.
   await browser.close();
-  must(shows, "the window shows the first start");
+  must(isShown, `the window shows ${what}`);
 }
+const showsFirstStart = () => shows("the first start", (page) => page.getByRole("heading", { name: /1 of 5: / }));
 
 async function tryEmpty() {
   must(IS_REAL, "this is the real one");
@@ -197,12 +216,70 @@ async function tryEmpty() {
   must(existsSync(join(ours, "state")), "what the user made stays");
 }
 
+/** InfoPanel Studio 1.3 stays installed, and only one of the two can have the port. */
+async function tryBeside() {
+  must(IS_REAL, "this is the real one");
+  nothingIsInstalled();
+  const { version } = JSON.parse(readFileSync("package.json", "utf8"));
+  const itsProgram = join(local, OLDER.name, OLDER.program);
+  const itsData = join(local, OLDER.data);
+  const openIt = () => spawn(itsProgram, { detached: true, stdio: "ignore" }).unref();
+  const isIts = async (when) => {
+    const health = JSON.parse(await answers(LAST.port, "/api/health"));
+    must(`v${health.version}` === OLDER.tag, `${when}: InfoPanel Studio 1.3 answers`);
+  };
+
+  run(published(OLDER), ["/S"]);
+  openIt();
+  await isIts("it was opened");
+  // Its window saves the settings some time after the first start.
+  const config = join(itsData, "config.json");
+  let [last, still] = ["", 0];
+  for (let i = 0; still < 10 && i < 120; i++) {
+    await wait(1000);
+    const now = existsSync(config) ? sum(config) : "";
+    still = now && now === last ? still + 1 : 0;
+    last = now;
+  }
+  must(still === 10, "InfoPanel Studio 1.3 has saved its settings");
+  writeFileSync(join(itsData, "made-up.txt"), "made up");
+  await end(OLDER.program);
+  const madeOf = (all) => Object.fromEntries(Object.entries(all).filter(([name]) => OLDER.made.includes(name)));
+  const first = sums(itsData);
+
+  run(resolve("target/release/bundle/nsis", builtOf(version)), ["/S"]);
+  must(existsSync(itsProgram), "InfoPanel Studio 1.3 is still installed");
+  same(first, sums(itsData), "Sidegrid is installed: what InfoPanel Studio 1.3 has");
+  openIt();
+  await isIts("it was opened again");
+  letWindowBeRead();
+  open();
+  await shows("that the port is taken", (page) => page.getByText("Port in use by another app"));
+  await isIts("Sidegrid was opened beside it");
+  run(join(program, "sidegrid.exe"), ["--quit"]);
+
+  // As Help says: quit the old one, then open Sidegrid.
+  await end(OLDER.program);
+  const before = sums(itsData);
+  same(madeOf(first), madeOf(before), "both ran: what a user has in InfoPanel Studio 1.3");
+  open();
+  await showsFirstStart();
+  run(join(program, "sidegrid.exe"), ["--quit"]);
+  run(join(program, "uninstall.exe"), ["/S", "/DELETEAPPDATA", `_?=${program}`]);
+  must(!existsSync(ours), "Sidegrid's data is gone");
+  same(before, sums(itsData), "Sidegrid is gone: what InfoPanel Studio 1.3 has");
+  openIt();
+  await isIts("Sidegrid is gone");
+  await end(OLDER.program);
+}
+
 const [what] = process.argv.slice(2);
 if (what === "real") {
   const file = "crates/sidegrid-build/app.json";
   writeFileSync(file, readFileSync(file, "utf8").replace('"is": "preview"', '"is": "real"'));
 } else if (what === "try") await tryIt();
 else if (what === "empty") await tryEmpty();
+else if (what === "beside") await tryBeside();
 else if (what === "logs") {
   for (const file of globSync("logs/**/*.log", { cwd: ours })) console.log(readFileSync(join(ours, file), "utf8"));
   const windows = "Get-Process sidegrid*, msedgewebview2 -ErrorAction Ignore | Format-Table Id, Name, MainWindowTitle";

@@ -9,6 +9,7 @@
 - Of the pictures that plugins of Rust Panel give, Sidegrid shows up to 50 at once. Those on your displays, and those in view in the Studio, come first.
 - **Full screen** after **Open page** on one tap now works for pinned items: the page opens, and the item fills the display there. For other cards the display says that the card isn't on that page. Before, another card could fill the display.
 - Parts of your own widgets can be shared. Select a part and choose **Make shared part…**, then add it to other widgets and change it in one place. You choose which values and texts may differ from widget to widget. See Help › A widget of your own.
+- Restoring a backup and installing a package also work when Sidegrid's folder is on a network drive.
 
 ## 2026.1229.1-beta.1, 29 December 2026
 
