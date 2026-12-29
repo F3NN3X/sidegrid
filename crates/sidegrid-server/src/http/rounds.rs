@@ -1,6 +1,7 @@
 //! The ports the server answers at: the one where it is, and for a while those where it was. There it only says where it is now (`gate`), so
 //! nobody is left behind who comes late. Then such a port can be another program's, and what is still sent there is good for nothing.
 use super::network::Next;
+use super::secure::may_come;
 use super::{Shared, gate, limits, table};
 use crate::listen::{Listeners, Way};
 use crate::log;
@@ -75,8 +76,11 @@ pub async fn serve(
         let (stop, port, token) = (Stop::default(), way.spot.port, Arc::clone(&way.token));
         let has_token =
             Arc::new(move |from, headers: &HeaderMap| table::is_app(from, headers, &token));
+        let is_offered = may_come(way.spot);
+        let secure = Arc::clone(&shared.secure);
+        let tls = Arc::new(move || secure.answers().filter(|_| is_offered));
         let all = all.clone().layer(Extension(way));
-        let serving = limits::serve(listeners, all, has_token, stop.clone(), last);
+        let serving = limits::serve(listeners, all, has_token, tls, stop.clone(), last);
         Round {
             port,
             until: None,

@@ -228,7 +228,11 @@ impl Shop {
         let known = Known::read(package.path(), id);
         let publisher = id.split('.').next().unwrap_or_default();
         let told = told_as(&known, (title, version), publisher);
-        let (key, told) = told.ok_or(Not::Failed)?;
+        let (key, mut told) = told.ok_or(Not::Failed)?;
+        if !known.screens.is_empty() {
+            let part = |(own, doc): (&String, &Value)| json!({ "name": format!("{id}/{own}"), "doc": doc });
+            told["screens"] = known.screens.iter().map(part).collect();
+        }
         let tried = Tried {
             key: key.clone(),
             told: told.clone(),

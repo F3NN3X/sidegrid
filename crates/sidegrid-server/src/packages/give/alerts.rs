@@ -100,7 +100,7 @@ impl<'a> Here<'a> {
 
 impl Making<'_> {
     /// Puts them in the screen, with the ids that are used here still.
-    pub(super) fn bring_alerts(&self, doc: &mut Value) -> Result<(), Not> {
+    pub(super) fn bring_alerts(&self, made: &mut Made, doc: &mut Value) -> Result<(), Not> {
         doc.as_object_mut().map(|doc| doc.remove("alerts"));
         let Some(which) = self.wanted.alerts else {
             return Ok(());
@@ -112,6 +112,13 @@ impl Making<'_> {
             _ => Vec::new(),
         };
         own.retain(|alert| which == Which::All || here.is_own(alert));
+        if let Some(chosen) = &self.wanted.chosen {
+            own.retain(|alert| {
+                let title = text(alert, "title").unwrap_or_default();
+                made.choices
+                    .alert(chosen, text(alert, "id").unwrap_or_default(), title)
+            });
+        }
         for (at, alert) in own.iter_mut().enumerate() {
             here.fit(alert);
             // What somebody called it can be in it.

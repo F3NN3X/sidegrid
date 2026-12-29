@@ -1,0 +1,27 @@
+.certificate {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.certificate > small {
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+
+.fingerprint {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+/* What is to be compared. */
+.fingerprint > b {
+  font-size: 18px;
+  letter-spacing: 0.04em;
+}
+
+.fingerprint > small {
+  color: var(--dim);
+}

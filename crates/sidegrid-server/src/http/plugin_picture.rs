@@ -3,13 +3,13 @@
 use super::Shared;
 use super::answer::{Answer, Wrong};
 use crate::displays::Caller;
-use crate::plugins::{Media, Of, SILENT};
+use crate::plugins::{LARGEST_CLIP, Media, Of, SILENT};
 use axum::body::{Body, Bytes};
 use axum::extract::{Extension, Path, State};
-use axum::http::{HeaderValue, StatusCode, header};
-use axum::response::IntoResponse;
+use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
+use axum::response::{IntoResponse, Response};
 use futures_util::stream::unfold;
-use sidegrid_sources::asking::Stream;
+use sidegrid_sources::asking::{Part, Stream, Wanted};
 use std::io;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
@@ -63,8 +63,9 @@ impl Drop for Place {
 /// A stream on its way to a page.
 struct Passed {
     stream: Stream,
-    /// How much more of it there may be.
-    left: usize,
+    /// How much of it nobody asked for before what goes on, and how much of that is still to come.
+    skip: u64,
+    left: u64,
     of: Of,
     shared: Arc<Shared>,
     caller: Caller,
@@ -81,7 +82,10 @@ impl Passed {
 
     /// What comes next. None: it is over, by itself or because whoever has it is gone or may not have it any more.
     async fn next(&mut self, page: &Sender<Vec<u8>>) -> Option<Vec<u8>> {
-        let asked = Instant::now();
+        if self.left == 0 {
+            return None;
+        }
+        let mut asked = Instant::now();
         loop {
             tokio::select! {
                 biased;
@@ -93,9 +97,16 @@ impl Passed {
                     }
                 }
                 bit = self.stream.next() => {
-                    let bit = bit?;
-                    self.left = self.left.checked_sub(bit.len())?;
-                    return Some(bit);
+                    let mut bit = bit?;
+                    asked = Instant::now();
+                    let before = self.skip.min(bit.len() as u64);
+                    self.skip -= before;
+                    bit.drain(..before as usize);
+                    bit.truncate(self.left.min(bit.len() as u64) as usize);
+                    self.left -= bit.len() as u64;
+                    if !bit.is_empty() {
+                        return Some(bit);
+                    }
                 }
             }
         }
@@ -128,30 +139,114 @@ pub async fn picture(
     State(shared): State<Arc<Shared>>,
     Extension(caller): Extension<Caller>,
     Path(key): Path<String>,
+    headers: HeaderMap,
 ) -> Answer {
-    passed_on(shared, caller, &key).await
+    passed_on(shared, caller, &key, wanted(&headers)).await
+}
+
+/// The part of a clip that is asked for.
+pub fn wanted(headers: &HeaderMap) -> Option<Wanted> {
+    let mut all = headers.get_all(header::RANGE).iter();
+    let one = all.next().filter(|_| all.next().is_none())?;
+    Wanted::read(one.to_str().ok()?)
+}
+
+/// What of a clip goes on.
+#[derive(Debug, PartialEq)]
+enum Gives {
+    /// All of it, and how long that is when it is known.
+    Whole(Option<u64>),
+    /// A part, and how much comes before it that nobody asked for.
+    Part(Part, u64),
+    /// It has no such part.
+    Beyond(u64),
+    /// Its server gave another part than was asked for, or of something too large.
+    Wrong,
+}
+
+/// `length` and `part`: what its server says of what comes. One that knows nothing of parts gives the whole, of which what is wanted is
+/// taken here as it comes by.
+fn gives(wanted: Option<Wanted>, length: Option<u64>, part: Option<&str>) -> Gives {
+    if let Some(part) = part {
+        let is_right = |part: &Part| {
+            let own = wanted.and_then(|wanted| wanted.of(part.whole));
+            part.whole <= LARGEST_CLIP
+                && own.is_some_and(|own| part.first == own.first && part.last <= own.last)
+                && length.is_none_or(|length| length == part.length())
+        };
+        let part = Part::read(part).filter(is_right);
+        return part.map_or(Gives::Wrong, |part| Gives::Part(part, 0));
+    }
+    let length = length.filter(|length| *length <= LARGEST_CLIP);
+    match (wanted, length) {
+        (Some(wanted), Some(length)) => wanted
+            .of(length)
+            .map_or(Gives::Beyond(length), |part| Gives::Part(part, part.first)),
+        (_, length) => Gives::Whole(length),
+    }
+}
+
+/// The answer to somebody who asked for what lies beyond the end.
+fn beyond(whole: Option<u64>) -> Response {
+    let whole = whole.and_then(|whole| HeaderValue::from_str(&format!("bytes */{whole}")).ok());
+    let head: HeaderMap = whole
+        .map(|whole| (header::CONTENT_RANGE, whole))
+        .into_iter()
+        .collect();
+    (StatusCode::RANGE_NOT_SATISFIABLE, head).into_response()
 }
 
 /// The same for whoever asks with a ticket of this caller's.
-pub async fn passed_on(shared: Arc<Shared>, caller: Caller, key: &str) -> Answer {
+pub async fn passed_on(
+    shared: Arc<Shared>,
+    caller: Caller,
+    key: &str,
+    wanted: Option<Wanted>,
+) -> Answer {
     let may = shared.may(&caller);
     let may = |name: &str| may.as_ref().is_none_or(|may| may.value(name));
-    let found = shared.plugins.picture(key, may).await;
+    let found = shared.plugins.picture(key, wanted, may).await;
     let found = found.ok_or_else(Wrong::missing)?;
     let found = found.map_err(|say| Wrong::new(StatusCode::BAD_GATEWAY, "picture", say))?;
-    let (says, stream, left, of) = match found {
+    let mut head = HeaderMap::new();
+    let mut status = StatusCode::OK;
+    let (says, stream, skip, left, of) = match found {
         (Media::Picture(kind, bytes), _) => {
             return Ok(([(header::CONTENT_TYPE, kind)], bytes).into_response());
         }
-        (Media::Stream(says, stream, most), of) => (says, stream, most, of),
+        (Media::Beyond, _) => return Ok(beyond(None)),
+        (Media::Stream(says, stream), of) => (says, stream, 0, u64::MAX, of),
+        (Media::Clip(says, stream), of) => {
+            let (skip, length) = match gives(wanted, stream.length, stream.part.as_deref()) {
+                Gives::Whole(length) => (0, length),
+                Gives::Part(part, skip) => {
+                    status = StatusCode::PARTIAL_CONTENT;
+                    let range = HeaderValue::from_str(&part.header());
+                    head.extend(range.ok().map(|range| (header::CONTENT_RANGE, range)));
+                    (skip, Some(part.length()))
+                }
+                Gives::Beyond(whole) => return Ok(beyond(Some(whole))),
+                Gives::Wrong => {
+                    let say = "Unexpected response. Check the server address.";
+                    return Err(Wrong::new(StatusCode::BAD_GATEWAY, "picture", say));
+                }
+            };
+            if let Some(length) = length {
+                head.insert(header::CONTENT_LENGTH, length.into());
+                head.insert(header::ACCEPT_RANGES, HeaderValue::from_static("bytes"));
+            }
+            (says, stream, skip, length.unwrap_or(LARGEST_CLIP), of)
+        }
     };
     let place = Place::take(of.connection(), &caller).ok_or_else(|| {
         let say = "Stream limit reached. Close unused streams.";
         Wrong::new(StatusCode::SERVICE_UNAVAILABLE, "streams", say)
     })?;
     let says = HeaderValue::from_str(&says).map_err(|_| Wrong::missing())?;
+    head.insert(header::CONTENT_TYPE, says);
     let passed = Passed {
         stream,
+        skip,
         left,
         of,
         shared,
@@ -165,7 +260,39 @@ pub async fn passed_on(shared: Arc<Shared>, caller: Caller, key: &str) -> Answer
         let bit = bits.recv().await?;
         Some((Ok::<_, io::Error>(Bytes::from(bit)), bits))
     });
-    Ok(([(header::CONTENT_TYPE, says)], Body::from_stream(bits)).into_response())
+    Ok((status, head, Body::from_stream(bits)).into_response())
+}
+
+#[test]
+fn a_part_is_what_was_asked_for_whether_its_server_knows_of_parts_or_not() {
+    let of = |asked: &str, length: Option<u64>, part: Option<&str>| {
+        gives(Wanted::read(asked), length, part)
+    };
+    let part = |first, last, skip| {
+        let whole = 1000;
+        Gives::Part(Part { first, last, whole }, skip)
+    };
+    let its = "bytes 200-299/1000";
+    assert_eq!(of("bytes=200-299", Some(100), Some(its)), part(200, 299, 0));
+    // A server may give less than was asked for, and says so.
+    assert_eq!(of("bytes=200-", Some(100), Some(its)), part(200, 299, 0));
+    assert_eq!(of("bytes=200-299", Some(1000), None), part(200, 299, 200));
+    assert_eq!(of("bytes=1000-", Some(1000), None), Gives::Beyond(1000));
+    assert_eq!(of("", Some(1000), None), Gives::Whole(Some(1000)));
+    assert_eq!(of("bytes=0-1", None, None), Gives::Whole(None));
+    let large = LARGEST_CLIP + 1;
+    assert_eq!(of("bytes=0-1", Some(large), None), Gives::Whole(None));
+    let of_large = format!("bytes 0-1/{large}");
+    for (asked, length, part) in [
+        ("", 100, its),
+        ("bytes=0-99", 100, its),
+        ("bytes=200-250", 100, its),
+        ("bytes=200-299", 99, its),
+        ("bytes=200-299", 100, "bytes 200-299/*"),
+        ("bytes=0-1", 2, &of_large),
+    ] {
+        assert_eq!(of(asked, Some(length), Some(part)), Gives::Wrong, "{asked}");
+    }
 }
 
 #[test]

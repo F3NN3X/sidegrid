@@ -585,6 +585,72 @@ fn a_value_that_no_longer_fits_is_not_shown_as_live() {
     studio.stops();
 }
 
+/// Tells the server, and no other program, what Windows says when the PC wakes up.
+#[allow(unsafe_code)]
+fn wakes(pid: u32) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        FindWindowExW, GetWindowThreadProcessId, PBT_APMRESUMEAUTOMATIC, SendMessageW,
+        WM_POWERBROADCAST,
+    };
+    let class: Vec<u16> = "SidegridSession\0".encode_utf16().collect();
+    let mut window = std::ptr::null_mut();
+    loop {
+        // SAFETY: the name ends with a zero, and the number is written into a local.
+        let owner = unsafe {
+            let none = std::ptr::null_mut();
+            window = FindWindowExW(none, window, class.as_ptr(), std::ptr::null());
+            assert!(!window.is_null(), "the server has its window");
+            let mut owner = 0;
+            GetWindowThreadProcessId(window, &raw mut owner);
+            owner
+        };
+        if owner == pid {
+            // SAFETY: only numbers, to a window of the server that this test started.
+            unsafe {
+                SendMessageW(
+                    window,
+                    WM_POWERBROADCAST,
+                    PBT_APMRESUMEAUTOMATIC as usize,
+                    0,
+                )
+            };
+            return;
+        }
+    }
+}
+
+/// The other side of a connection that events come over can be gone while the PC slept, and nothing says so.
+#[test]
+fn what_stays_open_is_opened_again_when_the_pc_wakes() {
+    let made = Made::new("live-wakes");
+    let opened = Arc::<AtomicUsize>::default();
+    let counts = Arc::clone(&opened);
+    let at = serve(move |_, _, mut stream| {
+        let nth = counts.fetch_add(1, Ordering::SeqCst) + 1;
+        let _ = stream.read(&mut [0; 8192]);
+        let head = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close";
+        let _ = write!(stream, "{head}\r\n\r\ndata: {{\"nth\":{nth}}}\n\n");
+        // Nothing comes any more, and it isn't closed either.
+        std::thread::sleep(Duration::from_secs(60));
+    });
+    let studio = Studio::start("plugin-live-wakes", at, "clock");
+    let brings = with_live(
+        json!({ "first": { "every": 3600 } }),
+        json!({ "changes": { "kind": "events", "path": "api/changes" } }),
+        json!({ "nth": {} }),
+    );
+    let script = "
+        export const first = () => ({});
+        export const changes = ({ messages }) => ({ nth: messages.at(-1).data.nth });";
+    let id = begin(&studio, &made, "acme.box", (&brings, script), at);
+    let name = format!("pkg.acme.box.{id}.nth");
+    studio.value(&name, &|v| *v == 1);
+    wakes(studio.server.child.id());
+    studio.value(&name, &|v| *v == 2);
+    assert_eq!(opened.load(Ordering::SeqCst), 2);
+    studio.stops();
+}
+
 /// Two servers whose events cost much to read and say nothing. The other packages go on, and so does the end of the server.
 #[test]
 fn events_that_say_nothing_hold_nobody() {

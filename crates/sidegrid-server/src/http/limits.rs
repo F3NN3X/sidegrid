@@ -3,7 +3,9 @@ use super::answer::Wrong;
 use super::headers;
 use super::patient::{Patient, Writing, lend};
 use super::places::{House, Place};
+use super::secure::IsSecure;
 use crate::listen::Listeners;
+use crate::secure::Answers;
 use crate::stop::Stop;
 use axum::Router;
 use axum::body::{Body, Bytes, HttpBody};
@@ -15,6 +17,7 @@ use hyper::body::Frame;
 use hyper::server::conn::http1;
 use hyper_util::rt::{TokioIo, TokioTimer};
 use hyper_util::service::TowerToHyperService;
+use rustls::ServerConfig;
 use std::future::poll_fn;
 use std::net::{IpAddr, SocketAddr};
 use std::pin::{Pin, pin};
@@ -22,15 +25,20 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::task::{Context, Poll};
 use std::time::Duration;
+use tokio::io::{AsyncRead, AsyncWrite};
+use tokio::net::TcpStream;
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use tokio::task::JoinSet;
 use tokio::time::timeout;
+use tokio_rustls::{TlsAcceptor, server::TlsStream};
 
 /// So many at a time are told that there is no room, and have this long to hear it.
 const TURNED_AWAY: usize = 64;
 const AWAY: Duration = Duration::from_secs(5);
 const HEAD: Duration = Duration::from_secs(10);
 const BODY: Duration = Duration::from_secs(30);
+/// The first byte of whoever begins with TLS (a handshake, RFC 8446, 5.1). No request over http begins with it.
+const HANDSHAKE: u8 = 22;
 const FAREWELL: Duration = Duration::from_millis(250);
 const KB: usize = 1024;
 /// Whoever sends a body and stops for this long gives up its place.
@@ -156,6 +164,9 @@ impl Drop for Lasting {
 /// Whether a request from this address, with these headers, brings the token.
 pub type HasToken = Arc<dyn Fn(IpAddr, &HeaderMap) -> bool + Send + Sync>;
 
+/// What https is answered with. None: it isn't, and then every connection is taken for http.
+pub type Tls = Arc<dyn Fn() -> Option<Answers> + Send + Sync>;
+
 /// What every request on one connection goes through first.
 #[derive(Clone)]
 struct Door {
@@ -199,11 +210,41 @@ async fn through(State(door): State<Door>, request: Request, next: Next) -> Resp
     answer
 }
 
+/// How somebody begins who came just now: with http, or with https once that is agreed on.
+enum Begun {
+    Plain(Patient),
+    Secure(Box<TlsStream<Patient>>),
+}
+
+/// None: they said nothing in time, or couldn't agree. Nothing of what they said is looked at but for that.
+async fn begun(
+    stream: TcpStream,
+    tls: Option<Arc<ServerConfig>>,
+    writing: Arc<Writing>,
+) -> Option<Begun> {
+    let Some(tls) = tls else {
+        return Some(Begun::Plain(Patient::new(stream, writing)));
+    };
+    let agree = async {
+        let mut first = [0];
+        // It stays there to be read.
+        let is_secure = stream.peek(&mut first).await.ok()? == 1 && first[0] == HANDSHAKE;
+        let stream = Patient::new(stream, writing);
+        if !is_secure {
+            return Some(Begun::Plain(stream));
+        }
+        let agreed = TlsAcceptor::from(tls).accept(stream).await.ok()?;
+        Some(Begun::Secure(Box::new(agreed)))
+    };
+    timeout(HEAD, agree).await.ok().flatten()
+}
+
 /// Answers until the server is to stop. What is being answered then has this long to end.
 pub async fn serve(
     listeners: Listeners,
     router: Router,
     has_token: HasToken,
+    tls: Tls,
     stop: Stop,
     last: Duration,
 ) {
@@ -227,7 +268,7 @@ pub async fn serve(
         let place = house.enter(from.ip().to_canonical(), Arc::clone(&writing));
         // Windows would hold back what is small until the last one was heard, and a finger on a touchscreen would come late.
         let _ = stream.set_nodelay(true);
-        let stream = Patient::new(stream, Arc::clone(&writing));
+        let tls = tls();
         let door = Door {
             place: place.map(Arc::new),
             has_token: Arc::clone(&has_token),
@@ -244,7 +285,7 @@ pub async fn serve(
         };
         let (router, stop) = (router.clone(), stop.clone());
         open.spawn(async move {
-            let answered = answer(stream, door, writing, router, stop);
+            let answered = answer((stream, tls), door, writing, router, stop);
             if away.is_some() {
                 let _ = timeout(AWAY, answered).await;
             } else {
@@ -256,7 +297,48 @@ pub async fn serve(
     let _ = timeout(last, async { while open.join_next().await.is_some() {} }).await;
 }
 
-async fn answer(stream: Patient, door: Door, writing: Arc<Writing>, router: Router, stop: Stop) {
+async fn answer(
+    (stream, tls): (TcpStream, Option<Answers>),
+    door: Door,
+    writing: Arc<Writing>,
+    router: Router,
+    stop: Stop,
+) {
+    let leave = door.place.as_ref().map(|p| Arc::clone(&p.leave));
+    let leave = async {
+        match leave {
+            Some(leave) => leave.notified().await,
+            None => std::future::pending().await,
+        }
+    };
+    let (tls, off) = tls.map_or_else(Default::default, |tls| (Some(tls.config), tls.over));
+    // Somebody who hasn't said anything yet makes room as well.
+    let begun = tokio::select! {
+        begun = begun(stream, tls, Arc::clone(&writing)) => begun,
+        () = leave => return,
+        () = stop.wait() => return,
+    };
+    match begun {
+        Some(Begun::Plain(stream)) => over(stream, false, door, writing, router, stop).await,
+        // Whoever is there by https goes when that is turned off, or the certificate is another one.
+        Some(Begun::Secure(stream)) => tokio::select! {
+            biased;
+            () = off.wait() => {}
+            () = over(stream, true, door, writing, router, stop) => {}
+        },
+        None => {}
+    }
+}
+
+/// Answers what is asked on one connection, once it is known how that speaks.
+async fn over(
+    stream: impl AsyncRead + AsyncWrite + Unpin,
+    is_secure: bool,
+    door: Door,
+    writing: Arc<Writing>,
+    router: Router,
+    stop: Stop,
+) {
     let lasts = Arc::clone(&door.lasts);
     let leave = door.place.as_ref().map(|p| Arc::clone(&p.leave));
     let leave = async {
@@ -267,6 +349,7 @@ async fn answer(stream: Patient, door: Door, writing: Arc<Writing>, router: Rout
     };
     let router = router
         .layer(Extension(ConnectInfo(door.from)))
+        .layer(Extension(IsSecure(is_secure)))
         .layer(Extension(writing))
         .layer(from_fn_with_state(door, through));
     let connection = http1::Builder::new()

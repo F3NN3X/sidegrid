@@ -13,7 +13,9 @@ use std::sync::Arc;
 pub async fn reset(State(shared): State<Arc<Shared>>, body: Bytes) -> Answer {
     let said: Option<Value> = serde_json::from_slice(&body).ok();
     let accept = said.is_some_and(|s| s.get("accept") == Some(&Value::Bool(true)));
-    let done = Arc::clone(&shared).files(move |store| store.begin_anew(accept));
+    let secure = Arc::clone(&shared.secure);
+    // A key goes with it, and nobody would look for that in the backup.
+    let done = Arc::clone(&shared).files(move |store| secure.go_with(|| store.begin_anew(accept)));
     let Before { before, backup } = done.await?;
     let own = Arc::clone(&shared);
     let _ = tokio::task::spawn_blocking(move || own.displays.send_editors_away()).await;

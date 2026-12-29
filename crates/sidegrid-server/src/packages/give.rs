@@ -1,23 +1,27 @@
 //! What the user gives away: a page, a screen, a widget or a theme of theirs as a package, with everything of theirs it uses. What is only theirs
 //! stays here, and they are told what that is before anything is saved.
 mod alerts;
+mod choose;
 mod own;
 mod pictures;
 mod search;
 mod theme;
+mod worn;
 
 pub use alerts::Which;
+pub use choose::Chosen;
 pub use search::{Search, cleaned};
 
 use super::Not;
 use super::sent::{self, Names};
 use super::wrap::{Cover, Packed, Wrapped, errors, short, texts};
 use crate::store::{Doc, Kind, Refused, Store, beside, disk};
+use choose::Choices;
 use pictures::Pictures;
 use serde_json::{Value, json};
 use sidegrid_formats::names::is_ours;
 use sidegrid_formats::private::{
-    Cleaner, Left, LeftOut, Own, Parts, is_given, is_private_script, neutral_ids,
+    Asks, Cleaner, Left, LeftOut, Own, Parts, Take, is_given, is_private_script, neutral_ids,
 };
 use sidegrid_formats::screen::part_folder;
 use sidegrid_formats::{EXTENSION, Finding, Known, Level, Report};
@@ -33,9 +37,12 @@ const MOST_PLACES: usize = 6;
 const MOST_WRONG: usize = 50;
 const OF_YOURS: &str =
     "Parts of it are called something that is yours, such as a place or an account.";
+/// Said of a script that goes to everybody.
+const READ_IT: &str = "Read its script yourself: Sidegrid doesn't list the texts in it.";
 const GONE: &str = "It isn't there any more, or it can't be read.";
 
 /// What is to be given away.
+#[derive(Clone)]
 pub struct Wanted {
     /// Of a screen only this page.
     pub page: Option<String>,
@@ -47,6 +54,8 @@ pub struct Wanted {
     pub alerts: Option<Which>,
     pub title: Option<String>,
     pub author: Option<String>,
+    /// It goes to everybody, with only what the user said yes to. None: nobody is asked.
+    pub chosen: Option<Chosen>,
 }
 
 /// It is ready to be saved.
@@ -71,6 +80,12 @@ pub struct Ready {
     pub manifest: Value,
     pub names: Names,
     pub report: Report,
+    /// What the user can say yes to, and whether they did, each as `WireSendChoice`.
+    pub choices: Vec<Value>,
+    /// Every text in it that somebody typed, each as `WireMay`.
+    pub texts: Vec<Value>,
+    /// It isn't right without something that nobody said yes to. This is how it would be with all of that, and it can't be sent.
+    pub waits: bool,
 }
 
 /// One line about something, and what is small under it.
@@ -108,6 +123,9 @@ struct Made {
     widgets: BTreeMap<String, String>,
     /// What everything in it is called from now on.
     names: Names,
+    choices: Choices,
+    /// What somebody typed, and where.
+    typed: BTreeMap<String, BTreeSet<String>>,
     /// The widgets that can't go, found on the way.
     without: BTreeMap<String, String>,
 }
@@ -130,6 +148,41 @@ pub fn give(store: &Store, wanted: &Wanted, pc: &str) -> Result<Given, Not> {
 
 /// Puts it together and checks it. `cover`: as what it goes to Themely.
 pub fn ready(store: &Store, wanted: &Wanted, cover: Option<Cover>, pc: &str) -> Result<Ready, Not> {
+    let mut left = BTreeSet::new();
+    let mut whole = wanted.clone();
+    loop {
+        // What it is about can be what isn't said yes to, such as the touch of a widget with one button. That has to be asked about then.
+        let mut asked = Choices::default();
+        let made = tried(store, &whole, cover.clone(), pc, &mut asked);
+        let more = asked.unsaid();
+        let chosen = whole.chosen.as_mut();
+        match (made, chosen.filter(|_| !more.is_empty())) {
+            (Err(Not::Export(..)), Some(chosen)) => {
+                chosen.extend(more.iter().map(|id| (id.clone(), String::new())));
+                left.extend(more);
+            }
+            (made, _) => {
+                let mut ready = made?;
+                ready.waits = !left.is_empty();
+                for one in &mut ready.choices {
+                    if one["id"].as_str().is_some_and(|id| left.contains(id)) {
+                        one["goes"] = false.into();
+                    }
+                }
+                return Ok(ready);
+            }
+        }
+    }
+}
+
+/// Puts it together with what was said yes to, and leaves what is asked about in `asked` when that is wrong.
+fn tried(
+    store: &Store,
+    wanted: &Wanted,
+    cover: Option<Cover>,
+    pc: &str,
+    asked: &mut Choices,
+) -> Result<Ready, Not> {
     let (mine, installed) = store.within(|root| {
         (
             Known::read(&root.join("mine"), "mine"),
@@ -169,16 +222,22 @@ pub fn ready(store: &Store, wanted: &Wanted, cover: Option<Cover>, pc: &str) -> 
         }
     }
     let cover = cover.unwrap_or_else(|| Cover::shared(&making.title, author));
+    // A widget can stay here only because something in it wasn't said yes to, so that is asked about all the same.
     for _ in 0..MOST_TRIES {
-        let made = making.made()?;
+        let mut made = making.made()?;
         if !made.without.is_empty() {
             making.without.extend(made.without);
+            asked.append(&mut made.choices);
             continue;
         }
         let report = match made.all.pack(store, &cover)? {
-            Ok(packed) => return making.done(made, packed),
+            Ok(packed) => {
+                made.choices.append(asked);
+                return making.done(made, packed);
+            }
             Err(report) => report,
         };
+        asked.append(&mut made.choices);
         // Whatever is wrong with a widget is no reason to give nothing.
         let mut is_other = false;
         for (file, problem) in errors(&report) {
@@ -323,12 +382,65 @@ impl Making<'_> {
         Ok(made)
     }
 
+    /// What it is called in the package from now on, by its title. One with something of the user's in it isn't used, as it is left out of the
+    /// title too, and later versions keep the name.
+    fn wish(&self, title: &str, otherwise: &str) -> String {
+        let is_private = self.own.find(title, false, &self.parts).is_some()
+            || self.own.is_in_code(title, &self.parts);
+        match is_private {
+            true => otherwise.into(),
+            false => short(title, otherwise),
+        }
+    }
+
+    /// What everybody can see it is called, when that isn't a number.
+    fn seen_as(&self, new: &str) -> Option<String> {
+        let is_seen = self.names.is_some();
+        is_seen.then(|| format!("Everybody sees it is called {new} in the file."))
+    }
+
+    /// Takes out of these what is only the user's, each by its format. What of it needs a yes is asked about, and every text in them is
+    /// told. What was left out, and the names of parts that can't go.
+    fn clean(
+        &self,
+        made: &mut Made,
+        place: &str,
+        mut take: Option<Take<'_>>,
+        docs: &mut [(&str, &mut Value)],
+    ) -> (LeftOut, BTreeSet<String>) {
+        let chosen = self.wanted.chosen.as_ref();
+        let mut ask = |what, named: (&str, &str), _: &str| {
+            chosen.is_none_or(|chosen| made.choices.ask(chosen, what, named, place))
+        };
+        let has_files = take.is_some();
+        let mut take_one = |name: &str| take.as_mut().and_then(|take| take(name));
+        let mut cleaner = Cleaner::new(&self.own, &self.known, &self.parts);
+        cleaner.take = has_files.then_some(&mut take_one);
+        cleaner.asks = chosen.is_some().then(|| Asks {
+            ask: &mut ask,
+            texts: BTreeMap::new(),
+        });
+        for (title, doc) in docs {
+            cleaner.clean(title, doc);
+        }
+        let texts = cleaner.asks.take().map(|asks| asks.texts);
+        let found = (cleaner.left, cleaner.ids);
+        for text in texts.into_iter().flatten().map(|(text, _)| text) {
+            made.reads(text, place);
+        }
+        found
+    }
+
     /// The widget by itself. One that somebody else gave the user is theirs to give.
     fn only_widget(&self, made: &mut Made) -> Result<(), Not> {
         self.own_id()?;
         let name = &self.wanted.name;
         let new = match &self.names {
-            Some(_) => sent::name(&mut made.names.widgets, name, &short(&self.title, "widget")),
+            Some(_) => sent::name(
+                &mut made.names.widgets,
+                name,
+                &self.wish(&self.title, "widget"),
+            ),
             None => "widget-1".into(),
         };
         let done = self.widget(made, name, &new);
@@ -378,13 +490,13 @@ impl Making<'_> {
             }
         });
         take_away(&mut doc, &|widget| self.without.contains_key(widget));
-        self.bring_alerts(&mut doc)?;
+        self.bring_alerts(made, &mut doc)?;
         neutral_ids(&mut doc, &self.own, &self.parts);
         let only = self.wanted.page.as_ref();
         let only = only.and_then(|_| Some(doc["pages"][0]["id"].as_str()?.to_string()));
         let font = self.fonts(made, &mut doc);
 
-        let mut id = short(&self.title, "screen");
+        let mut id = self.wish(&self.title, "screen");
         if self.names.is_some() {
             id = sent::name(&mut made.names.screens, &self.wanted.name, &id);
         }
@@ -396,10 +508,23 @@ impl Making<'_> {
         cleaner.itself = (&self.wanted.name, &new);
         cleaner.only_page = only.as_deref();
         cleaner.take = Some(&mut take);
+        let mut ask = |what, named: (&str, &str), at: &str| {
+            let chosen = self.wanted.chosen.as_ref();
+            chosen.is_none_or(|chosen| made.choices.ask(chosen, what, named, at))
+        };
+        cleaner.asks = self.wanted.chosen.is_some().then(|| Asks {
+            ask: &mut ask,
+            texts: BTreeMap::new(),
+        });
         cleaner.clean("Screen", &mut doc);
-        made.left = std::mem::take(&mut cleaner.left);
+        let left = std::mem::take(&mut cleaner.left);
+        let typed = cleaner.asks.take().map(|asks| asks.texts);
+        made.left = left;
+        made.typed = typed.unwrap_or_default();
         doc["title"] = self.title.as_str().into();
         made.more.append(&mut pictures.left);
+        made.choices.append(&mut pictures.choices);
+        made.all.credits.append(&mut pictures.credits);
         if !pictures.files.is_empty() {
             let why = "Renamed and stripped of camera metadata.";
             let line = Line(
@@ -430,7 +555,7 @@ impl Making<'_> {
                 let mut new = format!("widget-{}", at + 1);
                 if self.names.is_some() {
                     let title = self.widget_of(&name).and_then(|doc| text(doc, "title"));
-                    let wish = short(title.unwrap_or("widget"), "widget");
+                    let wish = self.wish(title.unwrap_or("widget"), "widget");
                     new = sent::name(&mut made.names.widgets, &name, &wish);
                 }
                 (name, new)
@@ -470,7 +595,7 @@ impl Making<'_> {
                 count(cards, "widget")
             ),
         };
-        made.inside.insert(0, Line(line, None));
+        made.inside.insert(0, Line(line, self.seen_as(&id)));
         self.tell_alerts(made, &mut doc, &new);
         made.all.docs.insert(format!("{folder}/screen.json"), doc);
         Ok(())
@@ -526,18 +651,16 @@ impl Making<'_> {
         let folder = format!("widgets/{new}");
         let had = made.all.files.values().map(Vec::len).sum();
         let mut pictures = Pictures::new(self, (Kind::Widgets, name), &folder, had);
+        let place = format!("the widget “{title}”");
+        pictures.at.clone_from(&place);
         let mut take = |name: &str| pictures.take(name);
-        let mut cleaner = Cleaner::new(&self.own, &self.known, &self.parts);
-        cleaner.take = Some(&mut take);
-        cleaner.clean("Widget", &mut doc);
-        if !cleaner.ids.is_empty() {
+        let docs = &mut [("Widget", &mut doc)];
+        let (left, ids) = self.clean(made, &place, Some(&mut take), docs);
+        if !ids.is_empty() {
             return Err(OF_YOURS.into());
         }
-        for (what, _) in std::mem::take(&mut cleaner.left) {
-            made.left
-                .entry(what)
-                .or_default()
-                .insert(format!("the widget “{title}”"));
+        for (what, _) in left {
+            made.left.entry(what).or_default().insert(place.clone());
         }
         // What was left out is said of it as it is called here, whatever the user calls the file: another name is no other content.
         if self.wanted.kind == Kind::Widgets {
@@ -557,15 +680,22 @@ impl Making<'_> {
                 .insert(format!("{folder}/view.js"), code.into_bytes());
         }
         made.more.append(&mut pictures.left);
+        made.choices.append(&mut pictures.choices);
+        made.all.credits.append(&mut pictures.credits);
         made.all.files.append(&mut pictures.files);
         made.all.docs.insert(format!("{folder}/widget.json"), doc);
         let script = if has_script { ", with its script" } else { "" };
         let line = format!("{}{script}", self.part(made, "widget", name, &title));
-        made.inside.push(Line(line, None));
+        let read = (has_script && self.wanted.chosen.is_some()).then_some(READ_IT);
+        let more = together([self.seen_as(new).as_deref(), read]);
+        made.inside.push(Line(line, more));
         Ok(())
     }
 
     fn done(&self, mut made: Made, packed: Packed) -> Result<Ready, Not> {
+        if self.wanted.chosen.is_some() {
+            self.is_all_theirs(&made)?;
+        }
         for (widget, why) in &self.without {
             let doc = self.widget_of(widget);
             let title = doc.and_then(|doc| text(doc, "title")).unwrap_or(widget);
@@ -606,11 +736,25 @@ impl Making<'_> {
             manifest: packed.manifest,
             names: made.names,
             report: packed.report,
+            choices: made.choices.told(),
+            texts: choose::lines(made.typed),
+            waits: false,
         })
     }
 }
 
+/// These sentences in one text.
+fn together<const N: usize>(all: [Option<&str>; N]) -> Option<String> {
+    let all: Vec<&str> = all.into_iter().flatten().collect();
+    (!all.is_empty()).then(|| all.join(" "))
+}
+
 impl Made {
+    /// Tells a text that somebody typed, and where.
+    fn reads(&mut self, text: String, place: &str) {
+        self.typed.entry(text).or_default().insert(place.into());
+    }
+
     fn say(&mut self, what: String, why: &str) {
         if !self.more.iter().any(|Line(other, _)| *other == what) {
             self.more.push(Line(what, Some(why.into())));

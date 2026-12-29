@@ -90,7 +90,11 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
   return (
     <Details
       title={own.title}
-      about={wordsOf(display, isWindow, own.taken !== undefined && isClosed(id, more.seen))[1]}
+      about={
+        display.secure
+          ? "Connected by https"
+          : wordsOf(display, isWindow, own.taken !== undefined && isClosed(id, more.seen))[1]
+      }
       help="displays/what-it-shows"
       onClose={more.onClose}
     >
@@ -255,7 +259,7 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
         {!isWindow && (
           <Turn
             label="Keep device awake"
-            hint="Only in a browser on this PC or at an https address. On a tablet that opens an http address, turn off its screen timeout instead."
+            hint="If the device still turns its screen off, turn off its screen timeout. An iPhone or iPad does this only at an https address."
             value={own.awake}
             usual={false}
             onValue={(awake) => put({ awake })}

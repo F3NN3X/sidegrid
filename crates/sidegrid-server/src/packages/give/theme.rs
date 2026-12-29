@@ -1,12 +1,12 @@
 //! A theme that goes with a screen, or by itself: as it looks here, with what the user changed in it.
 use super::super::Not;
 use super::super::sent;
-use super::super::wrap::{object, short};
-use super::{Line, Made, Making, OF_YOURS, text};
+use super::super::wrap::object;
+use super::{Line, Made, Making, OF_YOURS, READ_IT, text, together};
 use crate::store::{Face, Kind, bare, built_in_files};
 use serde_json::{Value, json};
 use sidegrid_formats::names::is_package;
-use sidegrid_formats::private::{Cleaner, is_given, is_path, is_private_script};
+use sidegrid_formats::private::{is_given, is_path, is_private_script};
 use sidegrid_formats::{LARGEST_IN_PACKAGE, MOST_FONTS, baked};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -16,7 +16,7 @@ const LONGEST_CREDIT: usize = 200;
 /// The weights that a theme needs most, when there isn't room for all.
 const WANTED: [u16; 5] = [400, 700, 300, 600, 500];
 
-fn is_called(name: &str, ending: &str) -> bool {
+pub(super) fn is_called(name: &str, ending: &str) -> bool {
     let own = name.rsplit_once('.').map(|(_, own)| own.to_lowercase());
     own.is_some_and(|own| own == ending || (own == "jpeg" && ending == "jpg"))
 }
@@ -253,17 +253,13 @@ impl Making<'_> {
             return None;
         }
         let mut theme = theme.clone();
-        let mut cleaner = Cleaner::new(&self.own, &self.known, &self.parts);
-        if is_given(name) {
-            cleaner.clean("Theme", &mut theme);
-        }
-        cleaner.clean("ThemeChanges", &mut changed);
-        let is_told = !cleaner.ids.is_empty() && is_given(name);
-        for (what, _) in std::mem::take(&mut cleaner.left) {
-            made.left
-                .entry(what)
-                .or_default()
-                .insert(format!("the theme “{title}”"));
+        let place = format!("the theme “{title}”");
+        let docs = &mut [("ThemeChanges", &mut changed), ("Theme", &mut theme)];
+        let whose = if is_given(name) { 2 } else { 1 };
+        let (left, ids) = self.clean(made, &place, None, &mut docs[..whose]);
+        let is_told = !ids.is_empty() && is_given(name);
+        for (what, _) in left {
+            made.left.entry(what).or_default().insert(place.clone());
         }
         if is_told {
             let why = format!("{OF_YOURS} Classic is in its place.");
@@ -277,7 +273,7 @@ impl Making<'_> {
             let font = key.1.iter().filter(|_| !is_alone);
             let name = font.fold(name.to_string(), |all, font| format!("{all} {font}"));
             let title = if is_alone { &self.title } else { &title };
-            own = sent::name(&mut made.names.themes, &name, &short(title, "theme"));
+            own = sent::name(&mut made.names.themes, &name, &self.wish(title, "theme"));
         }
         made.themes.insert(key, own.clone());
         let folder = format!("themes/{own}");
@@ -285,7 +281,7 @@ impl Making<'_> {
         if is_alone {
             theme["title"] = self.title.as_str().into();
         }
-        self.beside_theme(made, &mut theme, name, &folder, has_font);
+        let has_script = self.beside_theme(made, &mut theme, name, (&folder, &place), has_font);
         for (file, bytes) in files {
             let file = format!("{folder}/fonts/{file}");
             made.all.files.insert(file, bytes);
@@ -303,7 +299,9 @@ impl Making<'_> {
             name,
             if is_alone { &self.title } else { &title },
         );
-        made.inside.push(Line(format!("{what}{changed}"), None));
+        let read = (has_script && self.wanted.chosen.is_some()).then_some(READ_IT);
+        let more = together([self.seen_as(&own).as_deref(), read]);
+        made.inside.push(Line(format!("{what}{changed}"), more));
         made.all.docs.insert(format!("{folder}/theme.json"), theme);
         Some(format!("mine/{own}"))
     }
@@ -394,7 +392,7 @@ impl Making<'_> {
     }
 
     /// Why a file of a theme of the user's own stays here.
-    fn why_not(&self, inside: &str, name: &str, bytes: &[u8]) -> Option<&'static str> {
+    pub(super) fn why_not(&self, inside: &str, name: &str, bytes: &[u8]) -> Option<&'static str> {
         let stem = name.rsplit_once('.').map_or(name, |(stem, _)| stem);
         if self.own.find(stem, false, &self.parts).is_some() {
             return Some("File name may contain personal data.");
@@ -422,16 +420,28 @@ impl Making<'_> {
         is_private.then_some(why)
     }
 
-    /// What lies in the folder of the theme. A script that isn't to go takes its effect with it.
+    /// What lies in the folder of the theme. A script that isn't to go takes its effect with it. Whether one of the user's goes.
     fn beside_theme(
         &self,
         made: &mut Made,
         theme: &mut Value,
         name: &str,
-        folder: &str,
+        (folder, place): (&str, &str),
         has_font: bool,
-    ) {
+    ) -> bool {
         let (package, id) = name.split_once('/').unwrap_or_default();
+        let is_own = is_given(name);
+        let mut all: Vec<(String, Vec<u8>)> = match package {
+            "sidegrid" => built_in_files(Kind::Themes, id)
+                .map(|(name, bytes)| (name.into(), bytes.to_vec()))
+                .collect(),
+            _ => self.folder(Kind::Themes, name).unwrap_or_default(),
+        };
+        // Everybody gets it, so each picture needs a yes.
+        if is_own && self.wanted.chosen.is_some() {
+            all = self.pictures_worn(made, theme, name, (folder, place), all);
+        }
+        let mut has_script = false;
         let scripts: BTreeSet<String> = {
             let own = theme.pointer("/effects/own").and_then(Value::as_array);
             let files = own
@@ -441,13 +451,6 @@ impl Making<'_> {
             files.map(str::to_string).collect()
         };
         let is_sure = !scripts.iter().any(|file| file.contains('{'));
-        let is_own = is_given(name);
-        let all: Vec<(String, Vec<u8>)> = match package {
-            "sidegrid" => built_in_files(Kind::Themes, id)
-                .map(|(name, bytes)| (name.into(), bytes.to_vec()))
-                .collect(),
-            _ => self.folder(Kind::Themes, name).unwrap_or_default(),
-        };
         for (file, bytes) in all {
             let (inside, own) = file.split_once('/').unwrap_or_default();
             if (inside == "fonts" && has_font)
@@ -470,7 +473,10 @@ impl Making<'_> {
                 None => Ok(bytes),
             };
             match taken {
-                Ok(bytes) => _ = made.all.files.insert(format!("{folder}/{file}"), bytes),
+                Ok(bytes) => {
+                    has_script |= is_own && inside == "effects";
+                    made.all.files.insert(format!("{folder}/{file}"), bytes);
+                }
                 Err(why) => {
                     let effects = theme
                         .pointer_mut("/effects/own")
@@ -491,6 +497,7 @@ impl Making<'_> {
         if theme["effects"] == json!({}) {
             theme.as_object_mut().map(|theme| theme.remove("effects"));
         }
+        has_script
     }
 
     /// Takes the changes to a theme away that isn't right with them. Whether there was one of that name.

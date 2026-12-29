@@ -8,7 +8,7 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// and says why only when the package says what it needs.
 pub const LIVE_SINCE: &str = "2026.1229.1";
 /// The same of devices that speak SNMP (`speaks`, `oids` and `table`).
-pub const SNMP_SINCE: &str = "2026.1230.1";
+pub const SNMP_SINCE: &str = "2026.1229.2";
 
 /// Whether a package that has something which came with version `since` has to say so, because it says a lower one or none. What is built
 /// before that version is out can try one that needs just what it is.
