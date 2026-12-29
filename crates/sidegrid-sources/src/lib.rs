@@ -28,6 +28,7 @@ mod net;
 mod notices;
 mod obs;
 mod onair;
+mod openrgb;
 mod ping;
 pub mod programs;
 mod reading;
@@ -73,6 +74,7 @@ pub use net::stand_in;
 pub use notices::Notices;
 pub use obs::Obs;
 pub use onair::OnAir;
+pub use openrgb::OpenRgb;
 pub use ping::Ping;
 pub use reading::{Command, Described, Kind, NOT_RUNNING, Notice, Reading, State, Stop, finite};
 pub use recorder::Recorder;
@@ -109,6 +111,7 @@ pub async fn attempt(source: &str, connection: &Connection) -> Result<(), String
         "calendar" => calendar::attempt(connection).await,
         "obs" => onair::link::attempt::<Obs>(connection).await,
         "meld" => onair::link::attempt::<Meld>(connection).await,
+        "openrgb" => openrgb::attempt(connection).await,
         "ping" => ping::attempt(connection).await,
         "steam" => steam::attempt(connection).await,
         infopanel::ID => sensors::infopanel::attempt(connection).await,
@@ -142,6 +145,7 @@ pub fn all() -> Vec<Arc<dyn Source>> {
         Arc::new(Obs::new(Arc::clone(&air))),
         Arc::new(Meld::new(Arc::clone(&air))),
         Arc::new(OnAir::new(air)),
+        Arc::new(OpenRgb),
         Arc::new(Ping::default()),
         Arc::new(deck::StreamDeck::default()),
         Arc::new(Steam),

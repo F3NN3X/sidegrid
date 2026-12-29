@@ -371,7 +371,11 @@ impl<'a> Cleaner<'a> {
                 && key == "to"
                 && (matches!(text, "next" | "previous")
                     || text.bytes().all(|b| b.is_ascii_digit()));
-            let is_chosen = is_text(key) && !is_way && !text.contains('{');
+            let is_color = ours.is_some_and(|(_, _, def)| def["with"][key]["is"] == "color")
+                && text.len() == 7
+                && text.starts_with('#')
+                && text[1..].bytes().all(|b| b.is_ascii_hexdigit());
+            let is_chosen = is_text(key) && !is_way && !is_color && !text.contains('{');
             is_own(text)
                 || (!self.is_opened
                     && (is_chosen || self.own.find(text, false, self.parts).is_some()))

@@ -15,6 +15,19 @@ A button acts on the program that the card showed when you touched it. If the ca
 
 Meld Studio reports less than OBS: not the bitrate, frame or dropped frame counts, or microphone level. Elapsed time shows only when the stream began while Sidegrid was connected.
 
+## The lights of this PC
+
+Sidegrid asks [OpenRGB](connections.md#openrgb), a free program for lights of many makers, and never talks to the lights itself. OpenRGB has to run, with its SDK server on. Save a profile in it first: loading that brings your lights back, whatever happens.
+
+The widget **PC lights** sets one light or all of them to a color, dims them, and turns them off. Turn on **Profiles** in its settings for a button for each profile of OpenRGB. A button of your own can do the same: choose **Run action**, then one of those for lights.
+
+- **Give back** has the lights as they were before Sidegrid first changed them. It works until Sidegrid quits. After that, or when the light has changed in OpenRGB, load a profile.
+- A light that can't be dimmed gets a darker color.
+- **All lights** shows the average brightness. If only some lights could be changed, OpenRGB says so under Data sources.
+- OpenRGB doesn't say whether a light did what it was told. Sidegrid shows what OpenRGB believes.
+- The last one to change a light is right. The programs of the makers, Windows' Dynamic Lighting, a game or an effect in OpenRGB can change it again, and Sidegrid doesn't win it back.
+- Some lights write every change to their own memory, which wears out in time. Where OpenRGB says so, Sidegrid changes such a light at most every 2 seconds. This hasn't been tried with a real light yet, and an older OpenRGB may not say it. It never saves to a light itself, and never changes your profiles.
+
 ## Make a button
 
 1. In [Edit](studio:edit), add the **Buttons** widget and choose it.

@@ -1,0 +1,438 @@
+{
+  "format": 1,
+  "title": "PC lights",
+  "icon": "light",
+  "about": "Color, brightness and profiles for the lights in OpenRGB, all of them or one.",
+  "size": {
+    "min": {
+      "width": 180,
+      "height": 130
+    },
+    "usual": {
+      "width": 450,
+      "height": 260
+    }
+  },
+  "needs": "openrgb.connected",
+  "idle": "OpenRGB isn't connected",
+  "hint": "Add OpenRGB in Data sources, and turn on its SDK server",
+  "settings": [
+    {
+      "type": "choice",
+      "id": "device",
+      "title": "Lights",
+      "from": "openrgb.devices",
+      "auto": "openrgb.main",
+      "default": "auto"
+    },
+    {
+      "type": "switch",
+      "id": "name",
+      "title": "Name",
+      "default": true
+    },
+    {
+      "type": "switch",
+      "id": "dim",
+      "title": "Brightness",
+      "default": true
+    },
+    {
+      "type": "switch",
+      "id": "palette",
+      "title": "Colors",
+      "default": true
+    },
+    {
+      "type": "list",
+      "id": "colors",
+      "title": "Your colors",
+      "if": "set.palette",
+      "max": 24,
+      "fields": [
+        {
+          "type": "choice",
+          "id": "color",
+          "title": "Color",
+          "options": [
+            {
+              "value": "#ff0000",
+              "title": "Red"
+            },
+            {
+              "value": "#ff6a00",
+              "title": "Orange"
+            },
+            {
+              "value": "#ffd000",
+              "title": "Yellow"
+            },
+            {
+              "value": "#00ff00",
+              "title": "Green"
+            },
+            {
+              "value": "#00ffff",
+              "title": "Cyan"
+            },
+            {
+              "value": "#0040ff",
+              "title": "Blue"
+            },
+            {
+              "value": "#8000ff",
+              "title": "Purple"
+            },
+            {
+              "value": "#ff00a0",
+              "title": "Pink"
+            },
+            {
+              "value": "#ffb46b",
+              "title": "Warm white"
+            },
+            {
+              "value": "#ffffff",
+              "title": "White"
+            }
+          ],
+          "default": "#ff6a00"
+        },
+        {
+          "type": "text",
+          "id": "own",
+          "title": "Own color",
+          "hint": "Such as #ff8800. Leave blank for the color above.",
+          "max": 7,
+          "default": ""
+        },
+        {
+          "type": "text",
+          "id": "title",
+          "title": "Name",
+          "default": "",
+          "max": 40
+        }
+      ],
+      "default": [
+        {
+          "color": "#ff0000",
+          "own": "",
+          "title": ""
+        },
+        {
+          "color": "#ff6a00",
+          "own": "",
+          "title": ""
+        },
+        {
+          "color": "#00ff00",
+          "own": "",
+          "title": ""
+        },
+        {
+          "color": "#00ffff",
+          "own": "",
+          "title": ""
+        },
+        {
+          "color": "#0040ff",
+          "own": "",
+          "title": ""
+        },
+        {
+          "color": "#8000ff",
+          "own": "",
+          "title": ""
+        },
+        {
+          "color": "#ffb46b",
+          "own": "",
+          "title": ""
+        },
+        {
+          "color": "#ffffff",
+          "own": "",
+          "title": ""
+        }
+      ]
+    },
+    {
+      "type": "switch",
+      "id": "keys",
+      "title": "Off and Give back",
+      "hint": "Give back has the lights as they were before Sidegrid changed them.",
+      "default": true
+    },
+    {
+      "type": "switch",
+      "id": "profiles",
+      "title": "Profiles",
+      "hint": "A button for each profile of OpenRGB. A profile is for all lights.",
+      "default": false
+    }
+  ],
+  "presets": [
+    {
+      "id": "profiles",
+      "title": "Profiles",
+      "settings": {
+        "profiles": true,
+        "palette": false,
+        "dim": false,
+        "keys": false
+      }
+    },
+    {
+      "id": "everything",
+      "title": "Everything",
+      "settings": {
+        "profiles": true
+      }
+    }
+  ],
+  "view": {
+    "col": [
+      {
+        "text": "OpenRGB has found no lights",
+        "style": "label",
+        "align": "center",
+        "lines": 3,
+        "if": {
+          "all": [
+            "!openrgb.devices.{set.device}.id",
+            "!openrgb.main"
+          ]
+        }
+      },
+      {
+        "text": "Light unavailable",
+        "style": "label",
+        "align": "center",
+        "lines": 3,
+        "if": {
+          "all": [
+            "!openrgb.devices.{set.device}.id",
+            "openrgb.main"
+          ]
+        }
+      },
+      {
+        "row": [
+          {
+            "swatch": "openrgb.devices.{set.device}.color",
+            "if": "openrgb.devices.{set.device}.color"
+          },
+          {
+            "text": "{openrgb.devices.{set.device}.name}",
+            "grow": 1
+          },
+          {
+            "text": "Off",
+            "style": "label",
+            "if": {
+              "value": "openrgb.devices.{set.device}.state",
+              "is": "off"
+            }
+          }
+        ],
+        "align": "center",
+        "gap": 8,
+        "if": {
+          "all": [
+            "set.name",
+            "openrgb.devices.{set.device}.id"
+          ]
+        },
+        "drop": 2
+      },
+      {
+        "row": [
+          {
+            "symbol": "sun"
+          },
+          {
+            "bar": "openrgb.devices.{set.device}.brightness",
+            "do": "openrgb.brightness",
+            "with": {
+              "device": "{set.device}"
+            },
+            "grow": 1
+          },
+          {
+            "number": "openrgb.devices.{set.device}.brightness",
+            "align": "end"
+          }
+        ],
+        "align": "center",
+        "gap": 8,
+        "drop": 3,
+        "if": {
+          "all": [
+            "set.dim",
+            "openrgb.devices.{set.device}.id"
+          ]
+        }
+      },
+      {
+        "repeat": "set.colors",
+        "across": "auto",
+        "wide": 44,
+        "fill": true,
+        "grow": 1,
+        "gap": 8,
+        "empty": "No colors yet",
+        "if": {
+          "all": [
+            "set.palette",
+            "openrgb.devices.{set.device}.id"
+          ]
+        },
+        "as": {
+          "row": [
+            {
+              "col": [
+                {
+                  "swatch": "item.own",
+                  "size": "L"
+                },
+                {
+                  "text": "{item.title}",
+                  "align": "center",
+                  "lines": 1,
+                  "style": "label",
+                  "size": "XS",
+                  "if": "item.title",
+                  "drop": 1
+                }
+              ],
+              "box": "tile",
+              "align": "center",
+              "justify": "center",
+              "gap": 4,
+              "grow": 1,
+              "tap": {
+                "do": "openrgb.color",
+                "with": {
+                  "color": "{item.own}",
+                  "device": "{set.device}"
+                }
+              },
+              "if": "item.own"
+            },
+            {
+              "col": [
+                {
+                  "swatch": "item.color",
+                  "size": "L"
+                },
+                {
+                  "text": "{item.title}",
+                  "align": "center",
+                  "lines": 1,
+                  "style": "label",
+                  "size": "XS",
+                  "if": "item.title",
+                  "drop": 1
+                }
+              ],
+              "box": "tile",
+              "align": "center",
+              "justify": "center",
+              "gap": 4,
+              "grow": 1,
+              "tap": {
+                "do": "openrgb.color",
+                "with": {
+                  "color": "{item.color}",
+                  "device": "{set.device}"
+                }
+              },
+              "if": "!item.own"
+            }
+          ]
+        }
+      },
+      {
+        "repeat": "openrgb.profiles",
+        "across": "auto",
+        "wide": 88,
+        "fill": true,
+        "grow": 1,
+        "gap": 8,
+        "empty": "No profiles in OpenRGB",
+        "if": "set.profiles",
+        "as": {
+          "col": [
+            {
+              "text": "{item.name}",
+              "align": "center",
+              "lines": 2
+            }
+          ],
+          "box": "tile",
+          "align": "center",
+          "justify": "center",
+          "tap": {
+            "do": "openrgb.profile",
+            "with": {
+              "profile": "{item.id}"
+            }
+          }
+        }
+      },
+      {
+        "row": [
+          {
+            "col": [
+              {
+                "text": "Turn off",
+                "align": "center"
+              }
+            ],
+            "box": "tile",
+            "align": "center",
+            "justify": "center",
+            "gap": 4,
+            "grow": 1,
+            "tap": {
+              "do": "openrgb.off",
+              "with": {
+                "device": "{set.device}"
+              }
+            }
+          },
+          {
+            "col": [
+              {
+                "text": "Give back",
+                "align": "center"
+              }
+            ],
+            "box": "tile",
+            "align": "center",
+            "justify": "center",
+            "gap": 4,
+            "grow": 1,
+            "tap": {
+              "do": "openrgb.back",
+              "with": {
+                "device": "{set.device}"
+              }
+            },
+            "if": "openrgb.devices.{set.device}.changed"
+          }
+        ],
+        "gap": 8,
+        "if": {
+          "all": [
+            "set.keys",
+            "openrgb.devices.{set.device}.id"
+          ]
+        },
+        "drop": 1
+      }
+    ],
+    "gap": 8
+  }
+}
