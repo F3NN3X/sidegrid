@@ -3259,6 +3259,9 @@
         },
         {
           "$ref": "#/$defs/Draw"
+        },
+        {
+          "$ref": "#/$defs/PieceElement"
         }
       ]
     },
@@ -6723,6 +6726,102 @@
         "type",
         "id",
         "title"
+      ],
+      "additionalProperties": false
+    },
+    "Piece": {
+      "title": "Piece",
+      "description": "piece.json: a shared part, used in several widgets of your own. In the app it is called a shared part.",
+      "type": "object",
+      "properties": {
+        "format": {
+          "const": 1,
+          "description": "The version of the format."
+        },
+        "savedBy": {
+          "$ref": "#/$defs/SavedBy",
+          "description": "The version of Sidegrid that saved it. Sidegrid writes it."
+        },
+        "title": {
+          "type": "string",
+          "description": "The name people see.",
+          "minLength": 1,
+          "maxLength": 60,
+          "pattern": "\\S"
+        },
+        "icon": {
+          "$ref": "#/$defs/IconName",
+          "description": "Its icon in the studio."
+        },
+        "takes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Take"
+          },
+          "description": "What may differ from place to place.",
+          "maxItems": 12
+        },
+        "view": {
+          "$ref": "#/$defs/Element",
+          "description": "What it shows. A take stands where the name of a value or a text in braces can stand: take.value, {take.label}. It has no names of its own (id, optional) in it, and no other shared part."
+        }
+      },
+      "required": [
+        "format",
+        "title",
+        "view"
+      ],
+      "additionalProperties": false
+    },
+    "PieceElement": {
+      "title": "PieceElement",
+      "description": "A shared part of your own, by its name. Only in widgets of your own: a file that is shared holds what is in it instead.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "A name of its own, so a card can remember something about it. Never change it once it's shared."
+        },
+        "optional": {
+          "type": "string",
+          "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
+          "maxLength": 40
+        },
+        "grow": {
+          "type": "number",
+          "description": "Its share of the room that is left.",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Shown only while this holds."
+        },
+        "drop": {
+          "type": "integer",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "piece": {
+          "$ref": "#/$defs/Id",
+          "description": "Which one."
+        },
+        "with": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/Id"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "maxProperties": 12,
+          "description": "What differs here, by the ids of its takes. A value can also be one of this widget: item.load, set.which."
+        }
+      },
+      "required": [
+        "piece"
       ],
       "additionalProperties": false
     },
@@ -10602,6 +10701,43 @@
       ],
       "additionalProperties": false
     },
+    "Take": {
+      "title": "Take",
+      "description": "Something that may differ in each place a shared part is used. Read it as take. and its id.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "What the shared part calls it. Never change it once it is used."
+        },
+        "title": {
+          "type": "string",
+          "description": "The name people see.",
+          "minLength": 1,
+          "maxLength": 60,
+          "pattern": "\\S"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "value",
+            "text"
+          ],
+          "description": "value: the name of a value, such as cpu.load. text: words, with values in braces if you like."
+        },
+        "default": {
+          "type": "string",
+          "description": "What it is where a widget doesn't say. Without it every widget has to.",
+          "maxLength": 400
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "type"
+      ],
+      "additionalProperties": false
+    },
     "Template": {
       "title": "Template",
       "description": "Text with values in braces: \"{this.name}\", \"{item.at:ago}\", \"{this.used of this.total}\".",
@@ -13834,6 +13970,11 @@
           "minimum": 0,
           "description": "Of the user's own."
         },
+        "pieces": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The shared parts in them."
+        },
         "themes": {
           "type": "integer",
           "minimum": 0,
@@ -15693,6 +15834,7 @@
                   "library",
                   "screens",
                   "widgets",
+                  "pieces",
                   "themes",
                   "changes",
                   "packages"
@@ -17741,6 +17883,13 @@
             "$ref": "#/$defs/WirePartsPart"
           }
         },
+        "pieces": {
+          "type": "array",
+          "description": "The shared parts, all of them the user's own, with piece.json as the document. A widget of theirs names them, and what is in them has to be filled in to draw it.",
+          "items": {
+            "$ref": "#/$defs/WirePartsPart"
+          }
+        },
         "themes": {
           "type": "array",
           "description": "With theme.json as it is written. WireTheme has a theme as a page wears it.",
@@ -17795,6 +17944,7 @@
       },
       "required": [
         "widgets",
+        "pieces",
         "themes",
         "screens",
         "commands",
@@ -19589,13 +19739,14 @@
             "scenes",
             "screens",
             "widgets",
+            "pieces",
             "themes",
             "changes"
           ]
         },
         "id": {
           "type": "string",
-          "description": "Of the screen, the widget or the theme, or of the one alert."
+          "description": "Of the screen, the widget, the shared part or the theme, or of the one alert."
         },
         "title": {
           "type": "string",

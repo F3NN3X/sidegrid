@@ -54,7 +54,8 @@ test("a key is for the program the card shows, and for none when that is another
     await page.mouse.up();
     expect(done()).toEqual([]);
 
-    // Held again it is for the one that is shown now.
+    // Held again it is for the one that is shown now. Sooner than 80 ms after the last touch it would be a finger that bounces.
+    await page.waitForTimeout(90);
     await end.hover();
     await page.mouse.down();
     const stream = (program) => ({ do: "onair.stream", with: { program }, confirmed: true });
@@ -63,6 +64,7 @@ test("a key is for the program the card shows, and for none when that is another
 
     // The other card goes on with the program that was chosen for it.
     display.set(named("auto", "obs", live("auto")));
+    await expect(on("auto", "Desk in obs")).toBeVisible();
     await on("meld", "Desk in meld").click();
     await on("auto", "Desk in obs").click();
     const scene = (program) => ({ do: "onair.scene", with: { program, scene: `${program}-desk` } });

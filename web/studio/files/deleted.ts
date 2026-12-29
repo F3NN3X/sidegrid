@@ -1,9 +1,12 @@
 // What of the user's own was deleted in this window, to take back as long as it is open, wherever the user goes meanwhile.
 import { useMemo, useSyncExternalStore } from "react";
-import type { Display } from "../../formats/types.ts";
-import type { Around } from "../draw/around.ts";
+import type { Pieces } from "../../engine/piece.ts";
+import type { Display, Piece } from "../../formats/types.ts";
+import { type Around, docsOf } from "../draw/around.ts";
 import { onAgain, theLive } from "../live.ts";
+import { type Copies, giveCopies } from "./copies.ts";
 import { idOf, saved } from "./own.ts";
+import { files } from "./use.ts";
 import { GONE, type Kind, type Now, putBack, throwAway, versionOf, versionWhenBack } from "./whole.ts";
 
 /** What a display showed of a screen that goes. */
@@ -20,6 +23,12 @@ export interface Deleted {
   shown?: Shown[];
   wasUsual?: boolean;
   isTemplate?: boolean;
+  /** What the widgets that had it have instead. */
+  others?: Copies;
+  /** Of a widget: the shared parts in it, as they were last. One can be deleted before the widget comes back. */
+  pieces?: Pieces;
+  /** Those of them that were deleted here since. Another one can have the name of one by now. */
+  gone?: readonly string[];
 }
 
 /** The newest first. */
@@ -38,7 +47,23 @@ export function useDeleted(kind: Kind): readonly Deleted[] {
   const now = useSyncExternalStore(listen, () => all);
   return useMemo(() => now.filter((one) => one.kind === kind), [now, kind]);
 }
-export const forget = (one: Deleted) => put(all.filter((other) => other !== one));
+const leave = (one: Deleted) => put(all.filter((other) => other !== one));
+export function forget(one: Deleted) {
+  leave(one);
+  one.others?.drop();
+}
+/** A shared part went that was this. */
+export const keepFor = (id: string, piece: Piece) =>
+  put(
+    all.map((one) =>
+      one.pieces?.[id] && !one.gone?.includes(id)
+        ? { ...one, pieces: { ...one.pieces, [id]: piece }, gone: [...(one.gone ?? []), id] }
+        : one,
+    ),
+  );
+/** It is there again, and is the same. */
+const isBack = (id: string) =>
+  put(all.map((one) => (one.gone?.includes(id) ? { ...one, gone: one.gone.filter((own) => own !== id) } : one)));
 export const remember = (one: Deleted) => put([one, ...all]);
 
 /**
@@ -61,12 +86,13 @@ async function lookAgain() {
 theLive().on("restored", () => void lookAgain());
 onAgain(() => void lookAgain());
 
-/** Deletes a widget or a theme. Why it isn't, or undefined when it is. `around`: as it was when the user said so. */
+/** Deletes a widget, a shared part or a theme. Why it isn't, or undefined when it is. `around`: as it was when the user said so. */
 export async function remove(
-  kind: "widgets" | "themes",
+  kind: "widgets" | "pieces" | "themes",
   name: string,
   title: string,
   around: Around,
+  others?: Deleted["others"],
 ): Promise<string | undefined> {
   const id = idOf(name);
   const waits = await saved(name, kind === "themes" ? "changes" : kind);
@@ -74,24 +100,56 @@ export async function remove(
   const now = await versionOf(kind, id);
   if (now.version === undefined && now.why === undefined) return undefined;
   // One with a mistake goes only as the user knows it: it can have been put right by hand since.
-  const known = around[kind].get(name);
+  const known = around[kind].get(kind === "pieces" ? id : name);
   const isKnown = known?.version !== undefined && (now.version === undefined || !known.doc);
   const version = isKnown ? `"${known.version}"` : now.version;
   if (version === undefined) return `Couldn't delete ${title}. ${now.why}`;
   const not = await throwAway(kind, id, version);
   if (not && !(not.code === GONE && (await versionWhenBack(kind, id)) === undefined))
     return `Couldn't delete ${title}. ${not.say}`;
-  remember({ kind, id, title, version, restored: now.restored });
+  const isIn = ([piece]: [string, unknown]) => kind === "widgets" && around.usedIn[piece]?.includes(name);
+  const pieces = Object.fromEntries(Object.entries(docsOf(around.pieces)).filter(isIn));
+  remember({ kind, id, title, version, restored: now.restored, others, pieces });
   return undefined;
 }
 
+export interface Back {
+  id: string;
+  /** Another one has its old name. */
+  isBeside: boolean;
+  /** Of a shared part: the widgets that keep their own copy. */
+  keep: readonly string[];
+  /** Of a widget: a shared part in it is gone, and it couldn't be given a copy. */
+  lacks: boolean;
+}
+
+/** The widget is there. Those of its shared parts that went meanwhile are parts of its own from now on. Whether it has all. */
+async function hasAll({ pieces = {}, gone = [] }: Deleted, id: string): Promise<boolean> {
+  const each = Object.entries(pieces).map(async ([name, piece]) => {
+    if (gone.includes(name)) return [[name, piece] as const];
+    const now = await versionOf("pieces", name);
+    return now.version === undefined && now.why === undefined ? [[name, piece] as const] : [];
+  });
+  return giveCopies(files, id, Object.fromEntries((await Promise.all(each)).flat()));
+}
+
 /** Why it isn't back, or the name it has: another one can have its old name by now, and what had it shows that one. */
-export async function takeBack(one: Deleted): Promise<{ why: string } | { id: string; isBeside: boolean }> {
+export async function takeBack(one: Deleted): Promise<{ why: string } | Back> {
   // It isn't offered twice.
-  forget(one);
-  if (isThere(one, await versionOf(one.kind, one.id))) return { id: one.id, isBeside: false };
+  leave(one);
+  if (isThere(one, await versionOf(one.kind, one.id))) {
+    one.others?.drop();
+    return { id: one.id, isBeside: false, keep: [], lacks: !(await hasAll(one, one.id)) };
+  }
   const back = await putBack(one.kind, one.id, one.version);
-  if (!("why" in back)) return { id: back.id, isBeside: back.id !== one.id };
+  if (!("why" in back)) {
+    const isBeside = back.id !== one.id;
+    if (one.kind === "pieces" && !isBeside) isBack(one.id);
+    const keep = isBeside ? [] : ((await one.others?.takeBack()) ?? []);
+    one.others?.drop();
+    return { id: back.id, isBeside, keep, lacks: !(await hasAll(one, back.id)) };
+  }
+  if (back.isGone) one.others?.drop();
   if (back.isGone) return { why: `Undo is no longer available for ${one.title}.` };
   remember(one);
   return { why: `Couldn't restore ${one.title}. ${back.why}` };

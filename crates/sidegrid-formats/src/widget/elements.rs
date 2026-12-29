@@ -48,6 +48,16 @@ impl Check<'_> {
         else {
             return;
         };
+        if kind == "piece" {
+            // In a widget of the user's own it was filled in before this.
+            self.sink.error(
+                Rule::Inside,
+                &join(at, "piece"),
+                "a shared part can only be in a widget of your own",
+                "put what is in it here instead",
+            );
+            return;
+        }
         for key in ["col", "row"] {
             for (i, child) in object
                 .get(key)

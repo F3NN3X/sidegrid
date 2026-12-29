@@ -2,13 +2,15 @@
 
 ## Next
 
+- The lights of your PC can be controlled through [OpenRGB](https://openrgb.org): add it in Data sources. The new widget **PC lights** sets colors and brightness for one light or all of them, turns them off, loads your OpenRGB profiles, and gives the lights back as they were. Buttons can do it too.
 - Scenes: several actions with one name, such as **Start streaming**. Make them under Rules › Scenes, with a wait before a step and what happens when one fails. Run them from any button, or with the new **Scenes** widget.
 - Web pages on a card respond to touchscreens that Sidegrid reads over USB: tap, scroll and use two fingers. This works on displays that are windows of the Sidegrid app, not in a browser or Rust Panel. As with a mouse, a touch on the web page no longer runs the card's own tap, hold or swipe action.
 - When a server refuses the key of a connection from a package, Sidegrid no longer sends it again every few minutes, which could get you locked out. It waits 30 minutes, and longer each time. If the server refuses only some readings, the others go on. **Save** tries at once.
 - Show the readings of up to four other PCs beside those of this one. Add **Sensors of another PC** under Data sources, with its address and the code that Rust Panel shows there.
 - Of the pictures that plugins of Rust Panel give, Sidegrid shows up to 50 at once. Those on your displays, and those in view in the Studio, come first.
 - **Full screen** after **Open page** on one tap now works for pinned items: the page opens, and the item fills the display there. For other cards the display says that the card isn't on that page. Before, another card could fill the display.
-- The lights of your PC can be controlled through [OpenRGB](https://openrgb.org): add it in Data sources. The new widget **PC lights** sets colors and brightness for one light or all of them, turns them off, loads your OpenRGB profiles, and gives the lights back as they were. Buttons can do it too.
+- Parts of your own widgets can be shared. Select a part and choose **Make shared part…**, then add it to other widgets and change it in one place. You choose which values and texts may differ from widget to widget. See Help › A widget of your own.
+- Restoring a backup and installing a package also work when Sidegrid's folder is on a network drive.
 
 ## 2026.1229.1-beta.1, 29 December 2026
 

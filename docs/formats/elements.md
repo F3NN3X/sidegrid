@@ -79,6 +79,7 @@ One building block of a widget. Its first word says which.
 | `toggle` | [Toggle](#toggle) | A switch that sends a command. |
 | `divider` | [Divider](#divider) | A thin line between two elements. |
 | `draw` | [Draw](#draw) | Something the widget's script draws. |
+| `piece` | [PieceElement](#pieceelement) | A shared part of your own, by its name. |
 
 ## Col
 
@@ -728,6 +729,19 @@ It starts with the word `draw`.
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `draw` | [Id](README.md#id) | A name from draws. | yes |
+
+It also takes everything in [ElementCommon](#elementcommon).
+
+## PieceElement
+
+A shared part of your own, by its name. Only in widgets of your own: a file that is shared holds what is in it instead.
+
+It starts with the word `piece`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `piece` | [Id](README.md#id) | Which one. | yes |
+| `with` | object of text, by name | What differs here, by the ids of its takes. A value can also be one of this widget: item.load, set.which. | no |
 
 It also takes everything in [ElementCommon](#elementcommon).
 

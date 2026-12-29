@@ -1,0 +1,548 @@
+[
+  {
+    "name": "what a place says, and what it leaves out",
+    "pieces": {
+      "tile": {
+        "format": 1,
+        "title": "Load tile",
+        "takes": [
+          {
+            "id": "value",
+            "title": "Value",
+            "type": "value",
+            "default": "cpu.load"
+          },
+          {
+            "id": "label",
+            "title": "Label",
+            "type": "text",
+            "default": "CPU"
+          }
+        ],
+        "view": {
+          "col": [
+            {
+              "text": "{take.label}"
+            },
+            {
+              "gauge": "take.value"
+            }
+          ]
+        }
+      }
+    },
+    "widget": {
+      "format": 1,
+      "title": "W",
+      "view": {
+        "row": [
+          {
+            "piece": "tile",
+            "with": {
+              "value": "gpu.load",
+              "label": "GPU"
+            }
+          },
+          {
+            "piece": "tile"
+          }
+        ]
+      }
+    },
+    "filled": {
+      "format": 1,
+      "title": "W",
+      "view": {
+        "row": [
+          {
+            "col": [
+              {
+                "text": "GPU"
+              },
+              {
+                "gauge": "gpu.load"
+              }
+            ]
+          },
+          {
+            "col": [
+              {
+                "text": "CPU"
+              },
+              {
+                "gauge": "cpu.load"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "a name stands wherever one can",
+    "pieces": {
+      "p": {
+        "format": 1,
+        "title": "P",
+        "takes": [
+          {
+            "id": "v",
+            "title": "V",
+            "type": "value"
+          },
+          {
+            "id": "t",
+            "title": "T",
+            "type": "text"
+          },
+          {
+            "id": "v-2",
+            "title": "V2",
+            "type": "value",
+            "default": "mem.total"
+          }
+        ],
+        "view": {
+          "col": [
+            {
+              "text": "{take.v:short} of {take.v-2}, {take.v of take.v-2}: {take.t}!",
+              "if": "!take.v"
+            },
+            {
+              "number": "take.v@max",
+              "if": {
+                "all": [
+                  {
+                    "value": "take.v",
+                    "above": "take.v-2"
+                  }
+                ]
+              }
+            },
+            {
+              "stat": "this.games.{take.v}"
+            },
+            {
+              "repeat": "take.v.rows",
+              "as": {
+                "text": "{item.name} take.v takes {mistake.v}"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "widget": {
+      "format": 1,
+      "title": "W",
+      "view": {
+        "piece": "p",
+        "with": {
+          "v": "mem.used",
+          "t": "{cpu.name:label} now"
+        }
+      }
+    },
+    "filled": {
+      "format": 1,
+      "title": "W",
+      "view": {
+        "col": [
+          {
+            "text": "{mem.used:short} of {mem.total}, {mem.used of mem.total}: {cpu.name:label} now!",
+            "if": "!mem.used"
+          },
+          {
+            "number": "mem.used@max",
+            "if": {
+              "all": [
+                {
+                  "value": "mem.used",
+                  "above": "mem.total"
+                }
+              ]
+            }
+          },
+          {
+            "stat": "this.games.{mem.used}"
+          },
+          {
+            "repeat": "mem.used.rows",
+            "as": {
+              "text": "{item.name} take.v takes {mistake.v}"
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "what the place itself has goes around it, only when it is there",
+    "pieces": {
+      "tile": {
+        "format": 1,
+        "title": "Load tile",
+        "takes": [
+          {
+            "id": "value",
+            "title": "Value",
+            "type": "value",
+            "default": "cpu.load"
+          },
+          {
+            "id": "label",
+            "title": "Label",
+            "type": "text",
+            "default": "CPU"
+          }
+        ],
+        "view": {
+          "col": [
+            {
+              "text": "{take.label}"
+            },
+            {
+              "gauge": "take.value"
+            }
+          ]
+        }
+      }
+    },
+    "widget": {
+      "format": 1,
+      "title": "W",
+      "view": {
+        "row": [
+          {
+            "piece": "tile",
+            "id": "one",
+            "optional": "Load",
+            "grow": 2,
+            "if": "cpu.load",
+            "drop": 3
+          },
+          {
+            "piece": "tile",
+            "grow": 1
+          }
+        ]
+      }
+    },
+    "filled": {
+      "format": 1,
+      "title": "W",
+      "view": {
+        "row": [
+          {
+            "col": [
+              {
+                "col": [
+                  {
+                    "text": "CPU"
+                  },
+                  {
+                    "gauge": "cpu.load"
+                  }
+                ]
+              }
+            ],
+            "id": "one",
+            "optional": "Load",
+            "grow": 2,
+            "if": "cpu.load",
+            "drop": 3
+          },
+          {
+            "col": [
+              {
+                "col": [
+                  {
+                    "text": "CPU"
+                  },
+                  {
+                    "gauge": "cpu.load"
+                  }
+                ]
+              }
+            ],
+            "grow": 1
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "in lists, layouts and details, with names of the widget",
+    "pieces": {
+      "tile": {
+        "format": 1,
+        "title": "Load tile",
+        "takes": [
+          {
+            "id": "value",
+            "title": "Value",
+            "type": "value",
+            "default": "cpu.load"
+          },
+          {
+            "id": "label",
+            "title": "Label",
+            "type": "text",
+            "default": "CPU"
+          }
+        ],
+        "view": {
+          "col": [
+            {
+              "text": "{take.label}"
+            },
+            {
+              "gauge": "take.value"
+            }
+          ]
+        }
+      }
+    },
+    "widget": {
+      "format": 1,
+      "title": "W",
+      "layouts": {
+        "small": {
+          "piece": "tile",
+          "with": {
+            "value": "set.which"
+          }
+        }
+      },
+      "details": {
+        "open": "my.open",
+        "from": "disk.drives",
+        "title": "{item.name}",
+        "view": {
+          "piece": "tile"
+        }
+      },
+      "view": {
+        "repeat": "disk.drives",
+        "as": {
+          "piece": "tile",
+          "with": {
+            "value": "item.used",
+            "label": "{item.name}"
+          }
+        }
+      }
+    },
+    "filled": {
+      "format": 1,
+      "title": "W",
+      "layouts": {
+        "small": {
+          "col": [
+            {
+              "text": "CPU"
+            },
+            {
+              "gauge": "set.which"
+            }
+          ]
+        }
+      },
+      "details": {
+        "open": "my.open",
+        "from": "disk.drives",
+        "title": "{item.name}",
+        "view": {
+          "col": [
+            {
+              "text": "CPU"
+            },
+            {
+              "gauge": "cpu.load"
+            }
+          ]
+        }
+      },
+      "view": {
+        "repeat": "disk.drives",
+        "as": {
+          "col": [
+            {
+              "text": "{item.name}"
+            },
+            {
+              "gauge": "item.used"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "one that isn't there, or can't be filled in, says so",
+    "pieces": {
+      "tile": {
+        "format": 1,
+        "title": "Load tile",
+        "takes": [
+          {
+            "id": "value",
+            "title": "Value",
+            "type": "value",
+            "default": "cpu.load"
+          },
+          {
+            "id": "label",
+            "title": "Label",
+            "type": "text",
+            "default": "CPU"
+          }
+        ],
+        "view": {
+          "col": [
+            {
+              "text": "{take.label}"
+            },
+            {
+              "gauge": "take.value"
+            }
+          ]
+        }
+      },
+      "need": {
+        "format": 1,
+        "title": "N",
+        "takes": [
+          {
+            "id": "v",
+            "title": "V",
+            "type": "value"
+          }
+        ],
+        "view": {
+          "number": "take.v"
+        }
+      },
+      "nest": {
+        "format": 1,
+        "title": "Nest",
+        "view": {
+          "col": [
+            {
+              "piece": "tile"
+            }
+          ]
+        }
+      }
+    },
+    "widget": {
+      "format": 1,
+      "title": "W",
+      "view": {
+        "col": [
+          {
+            "piece": "none"
+          },
+          {
+            "piece": "need"
+          },
+          {
+            "piece": "nest"
+          },
+          {
+            "piece": "tile",
+            "with": {
+              "other": "x"
+            }
+          }
+        ]
+      }
+    },
+    "filled": {
+      "format": 1,
+      "title": "W",
+      "view": {
+        "col": [
+          {
+            "text": "Missing shared part",
+            "style": "label"
+          },
+          {
+            "text": "Missing shared part",
+            "style": "label"
+          },
+          {
+            "col": [
+              {
+                "text": "Missing shared part",
+                "style": "label"
+              }
+            ]
+          },
+          {
+            "col": [
+              {
+                "text": "CPU"
+              },
+              {
+                "gauge": "cpu.load"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "problems": [
+      "view.col[0].piece",
+      "view.col[1].with",
+      "view.col[2].piece"
+    ]
+  },
+  {
+    "name": "a widget without any stays as it is",
+    "pieces": {
+      "tile": {
+        "format": 1,
+        "title": "Load tile",
+        "takes": [
+          {
+            "id": "value",
+            "title": "Value",
+            "type": "value",
+            "default": "cpu.load"
+          },
+          {
+            "id": "label",
+            "title": "Label",
+            "type": "text",
+            "default": "CPU"
+          }
+        ],
+        "view": {
+          "col": [
+            {
+              "text": "{take.label}"
+            },
+            {
+              "gauge": "take.value"
+            }
+          ]
+        }
+      }
+    },
+    "widget": {
+      "format": 1,
+      "title": "W",
+      "view": {
+        "text": "{take.label}"
+      }
+    },
+    "filled": {
+      "format": 1,
+      "title": "W",
+      "view": {
+        "text": "{take.label}"
+      }
+    }
+  }
+]

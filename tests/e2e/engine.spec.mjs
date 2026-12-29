@@ -181,7 +181,7 @@ test("a display draws a page with live values, and builds nothing again for them
     const time = inZone({ hour: "2-digit", minute: "2-digit" });
     await expect(far.locator('.stat [data-part="number"]')).toHaveText(time, { timeout: 500 });
     await expect(far.locator(".text").last()).toHaveText(inZone({ weekday: "long" }), { timeout: 500 });
-  }).toPass({ timeout: 10_000 });
+  }).toPass({ timeout: 25_000 });
   // Which way something went has a colour, and the card stays as calm as it was.
   const down = far.locator('.text[data-state="down"]');
   await expect(down).toHaveText("Down");

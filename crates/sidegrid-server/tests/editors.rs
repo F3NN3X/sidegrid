@@ -478,7 +478,57 @@ fn web_widgets_stay_as_they_are(server: &Server, editor: &Editor) {
     assert!(own.status < 300);
     let back = server.ask("POST", "/api/files/widgets/page/back", &from, b"");
     assert_eq!((back.status, code(&back).as_str()), (403, "this-pc"));
-    // Of one that isn't there nobody knows what it is once it is back.
+    // A shared part is no way round it: not with a page of its own, nor with one that says its address in the widget.
+    let part = |view: Value| json!({ "format": 1, "title": "Part", "takes": [{ "id": "at", "title": "At", "type": "text", "default": "x" }], "view": view });
+    let web = part(json!({ "web": "https://example.com/{take.at}" }));
+    editor.may_not_say("pieces/web", &web);
+    editor.may_say("pieces/plain", &part(json!({ "text": "{take.at}" })));
+    put(server, "pieces/web", &web);
+    editor.may_not_say("pieces/web", &part(json!({ "text": "{take.at}" })));
+    let of = |piece: &str| json!({ "format": 1, "title": "Its", "icon": "cpu", "view": { "piece": piece, "with": { "at": "{calendar.next}" } } });
+    editor.may_not_say("widgets/its", &of("web"));
+    editor.may_say("widgets/its", &of("plain"));
+    // Nor by what is done with such a widget: a card of it, a copy, and taking it away or bringing it back.
+    let copy = |name: &str, from: &str| {
+        let make = json!({ "from": from, "title": "Mine now" });
+        editor
+            .ask("POST", &format!("/api/files/widgets/{name}/copy"), &make)
+            .0
+    };
+    let made = copy("free", "mine/its");
+    assert!(made < 300, "{made}");
+    let mut page = of("web");
+    page["view"]["with"]["at"] = "here".into();
+    put(server, "widgets/around", &page);
+    let around = screen_with(
+        &json!([{ "id": "a", "widget": "mine/around", "at": [0, 0, 2, 2], "title": "Theirs" }]),
+    );
+    editor.may_not_say("screens/web", &around);
+    assert!(copy("taken", "mine/around") >= 400);
+    let now = server.as_app("GET", "/api/files/widgets/around", &[], b"");
+    let version = now.header("etag").expect("a version");
+    let from = [
+        ("Authorization", editor.key.as_str()),
+        ("If-Match", version),
+    ];
+    let gone = server.ask("DELETE", "/api/files/widgets/around", &from, b"");
+    assert_eq!((gone.status, code(&gone).as_str()), (403, "this-pc"));
+    let own = server.as_app("DELETE", "/api/files/widgets/around", &from[1..], b"");
+    assert!(own.status < 300);
+    let back = server.ask("POST", "/api/files/widgets/around/back", &from, b"");
+    assert_eq!((back.status, code(&back).as_str()), (403, "this-pc"));
+    // Of one that isn't there nobody knows what it is once it is back, whichever part of it that is.
+    put(server, "pieces/gone", &part(json!({ "text": "{take.at}" })));
+    let mut lost = of("gone");
+    lost["view"]["with"]["at"] = "here".into();
+    put(server, "widgets/lost", &lost);
+    let now = server.as_app("GET", "/api/files/pieces/gone", &[], b"");
+    let from = [("If-Match", now.header("etag").expect("a version"))];
+    let own = server.as_app("DELETE", "/api/files/pieces/gone", &from, b"");
+    assert!(own.status < 300);
+    let changed = json!({ "format": 1, "title": "Its", "icon": "cpu", "view": { "text": "Now" } });
+    editor.may_not_say("widgets/lost", &changed);
+    editor.may_not_say("widgets/its", &of("gone"));
     editor.may_not_say("screens/web", &screen_with(&json!([card("Theirs")])));
 }
 

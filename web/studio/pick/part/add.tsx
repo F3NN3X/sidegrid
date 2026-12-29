@@ -1,5 +1,5 @@
-import { type KeyboardEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { Element, IconName, Screen, Widget } from "../../../formats/types.ts";
+import { type KeyboardEvent, type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { Element, IconName, Piece, Screen, Widget } from "../../../formats/types.ts";
 import { Dialog } from "../../../ui/dialog.tsx";
 import { Segments } from "../../../ui/segments.tsx";
 import type { Around } from "../../draw/around.ts";
@@ -10,6 +10,7 @@ import styles from "./add.module.css";
 import { ABOUT, fresh } from "./fresh.ts";
 import { type Goal, inWords, isBox, listAt } from "./move.ts";
 import { KINDS, listOf, type Part, partAt, type Spec } from "./parts.ts";
+import { asWidget, drawnAlone, placeFor } from "./shared.ts";
 import { useFields } from "./words.ts";
 
 interface Props {
@@ -21,6 +22,8 @@ interface Props {
   /** It goes beside this one, or into it. Undefined: into the arrangement that stands at `root`. */
   chosen: Part | undefined;
   root: string;
+  /** The user's shared parts, where one can be put. */
+  pieces?: ReadonlyMap<string, { doc?: Piece }>;
   onAdd: (goal: Goal, made: Spec) => void;
   onClose: () => void;
 }
@@ -47,7 +50,7 @@ function goalsOf(widget: Widget, chosen: Part | undefined, root: string): Goal[]
 }
 
 /** Every kind of part there is, as it looks with a value of now. A press puts it there. */
-export function AddDialog({ widget, around, worn, on, chosen, root, onAdd, onClose }: Props) {
+export function AddDialog({ widget, around, worn, on, chosen, root, pieces, onAdd, onClose }: Props) {
   const goals = useMemo(() => goalsOf(widget, chosen, root), [widget, chosen, root]);
   const [number, setNumber] = useState("0");
   const goal = goals[Number(number)] ?? goals[0];
@@ -68,12 +71,23 @@ export function AddDialog({ widget, around, worn, on, chosen, root, onAdd, onClo
       }),
     [known, can, icon, worn],
   );
+  const shared = useMemo(
+    () =>
+      [...(pieces ?? [])].flatMap(([id, { doc }]) => {
+        if (!doc) return [];
+        // It has more in it than one part.
+        const screen = oneCard(worn, { id: "one", widget: SAMPLE, at: [0, 0, 1, 1] }, WIDE * 1.5, HIGH * 1.5);
+        const widgets = { [SAMPLE]: { icon, ...(drawnAlone(asWidget(doc)) as object) } as Widget };
+        return [{ id, doc, sample: { screen, widgets } }];
+      }),
+    [pieces, worn, icon],
+  );
   const madeOf = (kind: string) => fresh(kind, { known, can, icon, fields });
   const offered = all.filter(({ kind }) => madeOf(kind));
   const others = all.filter((one) => !offered.includes(one));
-  const tiles = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
   // Enter takes one at once, and the arrows go on from there.
-  useLayoutEffect(() => tiles.current?.querySelector("button")?.focus(), []);
+  useLayoutEffect(() => body.current?.querySelector<HTMLElement>('[aria-label="Part types"] button')?.focus(), []);
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
     if (!step) return;
@@ -81,6 +95,15 @@ export function AddDialog({ widget, around, worn, on, chosen, root, onAdd, onClo
     const tiles = [...event.currentTarget.querySelectorAll("button")];
     const at = tiles.indexOf(document.activeElement as HTMLButtonElement);
     tiles[(at + step + tiles.length) % tiles.length]?.focus();
+  };
+  const group = (label: string, tiles: ReactNode) => (
+    // biome-ignore lint/a11y/useSemanticElements: a fieldset is for a form.
+    <div className={styles.parts} role="group" aria-label={label} onKeyDown={onKeyDown}>
+      {tiles}
+    </div>
+  );
+  const put = (made: Spec | undefined) => {
+    if (goal && made) onAdd(goal, made);
   };
   return (
     <Dialog title="Add a part" isWide onClose={onClose}>
@@ -92,23 +115,32 @@ export function AddDialog({ widget, around, worn, on, chosen, root, onAdd, onClo
           onValue={setNumber}
         />
       )}
-      {/* biome-ignore lint/a11y/useSemanticElements: a fieldset is for a form. */}
-      <div ref={tiles} className={styles.parts} role="group" aria-label="Part types" onKeyDown={onKeyDown}>
-        {offered.map(({ kind, title, about, sample }) => (
-          <button
-            key={kind}
-            type="button"
-            data-kind={kind}
-            onClick={() => {
-              const made = madeOf(kind);
-              if (goal && made) onAdd(goal, made);
-            }}
-          >
-            {sample ? <Small name={on} {...sample} /> : <span className={styles.none} />}
-            <b>{title}</b>
-            <small>{about}</small>
-          </button>
-        ))}
+      <div ref={body} className={styles.groups}>
+        {shared.length > 0 && (
+          <>
+            <h3>Shared parts</h3>
+            {group(
+              "Shared parts",
+              shared.map(({ id, doc, sample }) => (
+                <button key={id} type="button" data-shared={id} onClick={() => put(placeFor(id, doc))}>
+                  <Small name={on} {...sample} />
+                  <b>{doc.title}</b>
+                </button>
+              )),
+            )}
+            <h3>New parts</h3>
+          </>
+        )}
+        {group(
+          "Part types",
+          offered.map(({ kind, title, about, sample }) => (
+            <button key={kind} type="button" data-kind={kind} onClick={() => put(madeOf(kind))}>
+              {sample ? <Small name={on} {...sample} /> : <span className={styles.none} />}
+              <b>{title}</b>
+              <small>{about}</small>
+            </button>
+          )),
+        )}
       </div>
       {others.length > 0 && (
         <small className={styles.others}>
