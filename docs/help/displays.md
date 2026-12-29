@@ -110,7 +110,7 @@ With an address that starts with `https://`, nobody in your network can read wha
 > [!WARNING]
 > A device believes whoever has a certificate that you install on it. Somebody in your network who gives you a false one can read all that the device does on the internet, also with your bank. So take the file from Studio to the device yourself, and never install a certificate that you were sent.
 
-1. In [Settings › Network](settings:network), turn on **Let other devices connect**, and then **Secure connection (https)**.
+1. In [the same settings](settings:network), turn on **Let other devices connect**, and then **Secure connection (https)**.
 2. Select **Save certificate file**.
 3. Take the file to the device by cable, AirDrop, memory stick or your own email.
 4. Install it there, as described below for your device.
