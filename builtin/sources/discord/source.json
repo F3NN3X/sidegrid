@@ -62,6 +62,7 @@
       "private": true,
       "fields": { "id": { "type": "id" }, "name": { "type": "text", "label": "Server and channel" } }
     },
+    "discord.unlisted": { "label": "What is missing in the list of Discord channels", "type": "text", "private": true },
     "discord.room.*.name": { "label": "Name of a Discord channel", "type": "text", "private": true },
     "discord.room.*.server": { "label": "Server of a Discord channel", "type": "text", "private": true },
     "discord.room.*.count": { "label": "People in a Discord channel", "min": 0, "max": "auto", "format": "int", "private": true },

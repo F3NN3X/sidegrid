@@ -328,6 +328,7 @@ Who is in your call and who talks, with mute, deafen and leave, and the voice ch
 | `discord.hidden` | Discord names are hidden | bool |
 | `discord.people` | People in the Discord call | list of items with id, name, talks, muted, deafened, me |
 | `discord.channels` | Discord voice channels | list of items with id, name |
+| `discord.unlisted` | What is missing in the list of Discord channels | text |
 | `discord.room.*.name` | Name of a Discord channel | text |
 | `discord.room.*.server` | Server of a Discord channel | text |
 | `discord.room.*.count` | People in a Discord channel | number |

@@ -58,6 +58,12 @@ impl Check<'_> {
                 &join(at, "from"),
             );
         }
+        if let Some(says) = setting.get("says").and_then(Value::as_str)
+            && let Some(info) = self.chosen_name(says, &join(at, "says"))
+        {
+            let here = join(at, "says");
+            self.require(&info, &[Kind::Text], "shows a text", "choice", says, &here);
+        }
         if setting.get("auto").is_none() {
             // Only who chooses reads what there is to choose from.
             self.reach.wholes = wholes;
@@ -443,6 +449,9 @@ pub(super) fn fits(setting: &Value, value: &Value, shaped: bool) -> Result<(), S
                 }
                 (false, one) => vec![one],
             };
+            if let Some(most) = number("most").filter(|most| picks.len() as f64 > *most) {
+                return Err(format!("has more than {most} choices"));
+            }
             let options = setting.get("options").and_then(Value::as_array);
             for pick in picks {
                 if !pick.is_string() && !pick.is_number() {

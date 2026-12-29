@@ -312,6 +312,8 @@ One of several, or several with many. Either written here, or taken from a list.
 | `auto` | `true` or `false` or [ValueName](README.md#valuename) | Adds Auto, which lets Sidegrid choose. With true its value is "auto". With from it can name a value that holds the key of a row, such as gpu.id: Auto is then that row, and so is a chosen row that is gone. The setting then reads as that row's key, never as "auto". | no |
 | `stays` | `true` or `false` | A chosen row that is gone stays chosen, for a choice whose auto names a value: nothing is read for it then, and set.\<id>.auto is false. Without this it is Auto. | no |
 | `many` | `true` or `false` | Several may be chosen. | no |
+| `most` | whole number (1 to 100) | With many: no more than so many can be chosen. | no |
+| `says` | [ValueName](README.md#valuename) | A value with a text that is shown under what there is to choose from, such as what is missing there. Only who chooses reads it. | no |
 
 It also has the fields every form of [Setting](#setting) has.
 

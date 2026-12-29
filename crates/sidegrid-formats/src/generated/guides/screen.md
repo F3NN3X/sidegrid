@@ -640,7 +640,7 @@ A widget reads these by name.
 - **Chat**: `chat`, `chat.channel`, `chat.viewers`.
 - **Clock**: `now`, `clock.minute`, `clock.day`, `clock.week`, `clock.year`, `calendar.days`, `calendar.weekdays`, `calendar.date`, `calendar.month`, `calendar.week`.
 - **Stream Deck**: `deck.connected`, `deck.decks`, `deck.*.name`, `deck.*.columns`, `deck.*.page`, `deck.*.pages`, `deck.*.keys`. Commands: `deck.press`, `deck.page`.
-- **Discord**: `discord.in-call`, `discord.muted`, `discord.deafened`, `discord.channel`, `discord.server`, `discord.count`, `discord.hidden`, `discord.people`, `discord.channels`, `discord.room.*.name`, `discord.room.*.server`, `discord.room.*.count`, `discord.room.*.here`, `discord.room.*.people`. Commands: `discord.mute`, `discord.deafen`, `discord.leave`, `discord.join`, `discord.move`.
+- **Discord**: `discord.in-call`, `discord.muted`, `discord.deafened`, `discord.channel`, `discord.server`, `discord.count`, `discord.hidden`, `discord.people`, `discord.channels`, `discord.unlisted`, `discord.room.*.name`, `discord.room.*.server`, `discord.room.*.count`, `discord.room.*.here`, `discord.room.*.people`. Commands: `discord.mute`, `discord.deafen`, `discord.leave`, `discord.join`, `discord.move`.
 - **Game**: `game.running`, `game.name`, `game.since`, `game.fps`, `game.fps.mean`, `game.fps.min`, `game.fps.max`, `game.low`, `game.worst`, `game.frametime`, `game.latency`, `game.api`, `game.resolution`, `game.limit`, `game.why`, `game.every`, `game.frames`, `game.spread`, `game.spread.10s`, `game.spread.1m`, `game.spread.5m`.
 - **Games**: `games`, `games.last`, `games.pick`, `games.shops`. Commands: `games.start`.
 - **Heart rate**: `heart.rate`, `heart.lowest`, `heart.average`, `heart.highest`, `heart.connected`.

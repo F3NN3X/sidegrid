@@ -2638,6 +2638,11 @@ export interface ChoiceSetting {
    * Several may be chosen.
    */
   many?: boolean;
+  /**
+   * With many: no more than so many can be chosen.
+   */
+  most?: number;
+  says?: ValueName;
 }
 export interface SettingOption {
   /**

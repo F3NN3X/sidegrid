@@ -132,11 +132,14 @@ impl<'a> Whose<'a> {
         found.map_or(This::Any, |widget| This::Of(widget["source"].as_str()))
     }
 
-    /// Takes the scenes that were picked out of a card's settings: they are somebody else's, and the user can have some with the same ids.
+    /// Takes the scenes and the channels of calls that were picked out of a card's settings: they are somebody else's, and the user can
+    /// have some with the same ids.
     fn unpick(&self, widget: &str, settings: &mut Value) {
         let known = self.widget(widget).and_then(|w| w["settings"].as_array());
-        let of_scenes = known.into_iter().flatten().filter(|s| s["from"] == SCENES);
-        for id in of_scenes.filter_map(|setting| setting["id"].as_str()) {
+        let is_theirs = |from: &str| from == SCENES || is_personal(from);
+        let picked = known.into_iter().flatten();
+        let picked = picked.filter(|s| s["from"].as_str().is_some_and(is_theirs));
+        for id in picked.filter_map(|setting| setting["id"].as_str()) {
             settings.as_object_mut().map(|own| own.remove(id));
         }
     }
@@ -247,17 +250,19 @@ mod tests {
     }
 
     #[test]
-    fn a_screen_of_a_package_brings_no_choice_of_scenes() {
+    fn a_screen_of_a_package_brings_no_choice_of_scenes_or_channels() {
         let mut screen = json!({ "pages": [{ "cards": [
             { "widget": "sidegrid/scenes", "settings": { "scenes": ["night"], "columns": 2 } },
-            { "widget": "sidegrid/value", "tap": { "do": "scenes.stop", "with": { "scene": "night" } } }
+            { "widget": "sidegrid/value", "tap": { "do": "scenes.stop", "with": { "scene": "night" } } },
+            { "widget": "sidegrid/voice-channels", "settings": { "channels": ["10"], "people": false } }
         ] }] });
         let was = screen.clone();
         of_screen("mine", &mut screen, &[]);
         assert_eq!(screen, was);
         of_screen("shared.desk", &mut screen, &[]);
         let left = json!({ "pages": [{ "cards": [
-            { "widget": "sidegrid/scenes", "settings": { "columns": 2 } }, { "widget": "sidegrid/value" }
+            { "widget": "sidegrid/scenes", "settings": { "columns": 2 } }, { "widget": "sidegrid/value" },
+            { "widget": "sidegrid/voice-channels", "settings": { "people": false } }
         ] }] });
         assert_eq!(screen, left);
     }

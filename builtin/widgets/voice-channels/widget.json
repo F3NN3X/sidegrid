@@ -30,7 +30,9 @@
       "title": "Channels",
       "hint": "From all your servers. The list takes a few seconds, and Discord has to run.",
       "from": "discord.channels",
+      "says": "discord.unlisted",
       "many": true,
+      "most": 24,
       "default": []
     },
     {

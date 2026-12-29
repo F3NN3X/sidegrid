@@ -33,7 +33,7 @@ The widget **PC lights** sets one light or all of them to a color, dims them, an
 
 The widget **Call** shows who is in your call and who talks, and has buttons for mute, deafen and leave. On a small card it shows how many people there are, and mute. A button of your own can do the same: choose **Run action**, then one of those for Discord. It works only with Discord on this PC. Add it [under Data sources](connections.md#discord) first.
 
-The widget **Voice channels** shows who is in the channels you choose, and has buttons to join them. Choose the channels in [Edit](studio:edit), while Discord runs: the list has those of all your servers. Who is in a channel is asked every half minute, and shown at once only for the call you are in.
+The widget **Voice channels** shows who is in the channels you choose, and has buttons to join them. Choose the channels in [Edit](studio:edit), while Discord runs: the list has those of all your servers, and says so when a server didn't answer. A card can have up to 24. Who is in a channel is asked every half minute, and shown at once only for the call you are in.
 
 - **Joining takes two taps**, because the others can hear you as soon as you are in. When you are in a call already, the button asks **Leave this call and join?** first.
 - The preset **Discord call** of the **Buttons** widget has mute, deafen and leave, and the first two light up while they are on. **Lit while this is on** does that for any other button too.

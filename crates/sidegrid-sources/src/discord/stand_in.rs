@@ -25,6 +25,8 @@ pub struct World {
     pub is_deaf_to_us: bool,
     /// This command is never answered.
     pub is_silent: Option<&'static str>,
+    /// This one is refused.
+    pub refuses: Option<&'static str>,
     /// Somebody comes into the channel with this id right after the one who asks for it was told who is there.
     pub comes: Option<(String, String)>,
     /// Every command that came, with its event.
@@ -95,6 +97,9 @@ impl World {
         let (with, event) = (&asked["args"], asked["evt"].as_str());
         self.asked
             .push(format!("{what} {}", event.unwrap_or_default()));
+        if self.refuses == Some(what) {
+            return Err((4003, "Invalid guild"));
+        }
         match what {
             "AUTHENTICATE" => {
                 let token = with["access_token"].as_str().unwrap_or_default();
