@@ -4,7 +4,7 @@ use super::info::{Info, Kind};
 use crate::bundle;
 use crate::explain::{join, suggest};
 use crate::finding::Rule;
-use crate::names::{Scope, Slot, is_microphone, list, nearest, only_on_a_page, slots};
+use crate::names::{Scope, Slot, is_microphone, list, nearest, only_on_a_page, safe, slots};
 use crate::used::Typed;
 use serde_json::Value;
 
@@ -187,7 +187,7 @@ impl Check<'_> {
         let is_name = self.settings.get(id).is_some_and(|(_, _, k)| k == "value");
         let one = |value: &Value| {
             let text = super::plain(value);
-            if is_name { text } else { super::safe(&text) }
+            if is_name { text } else { safe(&text) }
         };
         let words: Vec<String> = match value {
             Value::Array(all) => all.iter().map(one).collect(),
@@ -550,8 +550,8 @@ impl Check<'_> {
             let set = inner.strip_prefix("set.");
             // The words that were picked in a setting, once the card is known: then only what is of those is read.
             if let Some(picked) = self.picked_items().filter(|_| inner == "item") {
-                let words = picked.iter().map(|word| super::safe(word));
-                ways.push(Some(words.collect()));
+                let words = picked.iter().map(|word| safe(word));
+                ways.push(Some(words.filter(|word| !word.is_empty()).collect()));
                 continue;
             }
             ways.push(set.and_then(|id| self.filled_in(id)).or_else(|| {
@@ -652,7 +652,7 @@ impl Check<'_> {
                 Ok(found) => {
                     let is_item = raw[parts[0].0..parts[0].1] == *"{item}" && parts.len() == 1;
                     let items = self.picked_items().filter(|_| is_item);
-                    let items = items.map(|all| all.iter().map(|item| super::safe(item)).collect());
+                    let items = items.map(|all| all.iter().map(|item| safe(item)).collect());
                     self.record_of(name, items);
                     Some(found)
                 }

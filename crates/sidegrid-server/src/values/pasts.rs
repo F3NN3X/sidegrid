@@ -2,8 +2,8 @@
 //! `gpus.gpu-1.load`. A list can have rows without end, so there is an end here to those that are kept.
 use super::about::{About, named};
 use super::held::number;
-use super::known::part_of;
 use super::rows::Rows;
+use sidegrid_formats::names::safe;
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -109,7 +109,7 @@ impl Pasts {
         own.is_full = false;
         let mut room = None;
         for (key, row) in rows.each() {
-            let key = part_of(key);
+            let key = safe(key);
             if key.is_empty() {
                 continue;
             }
