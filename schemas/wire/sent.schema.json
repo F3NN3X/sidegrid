@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireSent",
+  "description": "A version that was sent to Themely, and how it stands as far as anybody knows.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "What the package is called."
+    },
+    "title": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "at": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "When it was sent, in milliseconds since 1970."
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "checking",
+        "person",
+        "accepted",
+        "live",
+        "refused",
+        "pulled"
+      ],
+      "description": "checking: Themely's program looks at it. person: it waits for somebody there. accepted: it is good, and its author hasn't shown the package to anybody yet. live: everybody can get it."
+    },
+    "why": {
+      "type": "string",
+      "description": "Themely's reason, when it is refused or pulled."
+    },
+    "page": {
+      "type": "string",
+      "description": "Its page there, once everybody can see it."
+    },
+    "edit": {
+      "type": "string",
+      "description": "Where its author adds pictures, a text and a price."
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "version",
+    "at",
+    "state"
+  ],
+  "additionalProperties": false
+}

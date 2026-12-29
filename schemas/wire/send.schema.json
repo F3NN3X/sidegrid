@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireSend",
+  "description": "GET /api/send: whether somebody is signed in on Themely to send packages. It is a sign-in of its own, kept only until Sidegrid closes. With ?now=true Themely is asked who it is. POST /api/send/sign-in begins one with a code, and DELETE /api/send ends it: both answer with this. The sign-in itself is in none of them.",
+  "type": "object",
+  "properties": {
+    "state": {
+      "type": "string",
+      "enum": [
+        "out",
+        "in"
+      ]
+    },
+    "name": {
+      "type": "string",
+      "description": "What the author is called on Themely."
+    },
+    "publisher": {
+      "type": "string",
+      "description": "What the name of each of their packages begins with."
+    },
+    "missing": {
+      "type": "string",
+      "enum": [
+        "author",
+        "publisher"
+      ],
+      "description": "What the account needs before it can send anything: to be an author, or to have a publisher name."
+    },
+    "page": {
+      "type": "string",
+      "description": "Themely's page for what is missing."
+    },
+    "say": {
+      "type": "string",
+      "description": "Why the last sign-in didn't work, or is over, in a sentence."
+    },
+    "signIn": {
+      "$ref": "market-sign-in.schema.json"
+    }
+  },
+  "required": [
+    "state"
+  ],
+  "additionalProperties": false
+}

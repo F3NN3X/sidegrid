@@ -11028,6 +11028,31 @@ export interface WireLookAtProgram {
   run: string;
 }
 /**
+ * POST /api/send/look: puts together what would be sent, and says what is in it and what happens then. Nothing is sent.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireLookAtSend".
+ */
+export interface WireLookAtSend {
+  kind: "widget" | "theme" | "package";
+  /**
+   * mine/load, or the id of a package that was installed from a folder.
+   */
+  name: string;
+  /**
+   * The second half of its name on Themely. What stands before it is the author's.
+   */
+  short: string;
+  title: string;
+  about: string;
+  license: string;
+  /**
+   * @maxItems 100
+   */
+  credits: string[];
+  version: string;
+}
+/**
  * POST /api/files/<kind>/<id>/copy: makes a screen, a widget or a theme of the user's own from another one, with all its files. Answered as a save is, and refused when there is one with this id.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -11280,6 +11305,9 @@ export interface WireMarketLibrary {
 }
 /**
  * There while Sidegrid waits for the code to be typed in.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireMarketSignIn".
  */
 export interface WireMarketSignIn {
   /**
@@ -12422,6 +12450,184 @@ export interface WireSeenAlert {
   id: string;
 }
 /**
+ * GET /api/send: whether somebody is signed in on Themely to send packages. It is a sign-in of its own, kept only until Sidegrid closes. With ?now=true Themely is asked who it is. POST /api/send/sign-in begins one with a code, and DELETE /api/send ends it: both answer with this. The sign-in itself is in none of them.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireSend".
+ */
+export interface WireSend {
+  state: "out" | "in";
+  /**
+   * What the author is called on Themely.
+   */
+  name?: string;
+  /**
+   * What the name of each of their packages begins with.
+   */
+  publisher?: string;
+  /**
+   * What the account needs before it can send anything: to be an author, or to have a publisher name.
+   */
+  missing?: "author" | "publisher";
+  /**
+   * Themely's page for what is missing.
+   */
+  page?: string;
+  /**
+   * Why the last sign-in didn't work, or is over, in a sentence.
+   */
+  say?: string;
+  signIn?: WireMarketSignIn;
+}
+/**
+ * GET /api/send/about?kind=widget&name=mine/load: what a package of this would say of itself, by what was said of it the last time.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireSendAbout".
+ */
+export interface WireSendAbout {
+  /**
+   * What it was sent as before. Left out: it never was.
+   */
+  id?: string;
+  /**
+   * The second half of its name on Themely, or a suggestion for it.
+   */
+  short: string;
+  title: string;
+  /**
+   * One or two sentences.
+   */
+  about: string;
+  /**
+   * Empty: nobody chose one yet.
+   */
+  license: string;
+  /**
+   * Fonts, pictures and code that others made.
+   */
+  credits: string[];
+  /**
+   * The next one, or that of the package.
+   */
+  version: string;
+  /**
+   * true: it is a package with a file of its own that says all this, so it is changed there.
+   */
+  fixed: boolean;
+  last?: WireSent;
+}
+/**
+ * A version that was sent to Themely, and how it stands as far as anybody knows.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireSent".
+ */
+export interface WireSent {
+  /**
+   * What the package is called.
+   */
+  id: string;
+  title: string;
+  version: string;
+  /**
+   * When it was sent, in milliseconds since 1970.
+   */
+  at: number;
+  /**
+   * checking: Themely's program looks at it. person: it waits for somebody there. accepted: it is good, and its author hasn't shown the package to anybody yet. live: everybody can get it.
+   */
+  state: "checking" | "person" | "accepted" | "live" | "refused" | "pulled";
+  /**
+   * Themely's reason, when it is refused or pulled.
+   */
+  why?: string;
+  /**
+   * Its page there, once everybody can see it.
+   */
+  page?: string;
+  /**
+   * Where its author adds pictures, a text and a price.
+   */
+  edit?: string;
+}
+/**
+ * What the author has to know before it is sent.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireSendLook".
+ */
+export interface WireSendLook {
+  /**
+   * What to send it by: POST /api/send/<look>. It is good until another one is looked at.
+   */
+  look: string;
+  id: string;
+  title: string;
+  version: string;
+  bytes: number;
+  /**
+   * What is in it, a sentence each.
+   */
+  inside: WireMay[];
+  /**
+   * What was left out, and where or why.
+   */
+  left: WireMay[];
+  /**
+   * What it may do.
+   */
+  may: WireMay[];
+  /**
+   * What the checker has against it. None of it is an error.
+   */
+  findings: WireFinding[];
+  /**
+   * true: Themely takes no theme with a warning, so it can't be sent before that is mended.
+   */
+  stops: boolean;
+  /**
+   * true: it has a picture, a video or a font in it, so its author has to say that they may share those.
+   */
+  others: boolean;
+  /**
+   * Packages it needs that cost something.
+   */
+  costs: string[];
+  /**
+   * The version that is there now, which people have. Left out: there is none.
+   */
+  before?: string;
+  /**
+   * What happens to it after the checks: it goes live by itself, a person at Themely looks at it first, or nobody can say which.
+   */
+  goes: "itself" | "person" | "unknown";
+  /**
+   * Why a person looks at it.
+   */
+  because?: "first" | "unpublished" | "more" | "other";
+  /**
+   * With because: more. What it may do that the version before can't.
+   */
+  more: WireMay[];
+}
+/**
+ * POST /api/send/<look>: sends it to Themely, and answers with WireSent.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireSendNow".
+ */
+export interface WireSendNow {
+  /**
+   * What is new in it, for whoever has it already.
+   */
+  changes: string;
+  /**
+   * The author said that they made the pictures, videos and fonts in it, or may share them. It has to be true when there are any.
+   */
+  mine?: boolean;
+}
+/**
  * GET /api/sensor-programs: the programs that answer with the readings of a PC. One of them is the main one, which the widgets for this PC read.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -12453,6 +12659,22 @@ export interface WireSensorProgram {
  */
 export interface WireSensorTry {
   address: string;
+}
+/**
+ * GET /api/sent: the last version of each package that was sent from this PC, the newest first. With ?now=true Themely is asked how they stand, when somebody is signed in to send.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireSentAll".
+ */
+export interface WireSentAll {
+  /**
+   * All of them.
+   */
+  sent: WireSent[];
+  /**
+   * Why it can't be told now how they stand, in a sentence.
+   */
+  say?: string;
 }
 /**
  * The body of POST /api/setup: a touch on a display's page while its touch is set up, told once all fingers are gone.

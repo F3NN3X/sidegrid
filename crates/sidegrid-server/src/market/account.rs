@@ -30,6 +30,11 @@ const CLIENT: (&str, &str) = ("client_id", "sidegrid");
 const SCOPES: [&str; 2] = ["download library", "download"];
 /// What each token for that begins with.
 const FRONT: &str = "thm_app_";
+const OWN: Wish = Wish {
+    scopes: &SCOPES,
+    front: FRONT,
+    unknown: NO_CODE,
+};
 /// Kept in the place of a token that Themely takes no more, so the user is told that also after a restart. It is no token.
 const OVER: &str = "over";
 const LARGEST: usize = 1024 * 1024;
@@ -43,7 +48,7 @@ const SOON: Duration = Duration::from_secs(3);
 /// So long it is said why something didn't work.
 const LATELY: Duration = Duration::from_secs(5 * 60);
 
-const LATE: &str = "Code expired. Request a new one.";
+pub(super) const LATE: &str = "Code expired. Request a new one.";
 const REFUSED: &str = "Themely sign-in cancelled. Sign in again to connect.";
 const NOT_TAKEN: &str = "Themely sign-in failed. Request a new code.";
 const NOT_SAVED: &str = "The sign-in couldn't be saved. Get a new code.";
@@ -60,13 +65,24 @@ pub enum Token {
     Over,
 }
 
+/// What a sign-in is for.
+pub(super) struct Wish {
+    /// What it wants. When Themely doesn't know that, the next one.
+    pub scopes: &'static [&'static str],
+    /// What each token for that begins with.
+    pub front: &'static str,
+    /// Said when Themely knows none of them.
+    pub unknown: &'static str,
+}
+
 /// A code that the user is to type in. No `Debug`: whoever has `device` gets the token.
-struct Code {
+pub(super) struct Code {
     device: Secret,
-    code: String,
-    page: String,
-    lasts: Duration,
-    every: Duration,
+    pub code: String,
+    pub page: String,
+    pub lasts: Duration,
+    pub every: Duration,
+    front: &'static str,
 }
 
 /// The same while Themely is asked whether they did.
@@ -106,24 +122,30 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 /// What came of asking whether the code was typed in.
-enum Asked {
+pub(super) enum Asked {
     Waiting,
     Slower,
     Done(Secret),
     Over(&'static str),
 }
 
-fn is_token(text: &str) -> bool {
-    text.starts_with(FRONT) && text.len() <= LONGEST && text.bytes().all(|b| b.is_ascii_graphic())
+fn is_token(text: &str, front: &str) -> bool {
+    text.starts_with(front) && text.len() <= LONGEST && text.bytes().all(|b| b.is_ascii_graphic())
 }
 
 impl Code {
-    async fn get() -> Result<Self, Not> {
-        let [both, first] = SCOPES.map(|scope| [CLIENT, ("scope", scope)]);
-        let mut said = ask::form(CODE, &both, Pace::Person).await?;
-        if said.status == 400 && said.json()["error"] == "invalid_scope" {
-            said = ask::form(CODE, &first, Pace::Own).await?;
-        }
+    pub async fn get(wish: &'static Wish) -> Result<Self, Not> {
+        let is_unknown =
+            |said: &Said| said.status == 400 && said.json()["error"] == "invalid_scope";
+        let (mut scopes, mut pace) = (wish.scopes.iter(), Pace::Person);
+        let said = loop {
+            let scope = scopes.next().ok_or_else(|| Not::Say(wish.unknown.into()))?;
+            let said = ask::form(CODE, &[CLIENT, ("scope", scope)], pace).await?;
+            if !is_unknown(&said) {
+                break said;
+            }
+            pace = Pace::Own;
+        };
         let answer = said.json();
         let text = |name: &str| answer[name].as_str().unwrap_or_default().to_string();
         let seconds = |name: &str| answer[name].as_u64().unwrap_or_default();
@@ -144,11 +166,12 @@ impl Code {
             page: page.ok_or_else(|| Not::Say(ELSEWHERE.into()))?,
             lasts: Duration::from_secs(seconds("expires_in").min(CODE_LASTS)),
             every: Duration::from_secs(seconds("interval").clamp(1, 60)),
+            front: wish.front,
         })
     }
 
     /// Whether it was typed in. When Themely can't be reached that is as if it wasn't yet.
-    async fn asked(&self) -> Asked {
+    pub async fn asked(&self) -> Asked {
         let form = [
             CLIENT,
             ("grant_type", GRANT),
@@ -159,7 +182,8 @@ impl Code {
         };
         let answer = said.json();
         if said.status == 200 {
-            let token = answer["access_token"].as_str().filter(|own| is_token(own));
+            let token = answer["access_token"].as_str();
+            let token = token.filter(|own| is_token(own, self.front));
             return token.map_or(Asked::Over(NOT_TAKEN), |own| Asked::Done(Secret::new(own)));
         }
         match answer["error"].as_str() {
@@ -259,7 +283,7 @@ impl Account {
             }
             let token = match own.saved.account()? {
                 None => Token::Out,
-                Some(kept) if is_token(kept.expose()) => Token::In(kept),
+                Some(kept) if is_token(kept.expose(), FRONT) => Token::In(kept),
                 Some(_) => Token::Over,
             };
             let mut now = lock(&own.now);
@@ -350,7 +374,7 @@ impl Account {
             (now.waits, now.said) = (None, None);
             now.number
         };
-        let code = Code::get().await?;
+        let code = Code::get(&OWN).await?;
         {
             let mut now = lock(&self.now);
             // Another one was begun meanwhile, or all of it was ended.
@@ -559,7 +583,7 @@ impl Account {
 
 #[test]
 fn only_a_token_for_downloads_is_one_and_only_names_of_packages_count() {
-    assert!(is_token("thm_app_A-z_9"));
+    assert!(is_token("thm_app_A-z_9", FRONT));
     for no in [
         "",
         OVER,
@@ -567,7 +591,7 @@ fn only_a_token_for_downloads_is_one_and_only_names_of_packages_count() {
         "thm_app_a\r\nHost: x",
         "thm_app_a b",
     ] {
-        assert!(!is_token(no), "{no}");
+        assert!(!is_token(no, FRONT), "{no}");
     }
     let said = json!({ "packages": ["acme.box", "../x", 3, "acme.box"] });
     assert_eq!(purchases(&said), Some(["acme.box".to_string()].into()));
