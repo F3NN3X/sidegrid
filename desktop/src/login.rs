@@ -4,8 +4,47 @@ use crate::HIDDEN;
 use crate::registry::{self, Text};
 use sidegrid_server::{log, store};
 use std::path::Path;
+use tauri::AppHandle;
 
 const KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
+
+/// Where Windows keeps what the user switched off in its own list of such programs. It is only read: that choice is theirs.
+const APPROVED: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
+
+/// Whether this program is off there. An odd first byte says so. Windows writes nothing before somebody chose.
+fn is_off(key: &str, name: &str) -> bool {
+    let kept = registry::read_bytes(key, name).ok().flatten();
+    kept.is_some_and(|kept| kept.first().is_some_and(|first| first & 1 == 1))
+}
+
+/// Whether Windows doesn't start it, whatever the settings say.
+#[tauri::command(async)]
+pub fn login_is_off(app: AppHandle) -> bool {
+    is_off(APPROVED, &app.package_info().name)
+}
+
+#[test]
+fn windows_own_switch_is_read_and_never_changed() {
+    const TRY: &str = r"Software\Sidegrid login test";
+    let reg = |given: &[&str]| {
+        let done = std::process::Command::new("reg").args(given).output();
+        assert!(done.expect("reg").status.success());
+    };
+    let key = format!(r"HKCU\{TRY}");
+    assert!(!is_off(TRY, "sidegrid"), "nothing is there");
+    for (bytes, off) in [
+        ("020000000000000000000000", false),
+        ("0300000012A3B4C5D6E7DB01", true),
+        ("060000000000000000000000", false),
+        ("070000000000000000000000", true),
+    ] {
+        let given = ["add", &key, "/v", "sidegrid", "/t", "REG_BINARY", "/d"];
+        reg(&[&given[..], &[bytes, "/f"]].concat());
+        assert_eq!(is_off(TRY, "sidegrid"), off, "{bytes}");
+        assert!(!is_off(TRY, "another"));
+    }
+    reg(&["delete", &key, "/f"]);
+}
 
 /// Whether a line there starts this program, wherever that is.
 fn starts(line: &[u16], program: &str) -> bool {

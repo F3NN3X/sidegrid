@@ -7,6 +7,7 @@ use crate::chat::{Crowd, From, Viewers, count};
 use crate::connection::Connection;
 use crate::host::{Context, Run, Source};
 use crate::reading::{Reading, State, Stop};
+use crate::wake::Wakes;
 use api::Channel;
 use std::sync::Arc;
 use std::time::Duration;
@@ -106,6 +107,7 @@ async fn run(context: &Context, Twitch(began, crowd): &Twitch, saved: Option<&Co
         return std::future::pending().await;
     };
     let mut channel = None;
+    let mut wakes = Wakes::default();
     loop {
         until_shown(context, &saved.id, &["twitch.*", "chat.*", "chat"]).await;
         match look(context, saved, &mut channel).await {
@@ -128,7 +130,7 @@ async fn run(context: &Context, Twitch(began, crowd): &Twitch, saved: Option<&Co
                 tell(context, &saved.id, Some(&why));
             }
         }
-        tokio::time::sleep(EVERY).await;
+        wakes.rest(EVERY).await;
     }
 }
 
