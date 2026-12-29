@@ -248,25 +248,34 @@ test("a key is down at once, does what its command asks for, and says how it wen
 test("a double tap counts twice, also while the first command is on its way, and a third one later doesn't", async ({
   page,
 }) => {
-  const { display, tap, button, done, waits, words } = await opened(page);
+  const { display, at, button, done, waits, words } = await opened(page);
+  const client = await page.context().newCDPSession(page);
+  /** Two taps, or one, 200 ms apart by their own clock, however slow this PC is. */
+  const taps = async (point, from, count = 2) => {
+    for (let i = 0; i < count; i++) {
+      const timestamp = (from + i * 200) / 1000;
+      await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point], timestamp });
+      await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [], timestamp: timestamp + 0.05 });
+    }
+  };
   try {
+    const [good, bad] = [await at(button("Good")), await at(button("Bad"))];
+    const began = Date.now();
     const answers = waits();
-    await tap(button("Good"));
-    await tap(button("Good"));
+    await taps(good, began);
     await expect.poll(() => done().length).toBe(1);
-    await pause(700);
     // It has been running for a while by now, and says so.
-    await tap(button("Good"));
+    await expect(button("Good")).toHaveAttribute("data-doing", "running");
+    await taps(good, began + 900, 1);
     answers();
     await expect.poll(() => done().length).toBe(2);
     await pause(300);
-    const good = { do: "made.good", with: { how: "word" } };
-    expect(done()).toEqual([good, good]);
+    const one = { do: "made.good", with: { how: "word" } };
+    expect(done()).toEqual([one, one]);
 
     // What came to nothing takes the second one with it.
     const says = waits();
-    await tap(button("Bad"));
-    await tap(button("Bad"));
+    await taps(bad, began + 2000);
     says();
     await expect(words).toHaveText("The box said no. Remaining actions skipped.");
     await pause(300);
