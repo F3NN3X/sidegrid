@@ -325,25 +325,18 @@ fn of_plugin(plugin: &Value, add: &mut impl FnMut(String, &str, String)) {
             live.get("start"),
         ]));
         let to = connection.and_then(whose).unwrap_or_default();
-        let signs = live.get("signIn").is_some();
-        let sends = live.get("start").and_then(Value::as_array).map(Vec::len);
-        let word = if sends == Some(1) {
-            "message"
-        } else {
-            "messages"
-        };
-        let does = match (signs, sends) {
-            (false, None) => String::new(),
-            (true, None) => " and signs in there with what you give it".into(),
-            (false, Some(many)) => format!(" and sends it {many} {word} when it opens"),
-            (true, Some(many)) => format!(
-                ", signs in there with what you give it, and sends it {many} {word} when it opens"
-            ),
+        let send = live.pointer("/signIn/send").into_iter();
+        let start = live.get("start").and_then(Value::as_array);
+        // Word for word: what is sent can also be an order, and it is given again each time.
+        let sent: Vec<_> = send.chain(start.into_iter().flatten()).map(shown).collect();
+        let does = match sent.is_empty() {
+            true => ".".into(),
+            false => format!(" and sends it this each time it opens: {}", sent.join(" ")),
         };
         add(
             format!("live:{name}#{hash}"),
             "An open connection",
-            format!("Keeps a connection open to {to}{does}."),
+            format!("Keeps a connection open to {to}{does}"),
         );
     }
     // A question that is sent looks to the server like a command, so it is told like one.
@@ -393,6 +386,16 @@ fn of_plugin(plugin: &Value, add: &mut impl FnMut(String, &str, String)) {
             );
         }
     }
+}
+
+/// What is sent, as it is, with the names of fields in braces. What nobody can see is written as a code.
+fn shown(message: &Value) -> String {
+    let text = message.to_string();
+    let one = |c: char| match sidegrid_scripts::clean(c.encode_utf8(&mut [0; 4])).is_empty() {
+        true => format!("\\u{:04x}", u32::from(c)),
+        false => c.to_string(),
+    };
+    text.chars().map(one).collect()
 }
 
 /// A session is given for a request that is sent, so it is said where that goes.

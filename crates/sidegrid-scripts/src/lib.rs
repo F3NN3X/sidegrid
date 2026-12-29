@@ -48,7 +48,7 @@ mod pause;
 mod serve;
 mod wire;
 
-pub use count::{Load, held};
+pub use count::{Load, MOST_OF_CALL, Size, held};
 pub use helper::Helper;
 #[cfg(all(windows, feature = "probe"))]
 pub use launch::probe;

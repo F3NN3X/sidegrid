@@ -7,6 +7,9 @@ use crate::names::nearest;
 use serde_json::{Map, Value};
 use std::collections::BTreeSet;
 
+/// All that is sent has to be read by whoever installs it, so it is no longer than this together.
+const LONGEST_SENT: usize = 2000;
+
 type Named<'a> = Option<&'a Map<String, Value>>;
 
 /// Whether this plugin.json has something that came with connections that stay open.
@@ -67,6 +70,31 @@ pub(super) fn check(name: &str, live: &Value, asks: Named<'_>, kinds: &Kinds<'_>
                 "take it away, or use a \"websocket\"",
             );
         }
+    }
+    let sent = [live.pointer("/signIn/send"), live.get("start")];
+    let sent: usize = sent
+        .into_iter()
+        .flatten()
+        .map(|sent| sent.to_string().len())
+        .sum();
+    if sent > LONGEST_SENT {
+        sink.error(
+            Rule::Meaning,
+            &at,
+            format!("what it sends is {sent} characters long, and whoever installs the plugin reads all of it"),
+            format!("send at most {LONGEST_SENT} characters in \"signIn\" and \"start\" together"),
+        );
+    }
+    if live
+        .get("signIn")
+        .is_some_and(|own| own.get("refused").is_none())
+    {
+        sink.warning(
+            Rule::Complete,
+            &join(&at, "signIn"),
+            "it doesn't say how the server refuses a key, so a wrong one is tried again sooner",
+            "add \"refused\": the message that says no",
+        );
     }
     if !is_events && text(live, "as") == Some("text") && live.get("only").is_some() {
         sink.error(

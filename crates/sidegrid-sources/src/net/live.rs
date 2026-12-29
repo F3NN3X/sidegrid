@@ -7,9 +7,9 @@ use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
 use futures_util::{SinkExt, StreamExt};
 use reqwest::Upgraded;
-use std::collections::VecDeque;
-use std::time::Duration;
-use tokio::time::timeout;
+use std::time::{Duration, Instant};
+use tokio::task::yield_now;
+use tokio::time::{sleep, timeout};
 use tokio_tungstenite::WebSocketStream;
 use tokio_tungstenite::tungstenite::error::CapacityError;
 use tokio_tungstenite::tungstenite::handshake::derive_accept_key;
@@ -96,6 +96,9 @@ impl Net {
         Ok(Events {
             stream,
             reader: Reader::new(ask.largest),
+            bits: Vec::new(),
+            at: 0,
+            effort: Effort::default(),
         })
     }
 }
@@ -142,6 +145,9 @@ pub struct Event {
     pub data: String,
 }
 
+/// The most that the name of an event and its id may have.
+const LONGEST_NAME: usize = 1024;
+
 /// Reads events out of the bits they come in.
 struct Reader {
     largest: usize,
@@ -152,7 +158,6 @@ struct Reader {
     is_first: bool,
     now: Event,
     has_data: bool,
-    ready: VecDeque<Event>,
 }
 
 impl Reader {
@@ -164,18 +169,20 @@ impl Reader {
             is_first: true,
             now: Event::default(),
             has_data: false,
-            ready: VecDeque::new(),
         }
     }
 
-    fn read(&mut self, bits: &[u8]) -> Result<(), Lost> {
-        for bit in bits {
+    /// Reads up to the end of the next event, and says how many of the bits that were.
+    fn read(&mut self, bits: &[u8]) -> Result<(usize, Option<Event>), Lost> {
+        for (at, bit) in bits.iter().enumerate() {
             let was_return = std::mem::replace(&mut self.after_return, *bit == b'\r');
             match bit {
                 b'\n' if was_return => {}
                 b'\n' | b'\r' => {
                     let line = std::mem::take(&mut self.line);
-                    self.whole(&String::from_utf8_lossy(&line));
+                    if let Some(event) = self.whole(&String::from_utf8_lossy(&line))? {
+                        return Ok((at + 1, Some(event)));
+                    }
                 }
                 bit => self.line.push(*bit),
             }
@@ -183,35 +190,33 @@ impl Reader {
                 return Err(Lost::Large);
             }
         }
-        Ok(())
+        Ok((bits.len(), None))
     }
 
-    fn whole(&mut self, line: &str) {
+    fn whole(&mut self, line: &str) -> Result<Option<Event>, Lost> {
         let is_first = std::mem::take(&mut self.is_first);
         let line = line
             .strip_prefix('\u{feff}')
             .filter(|_| is_first)
             .unwrap_or(line);
         if line.is_empty() {
-            let id = self.now.id.clone();
-            let mut event = std::mem::replace(
-                &mut self.now,
-                Event {
-                    id,
-                    ..Event::default()
-                },
-            );
-            if std::mem::take(&mut self.has_data) {
-                if event.event.is_empty() {
-                    event.event = "message".into();
-                }
-                self.ready.push_back(event);
+            let mut event = std::mem::take(&mut self.now.event);
+            if !std::mem::take(&mut self.has_data) {
+                return Ok(None);
             }
-            return;
+            if event.is_empty() {
+                event = "message".into();
+            }
+            return Ok(Some(Event {
+                event,
+                id: self.now.id.clone(),
+                data: std::mem::take(&mut self.now.data),
+            }));
         }
         let (field, value) = line.split_once(':').unwrap_or((line, ""));
         let value = value.strip_prefix(' ').unwrap_or(value);
         match field {
+            "event" | "id" if value.len() > LONGEST_NAME => return Err(Lost::Large),
             "event" => self.now.event = value.into(),
             "id" if !value.contains('\0') => self.now.id = value.into(),
             "data" => {
@@ -222,24 +227,80 @@ impl Reader {
             }
             _ => {}
         }
+        Ok(None)
     }
 }
+
+/// How much of the processor one connection takes. Whoever reads it without a pause gets a fifth of the time, so a server that says too
+/// much holds nobody else, also when nothing of it is handed on.
+#[derive(Default)]
+pub struct Effort(Duration);
+
+/// So long somebody reads without a rest, and rests four times as long then.
+const READING: Duration = Duration::from_millis(50);
+/// What comes sooner than this was there already: getting it was work, and no wait.
+const NO_WAIT: Duration = Duration::from_millis(1);
+
+impl Effort {
+    pub fn worked(&mut self, busy: Duration) {
+        self.0 += busy;
+    }
+
+    /// Something came after this long.
+    pub fn came(&mut self, after: Duration) {
+        if after < NO_WAIT {
+            self.worked(after);
+        } else {
+            self.0 = self.0.saturating_sub(after / 4);
+        }
+    }
+
+    /// How long to rest now, when it has to.
+    fn due(&mut self) -> Option<Duration> {
+        (self.0 >= READING).then(|| std::mem::take(&mut self.0) * 4)
+    }
+
+    pub async fn rest(&mut self) {
+        if let Some(rest) = self.due() {
+            sleep(rest).await;
+        }
+    }
+}
+
+/// So much is read of what came before anybody else gets a turn.
+const SLICE: usize = 64 * 1024;
 
 /// The events of a server, one after the other.
 pub struct Events {
     stream: Stream,
     reader: Reader,
+    /// What came last, and how much of it was read.
+    bits: Vec<u8>,
+    at: usize,
+    /// Of whoever reads them too.
+    pub effort: Effort,
 }
 
 impl Events {
-    /// The next one. Whoever stops waiting for it loses nothing.
+    /// The next one. Whoever stops waiting for it loses nothing. What comes after it isn't read before it is asked for.
     pub async fn next(&mut self) -> Result<Event, Lost> {
         loop {
-            if let Some(event) = self.reader.ready.pop_front() {
-                return Ok(event);
+            self.effort.rest().await;
+            let began = Instant::now();
+            if self.at == self.bits.len() {
+                let bits = self.stream.next().await.ok_or(Lost::Gone)?;
+                (self.bits, self.at) = (bits, 0);
+                self.effort.came(began.elapsed());
+                continue;
             }
-            let bits = self.stream.next().await.ok_or(Lost::Gone)?;
-            self.reader.read(&bits)?;
+            let end = self.bits.len().min(self.at + SLICE);
+            let (read, event) = self.reader.read(&self.bits[self.at..end])?;
+            self.at += read;
+            self.effort.worked(began.elapsed());
+            match event {
+                Some(event) => return Ok(event),
+                None => yield_now().await,
+            }
         }
     }
 }
@@ -353,13 +414,77 @@ mod tests {
         };
         for size in [1, 2, 3, 7, 1000] {
             let mut reader = Reader::new(1000);
-            for bits in text.as_bytes().chunks(size) {
-                reader.read(bits).unwrap();
+            let mut all = Vec::new();
+            for mut bits in text.as_bytes().chunks(size) {
+                while !bits.is_empty() {
+                    let (read, event) = reader.read(bits).unwrap();
+                    bits = &bits[read..];
+                    all.extend(event);
+                }
             }
-            let all: Vec<_> = reader.ready.into();
             assert_eq!(all, [event("add", "a\nb"), event("message", "{\"é\":1}")]);
         }
         let endless = "data: x\n".repeat(200);
-        assert_eq!(Reader::new(300).read(endless.as_bytes()), Err(Lost::Large));
+        let read = Reader::new(300).read(endless.as_bytes());
+        assert!(matches!(read, Err(Lost::Large)));
+    }
+
+    /// The id goes along with each event, so a long one is much to hold for a server that says very little.
+    #[test]
+    fn a_long_id_is_too_much_and_events_are_read_one_at_a_time() {
+        let mut reader = Reader::new(4 << 20);
+        let id = format!("id: {}\n", "7".repeat(200 << 10));
+        assert!(matches!(reader.read(id.as_bytes()), Err(Lost::Large)));
+        let mut reader = Reader::new(4 << 20);
+        let (read, event) = reader.read(b"data\n\ndata\n\n").unwrap();
+        assert_eq!((read, event.unwrap().event.as_str()), (6, "message"));
+    }
+
+    /// A server that says a lot and nothing at all: the one worker there is goes on with everything else.
+    #[tokio::test]
+    async fn endless_comments_hold_nobody() {
+        use tokio::io::AsyncWriteExt;
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/live", listener.local_addr().unwrap());
+        std::thread::spawn(move || {
+            let runtime = tokio::runtime::Runtime::new().unwrap();
+            runtime.block_on(async move {
+                let (mut tcp, _) = listener.accept().await.unwrap();
+                let head = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n\r\n";
+                let _ = tcp.write_all(head.as_bytes()).await;
+                let much = ":\n\n".repeat(100_000);
+                while tcp.write_all(much.as_bytes()).await.is_ok() {}
+            });
+        });
+        let mut events = Net::relaxed().events(&ask(&url, &[])).await.expect("open");
+        let reading = async { while events.next().await.is_ok() {} };
+        let (began, mut free) = (Instant::now(), 0);
+        tokio::select! {
+            () = reading => panic!("it is lost"),
+            () = async {
+                while began.elapsed() < Duration::from_secs(2) {
+                    let now = Instant::now();
+                    sleep(Duration::from_millis(1)).await;
+                    free += usize::from(now.elapsed() < Duration::from_millis(40));
+                }
+            } => {}
+        }
+        // Of 2 s about 1.6 are nobody's; a timer of Windows takes up to 16 ms.
+        assert!(free > 50, "{free}");
+    }
+
+    #[test]
+    fn whoever_reads_without_a_rest_gets_a_fifth_of_the_time() {
+        let ms = Duration::from_millis;
+        let mut effort = Effort::default();
+        let mut work = |wait: Duration, busy: Duration| {
+            effort.came(wait);
+            effort.worked(busy);
+            effort.due()
+        };
+        let rests: Vec<_> = (0..10).filter_map(|_| work(ms(0), ms(10))).collect();
+        assert_eq!(rests, [ms(200), ms(200)]);
+        // Now and then a large one is nothing.
+        assert!((0..100).all(|_| work(ms(1000), ms(40)).is_none()));
     }
 }

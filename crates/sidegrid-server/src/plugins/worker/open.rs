@@ -5,7 +5,7 @@ use super::super::one::One;
 use super::super::run::{Runs, Wrong, extras};
 use super::{Watched, Worker, is_told, names, seconds};
 use serde_json::{Map, Value};
-use sidegrid_scripts::Trouble;
+use sidegrid_scripts::{Size, Trouble};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -18,6 +18,8 @@ const GOOD: Duration = Duration::from_secs(60);
 /// A key that wasn't taken isn't tried again for so long, and twice as long each time: some servers lock out whoever tries often.
 const REFUSED: Duration = Duration::from_secs(30 * 60);
 const DAY: Duration = Duration::from_secs(24 * 3600);
+/// The same when it was sent and nobody knows whether it was taken, up to [`REFUSED`].
+const QUIET: Duration = Duration::from_secs(60);
 /// Nor one of which the script keeps too much: it will again.
 const TOO_MUCH: Duration = Duration::from_secs(3600);
 /// Nobody looks for so long, and it is closed.
@@ -79,13 +81,15 @@ pub(super) struct Open {
     /// What the script remembers of it, and the names of the values that came.
     kept: Value,
     names: BTreeSet<String>,
-    next_call: Instant,
     stilled: Instant,
     /// The ask in `refresh` is to be done again, and when it was the last time.
     is_stale: bool,
     refreshed: Option<Instant>,
     tries: usize,
     refused: Duration,
+    quiet: Duration,
+    /// It isn't opened sooner, also when nobody looked for a while and somebody does again.
+    not_before: Instant,
     down: Option<Down>,
 }
 
@@ -120,12 +124,13 @@ pub(super) fn all(plugin: &Value, kind: &str, now: Instant) -> Vec<Open> {
             works: None,
             kept: Value::Null,
             names: BTreeSet::new(),
-            next_call: now,
             stilled: now,
             is_stale: false,
             refreshed: None,
             tries: 0,
             refused: REFUSED,
+            quiet: QUIET,
+            not_before: now,
             down: None,
         }
     };
@@ -148,6 +153,11 @@ impl Open {
         matches!(self.stage, Stage::Rests)
     }
 
+    /// Why it doesn't work, unless it isn't to: nobody looks.
+    fn is_down(&self) -> Option<&Down> {
+        self.down.as_ref().filter(|_| !self.rests())
+    }
+
     /// How long it stays closed after this, and what counts for the next time.
     fn wait(&mut self, why: &Why, now: Instant) -> Duration {
         if self.works.is_some_and(|since| now - since >= GOOD) {
@@ -161,6 +171,11 @@ impl Open {
             Why::End(End::Refused) => {
                 let wait = self.refused;
                 self.refused = (wait * 2).min(DAY);
+                wait
+            }
+            Why::End(End::Unsure) => {
+                let wait = self.quiet;
+                self.quiet = (wait * 2).min(REFUSED);
                 wait
             }
             Why::Script(Trouble::Kept(_)) => TOO_MUCH,
@@ -177,9 +192,12 @@ impl Open {
 
 impl Worker {
     /// Does what there is to do for those that stay open. When there is more to do, at the latest.
+    /// Whose turn it was to be read comes last the next time.
     pub(super) fn tend(&mut self, runs: &mut Runs<'_>) -> Option<Instant> {
         let mut soon: Option<Instant> = None;
-        for at in 0..self.opens.len() {
+        let many = self.opens.len();
+        let first = self.turn;
+        for at in (0..many).map(|at| (first + at) % many) {
             if self.one.is_over() {
                 return None;
             }
@@ -200,13 +218,14 @@ impl Worker {
         match &open.stage {
             Stage::Rests if is_unseen => None,
             Stage::Rests => {
-                open.stage = Stage::Closed(now);
+                let next = open.not_before.max(now);
+                open.stage = Stage::Closed(next);
                 self.stand_in(at, now);
-                Some(now)
+                self.say();
+                Some(next)
             }
             _ if is_unseen => {
                 self.close(at, now, Stage::Rests);
-                self.opens[at].down = None;
                 self.say();
                 None
             }
@@ -241,6 +260,11 @@ impl Worker {
     fn open(&mut self, at: usize, runs: &mut Runs<'_>) {
         if let Some(ask) = self.named(self.opens[at].after.as_ref()) {
             let due = &self.due[ask];
+            // It is done again in its own time, and not sooner because of this one: it carries the key too.
+            if matches!(due.went, Some(Err(_))) && due.next > Instant::now() {
+                self.opens[at].stage = Stage::Closed(due.next);
+                return;
+            }
             let is_new = due.began.is_some_and(|began| began.elapsed() < REFRESHED);
             if !(is_new && matches!(due.went, Some(Ok(())))) {
                 self.ask(ask, runs);
@@ -250,10 +274,7 @@ impl Worker {
             }
             if !matches!(self.due[ask].went, Some(Ok(()))) {
                 // What there is to say of it is said of the ask.
-                let now = Instant::now();
-                let open = &mut self.opens[at];
-                let wait = open.wait(&Why::End(End::Lost), now);
-                open.stage = Stage::Closed(now + wait);
+                self.opens[at].stage = Stage::Closed(self.due[ask].next);
                 return;
             }
         }
@@ -266,7 +287,8 @@ impl Worker {
                     say: wrong.say,
                     shows: None,
                 });
-                open.stage = Stage::Closed(Instant::now() + Duration::from_secs(60));
+                open.not_before = Instant::now() + Duration::from_secs(60);
+                open.stage = Stage::Closed(open.not_before);
                 wrong.log.into_iter().for_each(|line| self.write(line));
                 self.say();
                 return;
@@ -283,6 +305,9 @@ impl Worker {
     /// Reads what came over one that is open, and sees whether it still is. When there is something to do again.
     fn read(&mut self, at: usize, line: &Line, runs: &mut Runs<'_>) -> Option<Instant> {
         let seen = line.look();
+        if seen.is_ready {
+            (self.opens[at].refused, self.opens[at].quiet) = (REFUSED, QUIET);
+        }
         if seen.has_binary {
             let name = &self.opens[at].name;
             self.write(format!("{name}: a message that isn't text is left out"));
@@ -298,22 +323,22 @@ impl Worker {
         }
         let now = Instant::now();
         let open = &mut self.opens[at];
-        open.refused = REFUSED;
         let mut soon = Vec::new();
         if !open.has_function {
-            open.is_stale |= !line.take().is_empty();
+            open.is_stale |= line.clear();
             if !open.works() {
                 self.begins_to_work(at);
             }
         } else if seen.has_messages || (open.works() && open.has_new_names(&self.one)) {
-            let next = self.opens[at].next_call;
+            let next = self.next_call;
             if next > now {
                 soon.push(next);
             } else if let Err(why) = self.call(at, line, runs) {
                 self.fall(at, Why::Script(why));
                 return Some(Instant::now());
             } else {
-                soon.push(self.opens[at].next_call);
+                self.turn = at + 1;
+                soon.push(self.next_call);
             }
         }
         if self.one.is_over() {
@@ -367,19 +392,29 @@ impl Worker {
         let last = last.map(|(ask, got)| (ask.clone(), got.clone()));
         let mut given = extras(&self.one, last.into_iter().collect(), &open.watched);
         given.kept = open.kept.take();
-        let done = runs.hear(&open.name, line.take(), &given);
+        let beside = [
+            Size::of(&given.kept),
+            Size::of(&Value::Object(given.last.clone())),
+            Size::of(&Value::Object(given.fields.clone())),
+        ];
+        let beside = beside.into_iter().fold(Size::default(), Size::and);
+        let done = runs.hear(&open.name, line.take(beside), &given);
+        let took = began.elapsed();
+        self.next_call = Instant::now() + (took * REST).max(APART.saturating_sub(took));
         if self.one.is_over() {
             return Ok(());
         }
         let mut outcome = done?;
-        let took = began.elapsed();
         open.kept = outcome.kept.take();
-        open.next_call = Instant::now() + (took * REST).max(APART.saturating_sub(took));
         open.is_stale |= open.refresh.is_some();
         if let Some(script) = &runs.script {
             self.one.note(script.notes());
         }
-        let has_values = outcome.value.as_object().is_none_or(|all| !all.is_empty());
+        let brought = outcome.value.as_object();
+        let brought: BTreeSet<String> = brought
+            .map(|all| all.keys().cloned().collect())
+            .unwrap_or_default();
+        let has_values = !brought.is_empty();
         let keep = open.keep.max(ALIVE);
         let (came, _) = self.take_in(outcome, keep);
         if has_values {
@@ -389,9 +424,17 @@ impl Worker {
                 let mut all = open.watches.iter();
                 all.any(|own| crate::values::about::fits(own, name))
             };
-            open.names.retain(|name| !is_watched(name));
+            // Nor is one that didn't fit what plugin.json says of it.
+            let is_gone = |name: &String| {
+                !came.contains(name) && (is_watched(name) || brought.contains(name))
+            };
+            let gone: BTreeSet<_> = open.names.extract_if(.., |name| is_gone(name)).collect();
+            // With nothing that can be shown, what stands in for it goes on.
+            let is_shown = !came.is_empty();
             open.names.extend(came);
-            if !open.works() {
+            let keep = open.keep;
+            self.lose(&gone, keep);
+            if is_shown && !self.opens[at].works() {
                 self.begins_to_work(at);
             }
         }
@@ -437,12 +480,11 @@ impl Worker {
         if open.works.take().is_none() {
             return;
         }
-        let names = std::mem::take(&mut open.names);
-        self.room.still(&names, now + open.keep);
-        self.one.lose(&names, open.keep);
+        let (names, keep) = (std::mem::take(&mut open.names), open.keep);
+        self.lose(&names, keep);
         if let Some(due) = ask.map(|ask| &self.due[ask]) {
-            self.room.still(&due.names, now + due.keep);
-            self.one.lose(&due.names, due.keep);
+            let (names, keep) = (due.names.clone(), due.keep);
+            self.lose(&names, keep);
         }
         self.stand_in(at, now);
     }
@@ -450,6 +492,7 @@ impl Worker {
     fn fall(&mut self, at: usize, why: Why) {
         let now = Instant::now();
         let wait = self.opens[at].wait(&why, now);
+        self.opens[at].not_before = now + wait;
         self.close(at, now, Stage::Closed(now + wait));
         let (down, line) = match why {
             Why::End(end) => {
@@ -489,7 +532,7 @@ impl Worker {
     /// nothing stands in for comes first.
     pub(super) fn down(&self) -> Option<(String, Option<&str>)> {
         let all = self.opens.iter();
-        let all = all.filter_map(|open| Some((open.down.as_ref()?, self.every(open))));
+        let all = all.filter_map(|open| Some((open.is_down()?, self.every(open))));
         let (down, every) = all.min_by_key(|(_, every)| every.is_some())?;
         let instead = match every.map(|every| every.as_secs()) {
             None => "Retrying automatically.".into(),
@@ -503,7 +546,7 @@ impl Worker {
 
     /// Whether something stands in for one that doesn't work.
     pub(super) fn is_stood_in_for(&self) -> bool {
-        let mut down = self.opens.iter().filter(|open| open.down.is_some());
+        let mut down = self.opens.iter().filter(|open| open.is_down().is_some());
         down.any(|open| self.every(open).is_some())
     }
 
@@ -536,6 +579,10 @@ fn a_lost_one_is_opened_again_later_each_time_and_a_refused_key_much_later() {
     let waits: Vec<_> = (0..8).map(|_| open.wait(&refused(), now)).collect();
     assert_eq!(waits[..3], [REFUSED, REFUSED * 2, REFUSED * 4]);
     assert_eq!(waits[7], DAY);
+    let unsure = || Why::End(End::Unsure);
+    let waits: Vec<_> = (0..7).map(|_| open.wait(&unsure(), now)).collect();
+    assert_eq!(waits[..3], [QUIET, QUIET * 2, QUIET * 4]);
+    assert_eq!(waits[6], REFUSED);
 }
 
 #[test]

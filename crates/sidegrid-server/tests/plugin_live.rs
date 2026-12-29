@@ -422,3 +422,157 @@ fn it_is_closed_while_nobody_looks_and_opened_when_a_page_does() {
     is(false);
     studio.stops();
 }
+
+/// Whoever sends a wrong key again and again is locked out by some servers. So it goes out once, however the server says no, also when
+/// somebody looks again who didn't for a while.
+#[test]
+fn a_key_that_may_be_wrong_is_not_sent_again_and_again() {
+    let made = Made::new("live-refused");
+    let tries = Arc::<Mutex<Vec<String>>>::default();
+    let kept = Arc::clone(&tries);
+    let at = serve(move |path, _, stream| {
+        kept.lock().expect("kept").push(path.to_string());
+        if matches!(path, "/api/shut" | "/api/events" | "/api/first") {
+            return says(stream, "401 Unauthorized", "");
+        }
+        let mut socket = tungstenite::accept(stream).expect("a websocket");
+        tell(&mut socket, &json!({ "type": "who" }));
+        hears(&mut socket);
+        if path == "/api/refuses" {
+            tell(&mut socket, &json!({ "type": "no" }));
+            hears(&mut socket);
+        }
+        // The other one closes without a word.
+    });
+    let unseen = [("SIDEGRID_UNSEEN", "2")];
+    let studio = Studio::with("plugin-live-refused", at, "clock", &unseen);
+    let script = "
+        export const first = () => ({});
+        export const changes = () => ({ seen: 1 });";
+    let socket = |path: &str| json!({ "kind": "websocket", "path": path });
+    let signed = |path: &str| json!({ "kind": "websocket", "path": path, "signIn": sign_in() });
+    let none = json!({ "every": 3600 });
+    let all = [
+        ("shut", none.clone(), socket("api/shut")),
+        (
+            "events",
+            none.clone(),
+            json!({ "kind": "events", "path": "api/events" }),
+        ),
+        ("refuses", none.clone(), signed("api/refuses")),
+        ("closes", none, signed("api/closes")),
+        (
+            "first",
+            json!({ "every": 3600, "get": { "first": "api/first" } }),
+            json!({ "kind": "websocket", "path": "api/never", "after": "first" }),
+        ),
+    ];
+    let mut names = Vec::new();
+    for (name, first, live) in &all {
+        let brings = with_live(
+            json!({ "first": first }),
+            json!({ "changes": live }),
+            json!({ "seen": {} }),
+        );
+        let package = format!("acme.{name}");
+        let id = begin(&studio, &made, &package, (&brings, script), at);
+        names.push(format!("pkg.{package}.{id}.seen"));
+    }
+    let many = || tries.lock().expect("kept").len();
+    studio.wait("each was tried", || (many() >= all.len()).then_some(()));
+    // By now nobody has looked for long enough, and then somebody does.
+    std::thread::sleep(Duration::from_secs(4));
+    // Each is told when a page asks for something, and sees that this one asks for nothing of it.
+    let _other = support::Page::open(&studio.server, "clock.day");
+    std::thread::sleep(Duration::from_secs(1));
+    let _page = support::Page::open(&studio.server, &names.join(","));
+    std::thread::sleep(Duration::from_secs(3));
+    let mut tried = tries.lock().expect("kept").clone();
+    tried.sort();
+    let once = ["closes", "events", "first", "refuses", "shut"];
+    assert_eq!(tried, once.map(|name| format!("/api/{name}")));
+    studio.stops();
+}
+
+/// What a message brings that isn't what plugin.json says can't be shown. What was there before is old then, and goes.
+#[test]
+fn a_value_that_no_longer_fits_is_not_shown_as_live() {
+    let made = Made::new("live-fits");
+    let at = serve(|_, _, stream| {
+        let mut socket = tungstenite::accept(stream).expect("a websocket");
+        tell(&mut socket, &json!({ "a": 1, "b": 1 }));
+        std::thread::sleep(Duration::from_secs(1));
+        tell(&mut socket, &json!({ "a": "text", "b": 2 }));
+        // Five that are too much for one call.
+        let more = "x".repeat(3_500_000);
+        for n in 3..8 {
+            tell(&mut socket, &json!({ "b": n, "more": more }));
+        }
+        hears(&mut socket);
+    });
+    let studio = Studio::start("plugin-live-fits", at, "clock");
+    let brings = with_live(
+        json!({ "first": { "every": 3600 } }),
+        json!({ "changes": { "kind": "websocket", "path": "api/changes", "keep": 2 } }),
+        json!({ "a": {}, "b": {} }),
+    );
+    let script = "
+        export const first = () => ({});
+        export function changes({ messages }) {
+          const { more, ...values } = messages.at(-1);
+          return values;
+        }";
+    let id = begin(&studio, &made, "acme.box", (&brings, script), at);
+    let name = |value: &str| format!("pkg.acme.box.{id}.{value}");
+    studio.value(&name("a"), &|v| *v == 1);
+    studio.value(&name("a"), &Value::is_null);
+    studio.value(&name("b"), &|v| *v == 7);
+    std::thread::sleep(Duration::from_secs(3));
+    studio.value(&name("b"), &|v| *v == 7);
+    assert!(!studio.until(&id, "ok").contains("Live connection"));
+    studio.stops();
+}
+
+/// Two servers whose events cost much to read and say nothing. The other packages go on, and so does the end of the server.
+#[test]
+fn events_that_say_nothing_hold_nobody() {
+    let made = Made::new("live-empty");
+    let at = serve(|path, _, mut stream| {
+        if path == "/api/now" {
+            return says(stream, "200 OK", "{}");
+        }
+        let _ = stream.read(&mut [0; 8192]);
+        let head = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close";
+        let id = "7".repeat(4_000_000);
+        let _ = write!(stream, "{head}\r\n\r\nid: {id}\n");
+        while stream.write_all(&[b'\n'; 65536]).is_ok() {}
+    });
+    let studio = Studio::start("plugin-live-empty", at, "clock");
+    let brings = with_live(
+        json!({ "first": { "every": 3600 } }),
+        json!({ "one": { "kind": "events", "path": "api/one" }, "two": { "kind": "events", "path": "api/two" } }),
+        json!({ "seen": {} }),
+    );
+    let script = "
+        export const first = () => ({});
+        export const one = () => ({ seen: 1 });
+        export const two = () => ({ seen: 1 });";
+    begin(&studio, &made, "acme.box", (&brings, script), at);
+    std::thread::sleep(Duration::from_secs(1));
+    let counts = plugin(
+        json!({ "now": { "every": 1, "get": { "now": "api/now" } } }),
+        json!({ "count": {} }),
+    );
+    let script = "export const now = (_, { notes }) => ({ count: notes.n = (notes.n ?? 0) + 1 });";
+    let other = begin(&studio, &made, "acme.other", (&counts, script), at);
+    let name = format!("pkg.acme.other.{other}.count");
+    let began = std::time::Instant::now();
+    studio.value(&name, &|v| v.as_u64().is_some_and(|n| n >= 3));
+    assert!(
+        began.elapsed() < Duration::from_secs(8),
+        "{:?}",
+        began.elapsed()
+    );
+    let took = studio.stops();
+    assert!(took < Duration::from_secs(4), "{took:?}");
+}

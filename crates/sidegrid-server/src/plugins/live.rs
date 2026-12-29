@@ -7,14 +7,15 @@
 use super::door::{No, REPEATS};
 use super::one::{One, lock};
 use super::sending::holds;
+use super::session::is_refusal;
 use serde_json::{Value, json};
-use sidegrid_scripts::{Load, Trouble, held};
-use sidegrid_sources::asking::{Event, Fail, Heard, Live, Lost};
+use sidegrid_scripts::{Load, MOST_OF_CALL, Size, Trouble};
+use sidegrid_sources::asking::{Effort, Event, Fail, Heard, Live, Lost};
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tokio::sync::{Notify, Semaphore};
-use tokio::time::{sleep, timeout};
+use tokio::time::timeout;
 
 /// So many are open at once, of all plugins. The next one waits, and what stands in for it goes on.
 static OPEN: Semaphore = Semaphore::const_new(32);
@@ -23,7 +24,7 @@ const SIGNING_IN: Duration = Duration::from_secs(10);
 /// After so long without a word the other side is asked whether it is there, and has so long to say so.
 const SILENCE: Duration = Duration::from_secs(30);
 const ANSWER: Duration = Duration::from_secs(20);
-/// So many messages wait, and so much, in bytes of memory: a call of the script gets no more either. One alone may be larger.
+/// So many messages wait, and so much, in bytes of memory.
 const MOST: usize = 1000;
 const MOST_HELD: usize = 16 * 1024 * 1024;
 
@@ -33,7 +34,7 @@ pub enum End {
     No(No),
     /// The server said no to what it was signed in to with.
     Refused,
-    /// It never said whether that was right.
+    /// The key was sent, and it never said whether that was right: it closed, or was silent.
     Unsure,
     /// It repeated a key.
     Key,
@@ -51,7 +52,7 @@ impl End {
             Self::No(no) if no.certificate().is_some() => no.plain(),
             Self::No(_) => "Can't open a live connection.".into(),
             Self::Refused => "Live connection rejected the access key.".into(),
-            Self::Unsure => "Live connection sign-in timed out.".into(),
+            Self::Unsure => "Live connection sign-in wasn't confirmed.".into(),
             Self::Key => REPEATS.into(),
             Self::Large | Self::Form | Self::Lost => "Live connection lost.".into(),
         }
@@ -77,24 +78,9 @@ impl End {
     }
 }
 
-/// How much of the processor reading takes. What is thrown away costs the script nothing, so nothing else holds a server that says too much.
-#[derive(Default)]
-struct Effort(Duration);
-
-/// So long somebody reads without a rest, and rests four times as long then.
-const READING: Duration = Duration::from_millis(50);
-
-impl Effort {
-    /// It waited so long for a message, and was busy with it for so long. How long it has to rest now, if it has to.
-    fn rests(&mut self, waited: Duration, busy: Duration) -> Option<Duration> {
-        self.0 = self.0.saturating_sub(waited / 4) + busy;
-        (self.0 >= READING).then(|| std::mem::take(&mut self.0) * 4)
-    }
-}
-
 #[derive(Default)]
 struct Waiting {
-    messages: VecDeque<(Value, usize)>,
+    messages: VecDeque<(Value, Size)>,
     held: usize,
     is_ready: bool,
     has_binary: bool,
@@ -128,18 +114,20 @@ impl Line {
         }
     }
 
-    /// As many as one call may get, the oldest first.
-    pub fn take(&self) -> Vec<Value> {
+    /// As many as one call may get, the oldest first. `given`: what the call gets beside them. One alone that is too large is given all
+    /// the same, and the call says so.
+    pub fn take(&self, given: Size) -> Vec<Value> {
         let mut waiting = lock(&self.waiting);
-        let (mut taken, mut held) = (Vec::new(), 0);
+        let (mut taken, mut all, mut held) = (Vec::new(), given, 0);
         while let Some((_, own)) = waiting.messages.front() {
-            if !taken.is_empty() && held + own > MOST_HELD {
+            all = all.and(*own);
+            if !taken.is_empty() && !all.fits_in(MOST_OF_CALL) {
                 break;
             }
             let Some((message, own)) = waiting.messages.pop_front() else {
                 break;
             };
-            held += own;
+            held += own.held;
             taken.push(message);
         }
         waiting.held -= held;
@@ -148,11 +136,21 @@ impl Line {
         taken
     }
 
+    /// Lets all go that came, for whom it is enough that something did. Whether something had.
+    pub fn clear(&self) -> bool {
+        let mut waiting = lock(&self.waiting);
+        waiting.held = 0;
+        let had = !std::mem::take(&mut waiting.messages).is_empty();
+        drop(waiting);
+        self.room.notify_one();
+        had
+    }
+
     /// Puts one in. Whether it is the only one, so somebody has to be told.
     fn put(&self, message: Value) -> bool {
-        let own = held(&message);
+        let own = Size::of(&message);
         let mut waiting = lock(&self.waiting);
-        waiting.held += own;
+        waiting.held += own.held;
         waiting.messages.push_back((message, own));
         waiting.messages.len() == 1
     }
@@ -201,6 +199,21 @@ fn late<T>(_: T) -> End {
     End::No(Fail::Error("it did not answer in time".into()).into())
 }
 
+/// A server that doesn't know the key says so at once, also after a session was renewed.
+fn not_open(no: No) -> End {
+    match &no {
+        No::SignIn => End::Refused,
+        No::Net(Fail::Error(why)) => {
+            let status = why.strip_prefix("HTTP ").and_then(|s| s.parse().ok());
+            match status.is_some_and(is_refusal) {
+                true => End::Refused,
+                false => End::No(no),
+            }
+        }
+        _ => End::No(no),
+    }
+}
+
 impl From<Lost> for End {
     fn from(lost: Lost) -> Self {
         match lost {
@@ -218,26 +231,21 @@ impl Holder<'_> {
         let url = door.url(path, &door.fields).map_err(End::No)?;
         if self.says["kind"] == "events" {
             let events = timeout(OPENING, door.events(url)).await;
-            let mut events = events.map_err(late)?.map_err(End::No)?;
+            let mut events = events.map_err(late)?.map_err(not_open)?;
             self.is_ready();
-            let mut effort = Effort::default();
             loop {
                 self.line.has_room().await;
-                let began = Instant::now();
                 let event = events.next().await?;
                 let came = Instant::now();
                 self.event(event)?;
-                if let Some(rest) = effort.rests(came - began, came.elapsed()) {
-                    sleep(rest).await;
-                }
+                events.effort.worked(came.elapsed());
             }
         }
         let live = timeout(OPENING, door.live(url)).await;
-        let mut live = live.map_err(late)?.map_err(End::No)?;
+        let mut live = live.map_err(late)?.map_err(not_open)?;
         if let Some(opens) = door.opens.get(self.name) {
             if let Some(send) = &opens.sign_in {
-                let signed = timeout(SIGNING_IN, self.sign_in(&mut live, send)).await;
-                signed.map_err(|_| End::Unsure)??;
+                self.sign_in(&mut live, send).await?;
             }
             for message in &opens.start {
                 live.say(message.to_string()).await?;
@@ -256,31 +264,49 @@ impl Holder<'_> {
     async fn sign_in(&self, live: &mut Live, send: &Value) -> Result<(), End> {
         let says = &self.says["signIn"];
         if says.get("when").is_some() {
-            while !self.is(live, &says["when"], &Value::Null).await? {}
+            let asked = self.says_this(live, &says["when"], &Value::Null);
+            timeout(SIGNING_IN, asked).await.map_err(late)??;
         }
-        live.say(send.to_string()).await?;
-        while !self.is(live, &says["done"], &says["refused"]).await? {}
-        Ok(())
+        let signed = async {
+            live.say(send.to_string()).await?;
+            self.says_this(live, &says["done"], &says["refused"]).await
+        };
+        match timeout(SIGNING_IN, signed).await {
+            Ok(Ok(())) => Ok(()),
+            Ok(Err(End::Refused)) => Err(End::Refused),
+            // The key went out, so it isn't sent again as soon as after any other loss.
+            _ => Err(End::Unsure),
+        }
     }
 
-    /// Whether the next thing it says is this.
-    async fn is(&self, live: &mut Live, this: &Value, refused: &Value) -> Result<bool, End> {
-        let Heard::Text(text) = live.hear().await? else {
-            return Ok(false);
-        };
-        let Ok(message) = Load::default().json(&text) else {
-            return Ok(false);
-        };
-        if refused.is_object() && holds(refused, &message) {
-            return Err(End::Refused);
+    /// Waits until it says this.
+    async fn says_this(&self, live: &mut Live, this: &Value, refused: &Value) -> Result<(), End> {
+        let mut effort = Effort::default();
+        loop {
+            effort.rest().await;
+            let began = Instant::now();
+            let heard = live.hear().await?;
+            effort.came(began.elapsed());
+            let came = Instant::now();
+            if let Heard::Text(text) = heard
+                && let Ok(message) = Load::default().json(&text)
+            {
+                if refused.is_object() && holds(refused, &message) {
+                    return Err(End::Refused);
+                }
+                if holds(this, &message) {
+                    return Ok(());
+                }
+            }
+            effort.worked(came.elapsed());
         }
-        Ok(holds(this, &message))
     }
 
     async fn listen(&self, live: &mut Live) -> Result<Never, End> {
         let mut is_asked = false;
         let mut effort = Effort::default();
         loop {
+            effort.rest().await;
             self.line.has_room().await;
             let began = Instant::now();
             let wait = if is_asked { ANSWER } else { SILENCE };
@@ -294,6 +320,7 @@ impl Holder<'_> {
                 }
             };
             is_asked = false;
+            effort.came(began.elapsed());
             let came = Instant::now();
             match heard {
                 Heard::Text(text) => {
@@ -303,9 +330,7 @@ impl Holder<'_> {
                 Heard::Binary => lock(&self.line.waiting).has_binary = true,
                 Heard::Life => {}
             }
-            if let Some(rest) = effort.rests(came - began, came.elapsed()) {
-                sleep(rest).await;
-            }
+            effort.worked(came.elapsed());
         }
     }
 
@@ -366,26 +391,29 @@ impl Holder<'_> {
 #[test]
 fn a_line_gives_what_came_in_order_and_no_more_than_a_call_may_get() {
     let line = Line::default();
-    // One that takes most of the room, twice, and a small one.
-    let large = json!("x".repeat(MOST_HELD - 1000));
-    assert!(line.put(large.clone()));
-    assert!(!line.put(large.clone()));
-    assert!(!line.put(json!(3)));
-    assert_eq!(line.take(), std::slice::from_ref(&large));
-    assert_eq!(line.take(), [large, json!(3)]);
-    assert!(line.take().is_empty() && line.put(json!(4)));
-}
-
-#[test]
-fn whoever_reads_without_a_rest_gets_a_fifth_of_the_time() {
-    let ms = Duration::from_millis;
-    let mut effort = Effort::default();
-    let rests: Vec<_> = (0..10)
-        .filter_map(|_| effort.rests(ms(0), ms(10)))
-        .collect();
-    assert_eq!(rests, [ms(200), ms(200)]);
-    // Now and then a large one is nothing.
-    assert!((0..100).all(|_| effort.rests(ms(1000), ms(40)).is_none()));
+    let none = Size::default();
+    // Two are a call by their length, though they take little memory.
+    let long = |n: usize| json!([n, "x".repeat(3_500_000)]);
+    assert!(line.put(long(0)));
+    assert!((1..5).all(|n| !line.put(long(n))));
+    assert_eq!(line.take(none), [long(0), long(1)]);
+    // What the script keeps takes some of the room.
+    let kept = Size {
+        text: 2_000_000,
+        ..none
+    };
+    assert_eq!(line.take(kept), [long(2)]);
+    assert_eq!(line.take(none), [long(3), long(4)]);
+    // Short, and of many parts.
+    let many = json!(vec![0; 120_000]);
+    line.put(many.clone());
+    line.put(many.clone());
+    assert_eq!(line.take(none), std::slice::from_ref(&many));
+    assert!(line.clear() && !line.clear());
+    // One that is too large by itself is for the call to say.
+    line.put(json!("x".repeat(9_000_000)));
+    assert_eq!(line.take(none).len(), 1);
+    assert_eq!(lock(&line.waiting).held, 0);
 }
 
 #[tokio::test]
@@ -397,6 +425,6 @@ async fn a_full_line_waits_until_somebody_reads() {
     }
     let is_full = timeout(Duration::from_millis(50), line.has_room()).await;
     assert!(is_full.is_err());
-    assert_eq!(line.take().len(), MOST);
+    assert_eq!(line.take(Size::default()).len(), MOST);
     line.has_room().await;
 }

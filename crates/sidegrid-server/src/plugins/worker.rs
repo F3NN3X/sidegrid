@@ -114,6 +114,10 @@ pub struct Worker {
     due: Vec<Due>,
     /// The connections that stay open.
     opens: Vec<Open>,
+    /// The script reads nothing of any of them before this, so all of them together take no more than their part of the time.
+    next_call: Instant,
+    /// The one that is looked at first the next time.
+    turn: usize,
     /// What came back the last time, by the ask.
     last: Map<String, Value>,
     /// What it has brought.
@@ -129,6 +133,8 @@ impl Worker {
         Self {
             due: all(&one.brought.plugin, kind, Instant::now()),
             opens: open::all(&one.brought.plugin, kind, Instant::now()),
+            next_call: Instant::now(),
+            turn: 0,
             one,
             last: Map::new(),
             room: Room::default(),
@@ -270,8 +276,16 @@ impl Worker {
             Some(open) if open.rests() => due.keep.max(UNSEEN * 5 / 2),
             _ => due.keep,
         };
+        let is_live = self.instead(due).is_some_and(Open::works);
         let (names, is_full) = self.take_in(outcome, keep);
-        self.due[at].names = names;
+        let due = &mut self.due[at];
+        let before = std::mem::replace(&mut due.names, names);
+        if is_live {
+            // Those were to last until the next message, and they aren't brought any more.
+            let gone = before.difference(&due.names).cloned().collect();
+            let keep = due.keep;
+            self.lose(&gone, keep);
+        }
         if is_full {
             self.due[at].note = Some(TOO_MUCH);
         }
@@ -311,6 +325,14 @@ impl Worker {
         );
         one.publish(readings, keep);
         (names, is_full)
+    }
+
+    /// Nobody brings these any more: they grow old from now on.
+    fn lose(&mut self, names: &BTreeSet<String>, keep: Duration) {
+        if !names.is_empty() {
+            self.room.still(names, Instant::now() + keep);
+            self.one.lose(names, keep);
+        }
     }
 
     /// Writes a line in the log, the first time.

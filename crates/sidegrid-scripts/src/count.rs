@@ -97,6 +97,68 @@ pub fn held(value: &Json) -> usize {
     }
 }
 
+/// What a value takes of a call, which is limited in all three: as text, in parts, and in bytes of memory.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Size {
+    pub text: usize,
+    pub parts: usize,
+    pub held: usize,
+}
+
+/// The most that all a call gets may be, less some for the words around it.
+pub const MOST_OF_CALL: Size = Size {
+    text: crate::LARGEST_JSON - 64 * 1024,
+    parts: MOST_PARTS - 1000,
+    held: MOST_HELD - 1024 * 1024,
+};
+
+/// Counts the letters that are written, and keeps none.
+struct Letters(usize);
+
+impl std::io::Write for Letters {
+    fn write(&mut self, bits: &[u8]) -> std::io::Result<usize> {
+        self.0 += bits.len();
+        Ok(bits.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+impl Size {
+    pub fn of(value: &Json) -> Self {
+        let load = Load::default();
+        let mut letters = Letters(0);
+        let is_written = serde_json::to_writer(&mut letters, value).is_ok();
+        if !count(value, 0, DEEPEST, &load) || !is_written {
+            return Self {
+                text: usize::MAX,
+                parts: usize::MAX,
+                held: usize::MAX,
+            };
+        }
+        Self {
+            // With the comma after it.
+            text: letters.0 + 1,
+            parts: load.parts.get(),
+            held: load.held.get(),
+        }
+    }
+
+    pub fn and(self, other: Self) -> Self {
+        Self {
+            text: self.text.saturating_add(other.text),
+            parts: self.parts.saturating_add(other.parts),
+            held: self.held.saturating_add(other.held),
+        }
+    }
+
+    pub fn fits_in(self, room: Self) -> bool {
+        self.text <= room.text && self.parts <= room.parts && self.held <= room.held
+    }
+}
+
 /// Parses text made by the script, counting its parts, its depth and what it takes to hold as it goes, so a result with too much
 /// fails before it is all built. `around` is how many levels of the text are not the script's own.
 pub fn counted(text: &str, around: usize) -> Result<Json, Trouble> {

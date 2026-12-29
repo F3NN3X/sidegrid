@@ -159,9 +159,9 @@ export function changes({ messages }, { kept }) {
 }
 ```
 
-`whenDown` makes an ask stand in: it rests while the connection works and goes on when that is lost, so a server or a proxy that lets none through still works. Without one, the values are shown as old when the connection is lost, and are gone after `keep`. When the function throws, the connection is closed too, so throw when the server says no in a message. When a message only says that something changed, name an ask in `refresh` and leave the function out. `only` throws away what you don't need before it costs anything. While nobody looks at the values, the connection may be closed.
+`whenDown` makes an ask stand in: it rests while the connection works and goes on when that is lost, so a server or a proxy that lets none through still works. Without one, the values are shown as old when the connection is lost, and are gone after `keep`. When the function throws, the connection is closed too, so throw when the server says no in a message. When a message only says that something changed, name an ask in `refresh` and leave the function out. Name in `refused` how the server says no to a key, or a wrong one is tried again too soon. `only` throws away what you don't need before it costs anything. While nobody looks at the values, the connection may be closed.
 
-A package with `live` or `whenDown` needs a Sidegrid that knows them: say so in `sidegrid.json` with `"needs": { "sidegrid": "…" }`. `check` names the version. To try the function, put messages in `dev/answer.json`: `"live": { "changes": [{ "id": "door", "state": "open" }] }`. Whoever installs the plugin is told of the connection.
+A package with `live` or `whenDown` needs a Sidegrid that knows them: say so in `sidegrid.json` with `"needs": { "sidegrid": "…" }`. `check` names the version. To try the function, put messages in `dev/answer.json`: `"live": { "changes": [{ "id": "door", "state": "open" }] }`. Whoever installs the plugin reads what `signIn` and `start` send, word for word, so keep it under 2,000 characters.
 
 ## What makes a good plugin
 

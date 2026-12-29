@@ -89,7 +89,7 @@ fn its_function_gets_the_saved_messages_one_after_the_other_and_what_it_kept() {
         .find(|one| one.id.starts_with("live:changes#"));
     assert_eq!(
         asked.expect("the user is asked").detail,
-        "Keeps a connection open to My service, signs in there with what you give it, and sends it 1 message when it opens."
+        r#"Keeps a connection open to My service and sends it this each time it opens: {"token":"{key}","type":"auth"} {"type":"subscribe"}"#
     );
 }
 
@@ -146,4 +146,22 @@ fn what_does_not_fit_is_said() {
             "case {i}, {wanted}: {said}"
         );
     }
+}
+
+/// What is sent can be an order, so nothing of it may be hidden from whoever is asked.
+#[test]
+fn what_is_sent_is_shown_as_it_is() {
+    let (_scratch, folder) = package("shown", |plugin, _, _| {
+        plugin["live"]["changes"]["start"] =
+            json!([{ "call": "lock.unlock", "id": "door\u{202e}\u{200b}" }]);
+    });
+    let report = check(&folder);
+    assert!(report.to_text().contains("how the server refuses a key"));
+    let mut asked = report.access.iter().map(|one| one.detail.as_str());
+    let sent = r#"{"call":"lock.unlock","id":"door\u202e\u200b"}"#;
+    assert!(asked.any(|one| one.contains(sent)), "{}", report.to_text());
+    let (_scratch, folder) = package("long", |plugin, _, _| {
+        plugin["live"]["changes"]["start"] = json!([{ "a": "x".repeat(2000) }]);
+    });
+    assert!(check(&folder).to_text().contains("reads all of it"));
 }
