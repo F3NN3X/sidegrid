@@ -101,7 +101,7 @@ interface Props {
 
 export function Look({ look, isMine, onMine, chosen, isOld, onChoose }: Props) {
   const { id, title, author, before, version, bytes, inside, left, own, files, may, more, waits } = look;
-  const { findings, stops, others, costs, drawn, choices = NO_CHOICES, texts = [] } = look;
+  const { code, findings, stops, others, costs, drawn, choices = NO_CHOICES, texts = [] } = look;
   return (
     <>
       <p>
@@ -163,6 +163,14 @@ export function Look({ look, isMine, onMine, chosen, isOld, onChoose }: Props) {
         </Note>
       )}
       {costs.length > 0 && <p>{`Whoever uses this needs ${costs.join(" and ")}, which costs money.`}</p>}
+      {code && (
+        <Note>
+          <p>
+            It has code in it, which runs on the PC of everybody who installs it. Send it only if you know what that
+            code does.
+          </p>
+        </Note>
+      )}
       <Note>
         <p>
           {files

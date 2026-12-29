@@ -76,6 +76,20 @@ const write = (kind: "at" | "said", what: string) => console.info(`picture-${kin
 /** What is being done now: when nothing comes after it, that is what hangs. */
 export const at = (what: string) => given && write("at", what);
 
+/** How often it is said that something still goes on, and until when, in ms. */
+const [AGAIN, GOES_ON] = [5000, 120_000];
+/** For something that takes a frame after the other: says it again while those come, so a busy PC isn't taken for one that hangs. */
+export function goesOn(what: string): () => void {
+  const from = performance.now();
+  let last = from;
+  return () => {
+    const now = performance.now();
+    if (now - last < AGAIN || now - from > GOES_ON) return;
+    last = now;
+    at(what);
+  };
+}
+
 /** What the effects of a theme and the theme itself said while they were drawn. */
 export const heard: string[] = [];
 

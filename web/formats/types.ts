@@ -13438,9 +13438,13 @@ export interface WireSecure {
   why?: string;
   certificate?: WireCertificate;
   /**
-   * Addresses and names of this PC now that the certificate isn't good for. Left out: none.
+   * Addresses and names of this PC now that the certificate isn't good for, as it was made before this PC had them. A new one is. Left out: none.
    */
   leftOut?: string[];
+  /**
+   * Names the user gave this PC that no certificate gets. Left out: none.
+   */
+  never?: WireNeverInCertificate[];
 }
 /**
  * The one a device installs. Left out: there is none.
@@ -13466,6 +13470,13 @@ export interface WireCertificate {
    * The networks it is good for, such as 192.168.1.0/24.
    */
   networks: string[];
+}
+export interface WireNeverInCertificate {
+  name: string;
+  /**
+   * A word alone, which can be the end of addresses on the internet; a name that others have names under; an address and no name; not written as a name; or there are too many.
+   */
+  why: "word" | "shared" | "address" | "form" | "many";
 }
 /**
  * PUT /api/secure: whether other devices can come by https.
@@ -13687,6 +13698,10 @@ export interface WireSendLook {
    * What it may do.
    */
   may: WireMay[];
+  /**
+   * true: it has code in it, of a data source, a widget or a theme. Left out: it has none.
+   */
+  code?: boolean;
   /**
    * What the checker has against it. None of it is an error.
    */

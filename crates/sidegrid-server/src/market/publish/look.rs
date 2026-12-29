@@ -1,5 +1,6 @@
 //! What would be sent: what it says of itself, what everything in it is called, and what comes of it. Nothing is sent here.
 use super::*;
+use crate::packages::runs_code;
 
 /// What the user wants looked at.
 pub struct ToLook {
@@ -451,6 +452,9 @@ fn looked(
         if !all.is_empty() {
             told[key] = all.into();
         }
+    }
+    if runs_code(&ready.report.access) {
+        told["code"] = true.into();
     }
     if is_as_it_is {
         told["files"] = json!(ready.files);
