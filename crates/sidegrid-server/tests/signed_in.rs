@@ -204,6 +204,13 @@ fn a_button_for_streamers_needs_the_switch_the_rights_and_two_taps_and_is_for_on
     accounts.state().is_typed = true;
     let sign_in = || {
         let to_do = begin(&studio, &id);
+        // It is over: signed in already, the state says nothing of that.
+        let path = format!("/api/connections/{id}/sign-in");
+        let began = Instant::now();
+        while studio.ask("GET", &path, &Value::Null).0 == 200 {
+            assert!(began.elapsed() < Duration::from_secs(20), "signed in");
+            std::thread::sleep(Duration::from_millis(50));
+        }
         studio.until(&id, "ok");
         to_do["say"].as_str().unwrap_or_default().to_string()
     };
@@ -261,7 +268,8 @@ fn a_button_for_streamers_needs_the_switch_the_rights_and_two_taps_and_is_for_on
         .1
         .contains("no category")
     );
-    assert!(press("twitch.shoutout", json!({ "channel": "friend" }), true).0 < 300);
+    let (status, say) = press("twitch.shoutout", json!({ "channel": "friend" }), true);
+    assert!(status < 300, "{status} {say}");
     let state = accounts.state();
     let asked =
         |part: &str| -> Vec<&String> { state.asked.iter().filter(|a| a.contains(part)).collect() };

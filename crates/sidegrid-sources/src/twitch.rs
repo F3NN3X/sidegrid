@@ -47,12 +47,16 @@ impl Source for Twitch {
 }
 
 async fn serve(context: &Context, own: &Twitch) -> Result<(), Stop> {
+    tokio::select! {
+        done = read(context, own) => done,
+        () = press(context) => Ok(()),
+    }
+}
+
+async fn read(context: &Context, own: &Twitch) -> Result<(), Stop> {
     loop {
         let saved = [context.connections().into_iter().next()];
-        let saved_now = saved[0].as_ref();
-        let work = async {
-            tokio::join!(run(context, own, saved_now), press(context, saved_now));
-        };
+        let work = run(context, own, saved[0].as_ref());
         while_same(context, &["twitch"], &saved, work).await;
         if context.stopping() {
             return Ok(());
@@ -60,17 +64,12 @@ async fn serve(context: &Context, own: &Twitch) -> Result<(), Stop> {
     }
 }
 
-/// Does what the buttons ask for, one after the other.
-async fn press(context: &Context, saved: Option<&Connection>) {
-    while let Some(mut asked) = context.asked().await {
-        let command = std::mem::replace(
-            &mut asked.command,
-            Command {
-                name: String::new(),
-                with: Value::Null,
-            },
-        );
-        let went = act::act(context, saved, &command).await;
+/// Does what the buttons ask for, one after the other. Beside the reading, which begins anew with each sign-in: what has begun here goes on
+/// to its end, or it would be done at Twitch and said not to be.
+async fn press(context: &Context) {
+    while let Some(asked) = context.asked().await {
+        let saved = context.connections().into_iter().next();
+        let went = act::act(context, saved.as_ref(), &asked.command).await;
         asked.answer(went);
     }
 }

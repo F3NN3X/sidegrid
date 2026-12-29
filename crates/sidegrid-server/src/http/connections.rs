@@ -254,7 +254,7 @@ pub async fn off(State(shared): App, Path(id): Path<String>, body: Bytes) -> Ans
 pub async fn sign_in(State(shared): App, Path(id): Path<String>) -> Answer {
     let saved = Arc::clone(&shared.values.saved);
     let to_do = saved
-        .sign_in(&id, shared.here.port(), display::has_twitch(&shared))
+        .sign_in(&id, shared.here.port(), super::display::has_twitch(&shared))
         .await?;
     Ok(json(StatusCode::OK, &to_do))
 }
