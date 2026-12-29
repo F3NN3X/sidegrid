@@ -21,14 +21,14 @@
       "anyOf": [
         {
           "type": "number",
-          "minimum": -60,
+          "minimum": -120,
           "maximum": -10
         },
         {
           "$ref": "../value-name.schema.json"
         }
       ],
-      "description": "Where it begins, in dB. -60 when left out, and no meter says less."
+      "description": "Where it begins, in dB. -60 when left out. Below that, down to -120, is for a meter whose source hears so little, as the sound devices of this PC do: the meters of Wave Link end at -60."
     },
     "max": {
       "anyOf": [
@@ -52,7 +52,7 @@
           "anyOf": [
             {
               "type": "number",
-              "minimum": -60,
+              "minimum": -120,
               "maximum": 0
             },
             {
@@ -65,7 +65,7 @@
           "anyOf": [
             {
               "type": "number",
-              "minimum": -60,
+              "minimum": -120,
               "maximum": 0
             },
             {

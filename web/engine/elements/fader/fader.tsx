@@ -70,7 +70,7 @@ export function FaderElement({ spec, scope }: { spec: Fader; scope: Scope }) {
       sizes.observe(slide);
     }
     close = () => segments.close();
-    const given = { name: spec.fader, command: spec.do, with: spec.with, isUpright: true };
+    const given = { name: spec.fader, command: spec.do, with: spec.with, isUpright: true, step: spec.step };
     moved = dragged(node, given, scope, () => endsOf(node, slide));
     const { mine, show } = moved;
     const [read, readState] = [scope.value(spec.fader, spec, mine), scope.states(spec.state)];

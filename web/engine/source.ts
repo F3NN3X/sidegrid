@@ -73,7 +73,7 @@ export interface Source {
   values: Values;
   clock: Clock;
   /** The readings of a value over the last so many minutes. Undefined when none are kept. It fails when it can be tried again. */
-  history(name: string, minutes: number): Promise<WireHistory | undefined>;
+  history(name: string, minutes: number, above?: number): Promise<WireHistory | undefined>;
   /** There is a value by this name, and `known` says nothing of it. Whoever can find out gives another `known` then. */
   wonder(name: string): void;
   /** A file by the name a screen, a theme or a widget has for it. Undefined when it isn't there. With `stop` nobody waits for it. */

@@ -1,0 +1,221 @@
+{
+  "format": 1,
+  "title": "Channels in a mix",
+  "about": "How loud each Wave Link channel is in one mix. The other mixes stay as they are.",
+  "icon": "sliders",
+  "size": { "min": { "width": 220, "height": 110 }, "usual": { "width": 400, "height": 260 } },
+  "needs": "wavelink.sends",
+  "idle": "No Wave Link mixes",
+  "hint": "Start Wave Link",
+  "settings": [
+    {
+      "type": "choice",
+      "id": "view",
+      "title": "View",
+      "default": "rows",
+      "options": [{ "value": "rows", "title": "Rows" }, { "value": "strips", "title": "Upright faders" }]
+    },
+    {
+      "type": "choice",
+      "id": "mix",
+      "title": "Mix",
+      "hint": "Auto is the first mix.",
+      "from": "wavelink.mixes",
+      "auto": "wavelink.mix",
+      "default": "auto"
+    },
+    {
+      "type": "choice",
+      "id": "channels",
+      "title": "Channels",
+      "hint": "Leave empty to show all of them.",
+      "from": "wavelink.channels",
+      "many": true,
+      "default": []
+    },
+    {
+      "type": "choice",
+      "id": "value",
+      "title": "Volume unit",
+      "default": "db",
+      "options": [
+        { "value": "db", "title": "dB" },
+        { "value": "percent", "title": "Percent" },
+        { "value": "off", "title": "Off" }
+      ]
+    },
+    { "type": "switch", "id": "mute", "title": "Tap to mute", "default": true },
+    {
+      "type": "number",
+      "id": "step",
+      "title": "Volume step",
+      "hint": "For arrow keys and the mouse wheel. Lists that scroll keep the wheel.",
+      "min": 1,
+      "max": 10,
+      "step": 1,
+      "default": 2,
+      "unit": "%",
+      "more": true
+    }
+  ],
+  "presets": [{ "id": "strips", "title": "Upright faders", "settings": { "view": "strips" } }],
+  "pick": [
+    { "below": { "height": 190 }, "use": "view" },
+    { "if": { "value": "set.view", "is": "strips" }, "use": "strips" }
+  ],
+  "view": {
+    "col": [
+      {
+        "heading": "{wavelink.mixes.{set.mix}.name}",
+        "icon": "sliders",
+        "id": "heading",
+        "optional": "Mix",
+        "drop": 4
+      },
+      {
+        "repeat": "wavelink.sends",
+        "where": {
+          "all": [
+            { "value": "item.mix", "is": "{set.mix}" },
+            { "any": ["!set.channels", { "value": "item.channel", "is": "{set.channels}" }] }
+          ]
+        },
+        "grow": 1,
+        "gap": 8,
+        "empty": "No channels in this mix",
+        "as": {
+          "row": [
+            {
+              "row": [
+                { "symbol": "volume", "size": "S", "if": "!item.muted" },
+                { "symbol": "mute", "size": "S", "state": "off", "if": "item.muted" }
+              ],
+              "if": "set.mute",
+              "tap": { "do": "wavelink.send.mute", "with": { "channel": "{item.channel}", "mix": "{item.mix}" } },
+              "box": "tile"
+            },
+            {
+              "col": [
+                {
+                  "row": [
+                    { "text": "{item.name}", "grow": 1 },
+                    {
+                      "number": "item.level",
+                      "size": "S",
+                      "state": { "off": "item.muted" },
+                      "if": {
+                        "all": [{ "value": "set.value", "is": "percent" }, { "value": "item.level", "above": -1 }]
+                      }
+                    },
+                    {
+                      "number": "item.db",
+                      "size": "S",
+                      "state": { "off": "item.muted" },
+                      "if": { "all": [{ "value": "set.value", "is": "db" }, { "value": "item.level", "above": 0 }] }
+                    },
+                    {
+                      "text": "Silent",
+                      "style": "label",
+                      "if": { "all": [{ "value": "set.value", "is": "db" }, { "value": "item.level", "is": 0 }] }
+                    }
+                  ],
+                  "gap": 8
+                },
+                {
+                  "bar": "item.level",
+                  "size": "M",
+                  "state": { "off": "item.muted" },
+                  "do": "wavelink.send.level",
+                  "with": { "channel": "{item.channel}", "mix": "{item.mix}" },
+                  "step": "set.step"
+                }
+              ],
+              "gap": 3,
+              "grow": 1
+            }
+          ],
+          "gap": 10,
+          "align": "center"
+        }
+      }
+    ]
+  },
+  "layouts": {
+    "strips": {
+      "col": [
+        {
+          "heading": "{wavelink.mixes.{set.mix}.name}",
+          "icon": "sliders",
+          "id": "heading",
+          "optional": "Mix",
+          "drop": 4
+        },
+        {
+          "repeat": "wavelink.sends",
+          "where": {
+            "all": [
+              { "value": "item.mix", "is": "{set.mix}" },
+              { "any": ["!set.channels", { "value": "item.channel", "is": "{set.channels}" }] }
+            ]
+          },
+          "across": "all",
+          "wide": 60,
+          "fill": true,
+          "grow": 1,
+          "gap": 4,
+          "empty": "No channels in this mix",
+          "as": {
+            "col": [
+              {
+                "fader": "item.level",
+                "label": "{item.name}",
+                "state": { "off": "item.muted" },
+                "do": "wavelink.send.level",
+                "with": { "channel": "{item.channel}", "mix": "{item.mix}" },
+                "step": "set.step",
+                "grow": 1
+              },
+              {
+                "row": [
+                  {
+                    "number": "item.level",
+                    "size": "S",
+                    "state": { "off": "item.muted" },
+                    "if": { "all": [{ "value": "set.value", "is": "percent" }, { "value": "item.level", "above": -1 }] }
+                  },
+                  {
+                    "number": "item.db",
+                    "size": "S",
+                    "state": { "off": "item.muted" },
+                    "if": { "all": [{ "value": "set.value", "is": "db" }, { "value": "item.level", "above": 0 }] }
+                  },
+                  {
+                    "text": "Silent",
+                    "style": "label",
+                    "if": { "all": [{ "value": "set.value", "is": "db" }, { "value": "item.level", "is": 0 }] }
+                  }
+                ],
+                "justify": "center"
+              },
+              {
+                "row": [
+                  {
+                    "row": [
+                      { "symbol": "volume", "size": "S", "if": "!item.muted" },
+                      { "symbol": "mute", "size": "S", "state": "off", "if": "item.muted" }
+                    ],
+                    "if": "set.mute",
+                    "tap": { "do": "wavelink.send.mute", "with": { "channel": "{item.channel}", "mix": "{item.mix}" } },
+                    "box": "tile"
+                  }
+                ],
+                "justify": "center"
+              }
+            ],
+            "gap": 4
+          }
+        }
+      ]
+    }
+  }
+}

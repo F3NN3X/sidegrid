@@ -52,7 +52,13 @@ export function BarElement({ spec, scope }: { spec: Bar; scope: Scope }) {
   let moved: ReturnType<typeof dragged> | undefined;
   const start = (node: HTMLDivElement) => {
     const fills = node.querySelectorAll('[data-part="bar-fill"]');
-    const given = command && { name: spec.bar, command, with: spec.with, isUpright: spec.upright === true };
+    const given = command && {
+      name: spec.bar,
+      command,
+      with: spec.with,
+      isUpright: spec.upright === true,
+      step: spec.step,
+    };
     moved = given ? dragged(node, given, scope) : undefined;
     const own = moved;
     const [read, readState] = [scope.value(spec.bar, spec, own?.mine), scope.states(spec.state)];

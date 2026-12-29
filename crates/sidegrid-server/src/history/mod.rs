@@ -13,7 +13,7 @@ use crate::store::{Store, disk};
 use crate::{clock, log};
 use db::{Db, FIVE, Reader, TENS_FOR, Trouble};
 use points::Read;
-use recent::{MINUTE, READINGS, Recent, SECOND, STEP, Step};
+use recent::{MINUTE, READINGS, Recent, SECOND, STEP, Step, Track};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
@@ -212,8 +212,62 @@ impl History {
     }
 
     /// The readings of a value over the time until now. `keep` is how long one lasts: after that there is a gap.
-    pub fn read(&self, name: &str, span: Duration, keep: Option<Duration>) -> Read {
-        self.read_at(name, span.as_millis() as u64, clock::millis(), keep)
+    /// `above` asks for how long it was more than that.
+    pub fn read(
+        &self,
+        name: &str,
+        span: Duration,
+        keep: Option<Duration>,
+        above: Option<f64>,
+    ) -> Read {
+        let (span, now) = (span.as_millis() as u64, clock::millis());
+        let mut read = self.read_at(name, span, now, keep);
+        read.above = above.and_then(|limit| self.above_at(name, (span, now), keep, limit));
+        read
+    }
+
+    /// For how many seconds a value was above a limit, by its steps of ten seconds. None without any reading, and for a span that is
+    /// longer than those are kept for. What nobody read, as while the PC was off, counts for nothing.
+    fn above_at(
+        &self,
+        name: &str,
+        (span, now): (u64, u64),
+        keep: Option<Duration>,
+        limit: f64,
+    ) -> Option<u64> {
+        if span > TENS_FOR {
+            return None;
+        }
+        let steps = self.tens(name, now.saturating_sub(span), now);
+        if steps.is_empty() {
+            return None;
+        }
+        // A reading holds until the next one, but no longer than it is believed.
+        let lasts = keep.map_or(FIVE, |keep| keep.as_millis() as u64).max(STEP);
+        let ends = steps.iter().skip(1).map(|s| s.start).chain([now]);
+        let of = steps.iter().zip(ends);
+        let of = of.filter(|(step, _)| f64::from(step.mean) > limit);
+        let all: u64 = of
+            .map(|(step, end)| end.saturating_sub(step.start).min(lasts))
+            .sum();
+        Some(all / SECOND)
+    }
+
+    /// The steps of ten seconds from then on: what is written, and what isn't yet.
+    fn tens(&self, name: &str, from: u64, now: u64) -> Vec<Step> {
+        // First, or what is written meanwhile would be in neither.
+        let recent = lock(&self.recent).track(name).cloned().unwrap_or_default();
+        let reader = self.reader();
+        let tens = reader.as_ref().map(|r| r.tens(name, from, now));
+        let mut tens = tens.and_then(Result::ok).unwrap_or_default();
+        join_recent(&mut tens, &recent, from, now);
+        tens
+    }
+
+    fn reader(&self) -> Option<Reader> {
+        let file = self.file();
+        let is_ours = !disk::has_link(self.store.root(), &file) && file.is_file();
+        is_ours.then(|| Reader::open(&file).ok()).flatten()
     }
 
     fn read_at(&self, name: &str, span: u64, now: u64, keep: Option<Duration>) -> Read {
@@ -221,9 +275,7 @@ impl History {
         // First, or what is written meanwhile would be in neither.
         let recent = lock(&self.recent).track(name).cloned();
         let recent = recent.unwrap_or_default();
-        let file = self.file();
-        let is_ours = !disk::has_link(self.store.root(), &file) && file.is_file();
-        let reader = is_ours.then(|| Reader::open(&file).ok()).flatten();
+        let reader = self.reader();
         let mut steps = Vec::new();
         let each = if span <= READINGS {
             1
@@ -241,11 +293,7 @@ impl History {
         }
         let tens = reader.as_ref().map(|r| r.tens(name, from_tens, now));
         let mut tens = tens.and_then(Result::ok).unwrap_or_default();
-        let own = recent.all_steps();
-        tens.extend(own.filter(|s| (from_tens..=now).contains(&s.start)));
-        // What was written first stays the first.
-        tens.sort_by_key(|s| s.start);
-        tens.dedup_by_key(|s| s.start);
+        join_recent(&mut tens, &recent, from_tens, now);
         if span <= READINGS {
             let own = recent.readings.iter();
             let own = own.filter(|(at, _)| (from..=now).contains(at));
@@ -307,6 +355,15 @@ impl History {
         in_memory(&mut lock(&self.recent));
         Ok(())
     }
+}
+
+/// Puts what isn't written yet to the steps that are.
+fn join_recent(tens: &mut Vec<Step>, recent: &Track, from: u64, now: u64) {
+    let own = recent.all_steps();
+    tens.extend(own.filter(|s| (from..=now).contains(&s.start)));
+    // What was written first stays the first.
+    tens.sort_by_key(|s| s.start);
+    tens.dedup_by_key(|s| s.start);
 }
 
 /// The thread that writes. There is no other.

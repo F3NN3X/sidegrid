@@ -71,18 +71,20 @@ export class Rows {
   readonly #spec: ElementList;
   readonly #name: string;
   readonly #id: string;
+  readonly #most: number;
   #items = new Map<string, Item>();
   #scopes = new Map<string, Scope>();
   #frame: Frame = {};
   /** The rows that made the list longer when they came. One that only takes the place of another isn't one. */
   #more = new Set<string>();
 
-  /** `id` is another one for each list there is. */
-  constructor(name: string, spec: ElementList, scope: Scope, id: string) {
+  /** `id` is another one for each list there is. At most so many rows are there: `most`. */
+  constructor(name: string, spec: ElementList, scope: Scope, id: string, most = MOST) {
     this.#name = name;
     this.#spec = spec;
     this.#scope = scope;
     this.#id = id;
+    this.#most = most;
   }
 
   /** A number that somebody chose on the card can't make it more. */

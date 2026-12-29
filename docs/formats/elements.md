@@ -200,6 +200,7 @@ It starts with the word `number`.
 | `number` | [ValueName](README.md#valuename) | The value. | yes |
 | `bare` | `true` or `false` | Without the unit. | no |
 | `change` | [Minutes](README.md#minutes) | Instead of the value: by how many per cent it rose or fell in so many minutes, with an arrow. Nothing is there while that is less than 1 per cent or not known. The value has to keep its history. | no |
+| `above` | number or [ValueName](README.md#valuename) | Instead of the value: for how long it was above this in the last 24 hours, in the unit of the value. Times without a reading don't count. The value has to keep its history, and without any reading this is empty. | no |
 | `live` | `true` or `false` | For how loud something is now, in dB, such as the peak of a channel: it is written three times a second, as the loudest since the last time and in whole dB, and says Quiet when nothing was heard for a second. With the state off it says Muted. | no |
 | `align` | `start`, `center` or `end` | Where it stands. | no |
 
@@ -306,6 +307,7 @@ It starts with the word `bar`.
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `bar` | [ValueName](README.md#valuename) | The value that fills it. | yes |
+| `step` | number (at least 0.001) or [ValueName](README.md#valuename) | With do. How far one press of an arrow key moves it, in the unit that is shown. With it the mouse wheel over it moves it by as much too, except in a list that scrolls. Left out: the finest step it is written in, and the wheel does nothing. | no |
 | `upright` | `true` or `false` | Stands instead of lies. | no |
 | `blocks` | whole number (2 to 20) or [ValueName](README.md#valuename) | Made of so many blocks, up to 20. The last one that is filled can be so in part. A value below 2 stands for none. | no |
 | `wave` | `true` or `false` | Drawn as a wave of sound, for the place in a track. | no |
@@ -345,7 +347,7 @@ It starts with the word `meter`.
 | --- | --- | --- | --- |
 | `meter` | [ValueName](README.md#valuename) | The value with the sound, of the type meter. | yes |
 | `upright` | `true` or `false` | Stands instead of lies. | no |
-| `min` | number (-60 to -10) or [ValueName](README.md#valuename) | Where it begins, in dB. -60 when left out, and no meter says less. | no |
+| `min` | number (-120 to -10) or [ValueName](README.md#valuename) | Where it begins, in dB. -60 when left out. Below that, down to -120, is for a meter whose source hears so little, as the sound devices of this PC do: the meters of Wave Link end at -60. | no |
 | `max` | number (-30 to 6) or [ValueName](README.md#valuename) | Where it ends, in dB. 0 when left out, which is as loud as sound gets. | no |
 | `levels` | [SoundLevels](widget.md#soundlevels) | From how many dB on it is amber, and red. | no |
 | `response` | `instant`, `quick` or `smooth` or [ValueName](README.md#valuename) | How it follows the sound. instant shows each reading as it comes, and is what it does when this is left out. quick is up at once and down slowly, as on a mixer. smooth is slow both ways, as an old meter with a needle. | no |
@@ -684,6 +686,7 @@ It starts with the word `fader`.
 | `fader` | [ValueName](README.md#valuename) | The value it shows and changes. | yes |
 | `label` | [Template](README.md#template) | Left out, the value's own name. | no |
 | `look` | [FaderLook](widget.md#faderlook) | How it is drawn, where the widget says so instead of the theme. | no |
+| `step` | number (at least 0.001) or [ValueName](README.md#valuename) | How far one press of an arrow key moves it, in the unit that is shown. With it the mouse wheel over it moves it by as much too, except in a list that scrolls. Left out: the finest step it is written in, and the wheel does nothing. | no |
 | `axis` | [SwitchOrName](README.md#switchorname) | Shows the numbers of its scale beside it, from its lowest to its highest. | no |
 
 It also takes everything in [ElementCommon](#elementcommon), [ElementState](#elementstate), [ElementReading](#elementreading), [ElementFormat](#elementformat) and [ElementCommand](#elementcommand).

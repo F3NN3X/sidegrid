@@ -7,6 +7,14 @@ use serde_json::{Value, json};
 use std::time::Instant;
 
 const LOAD: &str = "_gpu_core_load";
+/// The parts of a card that work by themselves, as they are called here and as Windows calls them in a sensor's key.
+const ENGINES: [(&str, &str); 5] = [
+    ("3d", "_d3d_3d"),
+    ("copy", "_d3d_copy"),
+    ("compute", "_d3d_compute"),
+    ("decode", "_d3d_video_decode"),
+    ("encode", "_d3d_video_encode"),
+];
 
 /// What one graphics card says.
 struct Gpu {
@@ -33,6 +41,8 @@ struct Gpu {
     total: Option<f64>,
     vram_load: Option<f64>,
     free: Option<f64>,
+    /// How busy each part of it is, in the order of `ENGINES`.
+    engines: [Option<f64>; ENGINES.len()],
 }
 
 impl<'a> Pc<'a> {
@@ -60,6 +70,10 @@ impl<'a> Pc<'a> {
         out.number("gpu.vram.total", of(|g| g.total));
         out.number("gpu.vram.load", of(|g| g.vram_load));
         out.number("gpu.vram.free", of(|g| g.free));
+        for (i, (name, _)) in ENGINES.iter().enumerate() {
+            let load = shown.and_then(|g| g.engines[i]);
+            out.number(&format!("gpu.engine.{name}"), load);
+        }
         out.list("gpus", all.iter().map(Gpu::row).collect());
         // What sits in the processor is in the processor's heat and power already, unless there is nothing else.
         let heat = |(i, g): (usize, Gpu)| {
@@ -120,7 +134,25 @@ impl<'a> Pc<'a> {
             total,
             vram_load,
             free: self.number(&format!("{base}_gpu_memory_free"), "iB"),
+            engines: ENGINES.map(|(_, tail)| self.engine(base, tail)),
         }
+    }
+
+    /// The load of one engine. A card can have several of a kind, with a number behind each: then it is the busiest one's.
+    fn engine(&self, base: &str, tail: &str) -> Option<f64> {
+        let is_one = |s: &&&Sensor| {
+            let rest = s.key.strip_prefix(base);
+            let rest = rest.and_then(|rest| rest.strip_prefix(tail));
+            rest.is_some_and(|n| {
+                n.is_empty()
+                    || n.trim_start_matches('_')
+                        .bytes()
+                        .all(|b| b.is_ascii_digit())
+            })
+        };
+        let all = self.libre.iter().filter(is_one);
+        let all = all.filter(|s| s.dimension() == Some("%"));
+        all.filter_map(|s| s.base()).reduce(f64::max)
     }
 
     /// The frame-rate plugin knows the power limit of the card it watches, by the card's name. With two of that name nobody can say
@@ -194,7 +226,7 @@ impl<'a> Pc<'a> {
 
 impl Gpu {
     fn row(&self) -> Value {
-        row([
+        let mut own = row([
             ("id", Some(json!(self.id))),
             ("name", self.name.as_deref().map(Value::from)),
             ("load", self.load.map(finite)),
@@ -212,7 +244,13 @@ impl Gpu {
             ("vram-total", self.total.map(finite)),
             ("vram-load", self.vram_load.map(finite)),
             ("vram-free", self.free.map(finite)),
-        ])
+        ]);
+        for ((name, _), load) in ENGINES.iter().zip(self.engines) {
+            if let Some(load) = load {
+                own[format!("engine-{name}")] = finite(load);
+            }
+        }
+        own
     }
 }
 

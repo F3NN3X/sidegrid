@@ -339,6 +339,10 @@ async fn every_value_that_is_declared_is_sent_by_somebody() {
     ] {
         body["sensors"][format!("{game}{name}")] = reading;
     }
+    for engine in ["3d", "copy", "compute", "video_decode", "video_encode"] {
+        body["sensors"][format!("libre.acme_graphics_x1_d3d_{engine}")] =
+            json!({ "value": 12, "unit": "%" });
+    }
     let volume = "plugins.drive-info-plugin.C.";
     for (name, reading) in [
         (

@@ -19,9 +19,20 @@ pub fn meter_of_amplitude(amplitude: f64) -> f64 {
     ((20.0 * amplitude.log10() + 60.0) / 60.0).clamp(0.0, 1.0)
 }
 
+/// The same peak in dB, also far below where a meter ends. None for silence, and for what is less than anybody could hear.
+pub fn amplitude_db(amplitude: f64) -> Option<f64> {
+    let db = round2(20.0 * amplitude.max(0.0).log10());
+    (db > -120.0).then_some(db)
+}
+
 /// A channel's fader as gain: `-84 (1 - l^0.245)`.
 pub fn channel_fader_db(level: f64) -> Option<f64> {
     (level > 0.0).then(|| round2(-84.0 * (1.0 - level.powf(0.245))))
+}
+
+/// How much of a channel goes to one mix, as gain: `-171 (1 - l^0.22)`.
+pub fn mix_send_db(level: f64) -> Option<f64> {
+    (level > 0.0).then(|| round2(-171.0 * (1.0 - level.powf(0.22))))
 }
 
 /// A mix's master, the real change of the signal, as gain: `34.8 log10 l`.
@@ -58,7 +69,8 @@ mod tests {
         // Half the amplitude is -6 dB, and a meter at -60 dB or under shows nothing.
         assert_eq!(meter_db(meter_of_amplitude(0.5)), Some(-6.02));
         assert_eq!(meter_of_amplitude(0.0001), 0.0);
-        for fit in [channel_fader_db, mix_master_db] {
+        assert_eq!([0.0001, 0.0].map(amplitude_db), [Some(-80.0), None]);
+        for fit in [channel_fader_db, mix_send_db, mix_master_db] {
             assert_eq!(fit(1.0), Some(0.0));
             assert_eq!(fit(0.0), None);
         }

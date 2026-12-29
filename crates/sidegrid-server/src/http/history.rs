@@ -46,10 +46,12 @@ pub async fn read(State(shared): App, Extension(caller): Extension<Caller>, uri:
         Wrong::new(StatusCode::BAD_REQUEST, "span", say)
     })?;
     let span = Duration::from_secs_f64(span * 60.0);
+    let above = asked(&uri, "above").and_then(|limit| limit.parse().ok());
+    let above = above.filter(|limit: &f64| limit.is_finite());
     let history = Arc::clone(&shared.history);
     let turn = shared.history.readers.acquire().await;
     let keep = shared.values.keep(&name);
-    let read = tokio::task::spawn_blocking(move || history.read(&name, span, keep));
+    let read = tokio::task::spawn_blocking(move || history.read(&name, span, keep, above));
     let read = read.await.map_err(|_| Wrong::failed())?;
     drop(turn);
     Ok(json(StatusCode::OK, &read))

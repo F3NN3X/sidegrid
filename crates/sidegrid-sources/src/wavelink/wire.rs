@@ -14,6 +14,31 @@ pub struct Row {
     pub db: Option<f64>,
     /// The names of the apps that play on a channel, joined.
     pub apps: String,
+    /// How much of a channel goes to each mix.
+    pub sends: Vec<Send>,
+}
+
+impl Row {
+    /// Whether this is what it goes by, or one of its sends.
+    pub fn is_of(&self, key: &str) -> bool {
+        let mut sends = self.sends.iter();
+        self.id == key || sends.any(|send| key_of_send(&self.id, &send.mix) == key)
+    }
+}
+
+/// A channel in one mix, which has a level and a mute of its own there.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Send {
+    pub mix: String,
+    /// None when Wave Link doesn't say it.
+    pub level: Option<u8>,
+    pub muted: Option<bool>,
+    pub db: Option<f64>,
+}
+
+/// What a channel in one mix goes by here.
+pub fn key_of_send(channel: &str, mix: &str) -> String {
+    format!("{mix}/{channel}")
 }
 
 /// A microphone, or another input of a device.
@@ -167,7 +192,27 @@ fn row(v: &Value, db: fn(f64) -> Option<f64>) -> Option<Row> {
             .filter(|n| !n.is_empty())
             .collect::<Vec<_>>()
             .join(", "),
+        sends: sends(v),
     })
+}
+
+fn sends(channel: &Value) -> Vec<Send> {
+    let one = |v: &Value| {
+        let (mix, level) = (text(v, "id"), v.get("level").and_then(Value::as_f64));
+        (!mix.is_empty()).then(|| Send {
+            mix,
+            level: level.map(|l| (l * 100.0).round().clamp(0.0, 100.0) as u8),
+            muted: v.get("isMuted").and_then(Value::as_bool),
+            db: level.and_then(scale::mix_send_db),
+        })
+    };
+    let mut all: Vec<Send> = Vec::new();
+    for send in list(channel, "mixes").iter().filter_map(one) {
+        if !all.iter().any(|s| s.mix == send.mix) {
+            all.push(send);
+        }
+    }
+    all
 }
 
 /// The first row of each id, so that a repeated one does not make the whole list unfit.
@@ -243,6 +288,24 @@ pub fn set_level(id: u64, row: &str, is_mix: bool, level: u8) -> String {
 
 pub fn set_mute(id: u64, row: &str, is_mix: bool, muted: bool) -> String {
     set(id, row, is_mix, "isMuted", muted.into())
+}
+
+/// The request that changes something of a channel in one mix, and nothing of it in the others.
+fn set_send(id: u64, channel: &str, mix: &str, key: &str, value: Value) -> String {
+    let mixes = json!([{ "id": mix, key: value }]);
+    request(
+        id,
+        "setChannel",
+        Some(json!({ "id": channel, "mixes": mixes })),
+    )
+}
+
+pub fn set_send_level(id: u64, channel: &str, mix: &str, level: u8) -> String {
+    set_send(id, channel, mix, "level", (f64::from(level) / 100.0).into())
+}
+
+pub fn mute_send(id: u64, channel: &str, mix: &str, muted: bool) -> String {
+    set_send(id, channel, mix, "isMuted", muted.into())
 }
 
 /// The request that changes something of an input, as Elgato's own plugin sends it.

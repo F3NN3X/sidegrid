@@ -1032,6 +1032,18 @@
           "$ref": "#/$defs/ValueName",
           "description": "The value that fills it."
         },
+        "step": {
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 0.001
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "With do. How far one press of an arrow key moves it, in the unit that is shown. With it the mouse wheel over it moves it by as much too, except in a list that scrolls. Left out: the finest step it is written in, and the wheel does nothing."
+        },
         "upright": {
           "type": "boolean",
           "description": "Stands instead of lies."
@@ -3840,6 +3852,18 @@
           "$ref": "#/$defs/FaderLook",
           "description": "How it is drawn, where the widget says so instead of the theme."
         },
+        "step": {
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 0.001
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "How far one press of an arrow key moves it, in the unit that is shown. With it the mouse wheel over it moves it by as much too, except in a list that scrolls. Left out: the finest step it is written in, and the wheel does nothing."
+        },
         "axis": {
           "$ref": "#/$defs/SwitchOrName",
           "description": "Shows the numbers of its scale beside it, from its lowest to its highest."
@@ -5558,14 +5582,14 @@
           "oneOf": [
             {
               "type": "number",
-              "minimum": -60,
+              "minimum": -120,
               "maximum": -10
             },
             {
               "$ref": "#/$defs/ValueName"
             }
           ],
-          "description": "Where it begins, in dB. -60 when left out, and no meter says less."
+          "description": "Where it begins, in dB. -60 when left out. Below that, down to -120, is for a meter whose source hears so little, as the sound devices of this PC do: the meters of Wave Link end at -60."
         },
         "max": {
           "oneOf": [
@@ -5589,7 +5613,7 @@
               "oneOf": [
                 {
                   "type": "number",
-                  "minimum": -60,
+                  "minimum": -120,
                   "maximum": 0
                 },
                 {
@@ -5602,7 +5626,7 @@
               "oneOf": [
                 {
                   "type": "number",
-                  "minimum": -60,
+                  "minimum": -120,
                   "maximum": 0
                 },
                 {
@@ -5870,6 +5894,17 @@
           "$ref": "#/$defs/Minutes",
           "description": "Instead of the value: by how many per cent it rose or fell in so many minutes, with an arrow. Nothing is there while that is less than 1 per cent or not known. The value has to keep its history."
         },
+        "above": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "Instead of the value: for how long it was above this in the last 24 hours, in the unit of the value. Times without a reading don't count. The value has to keep its history, and without any reading this is empty."
+        },
         "live": {
           "type": "boolean",
           "description": "For how loud something is now, in dB, such as the peak of a channel: it is written three times a second, as the loudest since the last time and in whole dB, and says Quiet when nothing was heard for a second. With the state off it says Muted."
@@ -5994,6 +6029,10 @@
         "unit": {
           "$ref": "#/$defs/Unit",
           "description": "Shown after the number."
+        },
+        "of": {
+          "$ref": "#/$defs/Id",
+          "description": "Only for a field of a list: the field beside it that is a value. The number is then typed and written in the unit that value is read in, such as GB or °F, and is kept in the value's own unit, such as B or °C. A new item starts without it, whatever default says."
         },
         "more": {
           "type": "boolean",
@@ -12594,6 +12633,57 @@
           "maxProperties": 8,
           "description": "What the widget works out by itself and remembers, by its name in my."
         },
+        "counts": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/Id"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "title": "Count",
+            "description": "How many items of a list something is true of.",
+            "properties": {
+              "of": {
+                "$ref": "#/$defs/ValueName",
+                "description": "The list."
+              },
+              "where": {
+                "$ref": "#/$defs/Condition",
+                "description": "Only the items this holds for. item is the one being looked at."
+              },
+              "value": {
+                "$ref": "#/$defs/ValueName",
+                "description": "A value of each item, such as item.load. Items whose value nobody knows, or whose value is old, aren't counted, and while that is all of them there is no count."
+              },
+              "means": {
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/StateWord"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/StateWord"
+                    },
+                    "minItems": 1,
+                    "maxItems": 9
+                  }
+                ],
+                "description": "Only the items whose value means this, or one of these: by its own levels or states, as it is coloured. A number with levels that has reached neither warning nor danger is ok. What nothing judges, such as a number without levels, means none of these."
+              },
+              "well": {
+                "$ref": "#/$defs/Template",
+                "description": "For a word, or on and off: the word that is well. Then it means ok when it is that, and danger when it isn't, as with blocks. While it is empty this does nothing."
+              }
+            },
+            "required": [
+              "of"
+            ],
+            "additionalProperties": false
+          },
+          "maxProperties": 8,
+          "description": "Counts over lists, each a number by its name in my: with ok here, {my.ok} is how many. Don't declare them in my. A count is empty while its list isn't known."
+        },
         "rest": {
           "type": "number",
           "description": "Seconds without a touch before my goes back to the start.",
@@ -14706,6 +14796,11 @@
             "number",
             "null"
           ]
+        },
+        "above": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "With &above=80, and a span of at most a day: for how many seconds it was above that. Times without a reading count for nothing. Left out when there are no readings."
         }
       },
       "required": [

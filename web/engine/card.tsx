@@ -24,6 +24,7 @@ import { Line } from "./elements/text/text";
 import { TITLE } from "./fit/measure";
 import type { Box, Item } from "./grid/place";
 import { hiding } from "./hidden";
+import { countsOf } from "./logic/count";
 import { Decisions } from "./logic/decide";
 import { Details, useOpens } from "./over/details";
 import { AskOnCard } from "./over/panels";
@@ -303,6 +304,13 @@ function Shown(given: Named & { isCovered?: boolean }) {
       for (const [id, word] of decisions.look(look)) scope.remember(id, word);
     });
   }, [scope, decisions]);
+  useLayoutEffect(() => {
+    if (!widget.counts) return;
+    const read = countsOf(widget, scope);
+    return scope.add((look) => {
+      for (const [id, count] of read(look)) scope.remember(id, count);
+    });
+  }, [scope, widget]);
   // By now everything on it has read its values.
   useLayoutEffect(() => {
     const node = body.current?.parentElement;

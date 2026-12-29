@@ -1,5 +1,6 @@
 import { useId } from "react";
 import type { Blocks, StateWord } from "../../../formats/types";
+import { plain, says } from "../../logic/well";
 import type { Scope, Shown } from "../../scope";
 import type { Point } from "../../values/past";
 import type { Look } from "../../values/readers";
@@ -31,14 +32,10 @@ function means(points: Point[], from: number, to: number, count: number): (numbe
   });
 }
 
-const plain = (text: unknown) => String(text).trim().toLowerCase();
-
 /** What a block means whose readings were this, from 0 to 1. One that wasn't well all of the time isn't. */
 function wellOf({ value, how: { info } }: Shown, word: string) {
   const isSwitch = typeof value === "boolean" || info.type === "bool";
-  const says = (is: boolean) =>
-    [String(is), info.map?.[String(is)], is ? "on" : "off"].some((one) => plain(one) === word);
-  const good = isSwitch && says(false) && !says(true) ? 0 : 1;
+  const good = isSwitch && says(false, info, word) && !says(true, info, word) ? 0 : 1;
   return (mean: number) => (mean === good ? "ok" : "danger");
 }
 

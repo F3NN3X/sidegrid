@@ -292,3 +292,32 @@ fn a_core_has_its_own_readings_as_amd_and_as_intel_names_them() {
     assert_eq!(value(&read(&amd), "cpu.cores")[0]["clock"], Value::Null);
     assert_eq!(said.list(), Vec::<String>::new());
 }
+
+#[test]
+fn every_temperature_fan_and_power_is_found_and_an_engine_nobody_reads_has_no_load() {
+    let sensors = [
+        sensor("big_gpu_core_load", "Big GPU Core", "%", 5.0),
+        sensor("big_d3d_3d", "Big D3D 3D", "%", 40.0),
+        sensor("big_d3d_copy", "Big D3D Copy", "%", 2.0),
+        sensor("big_d3d_copy_1", "Big D3D Copy 1", "%", 9.0),
+        sensor("big_gpu_core", "Big GPU Core", "°C", 61.0),
+        sensor("cpu_core_1_distance_to_tjmax", "Distance", "°C", 40.0),
+        sensor("board_1", "Socket", "°C", 0.0),
+        sensor("pump", "Pump", "RPM", 0.0),
+        sensor("big_gpu_package", "Big GPU Package", "W", 120.0),
+    ];
+    let said = Said::default();
+    let out = read(&sensors, &mut Memory::default(), Instant::now(), &said);
+    assert_eq!(value(&out, "gpu.engine.3d"), json!(40));
+    assert_eq!(value(&out, "gpu.engine.copy"), json!(9));
+    assert_eq!(value(&out, "gpu.engine.decode"), Value::Null);
+    assert_eq!(value(&out, "gpus")[0].get("engine-decode"), None);
+    assert_eq!(
+        value(&out, "pc.sensors"),
+        json!([
+            { "id": "big-gpu-core", "name": "Big GPU Core", "kind": "temp", "temp": 61 },
+            { "id": "pump", "name": "Pump", "kind": "fan", "fan": 0 },
+            { "id": "big-gpu-package", "name": "Big GPU Package", "kind": "power", "power": 120 }
+        ])
+    );
+}

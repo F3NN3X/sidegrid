@@ -12,7 +12,7 @@ import { Drawing, Follower, type Moves, soonest } from "../sound/follow";
 import { isCalm, numberOf, onCalm, switchOf, wordOf } from "../sound/given";
 import { Drawn } from "./face";
 import { asGradient, faceOf, lookOf, type OwnLook, stopsOf } from "./look";
-import { endsOf, LOUDEST, numbersOf, QUIETEST, type Scale, scaling, shareOf, sides, written } from "./scale";
+import { DEEPEST, endsOf, LOUDEST, numbersOf, QUIETEST, type Scale, scaling, shareOf, sides, written } from "./scale";
 
 const RESPONSES: Record<"instant" | "quick" | "smooth", Omit<Moves, "hold">> = {
   instant: { rise: 0, fall: 0 },
@@ -24,8 +24,8 @@ const WORDS = Object.keys(RESPONSES) as (keyof typeof RESPONSES)[];
 const LEAST = 26;
 /** So many ms are between two numbers that are written, or nobody could read them. */
 const READABLE = 200;
-/** As loud as sound gets, as near as it is read, and how many ms its light stays on. */
-const [CLIPS, LIGHTS] = [0.998, 10_000];
+/** So many dB under the loudest are as loud as sound gets, and so many ms its light stays on. */
+const [CLIPS, LIGHTS] = [0.12, 10_000];
 /** What `wide` says for the width an upright one has by itself. */
 const USUAL = 58;
 
@@ -124,12 +124,14 @@ function begin(node: HTMLElement, spec: Meter, scope: Scope, hasLevels: boolean,
     if (share <= (ends[i - 1] ?? 0)) return 0;
     return share >= (ends[i] ?? 1) ? 1 : share;
   };
+  /** The dB that nothing is heard at: only a scale that begins lower asks for more than usual. */
+  let floor = QUIETEST;
   /** A meter that is silent is empty, wherever its scale begins. */
-  const placed = (level: number) => (level <= 0 ? 0 : shareOf(QUIETEST - level * QUIETEST, scale));
+  const placed = (level: number) => (level <= 0 ? 0 : shareOf(floor - level * floor, scale));
 
   /** What is written of both sides: as it is now, or where it was loudest. Gives in how many ms it is written again. */
   const write = (now: number): number | undefined => {
-    const texts = bars.map(({ now: one }) => written(moves.hold > 0 ? one.mark : one.level));
+    const texts = bars.map(({ now: one }) => written(moves.hold > 0 ? one.mark : one.level, floor));
     if (texts[0] === said[0] && texts[1] === said[1]) return undefined;
     if (now - saidAt < READABLE) return READABLE - (now - saidAt);
     saidAt = now;
@@ -255,9 +257,12 @@ function begin(node: HTMLElement, spec: Meter, scope: Scope, hasLevels: boolean,
     const calm = isCalm();
     moves = { ...RESPONSES[(!calm && response(look)) || "instant"], hold: hold(look) ?? 0, drops: calm };
     const now = performance.now();
-    sides(value).forEach((loud, i) => {
+    const had = floor;
+    floor = given.now.scale.low < QUIETEST ? DEEPEST : QUIETEST;
+    sides(value, floor).forEach((loud, i) => {
+      if (floor !== had) bars[i].now.begin(floor);
       bars[i].now.tell(loud, now);
-      if (loud >= CLIPS) until[i] = now + LIGHTS;
+      if (1 - loud <= CLIPS / -floor) until[i] = now + LIGHTS;
     });
     if (isOther) drawing.now();
     else drawing.wake();
