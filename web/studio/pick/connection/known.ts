@@ -76,8 +76,10 @@ export function useList(isShown: boolean): WireValueList | undefined {
     const live = theLive();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const soon = () => {
-      clearTimeout(timer);
-      timer = setTimeout(read, SOON);
+      timer ??= setTimeout(() => {
+        timer = undefined;
+        void read();
+      }, SOON);
     };
     const ends = [
       onServer(read),

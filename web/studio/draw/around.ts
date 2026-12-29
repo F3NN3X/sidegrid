@@ -314,7 +314,8 @@ function begin() {
 
 /** What each value is, asked for anew: a sensor program that is only read while somebody asks for it can have gone from it. */
 export async function again() {
-  if (now.known?.some(({ source }) => isOwn(source) || isOtherPc(source))) await readKnown();
+  // Another PC isn't told how the sources are.
+  if (isEditor || now.known?.some(({ source }) => isOwn(source) || isOtherPc(source))) await readKnown();
 }
 
 const wondering = seldom(readKnown);
