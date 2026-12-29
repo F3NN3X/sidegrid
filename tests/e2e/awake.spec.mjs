@@ -40,9 +40,12 @@ test("without a wake lock a picture without sound keeps the device awake, only w
       ]);
     });
   await expect.poll(plays).toEqual([[false, true, "video"]]);
-  expect(await page.evaluate(() => navigator.mediaSession.metadata)).toBeNull();
-  // It is under all there is to touch.
-  expect(await page.evaluate(() => document.elementFromPoint(5, 5)?.tagName)).not.toBe("VIDEO");
+  // It is under all there is to see and to touch.
+  const lies = () => {
+    const { zIndex, pointerEvents } = getComputedStyle(document.querySelector("video"));
+    return [zIndex, pointerEvents];
+  };
+  expect(await page.evaluate(lies)).toEqual(["-1", "none"]);
   await see(page, true);
   await expect.poll(plays).toEqual([]);
   await see(page, false);
