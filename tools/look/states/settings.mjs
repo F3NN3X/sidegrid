@@ -75,7 +75,7 @@ const backups = {
   "/api/backups": {
     now: counts(5, { files: 16 }),
     backups: [
-      backup("000006-20261222-180001-you", "2026-12-22T18:00:01Z", "you"),
+      backup("000006-20261222-180001-you", "2026-12-22T18:00:01Z", "you", { inside: counts(4, { others: true }) }),
       backup("000005-20261220-091500-restore", "2026-12-20T09:15:00Z", "restore", { inside: { ...none, screens: 1 } }),
       backup("000004-20261219-200000-file", "2025-03-01T07:30:00Z", "file", {
         bytes: 1_310_000_000,

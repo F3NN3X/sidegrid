@@ -905,6 +905,9 @@ pub async fn all(State(shared): App) -> Answer {
         let is_touch = |one: &&Found| (!one.is_ready && !one.is_part) || is_set_up(one);
         let now = found.iter().filter(is_touch).map(|one| one.usb.clone());
         let known = known::touchscreens(own.store.root(), now);
+        let its = found.iter().filter(|one| known.contains(&one.usb));
+        let has = its.map(|one| (one.usb.clone(), one.is_ready || one.is_part));
+        known::drivers(own.store.root(), has);
         Ok((found, known))
     };
     let found = tokio::task::spawn_blocking(look).await;

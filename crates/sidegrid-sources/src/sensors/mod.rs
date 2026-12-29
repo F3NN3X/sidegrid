@@ -4,6 +4,7 @@
 //!
 //! It fills `pc`, `game` and `batteries`, and every reading, by the source and name it has there, as `sensors.<source>.<id>`.
 mod batteries;
+mod extra;
 mod frames;
 mod game;
 mod generic;
@@ -12,18 +13,18 @@ pub mod infopanel;
 mod pc;
 mod pictures;
 mod programs;
+mod reader;
 pub mod rust_panel;
 mod units;
 mod wire;
 
-use crate::connection::Secret;
 use crate::host::{Context, Run, Source};
 use crate::reading::{Described, State, Stop};
+pub use extra::{Extra, Share};
 use pc::Picks;
-use programs::{
-    Client, Miss, Not, candidates, chosen, client, empty, is_usual_there, place, readings, reads,
-};
+use programs::{Client, Miss, Not, chosen, client, empty, is_usual_there, place, reads};
 pub use programs::{Program, Refusal, attempt, programs};
+use reader::{Body, Found, find, key_at, note, parse};
 use rust_panel::Api;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -39,38 +40,7 @@ pub struct SensorApi {
     within: Duration,
     kept: tokio::sync::Mutex<Kept>,
     infopanel: infopanel::StandIns,
-}
-
-/// The program that is read.
-enum Found {
-    /// One with the sensor API.
-    Api(Api),
-    InfoPanel(Box<infopanel::Reader>),
-}
-
-impl Found {
-    fn place(&self) -> &str {
-        match self {
-            Self::Api(api) => &api.base,
-            Self::InfoPanel(_) => infopanel::PLACE,
-        }
-    }
-
-    async fn next(&mut self, client: &Client) -> Result<Body, Miss> {
-        Ok(match self {
-            Self::Api(api) => Body::Api(Arc::new(
-                readings(client, &api.base, api.key.as_ref()).await?,
-            )),
-            Self::InfoPanel(reader) => Body::InfoPanel(reader.next(client).await?),
-        })
-    }
-}
-
-/// What it answered.
-#[derive(Clone, PartialEq)]
-enum Body {
-    Api(Arc<Vec<u8>>),
-    InfoPanel(Arc<infopanel::Told>),
+    share: Arc<Share>,
 }
 
 /// While InfoPanel 2 is read and nothing was chosen, the others are looked for each time after this many answers: they come first.
@@ -101,7 +71,14 @@ impl SensorApi {
             within,
             kept: tokio::sync::Mutex::default(),
             infopanel: None,
+            share: Arc::default(),
         }
+    }
+
+    /// What it reads is there for the sources with one program each too.
+    pub fn sharing(mut self, share: &Arc<Share>) -> Self {
+        self.share = Arc::clone(share);
+        self
     }
 
     /// For tests: InfoPanel 2 listens on one of these ports, as this process, and they can become others.
@@ -137,6 +114,7 @@ impl SensorApi {
         while !context.stopping() {
             let ended = self.read_one(context, &client).await;
             reads(None);
+            self.share.none();
             ended?;
         }
         Ok(())
@@ -202,6 +180,7 @@ impl SensorApi {
             if last.as_ref() == Some(&body) {
                 // The same answer twice (the API keeps one for a moment) says nothing new, only that it is still so.
                 context.fresh();
+                self.share.again();
                 if std::mem::take(&mut waiting)
                     && let Some(said) = &said
                 {
@@ -210,7 +189,8 @@ impl SensorApi {
             } else {
                 match parse(&body).await {
                     Ok(answer) => {
-                        let every = generic::all(&answer.sensors, &mut kinds);
+                        self.share.told(found.place(), api.as_ref(), &answer);
+                        let every = generic::all(generic::Front::Main, &answer.sensors, &mut kinds);
                         if described.as_ref() != Some(&every.described) {
                             context.describe(every.described.clone());
                             described = Some(every.described);
@@ -223,7 +203,14 @@ impl SensorApi {
                         };
                         let mut readings = every.readings;
                         if let Some(api) = &api {
-                            pictures.put(&answer.sensors, &mut readings, context, client, api);
+                            pictures.put(
+                                generic::Front::Main,
+                                &answer.sensors,
+                                &mut readings,
+                                context,
+                                client,
+                                api,
+                            );
                         }
                         readings.extend(pc::readings(
                             &answer.sensors,
@@ -287,7 +274,9 @@ impl SensorApi {
                     }
                     (tried, extra) = (connected, None);
                 } else {
-                    if let Some(connection) = connected.as_ref().filter(|_| connected != extra) {
+                    // Read beside this one, it says itself how it is doing.
+                    let is_new = connected != extra && !self.share.has_infopanel();
+                    if let Some(connection) = connected.as_ref().filter(|_| is_new) {
                         let note = Some(EXTRA.into());
                         infopanel::say(context, connection, State::Ok { note });
                     }
@@ -342,73 +331,12 @@ impl SensorApi {
         }
     }
 
-    /// The first that has readings: the one in the settings, or else those that the programs use, and then InfoPanel 2. One that answers
-    /// and has none is taken when nobody has any.
-    async fn find(&self, context: &Context, client: &Client) -> Result<(Found, Body), Stop> {
-        let chosen = chosen(context);
-        let is_infopanel = chosen.as_deref() == Some(infopanel::PLACE);
-        let mut found = Not::Nobody;
-        let mut empty = None;
-        let bases = candidates(chosen.as_ref()).into_iter();
-        for base in bases.filter(|_| !is_infopanel) {
-            let key = key_at(chosen.as_deref(), context);
-            let not = match readings(client, &base, key.as_ref()).await {
-                Ok(body) => {
-                    let body = Body::Api(Arc::new(body));
-                    match parse(&body).await {
-                        Ok(answer) if !answer.sensors.is_empty() => {
-                            return Ok((Found::Api(Api { base, key }), body));
-                        }
-                        Ok(_) => {
-                            empty.get_or_insert((Found::Api(Api { base, key }), body));
-                            continue;
-                        }
-                        Err(_) => Not::Nonsense,
-                    }
-                }
-                Err(Miss::Pair) if chosen.is_some() => {
-                    return Err(rust_panel::refused(key.is_some()));
-                }
-                Err(miss) => Not::from(&miss),
-            };
-            found = found.max(not);
-        }
-        let connection = infopanel::connection(context);
-        if is_infopanel || (chosen.is_none() && connection.is_some()) {
-            let opened = infopanel::Reader::open(client, connection.clone(), &self.infopanel).await;
-            let state = match &opened {
-                Ok(_) => State::Ok { note: None },
-                Err(Stop { code, say }) => State::Stopped {
-                    code: code.to_string(),
-                    say: say.clone(),
-                },
-            };
-            if let Some(connection) = &connection {
-                infopanel::say(context, connection, state);
-            }
-            return match opened {
-                Ok((reader, told)) => {
-                    Ok((Found::InfoPanel(Box::new(reader)), Body::InfoPanel(told)))
-                }
-                Err(why) => empty.ok_or(why),
-            };
-        }
-        if let Some(empty) = empty {
-            return Ok(empty);
-        }
-        if found == Not::Nobody && chosen.is_none() {
-            let say = "No sensor source. Start Rust Panel with Data API enabled, connect InfoPanel 2 or enter another PC's address.";
-            return Err(Stop::new("not-found", say));
-        }
-        Err(found.stop(place(chosen.as_ref())))
-    }
-
     /// Looks until something answers with readings, so that they are back within seconds of the app that has them.
     /// None when the source is told to stop.
     async fn found(&self, context: &Context, client: &Client) -> Option<(Found, Body)> {
         let mut said = None;
         loop {
-            match self.find(context, client).await {
+            match find(context, client, &self.infopanel).await {
                 Ok(found) => return Some(found),
                 Err(Stop { code, say }) => {
                     if said.as_ref() != Some(&say) {
@@ -425,44 +353,6 @@ impl SensorApi {
             }
         }
     }
-}
-
-/// The key for the address that was chosen. One that is found by itself is on this PC and needs none.
-fn key_at(chosen: Option<&str>, context: &Context) -> Option<Secret> {
-    rust_panel::key_for(chosen?, &context.connections_of(rust_panel::ID))
-}
-
-/// What is worth saying beside "ok": units that are not known or did not fit, and readings that were left out.
-fn note(unknown: &units::Unknown, unfit: &units::Said, answer: &wire::Answer) -> Option<String> {
-    let mut parts: Vec<String> = answer.notes.iter().map(|note| note.to_string()).collect();
-    if !unknown.is_empty() {
-        parts.push(format!("Unknown units: {}.", unknown.list().join(", ")));
-    }
-    let unfit = unfit.list();
-    if !unfit.is_empty() {
-        parts.push(format!("Incompatible units: {}.", unfit.join(", ")));
-    }
-    if answer.cut > 0 {
-        parts.push(format!(
-            "Using the first {} readings. {} omitted.",
-            wire::MOST,
-            answer.cut
-        ));
-    }
-    (!parts.is_empty()).then(|| parts.join(" "))
-}
-
-/// A large answer is read on a thread of its own, so that no other source waits for it.
-async fn parse(body: &Body) -> Result<Arc<wire::Answer>, String> {
-    let body = match body {
-        Body::Api(body) => body.clone(),
-        Body::InfoPanel(told) => return Ok(told.answer.clone()),
-    };
-    if body.len() <= wire::PARSED_APART {
-        return wire::parse(&body).map(Arc::new);
-    }
-    let parsed = tokio::task::spawn_blocking(move || wire::parse(&body)).await;
-    parsed.map_err(|e| e.to_string())?.map(Arc::new)
 }
 
 fn unix_millis() -> i64 {

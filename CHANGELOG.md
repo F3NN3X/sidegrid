@@ -6,6 +6,7 @@
 - A display can start a game after you turn on **Start games from a display** in Settings › Safety. It is off until then, and **Start programs from a display** must be on too. You can add your own games there.
 - **Friends** can show your friends' Steam pictures. Turn on **Pictures**. Initials are shown while a picture is missing.
 - Widget authors can use the values `games`, `games.last`, `games.pick` and `games.shops`, the command `games.start`, the list `steam.faces` with the pictures of `steam.friends`, `whole`, `tint` and `across` for `image`, `even` for `repeat`, `picture` for `lamp` with `letters`, `stays` for a `choice` whose chosen row should stay when it is gone, and lists of up to 500 rows. A package can't start games with a button of its own.
+- Show values of Rust Panel and InfoPanel 2 at the same time. While both run on this PC, the value picker also lists the values of the program that isn't your sensor source. A value you choose there stays with its program.
 - A widget can be shown only while something is true, such as a frame rate while a game runs. Open **Show only when** in its settings. Its place stays empty, or the widgets beside it fill it.
 - Countdown can show years and months. Turn on **Years and months**.
 - Day planner can show the weather behind your events: turn on **Weather behind events**.
@@ -37,6 +38,22 @@
 - Choosing **Change what the widget remembers** for a tap no longer breaks the panel.
 - Widget authors can use the action `full`, and `full` and `fullMinutes` on a `web` element.
 - When a server refuses the key of a connection from a package, Sidegrid no longer sends it again every few minutes, which could get you locked out. It waits 30 minutes, and longer each time. If the server refuses only some readings, the others go on. **Save** tries at once.
+- Two quick taps on a key now count as two, also while the first command is still running. The second one used to get lost.
+- While you drag a fader, the number beside it shows the volume you are setting.
+- Meters keep their bars on small cards: the numbers make room. **Now playing** keeps its progress bar on low cards.
+- Theme effects are now also drawn on glass cards, behind their text.
+- The alert that something is off again names its cause.
+- If monitors change while Sidegrid asks to use another one for a display, the explanation stays until you close it or Sidegrid can ask again.
+- **Mute alerts** on a rail shows when alerts are muted.
+- A sum over several connections has a graph.
+- While an alert dims the page, the keyboard stays on the alert.
+- A menu in Studio no longer closes when the window changes size.
+- A page rule that waits for a countdown says in Studio how it stands, instead of that the value is missing.
+- Before you restore a backup, Sidegrid says if the backup lets other devices connect.
+- An update still installs if its copy for going back is missing: Sidegrid makes a new one. If you install a version by hand while an update waits, the update no longer replaces it.
+- The uninstaller says that a touchscreen keeps its WinUSB driver, and Help says how to give it back to Windows.
+- Help explains how your own scripts can send values through Rust Panel.
+- Widget authors can set `dragged` on a live `number`, so it follows the finger on a fader, and read `screen.muted`.
 
 ## 2026.1228.4-beta.1, 28 December 2026
 

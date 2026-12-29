@@ -213,13 +213,16 @@ pub fn give_back_touchscreen<R: Runtime>(
     };
     let own = window.hwnd().map_or(0, |handle| handle.0 as isize);
     let screens = sidegrid_touch::chosen();
-    let known = (window.label() != "studio").then(|| {
-        let keeper = window.try_state::<Keeper>();
-        keeper.map_or_else(BTreeSet::new, |keeper| known::read(keeper.root()))
-    });
-    give_back(screens.as_ref(), usb, known.as_ref(), |given| {
+    let keeper = window.try_state::<Keeper>();
+    let root = keeper.as_ref().map(|keeper| keeper.root());
+    let known = (window.label() != "studio").then(|| root.map_or_else(BTreeSet::new, known::read));
+    let done = give_back(screens.as_ref(), usb, known.as_ref(), |given| {
         admin::run(given, own, asks)
-    })
+    });
+    if let (Some(root), Ok("done" | "restart" | "none")) = (root, &done) {
+        known::drivers(root, [(usb.to_string(), false)]);
+    }
+    done
 }
 
 #[cfg(test)]

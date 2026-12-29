@@ -2,6 +2,7 @@
 import { own } from "../../../engine/own.ts";
 import { calledIn, safe } from "../../../engine/values/names.ts";
 import type { ValueSetting, WireSource, WireValue } from "../../../formats/types.ts";
+import { isOwn } from "../sensors/own.ts";
 
 type Type = WireValue["type"];
 export type Only = ValueSetting["only"];
@@ -31,6 +32,8 @@ const LAST = "sensors";
 const placeOf = (source: string) => {
   // A place of the weather comes right after the weather.
   const [first] = source.split(".");
+  // The program that isn't the main one comes after that one.
+  if (isOwn(first)) return ORDER.length + 2;
   return first === LAST ? ORDER.length + 1 : ORDER.includes(first) ? ORDER.indexOf(first) : ORDER.length;
 };
 /** The sources as they stand in every list: first those that answer. */

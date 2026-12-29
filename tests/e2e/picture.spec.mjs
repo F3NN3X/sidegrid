@@ -115,6 +115,22 @@ test("the width of a channel is that of its meter, and never more than there is"
   }
 });
 
+test("what a card is there for stays where there is little room", async ({ page }) => {
+  const bars = (parts) =>
+    page.locator(parts).evaluateAll((all) => all.map((bar) => Math.round(bar.getBoundingClientRect().width)));
+  // The bars of a meter, when it and the fader have their numbers.
+  const both = encodeURIComponent(JSON.stringify({ view: "strips", axis: true, numbers: true }));
+  await drawn(page, "mix-both", `widget=sidegrid/mix&samples=usual&sizes=480x300&settings=${both}`);
+  const own = await bars('.meter[data-upright] > .side > [data-part="bar"]');
+  expect(own.length).toBeGreaterThan(3);
+  expect(Math.min(...own)).toBeGreaterThan(5);
+  // How far a track is.
+  for (const size of ["640x140", "640x155"]) {
+    await drawn(page, `playing-${size}`, `widget=sidegrid/now-playing&samples=usual&sizes=${size}`);
+    expect(Math.max(0, ...(await bars(".bar")))).toBeGreaterThan(100);
+  }
+});
+
 /** The themes the checker is tried on, as their packages have them. */
 const THEMES = ["f3nn3x.cyberspec/cyberspec", "f3nn3x.anime/anime"];
 /** The screens that a new one can be made from. */

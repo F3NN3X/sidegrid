@@ -347,6 +347,7 @@
               {
                 "number": "audio.devices.{audio.id}.peak",
                 "live": true,
+                "dragged": "audio.channels.{audio.id}.level",
                 "align": "end",
                 "state": { "off": "audio.channels.{audio.id}.muted" },
                 "if": "audio.devices.{audio.id}.id"
@@ -380,6 +381,7 @@
               {
                 "number": "audio.devices.{set.pc}.peak",
                 "live": true,
+                "dragged": "audio.channels.{set.pc}.level",
                 "align": "end",
                 "state": { "off": "audio.channels.{set.pc}.muted" },
                 "if": "audio.devices.{set.pc}.id"
@@ -413,6 +415,7 @@
               {
                 "number": "wavelink.channels.{set.channels}.peak",
                 "live": true,
+                "dragged": "wavelink.channels.{set.channels}.level",
                 "align": "end",
                 "state": { "off": "wavelink.channels.{set.channels}.muted" }
               }
@@ -444,6 +447,7 @@
               {
                 "number": "wavelink.mixes.{set.mixes}.peak",
                 "live": true,
+                "dragged": "wavelink.mixes.{set.mixes}.level",
                 "align": "end",
                 "state": { "off": "wavelink.mixes.{set.mixes}.muted" }
               }
@@ -727,6 +731,7 @@
             {
               "number": "audio.devices.{audio.id}.peak",
               "live": true,
+              "dragged": "audio.channels.{audio.id}.level",
               "size": "L",
               "align": "center",
               "state": { "off": "audio.channels.{audio.id}.muted" },
@@ -767,6 +772,7 @@
             {
               "number": "audio.devices.{set.pc}.peak",
               "live": true,
+              "dragged": "audio.channels.{set.pc}.level",
               "size": "L",
               "align": "center",
               "state": { "off": "audio.channels.{set.pc}.muted" },
@@ -807,6 +813,7 @@
             {
               "number": "wavelink.channels.{set.channels}.peak",
               "live": true,
+              "dragged": "wavelink.channels.{set.channels}.level",
               "size": "L",
               "align": "center",
               "state": { "off": "wavelink.channels.{set.channels}.muted" }
@@ -840,6 +847,7 @@
             {
               "number": "wavelink.mixes.{set.mixes}.peak",
               "live": true,
+              "dragged": "wavelink.mixes.{set.mixes}.level",
               "size": "L",
               "align": "center",
               "state": { "off": "wavelink.mixes.{set.mixes}.muted" }

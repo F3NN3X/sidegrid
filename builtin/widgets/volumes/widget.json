@@ -677,6 +677,7 @@
                     {
                       "number": "audio.devices.{item.channel}.peak",
                       "live": true,
+                      "dragged": "audio.channels.{item.channel}.level",
                       "size": "S",
                       "align": "end",
                       "state": { "off": "audio.channels.{item.channel}.muted" },
@@ -1015,6 +1016,7 @@
                     {
                       "number": "audio.devices.{item.id}.peak",
                       "live": true,
+                      "dragged": "item.level",
                       "size": "S",
                       "align": "end",
                       "state": { "off": "item.muted" },
@@ -1282,6 +1284,7 @@
                   {
                     "number": "audio.devices.{item.channel}.peak",
                     "live": true,
+                    "dragged": "audio.channels.{item.channel}.level",
                     "size": "S",
                     "align": "center",
                     "state": { "off": "audio.channels.{item.channel}.muted" },
@@ -1347,6 +1350,7 @@
               {
                 "number": "audio.devices.{item.channel}.peak",
                 "live": true,
+                "dragged": "audio.channels.{item.channel}.level",
                 "size": "S",
                 "align": "center",
                 "state": { "off": "audio.channels.{item.channel}.muted" },
@@ -1692,6 +1696,7 @@
                   {
                     "number": "audio.devices.{item.id}.peak",
                     "live": true,
+                    "dragged": "item.level",
                     "size": "S",
                     "align": "center",
                     "state": { "off": "item.muted" },
@@ -1753,6 +1758,7 @@
               {
                 "number": "audio.devices.{item.id}.peak",
                 "live": true,
+                "dragged": "item.level",
                 "size": "S",
                 "align": "center",
                 "state": { "off": "item.muted" },

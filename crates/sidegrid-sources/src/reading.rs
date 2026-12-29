@@ -79,6 +79,13 @@ pub struct Stop {
 }
 
 impl Stop {
+    pub fn into_state(self) -> State {
+        State::Stopped {
+            code: self.code.to_string(),
+            say: self.say,
+        }
+    }
+
     pub fn new(code: &'static str, say: impl Into<String>) -> Self {
         Self {
             code,

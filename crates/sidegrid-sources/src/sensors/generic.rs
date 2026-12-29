@@ -1,4 +1,4 @@
-//! Every reading of the sensor API as `sensors.<source>.<id>`, with a label, a type and a base unit worked out from its unit.
+//! Every reading of a sensor program as `<front>.<source>.<id>`, where the front is `sensors` or that of one program, with a label, a type and a base unit worked out from its unit.
 use super::heart;
 use super::units::Unknown;
 use super::wire::Sensor;
@@ -12,6 +12,15 @@ const ID: usize = 60;
 /// What a hash adds to a part: a dash and six letters.
 const HASH: usize = 7;
 
+/// What a name begins with.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Front {
+    /// Whichever program is the main one.
+    Main,
+    RustPanel,
+    InfoPanel,
+}
+
 pub struct Everything {
     pub described: Vec<Described>,
     pub readings: Vec<Reading>,
@@ -19,7 +28,7 @@ pub struct Everything {
 }
 
 /// `kinds` is what each name was when it was first met: one that changes between number and text stays what it was, and the other is empty.
-pub fn all(sensors: &[Sensor], kinds: &mut HashMap<String, Kind>) -> Everything {
+pub fn all(front: Front, sensors: &[Sensor], kinds: &mut HashMap<String, Kind>) -> Everything {
     let mut every = Everything {
         described: Vec::new(),
         readings: Vec::new(),
@@ -27,7 +36,7 @@ pub fn all(sensors: &[Sensor], kinds: &mut HashMap<String, Kind>) -> Everything 
     };
     let open = sensors.iter().filter(|one| !heart::is_rate(&one.key));
     for sensor in open {
-        let name = name_of(&sensor.key);
+        let name = name_of(front, &sensor.key);
         let is_text = sensor.number.is_none() && sensor.text.is_some();
         let seen = if is_text { Kind::Text } else { Kind::Number };
         let kind = *kinds.entry(name.clone()).or_insert(seen);
@@ -59,10 +68,15 @@ pub fn all(sensors: &[Sensor], kinds: &mut HashMap<String, Kind>) -> Everything 
     every
 }
 
-/// `libre.some_id` is `sensors.libre.some-id`. The name comes from the key alone, never from where the key is in a list.
-pub fn name_of(key: &str) -> String {
+/// `libre.some_id` is `sensors.libre.some-id`, or the same with another front. The name comes from the key alone, never from where the key is in a list.
+pub fn name_of(front: Front, key: &str) -> String {
     let (source, id) = key.split_once('.').unwrap_or(("sensor", key));
-    format!("sensors.{}.{}", id_of(source, ID), id_of(id, ID))
+    let (source, id) = (id_of(source, ID), id_of(id, ID));
+    match front {
+        Front::Main => format!("sensors.{source}.{id}"),
+        Front::RustPanel => format!("sensors-rust-panel.{source}.{id}"),
+        Front::InfoPanel => format!("sensors-infopanel.{source}.{id}"),
+    }
 }
 
 /// A part of a name is small letters, digits and dashes, at most `longest`. When something had to be changed beyond a `_` for a `-`, or cut,
@@ -135,14 +149,20 @@ mod tests {
     #[test]
     fn a_name_comes_from_its_key_alone() {
         // Underscores are only dashes. Anything else lost is told apart by a hash of the key.
-        assert_eq!(name_of("libre.cpu_total"), "sensors.libre.cpu-total");
-        let a = name_of("plugins.Acme.FPS.fps-low-0.1");
-        let b = name_of("plugins.acme.fps.fps-low-0-1");
+        assert_eq!(
+            name_of(Front::Main, "libre.cpu_total"),
+            "sensors.libre.cpu-total"
+        );
+        let a = name_of(Front::Main, "plugins.Acme.FPS.fps-low-0.1");
+        let b = name_of(Front::Main, "plugins.acme.fps.fps-low-0-1");
         assert_ne!(a, b);
-        assert_eq!(a, name_of("plugins.Acme.FPS.fps-low-0.1"));
-        let long = name_of(&format!("libre.{}", "x".repeat(200)));
+        assert_eq!(a, name_of(Front::Main, "plugins.Acme.FPS.fps-low-0.1"));
+        let long = name_of(Front::Main, &format!("libre.{}", "x".repeat(200)));
         assert!(long.rsplit('.').next().is_some_and(|id| id.len() <= ID));
-        assert_ne!(long, name_of(&format!("libre.{}y", "x".repeat(200))));
+        assert_ne!(
+            long,
+            name_of(Front::Main, &format!("libre.{}y", "x".repeat(200)))
+        );
     }
 
     #[test]
@@ -155,9 +175,9 @@ mod tests {
             unit: "%".into(),
         };
         let mut kinds = HashMap::new();
-        let first = all(&[sensor(Some(5.0), None)], &mut kinds);
+        let first = all(Front::Main, &[sensor(Some(5.0), None)], &mut kinds);
         assert_eq!(first.readings[0].value, serde_json::json!(5));
-        let then = all(&[sensor(None, Some("oops"))], &mut kinds);
+        let then = all(Front::Main, &[sensor(None, Some("oops"))], &mut kinds);
         assert_eq!(then.described[0].kind, Kind::Number);
         assert!(then.readings[0].value.is_null());
     }
@@ -172,7 +192,7 @@ mod tests {
             unit: "bpm".into(),
         };
         let sensors = ["bpm", "min", "average", "max", "battery"].map(sensor);
-        let every = all(&sensors, &mut HashMap::new());
+        let every = all(Front::Main, &sensors, &mut HashMap::new());
         assert_eq!(every.readings.len(), 1);
         assert_eq!(every.described[0].label, "battery");
     }

@@ -20,7 +20,8 @@ import { say } from "../../frame/messages.tsx";
 import { isTyped, leave, useUnsaved } from "../../frame/unsaved.tsx";
 import { send, whyNot } from "../../server.ts";
 import { ConnectionForm } from "../connection/form.tsx";
-import { choose, isFar, PAIR, saidOf, useKept, type Which } from "./programs.ts";
+import { isFar, PAIR, type Which } from "./how.ts";
+import { choose, saidOf, useKept } from "./programs.ts";
 import styles from "./sensors.module.css";
 import { SENSORS, useStates } from "./states.ts";
 

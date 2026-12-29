@@ -7,6 +7,7 @@ import { find, type Only } from "./found.ts";
 import { Hidden } from "./hidden.tsx";
 import { ValueList } from "./list.tsx";
 import { useNameOf, useValues } from "./now.ts";
+import { Others } from "./others.tsx";
 
 interface ListProps {
   by: Element;
@@ -48,6 +49,7 @@ function ValuePop({ by, chosen, only, none, used, onChoose, onClose }: ListProps
             onChoose(value?.id ?? "");
           }}
         />
+        <Others />
         <Hidden />
       </div>
     </Pop>

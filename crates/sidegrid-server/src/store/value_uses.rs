@@ -4,6 +4,8 @@ use super::library::uses::{Use, apart, title};
 use super::{Kind, Refused, Store, text};
 use serde_json::Value;
 use sidegrid_formats::screen;
+use std::cell::RefCell;
+use std::collections::BTreeSet;
 use std::path::Path;
 
 /// Whether the name of a value or a command is of what is asked about. A part that is only known while it runs is a `*`.
@@ -112,6 +114,22 @@ fn any(value: &Value, is: &dyn Fn(&str) -> bool) -> bool {
 }
 
 impl Store {
+    /// The names of all values that the user's own uses and that begin like one of these, each once.
+    pub fn values_below(
+        &self,
+        fronts: &'static [&'static str],
+    ) -> Result<BTreeSet<String>, Refused> {
+        let found = RefCell::new(BTreeSet::new());
+        // None is ever the one, so all of them are looked at.
+        self.value_uses(&|name| {
+            if fronts.iter().any(|front| name.starts_with(front)) {
+                found.borrow_mut().insert(name.to_string());
+            }
+            false
+        })?;
+        Ok(found.into_inner())
+    }
+
     /// What uses it, and what can't be read now, so nobody knows.
     pub fn value_uses(&self, is: Is<'_>) -> Result<(Vec<Use>, Vec<Use>), Refused> {
         self.uses_of(&|kind, own, found| match kind {
