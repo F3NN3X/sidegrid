@@ -249,7 +249,7 @@ fn is_known(name: &str) -> bool {
         // What lies beside a theme that is made with an agent.
         ["mine", "themes", _, "agents.md"] => true,
         ["mine", "screens" | "widgets" | "themes", ..] => belongs(&parts[1..]),
-        ["mine", "changes", ..] | ["state", ..] => Doc::at(name).is_some(),
+        ["mine", "changes" | "pieces", ..] | ["state", ..] => Doc::at(name).is_some(),
         _ => false,
     }
 }

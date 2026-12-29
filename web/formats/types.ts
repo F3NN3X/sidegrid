@@ -501,7 +501,8 @@ export type Element =
   | Fader
   | Toggle
   | Divider
-  | Draw;
+  | Draw
+  | PieceElement;
 /**
  * How sound by pitch is drawn. bars grow from the foot, and segments and dots are bars made of steps. line goes from pitch to pitch. mirror has the bars up and down from the middle, and wave three curves over each other. radial has spokes round a disc, and blob is a soft shape that swells. scroll is how loud it was in the last seconds, and runs to the left.
  *
@@ -4227,6 +4228,35 @@ export interface Draw {
   drop?: number;
   draw: Id;
 }
+/**
+ * A shared part of your own, by its name. Only in widgets of your own: a file that is shared holds what is in it instead.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "PieceElement".
+ */
+export interface PieceElement {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
+   */
+  drop?: number;
+  piece: Id;
+  /**
+   * What differs here, by the ids of its takes. A value can also be one of this widget: item.load, set.which.
+   */
+  with?: {
+    [k: string]: string;
+  };
+}
 export interface Mix {
   /**
    * A role, or #rrggbb.
@@ -6397,6 +6427,65 @@ export interface Tint {
    * How strong, in per cent.
    */
   by: number;
+}
+/**
+ * piece.json: a shared part, used in several widgets of your own. In the app it is called a shared part.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Piece".
+ */
+export interface Piece {
+  /**
+   * The version of the format.
+   */
+  format: 1;
+  savedBy?: SavedBy;
+  /**
+   * The name people see.
+   */
+  title: string;
+  icon?: IconName;
+  /**
+   * What may differ from place to place.
+   *
+   * @maxItems 12
+   */
+  takes?:
+    | []
+    | [Take]
+    | [Take, Take]
+    | [Take, Take, Take]
+    | [Take, Take, Take, Take]
+    | [Take, Take, Take, Take, Take]
+    | [Take, Take, Take, Take, Take, Take]
+    | [Take, Take, Take, Take, Take, Take, Take]
+    | [Take, Take, Take, Take, Take, Take, Take, Take]
+    | [Take, Take, Take, Take, Take, Take, Take, Take, Take]
+    | [Take, Take, Take, Take, Take, Take, Take, Take, Take, Take]
+    | [Take, Take, Take, Take, Take, Take, Take, Take, Take, Take, Take]
+    | [Take, Take, Take, Take, Take, Take, Take, Take, Take, Take, Take, Take];
+  view: Element;
+}
+/**
+ * Something that may differ in each place a shared part is used. Read it as take. and its id.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Take".
+ */
+export interface Take {
+  id: Id;
+  /**
+   * The name people see.
+   */
+  title: string;
+  /**
+   * value: the name of a value, such as cpu.load. text: words, with values in braces if you like.
+   */
+  type: "value" | "text";
+  /**
+   * What it is where a widget doesn't say. Without it every widget has to.
+   */
+  default?: string;
 }
 /**
  * Something that stays while the pages change: on an edge, or in place on the grid.
@@ -9822,6 +9911,10 @@ export interface WireBackupCounts {
    */
   widgets: number;
   /**
+   * The shared parts in them.
+   */
+  pieces?: number;
+  /**
    * The same.
    */
   themes: number;
@@ -10776,9 +10869,9 @@ export interface WireLibraryFont {
  * via the `definition` "WireUse".
  */
 export interface WireUse {
-  kind: "settings" | "displays" | "connections" | "alerts" | "screens" | "widgets" | "themes" | "changes";
+  kind: "settings" | "displays" | "connections" | "alerts" | "screens" | "widgets" | "pieces" | "themes" | "changes";
   /**
-   * Of the screen, the widget or the theme, or of the one alert.
+   * Of the screen, the widget, the shared part or the theme, or of the one alert.
    */
   id?: string;
   /**
@@ -11264,6 +11357,7 @@ export interface WireChanged {
     | "library"
     | "screens"
     | "widgets"
+    | "pieces"
     | "themes"
     | "changes"
     | "packages";
@@ -12264,6 +12358,10 @@ export interface WireParts {
    * With widget.json as the document.
    */
   widgets: WirePartsPart[];
+  /**
+   * The shared parts, all of them the user's own, with piece.json as the document. A widget of theirs names them, and what is in them has to be filled in to draw it.
+   */
+  pieces: WirePartsPart[];
   /**
    * With theme.json as it is written. WireTheme has a theme as a page wears it.
    */

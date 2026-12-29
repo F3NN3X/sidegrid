@@ -1329,6 +1329,7 @@ pub(crate) fn embedded_known() -> &'static Known {
             widgets: read(embedded::BUILTIN_WIDGETS),
             themes: read(embedded::BUILTIN_THEMES),
             screens: read(embedded::BUILTIN_SCREENS),
+            pieces: crate::piece::Pieces::new(),
             values: None,
             plugin_problem: None,
             plugin: None,

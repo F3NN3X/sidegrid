@@ -558,6 +558,7 @@ One building block of a widget. Its first word says which.
 - `toggle`: Toggle. A switch that sends a command.
 - `divider`: Divider. A thin line between two elements.
 - `draw`: Draw. Something the widget's script draws.
+- `piece`: PieceElement. A shared part of your own, by its name.
 
 ## Col
 
@@ -1282,6 +1283,17 @@ Something the widget's script draws. Only in a widget with a script.
 It starts with the word `draw`.
 
 - `draw` (Id, needed): A name from draws.
+
+It also takes everything in ElementCommon.
+
+## PieceElement
+
+A shared part of your own, by its name. Only in widgets of your own: a file that is shared holds what is in it instead.
+
+It starts with the word `piece`.
+
+- `piece` (Id, needed): Which one.
+- `with` (object of text, by name): What differs here, by the ids of its takes. A value can also be one of this widget: item.load, set.which.
 
 It also takes everything in ElementCommon.
 

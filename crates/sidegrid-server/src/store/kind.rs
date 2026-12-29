@@ -15,13 +15,15 @@ pub enum Kind {
     Library,
     Screens,
     Widgets,
+    /// A shared part, which widgets of the user's own have in them.
+    Pieces,
     Themes,
     /// What the user changed about a theme, a file per theme. Its id is the package and the theme: `sidegrid/classic`.
     Changes,
 }
 
 impl Kind {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::Settings,
         Self::Displays,
         Self::Connections,
@@ -29,6 +31,7 @@ impl Kind {
         Self::Library,
         Self::Screens,
         Self::Widgets,
+        Self::Pieces,
         Self::Themes,
         Self::Changes,
     ];
@@ -43,6 +46,7 @@ impl Kind {
             Self::Library => "library",
             Self::Screens => "screens",
             Self::Widgets => "widgets",
+            Self::Pieces => "pieces",
             Self::Themes => "themes",
             Self::Changes => "changes",
         }
@@ -58,6 +62,7 @@ impl Kind {
             Self::Library => "the tags of your library",
             Self::Screens => "this screen",
             Self::Widgets => "this widget",
+            Self::Pieces => "this shared part",
             Self::Themes => "this theme",
             Self::Changes => "your changes to this theme",
         }
@@ -68,6 +73,7 @@ impl Kind {
         match self {
             Self::Screens => Place::Screen("").title(),
             Self::Widgets => Place::Widget("").title(),
+            Self::Pieces => Place::Piece("").title(),
             Self::Themes => Place::Theme("").title(),
             Self::Changes => Place::Changes("", "").title(),
             single => Place::State(single.word()).title(),
@@ -82,7 +88,12 @@ impl Kind {
     /// Whether another PC that edits may read and change it. Every kind has to be decided here.
     pub fn is_for_editors(self) -> bool {
         match self {
-            Self::Screens | Self::Widgets | Self::Themes | Self::Changes | Self::Library => true,
+            Self::Screens
+            | Self::Widgets
+            | Self::Pieces
+            | Self::Themes
+            | Self::Changes
+            | Self::Library => true,
             Self::Settings | Self::Displays | Self::Connections | Self::Alerts => false,
         }
     }
@@ -94,7 +105,10 @@ impl Kind {
 
     /// Whether each one is a folder that can be thrown away.
     pub fn is_item(self) -> bool {
-        matches!(self, Self::Screens | Self::Widgets | Self::Themes)
+        matches!(
+            self,
+            Self::Screens | Self::Widgets | Self::Pieces | Self::Themes
+        )
     }
 }
 
@@ -197,6 +211,7 @@ impl Doc {
         match self.kind {
             Kind::Screens => Place::Screen(self.id()),
             Kind::Widgets => Place::Widget(self.id()),
+            Kind::Pieces => Place::Piece(self.id()),
             Kind::Themes => Place::Theme(self.id()),
             Kind::Changes => {
                 let (package, theme) = self.id().split_once('/').unwrap_or_default();

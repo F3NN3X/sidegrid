@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Piece",
+  "description": "piece.json: a shared part, used in several widgets of your own. In the app it is called a shared part.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": 1,
+      "description": "The version of the format."
+    },
+    "savedBy": {
+      "$ref": "saved-by.schema.json",
+      "description": "The version of Sidegrid that saved it. Sidegrid writes it."
+    },
+    "title": {
+      "type": "string",
+      "description": "The name people see.",
+      "minLength": 1,
+      "maxLength": 60,
+      "pattern": "\\S"
+    },
+    "icon": {
+      "$ref": "icon-name.schema.json",
+      "description": "Its icon in the studio."
+    },
+    "takes": {
+      "type": "array",
+      "items": {
+        "$ref": "take.schema.json"
+      },
+      "description": "What may differ from place to place.",
+      "maxItems": 12
+    },
+    "view": {
+      "$ref": "element.schema.json",
+      "description": "What it shows. A take stands where the name of a value or a text in braces can stand: take.value, {take.label}. It has no names of its own (id, optional) in it, and no other shared part."
+    }
+  },
+  "required": [
+    "format",
+    "title",
+    "view"
+  ],
+  "additionalProperties": false
+}

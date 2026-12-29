@@ -36,6 +36,7 @@ fn counts(counts: &Counts) -> WireBackupCounts {
     WireBackupCounts {
         screens: counts.screens,
         widgets: counts.widgets,
+        pieces: Some(counts.pieces),
         themes: counts.themes,
         changes: counts.changes,
         files: counts.files,

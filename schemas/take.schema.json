@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Take",
+  "description": "Something that may differ in each place a shared part is used. Read it as take. and its id.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "id.schema.json",
+      "description": "What the shared part calls it. Never change it once it is used."
+    },
+    "title": {
+      "type": "string",
+      "description": "The name people see.",
+      "minLength": 1,
+      "maxLength": 60,
+      "pattern": "\\S"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "value",
+        "text"
+      ],
+      "description": "value: the name of a value, such as cpu.load. text: words, with values in braces if you like."
+    },
+    "default": {
+      "type": "string",
+      "description": "What it is where a widget doesn't say. Without it every widget has to.",
+      "maxLength": 400
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "type"
+  ],
+  "additionalProperties": false
+}

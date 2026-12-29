@@ -24,6 +24,8 @@ const MOST_PACKAGES: usize = 500;
 pub struct Counts {
     pub screens: u64,
     pub widgets: u64,
+    /// The shared parts in them.
+    pub pieces: u64,
     pub themes: u64,
     /// What was changed about a theme.
     pub changes: u64,
@@ -87,6 +89,7 @@ fn counted<'a>(
         match Doc::at(&small).map(|doc| doc.kind) {
             Some(Kind::Screens) => counts.screens += 1,
             Some(Kind::Widgets) => counts.widgets += 1,
+            Some(Kind::Pieces) => counts.pieces += 1,
             Some(Kind::Themes) => counts.themes += 1,
             Some(Kind::Changes) => counts.changes += 1,
             Some(Kind::Alerts) => counts.alerts = length(read(name), "alerts"),

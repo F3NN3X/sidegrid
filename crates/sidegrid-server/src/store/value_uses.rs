@@ -180,6 +180,7 @@ impl Store {
         for kind in [
             Kind::Screens,
             Kind::Widgets,
+            Kind::Pieces,
             Kind::Themes,
             Kind::Changes,
             Kind::Alerts,

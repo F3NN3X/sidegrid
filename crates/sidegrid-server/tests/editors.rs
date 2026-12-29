@@ -477,6 +477,16 @@ fn web_widgets_stay_as_they_are(server: &Server, editor: &Editor) {
     assert!(own.status < 300);
     let back = server.ask("POST", "/api/files/widgets/page/back", &from, b"");
     assert_eq!((back.status, code(&back).as_str()), (403, "this-pc"));
+    // A shared part is no way round it: not with a page of its own, nor with one that says its address in the widget.
+    let part = |view: Value| json!({ "format": 1, "title": "Part", "takes": [{ "id": "at", "title": "At", "type": "text", "default": "x" }], "view": view });
+    let web = part(json!({ "web": "https://example.com/{take.at}" }));
+    editor.may_not_say("pieces/web", &web);
+    editor.may_say("pieces/plain", &part(json!({ "text": "{take.at}" })));
+    put(server, "pieces/web", &web);
+    editor.may_not_say("pieces/web", &part(json!({ "text": "{take.at}" })));
+    let of = |piece: &str| json!({ "format": 1, "title": "Its", "icon": "cpu", "view": { "piece": piece, "with": { "at": "{calendar.next}" } } });
+    editor.may_not_say("widgets/its", &of("web"));
+    editor.may_say("widgets/its", &of("plain"));
     // Of one that isn't there nobody knows what it is once it is back.
     editor.may_not_say("screens/web", &screen_with(&json!([card("Theirs")])));
 }

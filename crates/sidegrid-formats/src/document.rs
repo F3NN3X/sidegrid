@@ -4,7 +4,7 @@ use crate::known::{Known, plugin_of};
 use crate::package::{embedded_catalog, embedded_known};
 use crate::screen::{self, Around};
 use crate::used::Used;
-use crate::{changes, explain, names, state, theme, widget};
+use crate::{changes, explain, names, piece, state, theme, widget};
 use serde_json::Value;
 use std::path::Path;
 
@@ -15,6 +15,8 @@ pub enum Place<'a> {
     State(&'a str),
     Screen(&'a str),
     Widget(&'a str),
+    /// A shared part.
+    Piece(&'a str),
     Theme(&'a str),
     /// What the user changed in a theme: its package, and its id there.
     Changes(&'a str, &'a str),
@@ -27,6 +29,7 @@ impl Place<'_> {
             Self::State(name) => format!("state/{name}.json"),
             Self::Screen(id) => format!("mine/screens/{id}/screen.json"),
             Self::Widget(id) => format!("mine/widgets/{id}/widget.json"),
+            Self::Piece(id) => format!("mine/pieces/{id}/piece.json"),
             Self::Theme(id) => format!("mine/themes/{id}/theme.json"),
             Self::Changes(package, theme) => format!("mine/changes/{package}/{theme}.json"),
         }
@@ -38,6 +41,7 @@ impl Place<'_> {
             Self::State(name) => state::title(name),
             Self::Screen(_) => "Screen",
             Self::Widget(_) => "Widget",
+            Self::Piece(_) => "Piece",
             Self::Theme(_) => "Theme",
             Self::Changes(..) => "ThemeChanges",
         }
@@ -114,7 +118,28 @@ fn check(root: &Path, place: Place<'_>, doc: &Value) -> Vec<Finding> {
     let mut used = Used::default();
     let mut packages = vec![&mine, embedded_known()];
     match place {
+        Place::Piece(_) => {
+            if let Some(alone) = piece::check(doc, &mut sink) {
+                widget::check(&alone, dir, &scope, false, &mut used, &mut sink);
+            }
+        }
         Place::Widget(_) => {
+            let filled = piece::has_any(doc).then(|| piece::fill(doc.clone(), &mine.pieces));
+            let (filled, problems) = filled.unzip();
+            for own in problems.into_iter().flatten() {
+                if own.is_left_over {
+                    sink.warning(Rule::Names, &own.at, own.problem, own.fix);
+                } else {
+                    sink.error(Rule::Names, &own.at, own.problem, own.fix);
+                }
+            }
+            if let Some(filled) = &filled {
+                explain::check("Widget", filled, &mut sink);
+                if sink.capped {
+                    return sink.findings;
+                }
+            }
+            let doc = filled.as_ref().unwrap_or(doc);
             let package = plugin_of(doc);
             let found = package.and_then(|of| Known::installed_of(root, |id| id == of).pop());
             let found = found.filter(|known| known.plugin.is_some());

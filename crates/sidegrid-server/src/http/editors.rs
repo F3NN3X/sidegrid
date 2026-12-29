@@ -8,8 +8,8 @@ use crate::pc;
 use crate::store::{Doc, Kind, Refused, Store};
 use axum::http::StatusCode;
 use serde_json::{Map, Value};
-use sidegrid_formats::Known;
 use sidegrid_formats::screen::part_folder;
+use sidegrid_formats::{Known, piece};
 use std::sync::Arc;
 
 /// Why it can't save, copy, delete or bring back such a widget.
@@ -118,6 +118,11 @@ fn is_carrier(store: &Store, name: &str) -> bool {
     doc.is_none_or(|doc| carries(&doc))
 }
 
+/// Whether it is what a widget draws, or a part of that.
+fn is_drawn(kind: Kind) -> bool {
+    matches!(kind, Kind::Widgets | Kind::Pieces)
+}
+
 fn stored(store: &Store, kind: Kind, id: &str) -> Result<Option<Value>, Refused> {
     now(store, &Doc::new(kind, Some(id))?)
 }
@@ -136,8 +141,19 @@ fn now(store: &Store, doc: &Doc) -> Result<Option<Value>, Refused> {
 /// Why this can't be what is saved of it from now on.
 fn why_not(store: &Store, doc: &Doc, new: &Value) -> Result<Option<&'static str>, Refused> {
     let old = now(store, doc)?.unwrap_or_default();
-    if doc.kind == Kind::Widgets && (carries(new) || carries(&old)) {
+    if is_drawn(doc.kind) && (carries(new) || carries(&old)) {
         return Ok(Some(WIDGET));
+    }
+    // One with a shared part has what that has, and says there which address it is.
+    if doc.kind == Kind::Widgets {
+        let mine = store.within(|root| Known::read(&root.join("mine"), "mine"));
+        if [new, &old]
+            .map(|own| piece::filled_in(own.clone(), &mine.pieces))
+            .iter()
+            .any(carries)
+        {
+            return Ok(Some(WIDGET));
+        }
     }
     let had = addresses(&old);
     if !addresses(new).iter().all(|one| had.contains(one)) {
@@ -174,7 +190,7 @@ pub async fn may_say(
 
 /// Whether it may delete this. Another one with its name would have cards that were made for that one, once this is back.
 pub async fn may_delete(shared: &Arc<Shared>, caller: &Caller, doc: &Doc) -> Result<(), Wrong> {
-    if doc.kind != Kind::Widgets || !matches!(caller, Caller::Editor { .. }) {
+    if !is_drawn(doc.kind) || !matches!(caller, Caller::Editor { .. }) {
         return Ok(());
     }
     let doc = doc.clone();
@@ -192,7 +208,7 @@ pub async fn may_put_back(
     doc: &Doc,
     version: &str,
 ) -> Result<(), Wrong> {
-    if doc.kind != Kind::Widgets || !matches!(caller, Caller::Editor { .. }) {
+    if !is_drawn(doc.kind) || !matches!(caller, Caller::Editor { .. }) {
         return Ok(());
     }
     let (doc, version) = (doc.clone(), version.to_string());
@@ -214,7 +230,7 @@ pub fn may_call(title: &str) -> Result<(), Wrong> {
 
 /// Whether it may have a copy of this.
 pub fn may_copy(kind: Kind, doc: &Value) -> Result<(), Refused> {
-    match kind == Kind::Widgets && carries(doc) {
+    match is_drawn(kind) && carries(doc) {
         true => Err(Refused::Unusable(WIDGET.into())),
         false => Ok(()),
     }
