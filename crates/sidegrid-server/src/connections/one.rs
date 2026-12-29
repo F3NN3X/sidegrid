@@ -163,7 +163,7 @@ impl One {
             return Err(Lacks::Address);
         }
         if kind
-            .needs()
+            .needs(&self.fields)
             .any(|name| !self.secrets.iter().any(|s| s == name))
         {
             return Err(Lacks::Key);

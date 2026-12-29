@@ -16,6 +16,8 @@ pub const FIELDS: [&str; 7] = [
     "seal-password",
     "community",
 ];
+/// Those of them that are secrets.
+pub const SECRETS: [&str; 3] = ["password", "seal-password", "community"];
 /// The users, the words and what each may do on the device.
 const OWN_USERS: &str = "1.3.6.1.6.3.";
 /// Seconds between two questions, at least. Devices with little room for it get slow otherwise.

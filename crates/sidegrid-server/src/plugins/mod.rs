@@ -4,6 +4,7 @@
 //! What runs is the text that was held against what the user said yes to, and nothing that is read later. A package that can't be used
 //! runs nothing. A connection that is another one, or whose package is, gets a new script, and the old one is over before that begins.
 mod command;
+mod device;
 mod door;
 mod fit;
 mod keys;
@@ -310,14 +311,14 @@ impl Plugins {
             .remove_own_file(&notes_of(package_of(belongs), id));
     }
 
-    /// Asks once with a connection that isn't saved. When it doesn't work: why, and the certificate that
-    /// nobody accepted. It can take a minute, so not to be called from a task.
+    /// Asks once with a connection that isn't saved, and gives what a device calls itself. When it doesn't work: why, and the certificate
+    /// that nobody accepted. It can take a minute, so not to be called from a task.
     pub fn attempt(
         &self,
         belongs: &str,
         connection: Connection,
         saved: Option<&str>,
-    ) -> Result<(), (String, Option<String>)> {
+    ) -> Result<Option<String>, (String, Option<String>)> {
         let package = package_of(belongs);
         let gone = || ("What it belongs to isn't here.".to_string(), None);
         let brought = lock(&self.packages).brought.get(package).cloned();
@@ -330,6 +331,9 @@ impl Plugins {
         let one = self.one(same, brought, saved.unwrap_or(belongs));
         let one = one.map_err(|why| (why, None))?;
         let kind = one.kind["id"].as_str().unwrap_or_default();
+        let device = one.door.device.as_ref();
+        let name = device.map(|device| self.net.block_on(device.name()));
+        let name = name.transpose().map_err(|no| (no.plain(), None))?;
         let mut last = Map::new();
         let mut runs = Runs::new(&one, self.helper(package), self.net.clone());
         for ask in worker::tried(&one.brought.plugin, kind) {
@@ -341,7 +345,7 @@ impl Plugins {
             });
             last.insert(ask, done?.1);
         }
-        Ok(())
+        Ok(name.flatten())
     }
 
     fn running(&self, source: &str) -> Option<Arc<One>> {

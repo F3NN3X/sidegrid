@@ -13,8 +13,8 @@ use url::Url;
 
 /// How long nobody signs in again with a name and a password that weren't taken, up to [`DAY`]. Some servers lock out whoever tries a few
 /// times, and some count those without an end.
-const REFUSED: Duration = Duration::from_secs(30 * 60);
-const DAY: Duration = Duration::from_secs(24 * 3600);
+pub(super) const REFUSED: Duration = Duration::from_secs(30 * 60);
+pub(super) const DAY: Duration = Duration::from_secs(24 * 3600);
 /// The same when the server said nothing of them, or wasn't ready, up to [`REFUSED`].
 const QUIET: Duration = Duration::from_secs(60);
 /// How long a refusal is taken as it is when a new session changed nothing. It is twice as long each time, up to [`REFUSED`]: some servers
@@ -36,7 +36,7 @@ pub struct Signed {
 
 /// A time in which nobody signs in. Each is twice as long as the one before it, until something went well.
 #[derive(Clone, Copy)]
-struct Pause {
+pub(super) struct Pause {
     until: Option<Instant>,
     next: Duration,
     first: Duration,
@@ -44,7 +44,7 @@ struct Pause {
 }
 
 impl Pause {
-    fn new(first: Duration, longest: Duration) -> Self {
+    pub fn new(first: Duration, longest: Duration) -> Self {
         Self {
             until: None,
             next: first,
@@ -53,16 +53,16 @@ impl Pause {
         }
     }
 
-    fn is_on(&self) -> bool {
+    pub fn is_on(&self) -> bool {
         self.until.is_some_and(|until| Instant::now() < until)
     }
 
-    fn begin(&mut self) {
+    pub fn begin(&mut self) {
         self.until = Some(Instant::now() + self.next);
         self.next = (self.next * 2).min(self.longest);
     }
 
-    fn end(&mut self) {
+    pub fn end(&mut self) {
         *self = Self::new(self.first, self.longest);
     }
 }

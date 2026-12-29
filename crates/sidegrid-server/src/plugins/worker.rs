@@ -232,6 +232,9 @@ impl Worker {
         if self.one.is_over() {
             return;
         }
+        for line in runs.cuts.take() {
+            self.write(line);
+        }
         self.due[at].note = runs.repeats.take().then_some(REPEATS);
         let went = done.map(|(outcome, got)| {
             self.keep(at, outcome);

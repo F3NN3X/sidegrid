@@ -22,7 +22,7 @@
     },
     "address": {
       "type": "string",
-      "pattern": "^https?://\\S+$",
+      "pattern": "^(https?|snmp)://\\S+$",
       "maxLength": 300,
       "description": "Where it is."
     },

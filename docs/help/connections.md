@@ -8,6 +8,13 @@ Connections that need attention appear first, followed by those providing data, 
 
 Some packages keep a live connection open, so a change shows at once. When you install one, Sidegrid shows you what it connects to and what it sends there each time. If the connection is lost, its card says **Live connection lost** and Sidegrid opens it again by itself. Until then it reads every few seconds if the package can, and otherwise the values are shown as old and then as `–`. After five minutes in which nothing uses its values, the connection rests until something does.
 
+**Devices over SNMP.** Some packages read a NAS, switch, router or UPS over SNMP. Turn SNMP on in the device's own settings and add a user there. Then enter the device's address and choose the version the device uses:
+
+- **SNMP v3** signs in with a user and a password, and encrypts what is read when you choose an encryption. Choose the same sign-in method and encryption as on the device. Those marked "old" are for devices that have nothing better.
+- **SNMP v2c** isn't encrypted. Its community works like a password that anyone on your network can read, so use one that you use nowhere else.
+
+Sidegrid can only read a device this way and never changes anything on it. It works only for devices on your own network. If there is no answer, check the address and that SNMP is on. With v2c, a wrong community gives no answer either.
+
 Rust Panel and InfoPanel 2 stand at the top, under **Sensors of this PC**. Rust Panel needs nothing on this PC, and on another one only a code: see [Sensor source](values.md#sensor-source). Both can be used at once: see [Values of both programs at once](values.md#values-of-both-programs-at-once).
 
 <!-- made: connections -->

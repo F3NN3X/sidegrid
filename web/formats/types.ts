@@ -10059,9 +10059,24 @@ export interface WireConnectionKind {
   decks?: boolean;
   fields: ConnectionField[];
   /**
+   * Fields that are asked for only while another one is something. Of several for one field all have to be so.
+   */
+  onlyWith?: WireOnlyWith[];
+  /**
    * How to get the key or turn it on, step by step.
    */
   setup?: string[];
+}
+export interface WireOnlyWith {
+  field: string;
+  /**
+   * The field it depends on, a choice.
+   */
+  with: string;
+  /**
+   * What that one can be.
+   */
+  is: string[];
 }
 /**
  * The body of PUT /api/connections/{id}/off.

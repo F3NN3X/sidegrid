@@ -6,6 +6,7 @@
 mod account;
 mod change;
 mod decks;
+pub mod device;
 mod flow;
 pub mod kinds;
 mod one;

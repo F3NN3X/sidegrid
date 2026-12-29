@@ -71,6 +71,36 @@
               "$ref": "../connection-field.schema.json"
             }
           },
+          "onlyWith": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "title": "WireOnlyWith",
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "with": {
+                  "type": "string",
+                  "description": "The field it depends on, a choice."
+                },
+                "is": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "What that one can be."
+                }
+              },
+              "required": [
+                "field",
+                "with",
+                "is"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Fields that are asked for only while another one is something. Of several for one field all have to be so."
+          },
           "setup": {
             "type": "array",
             "items": {

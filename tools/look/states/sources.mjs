@@ -87,6 +87,51 @@ const called = (all) => ({
     one.id === "pc" ? { ...one, given: one.title, title: "The tower", hidden: true } : one,
   ),
 });
+/** A device that speaks SNMP, with the fields that the app brings itself. */
+const either = (...all) => all.map((value) => ({ value, title: value }));
+const nas = {
+  ...{ for: "made.up/snmp", title: "NAS over SNMP", address: "yours", example: "192.168.1.20" },
+  setup: ["Open the control panel of your NAS and turn on SNMP.", "Add a user with SHA and AES."],
+  fields: [
+    {
+      ...{ type: "choice", id: "version", title: "Version", default: "3" },
+      options: [
+        { value: "3", title: "SNMP v3 (encrypted)" },
+        { value: "2c", title: "SNMP v2c (not encrypted)" },
+      ],
+    },
+    { type: "text", id: "user", title: "User" },
+    ...[
+      { type: "choice", id: "sign", title: "Sign-in method", default: "SHA-256", options: either("SHA-256", "SHA-1") },
+    ],
+    { type: "secret", id: "password", title: "Password" },
+    ...[{ type: "choice", id: "seal", title: "Encryption", default: "AES-128", options: either("AES-128", "none") }],
+    { type: "secret", id: "seal-password", title: "Encryption password" },
+    {
+      type: "secret",
+      id: "community",
+      title: "Community",
+      hint: "Sent unencrypted, so anyone on your network can read it.",
+    },
+  ],
+  onlyWith: [
+    ...["user", "sign", "password", "seal", "seal-password"].map((field) => ({ field, with: "version", is: ["3"] })),
+    { field: "seal-password", with: "seal", is: ["AES-128"] },
+    { field: "community", with: "version", is: ["2c"] },
+  ],
+};
+const device = {
+  ...{ ...OFF, id: "nas", title: "Attic NAS", for: nas.for, state: "ok", address: "snmp://192.0.2.20:161" },
+  ...{ fields: { version: "3", user: "reader", seal: "AES-128" }, secrets: ["password", "seal-password"] },
+};
+const withDevice = {
+  "/api/connections": { connections: [device] },
+  "/api/connection-kinds": ({ kinds }) => ({ kinds: [...kinds, nas] }),
+};
+const openDevice = async (p) => {
+  await button(card(p, "Attic NAS"), "Attic NAS").click();
+  await p.getByLabel("Encryption password").waitFor();
+};
 const unsure = [{ kind: "screens", id: "mine/hall", title: "Hall" }];
 /** As the settings have it. It is only shown: nothing here asks it. */
 const RUST_PANEL = "http://127.0.0.1:39210";
@@ -269,6 +314,26 @@ export const states = [
     act: async (p) => {
       await button(p, "Club").click();
       await p.getByLabel("Upcoming appointment window (minutes)", { exact: true }).waitFor();
+    },
+  },
+  {
+    name: "device",
+    answers: withDevice,
+    until: text("Attic NAS"),
+    act: openDevice,
+  },
+  {
+    // Another version asks for something else, and the rest is gone.
+    name: "device-open",
+    answers: withDevice,
+    until: text("Attic NAS"),
+    act: async (p) => {
+      await openDevice(p);
+      await p.getByLabel("Encryption", { exact: true }).selectOption("none");
+      await p.getByLabel("Encryption password").waitFor({ state: "detached" });
+      await p.getByLabel("Version").selectOption("2c");
+      await p.getByLabel("Community").waitFor();
+      await p.getByLabel("User", { exact: true }).waitFor({ state: "detached" });
     },
   },
   {

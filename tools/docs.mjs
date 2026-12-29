@@ -231,6 +231,8 @@ const PAGES = [
       "connection-field",
       "ask",
       "request",
+      "snmp-value",
+      "snmp-column",
       "live",
       "live-match",
       "auth",
