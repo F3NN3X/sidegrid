@@ -21,6 +21,8 @@ use tokio::time::Instant;
 
 /// How often it looks at whether a page wants the meters, so that they start within about a quarter of a second.
 const WANTED_EVERY: Duration = Duration::from_millis(250);
+/// How long Windows has to use a device that was chosen.
+const TAKES: Duration = Duration::from_secs(3);
 /// How long nobody has to want a measure before it is turned off, so that a page that comes and goes does not start and stop
 /// the capture each time.
 const LINGER: Duration = Duration::from_secs(2);
@@ -256,7 +258,7 @@ impl<M: Machine> Audio<M> {
                 muted: command.on().unwrap_or(!channel.muted),
             }]),
             "audio.use" if channel.kind != Kind::App => Ok(vec![Act::Use { id }]),
-            "audio.use" => Err("an app cannot be the output in use".into()),
+            "audio.use" => Err("an app cannot be chosen as the output or microphone".into()),
             _ => Err("it is not a command of the sound source".into()),
         }
     }
@@ -297,6 +299,7 @@ impl<M: Machine> Source for Audio<M> {
             let mut chosen = pitch::Chosen::default();
             let mut wanted = crate::ticker::every(WANTED_EVERY);
             let (mut waiting, mut refused) = (false, false);
+            let mut used = None;
             context.publish(channel_readings(&channels));
             context.publish(self.solo_readings(&channels));
             context.state(state_of(waiting, refused));
@@ -330,6 +333,9 @@ impl<M: Machine> Source for Audio<M> {
                         Some(asked) => match self.acts(&asked.command, &self.effective(&channels)) {
                             Ok(acts) => {
                                 self.remember(&acts);
+                                if let [Act::Use { id }] = acts.as_slice() {
+                                    used = Some((id.clone(), Instant::now()));
+                                }
                                 acts.into_iter().for_each(&link.send);
                                 context.publish(self.solo_readings(&channels));
                                 asked.answer(Ok(()));
@@ -347,6 +353,9 @@ impl<M: Machine> Source for Audio<M> {
                         if hung != waiting {
                             waiting = hung;
                             context.state(state_of(waiting, refused));
+                        }
+                        if not_taken(&mut used, &channels) {
+                            context.log("audio.use: Windows didn't take the device that was chosen, for everything or for calls");
                         }
                         let (meters, spectrum) = (context.wanted("audio.devices"), context.wanted("audio.spectrum"));
                         let before = measuring.clone();
@@ -397,6 +406,21 @@ fn state_of(is_waiting: bool, is_refused: bool) -> State {
     State::Ok {
         note: is_refused.then(|| note.to_string()),
     }
+}
+
+/// Whether the device that was chosen still isn't the one Windows uses, as when it was unplugged in between. Said once. Nobody waits for this:
+/// the command was answered before.
+fn not_taken(used: &mut Option<(String, Instant)>, channels: &[Channel]) -> bool {
+    let Some((id, since)) = used else {
+        return false;
+    };
+    let is_taken = |c: &Channel| c.id == *id && c.in_use && c.for_calls;
+    let is_over = channels.iter().any(is_taken);
+    let is_late = !is_over && since.elapsed() >= TAKES;
+    if is_over || is_late {
+        *used = None;
+    }
+    is_late
 }
 
 /// Follows what is wanted: on at once, off after `LINGER`. Some(on) when it changed.

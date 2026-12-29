@@ -159,7 +159,7 @@ async fn a_made_up_machine_is_read_commanded_and_measured_only_while_wanted() {
         ]
     );
     let log = host.log().join("\n");
-    assert!(log.contains("an app cannot be the output in use"));
+    assert!(log.contains("an app cannot be chosen as the output or microphone"));
     assert!(log.contains("that channel is gone"));
     assert!(log.contains("it needs a number as value"));
     // Nobody wants the meters any more: they go off after a while, not at once, and leave nothing old.
@@ -481,9 +481,20 @@ async fn a_microphone_is_chosen_as_an_output_is_and_the_one_for_calls_is_told_ap
             id: "input:head".into()
         }]
     );
-    channels.send_replace(Some(vec![input("input:head", true, true)]));
+    let desk = input("input:desk", false, false);
+    channels.send_replace(Some(vec![input("input:head", true, true), desk]));
     settle().await;
     assert_eq!(host.values()["audio.input.id"], json!("input:head"));
+    tokio::time::sleep(TAKES * 2).await;
+    assert!(host.log().is_empty(), "Windows took it");
+    // One that Windows doesn't take, such as one unplugged just then, is said once, and not which.
+    running.command(Command {
+        name: "audio.use".into(),
+        with: json!({ "channel": "input:desk" }),
+    });
+    tokio::time::sleep(TAKES * 3).await;
+    let log = host.log();
+    assert!(log.len() == 1 && log[0].contains("didn't take") && !log[0].contains("desk"));
     channels.send_replace(Some(Vec::new()));
     settle().await;
     assert_eq!(host.values()["audio.input.calls.id"], Value::Null);
