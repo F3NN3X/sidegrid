@@ -2,6 +2,7 @@
 
 ## Next
 
+- Web pages on a card respond to touchscreens that Sidegrid reads over USB: tap, scroll and use two fingers. This works on displays that are windows of the Sidegrid app, not in a browser or Rust Panel. As with a mouse, a touch on the web page no longer runs the card's own tap, hold or swipe action.
 - When a server refuses the key of a connection from a package, Sidegrid no longer sends it again every few minutes, which could get you locked out. It waits 30 minutes, and longer each time. If the server refuses only some readings, the others go on. **Save** tries at once.
 
 ## 2026.1229.1-beta.1, 29 December 2026

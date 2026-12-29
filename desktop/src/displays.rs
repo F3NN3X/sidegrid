@@ -1,8 +1,10 @@
 //! Our own windows on monitors: a display that is a `window` has one, which fills its monitor with the display's page. Which there should be
 //! follows from the displays and the monitors alone (`wanted`), and is looked at again and again, so one is back after a crash, a restart
 //! or a cable that was out. The key of its page is another one each time, and is only in the page's address. In such a page a stranger's
-//! can be, so no window here has anything in `capabilities/`.
+//! can be, so no window here has anything in `capabilities/` but one command, which asks for that key: see `fingers`.
 use crate::engine;
+use crate::fingers;
+use crate::numbers;
 use crate::running;
 use crate::server::Keeper;
 use crate::still::{self, Rect};
@@ -14,23 +16,17 @@ use sidegrid_server::log;
 use sidegrid_server::pc::monitors::{self, Monitor};
 use sidegrid_server::run_file::Run;
 use sidegrid_server::store::disk;
-use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
-use tauri::http::Response;
 use tauri::webview::NewWindowResponse;
 use tauri::{AppHandle, Manager, Url, WebviewUrl, WebviewWindow, WindowEvent};
 
-/// What the names of these windows begin with. No name in `capabilities/` does.
+/// What the names of these windows begin with. In `capabilities/` only `display.json` is for them.
 const FRONT: &str = "display-";
-/// The same for the numbers that are shown on the monitors.
-const NUMBER: &str = "number-";
-/// What a number's page has as its address: `http://number.localhost/2`.
-pub const SCHEME: &str = "number";
 
 /// How often it is looked, and how soon again when the monitors are others now: they are only believed once they stay for so long.
 const LOOK: Duration = Duration::from_secs(2);
@@ -41,8 +37,6 @@ const AGAIN: Duration = Duration::from_secs(5);
 const LONGEST: Duration = Duration::from_secs(300);
 /// How long one stays away whose engine ended again and again.
 const AWAY: Duration = Duration::from_secs(120);
-/// How long the numbers are there.
-const NUMBERS: Duration = Duration::from_secs(4);
 
 /// One window as it should be.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -254,6 +248,14 @@ impl Displays {
         self.look();
     }
 
+    /// Whether this is the key of the page in this window, and the window is on its monitor.
+    pub fn is_shown(&self, label: &str, key: &str) -> bool {
+        let id = label.strip_prefix(FRONT).unwrap_or_default();
+        let open = lock(&self.open);
+        open.get(id)
+            .is_some_and(|is| !is.is_hidden && keys::same(&keys::hash(key), &is.key))
+    }
+
     /// Something is another way now, so it doesn't wait for the next look.
     fn look(&self) {
         let _ = self.wake.send(());
@@ -287,7 +289,7 @@ impl Displays {
 
 /// Whether a window is one of these. They aren't the user's to work with: nothing that is for the others is for them.
 pub fn is_one(label: &str) -> bool {
-    label.starts_with(FRONT) || label.starts_with(NUMBER)
+    label.starts_with(FRONT) || label.starts_with(numbers::FRONT)
 }
 
 /// The displays as they are kept. None while the file can't be read: then all stays as it is.
@@ -449,6 +451,7 @@ fn hide(displays: &Displays, id: &str, window: &WebviewWindow) {
     if let Some(is) = lock(&displays.open).get_mut(id) {
         is.is_hidden = true;
     }
+    fingers::let_go(window);
     still::hide(window);
 }
 
@@ -531,6 +534,7 @@ fn create(
     lock(&displays.open).insert(id.to_string(), is);
     still::make(&window);
     engine::watch(&window);
+    engine::shows_no_menu(&window);
     let (of, name) = (window.clone(), id.to_string());
     window.on_window_event(move |event| {
         if let WindowEvent::Moved(_)
@@ -558,69 +562,6 @@ pub fn engine_ended(app: &AppHandle, label: &str, comes: bool) {
         engine::go(app, &window);
     }
     displays.look();
-}
-
-/// The page of a number: what its address says, when that is a number.
-pub fn number(path: &str) -> Response<Cow<'static, [u8]>> {
-    let number: u8 = path.trim_start_matches('/').parse().unwrap_or_default();
-    let page = format!(
-        "<!doctype html><meta charset=\"utf-8\"><title>{number}</title><style>html{{height:100%;display:grid;place-items:center;background:#09090b;color:#fafafa;font:600 70vmin system-ui;line-height:1}}body{{margin:0}}</style>{number}"
-    );
-    let answer = Response::builder()
-        .header("content-type", "text/html; charset=utf-8")
-        .header(
-            "content-security-policy",
-            "default-src 'none'; style-src 'unsafe-inline'",
-        )
-        .body(Cow::Owned(page.into_bytes()));
-    answer.expect("the headers are plain text")
-}
-
-/// Shows on each monitor which one it is, in the order in which the studio lists them.
-#[tauri::command(async)]
-pub fn number_monitors(app: AppHandle) {
-    let is_on = |label: &String| label.starts_with(NUMBER);
-    if app.webview_windows().keys().any(is_on) {
-        return;
-    }
-    let mut shown = Vec::new();
-    for (i, monitor) in monitors::all().iter().enumerate() {
-        match create_number(&app, i + 1, monitor) {
-            Ok(window) => shown.push(window),
-            Err(e) => log::say(&format!("a monitor's number can't be shown: {e}")),
-        }
-    }
-    std::thread::sleep(NUMBERS);
-    for window in shown {
-        let _ = window.destroy();
-    }
-}
-
-fn create_number(
-    app: &AppHandle,
-    number: usize,
-    monitor: &Monitor,
-) -> Result<WebviewWindow, Box<dyn std::error::Error>> {
-    let url: Url = format!("{SCHEME}://localhost/{number}").parse()?;
-    let label = format!("{NUMBER}{number}");
-    let window = windows::builder(app, &label, WebviewUrl::CustomProtocol(url), "webview")
-        .title(number.to_string())
-        .shadow(false)
-        .resizable(false)
-        .focused(false)
-        .focusable(false)
-        .skip_taskbar(true)
-        .build()?;
-    still::make(&window);
-    still::put(&window, middle(monitor), false);
-    Ok(window)
-}
-
-/// A square in the middle, a third as large as the monitor.
-fn middle(m: &Monitor) -> Rect {
-    let side = m.width.min(m.height) / 3;
-    let at = |from: i32, long: u32| from + ((long - side) / 2).cast_signed();
-    (at(m.x, m.width), at(m.y, m.height), side, side)
 }
 
 #[cfg(test)]
