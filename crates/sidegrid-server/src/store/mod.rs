@@ -55,6 +55,7 @@ pub use settings::{settings, written};
 pub use value_uses::names;
 pub use watch::{EVERY as LOOKS_EVERY, Hears, Name};
 
+use crate::packages::sent;
 use crate::{clock, log};
 use backup::Instead;
 use health::Health;
@@ -1157,6 +1158,7 @@ impl Store {
         let is_from_file = backup::why(name) == Why::File;
         keys::keep(&self.root, is_from_file).inspect_err(forget)?;
         brought::settle(&self.root, is_from_file).inspect_err(forget)?;
+        sent::all_replaced(&self.root).inspect_err(forget)?;
         let before = restore::swap(&self.root, false).map_err(|stopped| {
             self.halfway.store(stopped.halfway, Ordering::SeqCst);
             if stopped.halfway {

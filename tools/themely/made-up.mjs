@@ -271,6 +271,12 @@ export class MadeUp {
     return [...new Set(all)].sort(byNumber).reverse();
   };
 
+  /** Which checker it has now: the one that looked at whatever is there. */
+  get checksVersion() {
+    const all = [...this.packages.values()].flatMap((own) => [...own.versions, ...own.pulled]);
+    return [...all, ...this.submissions.values()].find((one) => one.checksVersion)?.checksVersion ?? null;
+  }
+
   /** The highest that wasn't refused, or none. */
   highest(id) {
     const refused = [...this.submissions.values()].filter((one) => one.id === id && one.status === "rejected");

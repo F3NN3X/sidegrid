@@ -157,6 +157,8 @@ export const states = [
     ],
   }),
   looked("look-more", { goes: "person", because: "more", more: look.may, others: true, costs: ["Holo"] }),
+  looked("look-pulled", { goes: "person", because: "pulled", before: undefined }),
+  looked("look-reworded", { goes: "person", because: "reworded" }),
   looked("look-stops", {
     findings: [
       { level: "warning", at: "themes/blue/theme.json: colors.text", problem: "Hard to read", fix: "make it lighter" },

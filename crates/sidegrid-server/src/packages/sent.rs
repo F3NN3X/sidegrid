@@ -140,16 +140,43 @@ pub fn read(root: &Path) -> Result<List, Refused> {
 
 /// Changes the list, one after the other.
 pub fn change(store: &Store, change: impl FnOnce(&mut List)) -> Result<(), Refused> {
-    store.alone(|root| {
-        let old = read(root)?;
-        let mut list = old.clone();
-        change(&mut list);
-        if list == old {
-            return Ok(());
+    store.alone(|root| rewrite(root, change))
+}
+
+fn rewrite(root: &Path, change: impl FnOnce(&mut List)) -> Result<(), Refused> {
+    let old = read(root)?;
+    let mut list = old.clone();
+    change(&mut list);
+    if list == old {
+        return Ok(());
+    }
+    let json = serde_json::to_vec_pretty(&list).map_err(|e| Refused::Failed(e.to_string()))?;
+    disk::write(root, &root.join(FILE), &json).map_err(|e| disk::refused(&e))
+}
+
+/// In the place of a version, for what went with everything else.
+const REPLACED: &str = "replaced";
+
+impl Own {
+    /// Nobody can tell any more whether what is called the same here is the same thing. Of a package that lies in a folder its own file says it.
+    fn is_replaced(&mut self) {
+        if !self.of.starts_with("packages ") {
+            self.gone.get_or_insert_with(|| REPLACED.into());
         }
-        let json = serde_json::to_vec_pretty(&list).map_err(|e| Refused::Failed(e.to_string()))?;
-        disk::write(root, &root.join(FILE), &json).map_err(|e| disk::refused(&e))
-    })
+    }
+}
+
+/// All that is the user's own is replaced now, by nothing or by what is in a backup: before the next version of anything that was sent, the
+/// user is asked once whether it is that. Only for who holds the store to themselves.
+pub fn all_replaced(root: &Path) -> Result<(), Refused> {
+    let changed = rewrite(root, |list| {
+        list.packages.values_mut().for_each(Own::is_replaced);
+    });
+    match changed {
+        // With a list that can't be read nothing is sent.
+        Err(Refused::Unusable(_)) => Ok(()),
+        changed => changed,
+    }
 }
 
 /// Something of the user's own was deleted, in this version. A new one can get its name, and is no next version of it.
@@ -187,7 +214,8 @@ pub fn from_backup(store: &Store, sent: &Value) -> Result<(), Refused> {
         return Ok(());
     };
     change(store, |list| {
-        for (id, own) in backup.packages {
+        for (id, mut own) in backup.packages {
+            own.is_replaced();
             let Some(here) = list.packages.get_mut(&id) else {
                 list.packages.insert(id, own);
                 continue;

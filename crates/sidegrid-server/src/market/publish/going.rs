@@ -24,12 +24,25 @@ impl Sender {
         id: &str,
         version: &str,
     ) -> Result<Value, Not> {
+        let told = self.standing_if_own(token, id, version).await?;
+        told.map_err(|(status, answer)| self.why_not(status, &answer, id))
+    }
+
+    /// The same, or what Themely said when it doesn't tell this account of this package. That says nothing of any other.
+    async fn standing_if_own(
+        &self,
+        token: &Secret,
+        id: &str,
+        version: &str,
+    ) -> Result<Result<Value, (u16, Value)>, Not> {
         let path = format!("{PACKAGES}/{id}?version={version}");
         let said = ask::any(&path, asked(token, Pace::Person)).await?;
+        let answer = || said.json();
         match said.status {
-            200 => Ok(said.json()["package"].take()),
+            200 => Ok(Ok(answer()["package"].take())),
             _ if ask::is_no_token(&said) => Err(self.over(token)),
-            status => Err(self.why_not(status, &said.json(), id)),
+            403 if answer()["error"]["code"] == "namespace_denied" => Ok(Err((403, answer()))),
+            status => Err(self.why_not(status, &answer(), id)),
         }
     }
 
@@ -145,7 +158,11 @@ impl Sender {
 
     /// Finds out whether one arrived that nobody heard of again, and keeps that. None: it didn't, or that isn't known yet.
     async fn settled(&self, id: &str, trying: Last, token: &Secret) -> Result<Option<Last>, Not> {
-        let there = self.standing(token, id, &trying.version).await?;
+        // It was sent by another account, and only that one can ask.
+        let there = self.standing_if_own(token, id, &trying.version).await?;
+        let Ok(there) = there else {
+            return Ok(None);
+        };
         let version = trying.version.as_str();
         let waiting = &there["waiting"];
         let mut last = Last {

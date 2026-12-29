@@ -12996,7 +12996,7 @@ export interface WireSendLook {
   /**
    * Why a person looks at it, or with goes: unknown, why one may.
    */
-  because?: "first" | "unpublished" | "more" | "other";
+  because?: "first" | "unpublished" | "more" | "reworded" | "pulled" | "other";
   /**
    * With because: more. What it may do that the version before can't.
    */

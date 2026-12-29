@@ -6,6 +6,7 @@ use crate::store::{Kind, Store};
 use serde_json::{Value, json};
 use sidegrid_formats::Known;
 use sidegrid_formats::private::{Cleaner, Left, Own, Parts};
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -49,6 +50,102 @@ fn line(left: Left, place: &str) -> Value {
     json!({ "say": what(left), "more": place })
 }
 
+/// What a package can have that is no text.
+const MEDIA: [&str; 7] = [".png", ".jpg", ".jpeg", ".webp", ".mp4", ".webm", ".woff2"];
+/// The files that are called the same in every package.
+const FIXED: [&str; 11] = [
+    "sidegrid.json",
+    "README.md",
+    "LICENSE",
+    "icon.svg",
+    "preview.png",
+    "plugin.json",
+    "plugin.js",
+    "widget.json",
+    "view.js",
+    "theme.json",
+    "screen.json",
+];
+
+/// What of the place of a file somebody chose, without what kind of file it is: `.md` is the end of web addresses too.
+fn chosen_name(file: &str) -> Option<&str> {
+    let (folder, last) = match file.rsplit_once('/') {
+        Some((folder, last)) => (Some(folder), last),
+        None => (None, file),
+    };
+    if FIXED.contains(&last) {
+        return folder;
+    }
+    Some(file.rsplit_once('.').map_or(file, |(name, _)| name))
+}
+
+/// Whatever an editor saved it as: UTF-8, UTF-16 with a mark or without, or else one byte for each letter, which is never wrong and shows
+/// every address and key as it is.
+fn as_text(bytes: &[u8]) -> Cow<'_, str> {
+    let wide = |bytes: &[u8], read: fn([u8; 2]) -> u16| {
+        let all: Vec<u16> = bytes.as_chunks().0.iter().map(|two| read(*two)).collect();
+        Cow::Owned(String::from_utf16_lossy(&all))
+    };
+    match bytes {
+        [0xff, 0xfe, rest @ ..] => return wide(rest, u16::from_le_bytes),
+        [0xfe, 0xff, rest @ ..] => return wide(rest, u16::from_be_bytes),
+        _ => {}
+    }
+    // Of most letters in UTF-16 one of the two bytes is zero, and it is always the same one. In no other text is there any.
+    let zeros = |from: usize| {
+        let all = bytes.iter().skip(from).step_by(2);
+        all.filter(|byte| **byte == 0).count()
+    };
+    let (even, odd) = (zeros(0), zeros(1));
+    if odd > bytes.len() / 8 && odd > even {
+        return wide(bytes, u16::from_le_bytes);
+    }
+    if even > bytes.len() / 8 {
+        return wide(bytes, u16::from_be_bytes);
+    }
+    match std::str::from_utf8(bytes) {
+        Ok(text) => Cow::Borrowed(text),
+        Err(_) => Cow::Owned(bytes.iter().map(|byte| char::from(*byte)).collect()),
+    }
+}
+
+#[test]
+fn a_file_is_read_whatever_it_was_saved_as() {
+    let text = "Größe\nMade at nas.home.lan";
+    let le: Vec<u8> = text.encode_utf16().flat_map(u16::to_le_bytes).collect();
+    let be: Vec<u8> = text.encode_utf16().flat_map(u16::to_be_bytes).collect();
+    let latin: Vec<u8> = text.chars().map(|c| c as u8).collect();
+    let marked = |mark: &[u8], rest: &[u8]| [mark, rest].concat();
+    for bytes in [
+        text.as_bytes().to_vec(),
+        marked(&[0xff, 0xfe], &le),
+        marked(&[0xfe, 0xff], &be),
+        le,
+        be,
+        latin,
+    ] {
+        assert_eq!(as_text(&bytes), text);
+    }
+}
+
+#[test]
+fn only_what_somebody_chose_of_a_name_is_looked_at() {
+    for (file, name) in [
+        ("README.md", None),
+        (
+            "widgets/nas.home.lan/widget.json",
+            Some("widgets/nas.home.lan"),
+        ),
+        (
+            "widgets/a/files/tower.lan.png",
+            Some("widgets/a/files/tower.lan"),
+        ),
+        ("LICENSE-font.txt", Some("LICENSE-font")),
+    ] {
+        assert_eq!(chosen_name(file), name);
+    }
+}
+
 impl Search {
     pub fn open(store: &Store, pc: &str) -> Result<Self, Not> {
         let all = all(store);
@@ -71,19 +168,24 @@ impl Search {
         texts.iter().filter_map(one).collect()
     }
 
-    /// The same for the files of this folder, with the lines it is in. A file that is no text isn't looked into.
+    /// The same for the files of this folder, with the lines it is in. Pictures, videos and fonts aren't looked into.
     pub fn files(&self, folder: &Path, files: &[String]) -> Result<Vec<Value>, Not> {
         let mut found = Vec::new();
         for file in files {
-            found.extend(self.find(file).map(|left| line(left, file)));
+            let name = chosen_name(file).and_then(|name| self.find(name));
+            found.extend(name.map(|left| line(left, file)));
+            if MEDIA
+                .iter()
+                .any(|end| file.to_ascii_lowercase().ends_with(end))
+            {
+                continue;
+            }
             let bytes = std::fs::read(folder.join(file)).map_err(|e| {
                 Not::Say(format!(
                     "{file} can't be read, so nobody can say what is in it: {e}"
                 ))
             })?;
-            let Ok(text) = std::str::from_utf8(&bytes) else {
-                continue;
-            };
+            let text = as_text(&bytes);
             let mut lines: BTreeMap<Left, Vec<usize>> = BTreeMap::new();
             for (at, text) in text.lines().enumerate() {
                 if let Some(left) = self.find(text) {

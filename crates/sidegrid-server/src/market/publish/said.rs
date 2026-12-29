@@ -132,30 +132,36 @@ pub(super) struct Comes {
 }
 
 impl Comes {
-    /// By what Themely says of the package, and what this version may do by the checks here. Only what is certain is said to be so.
+    /// By what Themely says of the package, and what this version may do by the checks here. Only what is certain is said to be so: Themely's
+    /// own checker decides, and it says the same as this one only when it is the same one.
     pub(super) fn of(own: &Value, now: &[Access], checks: u32) -> Self {
         let signed = &own["signed"];
-        let is_first =
-            own["exists"] == false || (signed.is_null() && own["nextGoesLive"] == "person");
+        let is_same = own["checksVersion"] == checks;
+        let if_same = |goes| if is_same { goes } else { "unknown" };
+        let is_person = own["nextGoesLive"] == "person";
+        let none = Vec::new;
         let (goes, because, more) =
             match (own["nextGoesLive"].as_str(), changed(&signed["may"], now)) {
-                _ if is_first => ("person", Some("first"), Vec::new()),
+                _ if own["exists"] == false => ("person", Some("first"), none()),
+                // Whatever nobody rejected has a number, so there was one, and nobody has it any more.
+                _ if signed.is_null() && is_person => {
+                    let is_first = own["highest"].is_null();
+                    let because = if is_first { "first" } else { "pulled" };
+                    ("person", Some(because), none())
+                }
                 // Its author can publish its page before the checks are over, and then it goes live by itself.
                 (Some("person"), _) if own["productUrl"].is_null() => {
-                    ("unknown", Some("unpublished"), Vec::new())
+                    ("unknown", Some("unpublished"), none())
                 }
-                (Some("person"), _) => ("unknown", Some("other"), Vec::new()),
+                (Some("person"), _) => ("unknown", Some("other"), none()),
                 (Some("itself"), Some(changed)) if !changed.new.is_empty() => {
-                    // Other checks can have another name for what it could do before too.
-                    let is_same = signed["checksVersion"] == checks;
-                    let goes = if is_same { "person" } else { "unknown" };
-                    (goes, Some("more"), changed.new)
+                    (if_same("person"), Some("more"), changed.new)
                 }
-                // The words can be another version's of the checker, and Themely's own are the same as before then.
-                (Some("itself"), Some(changed)) if !changed.is_reworded => {
-                    ("itself", None, Vec::new())
+                (Some("itself"), Some(changed)) if changed.is_reworded => {
+                    (if_same("person"), is_same.then_some("reworded"), none())
                 }
-                _ => ("unknown", None, Vec::new()),
+                (Some("itself"), Some(_)) => (if_same("itself"), None, none()),
+                _ => ("unknown", None, none()),
             };
         Self {
             goes,
@@ -180,10 +186,11 @@ fn a_person_is_promised_only_when_that_is_certain() {
         detail: id.into(),
     };
     let (code, host) = (one("code"), one("host:x"));
-    let there = |next: &str, page: Value, checks: u32| {
+    // `checks`: of the checker that Themely has now.
+    let there = |next: &str, page: Value, checks: Value| {
         json!({
-            "exists": true, "nextGoesLive": next, "productUrl": page,
-            "signed": { "version": "1.0.0", "checksVersion": checks, "may": [code] },
+            "exists": true, "nextGoesLive": next, "productUrl": page, "highest": "1.0.0", "checksVersion": checks,
+            "signed": { "version": "1.0.0", "checksVersion": 1, "may": [code] },
         })
     };
     let of = |there: &Value, now: &[Access]| {
@@ -193,16 +200,32 @@ fn a_person_is_promised_only_when_that_is_certain() {
     let page = json!("https://themely.dev/product/x");
     let same = [code.clone()];
     let more = [code.clone(), host];
+    let worded = [Access {
+        detail: "in other words".into(),
+        ..code.clone()
+    }];
     // Its page can be published, and its author verified, while it is checked.
-    let unpublished = there("person", Value::Null, 2);
+    let unpublished = there("person", Value::Null, json!(2));
     assert_eq!(of(&unpublished, &same), ("unknown", Some("unpublished")));
-    let other = there("person", page.clone(), 2);
+    let other = there("person", page.clone(), json!(2));
     assert_eq!(of(&other, &same), ("unknown", Some("other")));
-    let known = there("itself", page.clone(), 2);
+    let known = there("itself", page.clone(), json!(2));
     assert_eq!(of(&known, &same), ("itself", None));
     assert_eq!(of(&known, &more), ("person", Some("more")));
-    let older = there("itself", page, 1);
-    assert_eq!(of(&older, &more), ("unknown", Some("more")));
+    assert_eq!(of(&known, &worded), ("person", Some("reworded")));
+    // Another checker can find something else in it, and so can one that nobody knows.
+    for checks in [json!(1), json!(3), Value::Null] {
+        let another = there("itself", page.clone(), checks);
+        assert_eq!(of(&another, &same), ("unknown", None));
+        assert_eq!(of(&another, &more), ("unknown", Some("more")));
+        assert_eq!(of(&another, &worded), ("unknown", None));
+    }
     let first = json!({ "exists": false, "nextGoesLive": "person" });
     assert_eq!(of(&first, &more), ("person", Some("first")));
+    // All of its versions were withdrawn, or none ever was right.
+    let mut pulled = there("person", page, json!(2));
+    pulled["signed"] = Value::Null;
+    assert_eq!(of(&pulled, &same), ("person", Some("pulled")));
+    pulled["highest"] = Value::Null;
+    assert_eq!(of(&pulled, &same), ("person", Some("first")));
 }

@@ -127,6 +127,7 @@ function author(themely, { method, path, query, headers, form, sent, here }) {
       highest,
       taken: themely.taken(id),
       nextGoesLive: signed && !own.isDraft ? "itself" : "person",
+      checksVersion: themely.checksVersion,
     };
     return query.has("version") ? json({ package: told }) : no(400, "bad_request", "Which version?");
   }

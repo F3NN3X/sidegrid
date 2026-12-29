@@ -33,10 +33,22 @@ function Drawn({ drawn }: { drawn: WireMarketTry }) {
   return screen && read && <Picture className={styles.drawn} name="mine/sent" {...{ screen, tried }} known={read} />;
 }
 
+/** Why a person at Themely looks at it for certain. */
+const PERSON = {
+  first: "it is the first one",
+  pulled: "the earlier versions were withdrawn",
+  more: "it may do more",
+  reworded: "what it may do is described differently now",
+  unpublished: "its page on Themely isn't published",
+  other: "Themely asks for it",
+};
+
 /** Why a person at Themely may look at it all the same. */
 const WHY = {
   first: "",
   none: "",
+  pulled: "",
+  reworded: "",
   unpublished: "A person looks at it first only while its page on Themely isn't published. ",
   more: "A person may look at it first, because it may do more. ",
   other: "A person may look at it first. ",
@@ -49,8 +61,7 @@ function Outcome({ look }: { look: WireSendLook }) {
   if (look.goes === "itself") return <p>{`This goes live by itself as soon as Themely's checks pass. ${all}`}</p>;
   if (look.goes === "unknown")
     return <p>{`This may go live by itself as soon as Themely's checks pass. ${WHY[look.because ?? "none"]}${all}`}</p>;
-  if (look.because === "more") return <p>A person at Themely looks at this version first, because it may do more.</p>;
-  return <p>A person at Themely looks at this version first, because it is the first one.</p>;
+  return <p>{`A person at Themely looks at this version first, because ${PERSON[look.because ?? "first"]}.`}</p>;
 }
 
 /** What the button for it says. */

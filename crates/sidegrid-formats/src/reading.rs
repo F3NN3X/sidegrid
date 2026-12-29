@@ -11,8 +11,9 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::Duration;
 
-/// This rises when a rule is added or changed, so that it can be told by which ones a package was checked.
-pub const CHECKS: u32 = 2;
+/// This rises when a rule is added or changed, or the words for what a package may do, so that it can be told by which ones a package was
+/// checked. `access.rs` has a test that holds it to that.
+pub const CHECKS: u32 = 3;
 /// Checking a file nobody knows yet takes no longer.
 const LONGEST: Duration = Duration::from_secs(30);
 /// The letters of the longest text that is said again, which is the name of a package. A longer one is an error, and cut short.

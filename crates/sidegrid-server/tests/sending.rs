@@ -385,6 +385,70 @@ fn what_is_said_before_it_is_sent_is_what_happens() {
 }
 
 #[test]
+fn what_replaces_everything_is_no_next_version_of_what_was_sent() {
+    let maker = Maker::open("sending-anew");
+    let load = json!({ "number": "cpu.load" });
+    let studio = &maker.studio;
+    maker.has("load", "Load", &load);
+    maker.signs_in();
+    let look = maker.sees("1.0.0");
+    maker.is_cut.store(true, Ordering::Relaxed);
+    assert_eq!(maker.send(&look).0, 422);
+
+    // One of another account isn't told of, and that holds up none of the others.
+    let list = studio.server.root.join("state/sent.json");
+    let mut known: Value = serde_json::from_slice(&fs::read(&list).expect("read")).expect("JSON");
+    let mut other = known["packages"]["acme.load"].clone();
+    (other["of"], other["trying"]["at"]) = ("widgets mine/other".into(), 1.into());
+    known["packages"]["aaa.other"] = other;
+    fs::write(&list, known.to_string()).expect("written");
+    maker.becomes("person");
+    let told = studio.get("/api/sent?now=true");
+    assert_eq!(told["sent"][1]["state"], "unknown", "{told}");
+    assert!(told.get("say").is_none(), "{told}");
+    maker.themely.press("accept", "");
+    maker.themely.press("publish", "acme.load");
+    maker.becomes("live");
+    maker.sees("1.0.1");
+
+    let asks = |when: &str, version: &str| {
+        let (status, told) = maker.look("mine/load", "load", version);
+        assert_eq!(
+            (status, &told["error"]["code"]),
+            (409, &json!("send-next")),
+            "{when}: {told}"
+        );
+    };
+    let (status, told) = studio.ask("POST", "/api/reset", &json!({ "accept": true }));
+    assert_eq!(status, 200, "{told}");
+    maker.has("load", "Load", &load);
+    asks("reset", "1.0.1");
+
+    // Said once, it is known again, until a backup is put back.
+    let next = json!({ "next": true });
+    let (status, look) = maker.look_with("mine/load", "load", "1.0.1", &next);
+    assert_eq!(status, 201, "{look}");
+    assert_eq!(maker.send(&look).0, 200);
+    maker.becomes("live");
+    maker.sees("1.0.2");
+    let backup = told["backup"].as_str().expect("its name");
+    let path = format!("/api/backups/{backup}/restore");
+    let (status, told) = studio.ask("POST", &path, &json!({ "accept": true }));
+    assert_eq!(status, 200, "{told}");
+    asks("restore", "1.0.2");
+
+    // Every version was withdrawn, so a person looks again, and that isn't because it is the first.
+    maker.themely.press("pull", "acme.load");
+    maker.themely.press("pull", "acme.load");
+    let (status, look) = maker.look_with("mine/load", "load", "1.0.2", &next);
+    assert_eq!(
+        (status, &look["goes"], &look["because"]),
+        (201, &json!("person"), &json!("pulled")),
+        "{look}"
+    );
+}
+
+#[test]
 fn a_package_from_a_folder_is_sent_as_it_is() {
     let maker = Maker::open("sending-folder");
     let folder = create(Kind::Plugin, "acme.box", &maker.made.folder).expect("a package");
