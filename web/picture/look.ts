@@ -285,9 +285,15 @@ export function placed(card: Element, texts = textsIn(card)): Problem[] {
       said.push({ what: "sticks out", of: `${node.className} ${node.textContent?.slice(0, 30)}` });
   }
   for (const text of texts) said.push(...lookForAll(text, card));
-  const parts = texts.map((text) => ({ text: text.text, box: seenOf(text, card) }));
+  const parts = texts.map((text) => ({
+    text: text.text,
+    box: seenOf(text, card),
+    // A filled field has its number twice, and what is filled hides the one under it.
+    on: text.node.closest(".fader > .slide > .track"),
+  }));
   parts.forEach((a, i) => {
     for (const b of parts.slice(i + 1)) {
+      if (a.on && a.on === b.on) continue;
       const [across, down] = [
         Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left),
         Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top),

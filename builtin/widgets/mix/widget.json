@@ -152,7 +152,9 @@
         { "value": "theme", "title": "Theme default" },
         { "value": "round", "title": "Round knob" },
         { "value": "cap", "title": "Flat mixer knob" },
-        { "value": "segments", "title": "LED cells" }
+        { "value": "segments", "title": "LED cells" },
+        { "value": "fill", "title": "Filled field" },
+        { "value": "dial", "title": "Dial" }
       ]
     },
     {
@@ -200,7 +202,7 @@
       "id": "numbers",
       "title": "Fader labels",
       "hint": "Labels require wider channels.",
-      "if": { "all": [{ "value": "set.view", "is": "strips" }, "set.faders"] },
+      "if": { "all": [{ "value": "set.view", "is": "strips" }, "set.faders", { "value": "set.knob", "is": ["theme", "round", "cap", "segments", "fill"] }] },
       "default": false
     },
     {

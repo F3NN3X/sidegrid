@@ -767,7 +767,9 @@
         "axis": "set.big",
         "look": {
           "style": "cap",
-          "hollow": true
+          "hollow": true,
+          "number": "set.big",
+          "track": "warmth"
         },
         "do": "lab.level",
         "with": {

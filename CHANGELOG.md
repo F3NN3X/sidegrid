@@ -1,5 +1,10 @@
 # What's new in Sidegrid
 
+## Next
+
+- A fader can be a **Filled field**, which is wide and fills up with its number on it, or a **Dial**, which you turn with one finger along its ring. A tap on a dial does nothing, so the volume doesn't jump. Choose it as **Fader** in Single volume control, or as **Fader style** in Wave Link mixer and Volumes with upright faders.
+- For whoever makes widgets: a fader's `look` has the styles `fill` and `dial`, `number` to write the value on them, and `track: "warmth"` for the colours of a lamp from warm to cold.
+
 ## 2026.1229.4-beta.1, 29 December 2026
 
 - **Playlists from Spotify** has a search: touch the magnifying glass, type, and touch a song, album, artist or playlist to play it. A display of this PC shows its own keys to type with. A phone, tablet or browser uses its own keyboard. You don't have to sign in again.
