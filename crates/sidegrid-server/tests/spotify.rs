@@ -137,13 +137,15 @@ fn playlists_say_why_to_sign_in_again_and_play_from_a_song() {
         let mut state = accounts.state();
         // As one that signed in before there were playlists here.
         state.allowed = Some("user-read-playback-state user-library-read");
-        let saved = json!({ "total": 2, "items": [{ "track": song("a1") }, { "track": song("b2") }] });
+        let saved =
+            json!({ "total": 2, "items": [{ "track": song("a1") }, { "track": song("b2") }] });
         state.spotify.insert("/me/tracks", saved);
         let list = json!({ "id": "Ab1", "name": "Rain", "items": { "total": 2 } });
         let closed = json!({ "id": "Cd2", "name": "Of the week", "items": { "total": 30 } });
         let all = json!({ "total": 2, "items": [list, closed] });
         state.spotify.insert("/me/playlists", all);
-        let songs = json!({ "total": 2, "items": [{ "item": song("c3") }, { "item": song("d4") }] });
+        let songs =
+            json!({ "total": 2, "items": [{ "item": song("c3") }, { "item": song("d4") }] });
         state.spotify.insert("/playlists/Ab1/items", songs);
     }
     let studio = Studio::start("spotify-lists", accounts.at, "spotify");
@@ -151,12 +153,15 @@ fn playlists_say_why_to_sign_in_again_and_play_from_a_song() {
     sign_in(&studio, &accounts, &id);
     studio.until(&id, "ok");
     let names = |under: &str| format!("spotify.{under}.rows,spotify.{under}.says");
-    let is_there = |row: usize, title: &'static str| move |rows: &Value| rows[row]["title"] == title;
+    let is_there =
+        |row: usize, title: &'static str| move |rows: &Value| rows[row]["title"] == title;
     let press = |body: Value| studio.ask("POST", "/api/do", &body);
     let start = |with: Value| press(json!({ "do": "spotify.start", "card": "a", "with": with }));
     let last = || {
         let asked = accounts.state().asked.clone();
-        let plays = asked.iter().rfind(|asked| asked.starts_with("/v1/me/player/play"));
+        let plays = asked
+            .iter()
+            .rfind(|asked| asked.starts_with("/v1/me/player/play"));
         plays.cloned().unwrap_or_default()
     };
 
@@ -164,12 +169,17 @@ fn playlists_say_why_to_sign_in_again_and_play_from_a_song() {
     let _all = Page::open(&studio.server, &names("lists.all"));
     let _liked = Page::open(&studio.server, &names("songs.liked"));
     studio.value("spotify.lists.all.says", &|say| {
-        say.as_str().is_some_and(|say| say.contains("sign in to Spotify again"))
+        say.as_str()
+            .is_some_and(|say| say.contains("sign in to Spotify again"))
     });
     assert_eq!(accounts.state().count("/v1/me/playlists"), 0);
     studio.value("spotify.songs.liked.rows", &is_there(1, "b2"));
     assert_eq!(start(json!({ "from": "liked", "song": "1" })).0, 202);
-    assert!(last().contains(r#"{"uris":["spotify:track:b2""#), "{}", last());
+    assert!(
+        last().contains(r#"{"uris":["spotify:track:b2""#),
+        "{}",
+        last()
+    );
 
     // One that isn't among the user's own is never asked for.
     let _other = Page::open(&studio.server, &names("songs.zz9"));
@@ -190,7 +200,8 @@ fn playlists_say_why_to_sign_in_again_and_play_from_a_song() {
     // What Spotify made itself: it can't be looked into, and plays.
     let _closed = Page::open(&studio.server, &names("songs.cd2"));
     studio.value("spotify.songs.cd2.says", &|say| {
-        say.as_str().is_some_and(|say| say.contains("Play still works"))
+        say.as_str()
+            .is_some_and(|say| say.contains("Play still works"))
     });
     assert_eq!(start(json!({ "from": "cd2" })).0, 202);
     assert!(last().contains("spotify:playlist:Cd2"));

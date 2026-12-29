@@ -333,9 +333,8 @@ mod tests {
         let with = with.as_object().expect("an object");
         assert!(!held.command("spotify.shuffle", with, Some("m"), |_| true));
         // The other one reads the lists that somebody opens, and nothing that only the first one sends.
-        let lists = may(
-            json!([{ "id": "l", "widget": "sidegrid/playlists-spotify", "at": [0, 0, 1, 1] }]),
-        );
+        let lists =
+            may(json!([{ "id": "l", "widget": "sidegrid/playlists-spotify", "at": [0, 0, 1, 1] }]));
         for name in ["lists.all-2.rows", "songs.liked.rows", "songs.ab1-3.title"] {
             assert!(lists.value(&format!("spotify.{name}")), "{name}");
             assert!(!both.value(&format!("spotify.{name}")), "{name}");
@@ -343,7 +342,10 @@ mod tests {
         let with = json!({ "from": "ab1", "song": "3" });
         let with = with.as_object().expect("an object");
         assert!(lists.command("spotify.start", with, Some("l"), |_| true));
-        assert!(!sends(&lists, "spotify.like", "l") && !both.command("spotify.start", with, Some("m"), |_| true));
+        assert!(
+            !sends(&lists, "spotify.like", "l")
+                && !both.command("spotify.start", with, Some("m"), |_| true)
+        );
     }
 
     /// What one card allows.
