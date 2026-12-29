@@ -9,6 +9,7 @@
 - When another sensor app takes over, the list to choose a value from shows its values at once. Before, it kept those of the app before until the page was loaded again.
 - Graphics that are part of the processor are no longer counted twice in the total power and the power breakdown. On such a PC the total goes down, and the row for graphics is gone when the processor reports its own power.
 - The new widget **Voice channels** shows who is in the Discord channels you choose, with buttons to join them. Joining takes two taps, and it asks before it takes you out of another call. **Buttons** has a preset with mute, deafen and leave for Discord, and any button can now be lit while a value is on.
+- The **Web page** widget can keep you signed in to a site, on a display that is a window of the Sidegrid app. Turn on **Keep me signed in** on the card, allow the site and sign in. **Settings › Safety › Signed-in web pages** lists the sites and signs you out of all of them.
 
 ## 2026.1229.2-beta.1, 29 December 2026
 

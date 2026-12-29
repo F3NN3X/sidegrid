@@ -335,6 +335,7 @@ pub fn keep(app: &AppHandle) {
             return;
         }
         wait = LOOK;
+        sites::look(app);
         let Some(all) = read(app.state::<Keeper>().root()) else {
             continue;
         };

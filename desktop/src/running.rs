@@ -113,9 +113,20 @@ pub fn window_key(run: &Run, id: &str) -> Result<String, String> {
     key.ok_or_else(|| format!("the server gives it no key ({})", reply.status))
 }
 
+/// What each card shows that may keep the user signed in.
+pub type Addresses = HashMap<Spot, String>;
+
+/// Those on the user's own network that web pages may be from, and those that may keep the user signed in.
+#[derive(Clone)]
+pub struct Origins {
+    pub pages: Vec<String>,
+    pub allowed: Vec<String>,
+}
+
 /// The cards of this display that may keep the user signed in, each with its address, and the origins on the user's own network that pages
-/// may be from. None when the server doesn't say.
-pub fn sites(run: &Run, id: &str) -> Option<(HashMap<Spot, String>, Vec<String>)> {
+/// may be from, with those that are allowed. None when the server doesn't say, of all of it or of the origins: those aren't told of a
+/// display that shows no screen.
+pub fn sites(run: &Run, id: &str) -> Option<(Addresses, Option<Origins>)> {
     #[derive(Deserialize)]
     struct Site {
         #[serde(flatten)]
@@ -126,6 +137,7 @@ pub fn sites(run: &Run, id: &str) -> Option<(HashMap<Spot, String>, Vec<String>)
     struct All {
         sites: Vec<Site>,
         pages: Vec<String>,
+        allowed: Vec<String>,
     }
     let token = format!("Bearer {}", run.token);
     let headers = [("Authorization", token.as_str())];
@@ -135,11 +147,15 @@ pub fn sites(run: &Run, id: &str) -> Option<(HashMap<Spot, String>, Vec<String>)
         // It shows no screen any more.
         return Some(Default::default());
     }
-    let All { sites, pages } = serde_json::from_slice(&reply.body)
+    let All {
+        sites,
+        pages,
+        allowed,
+    } = serde_json::from_slice(&reply.body)
         .ok()
         .filter(|_| reply.status == 200)?;
     let all = sites.into_iter().map(|one| (one.spot, one.address));
-    Some((all.collect(), pages))
+    Some((all.collect(), Some(Origins { pages, allowed })))
 }
 
 /// Says which displays have a window, and whether each is on its monitor. Which of them may have none now. None when the server doesn't say,

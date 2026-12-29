@@ -52,6 +52,7 @@ An older backup from this PC can turn on **Let other devices connect** again. Th
 - Passwords and keys. A connection asks for its key again on another PC.
 - The keys of your displays. Those that are let in on this PC stay so, and where each one is stays as it is now. On another PC each one is let in again with a new code.
 - What you have allowed on this PC, under Safety, and whether another PC may edit: a backup can turn that off, but not on.
+- Sign-ins to websites on a **Web page** widget. **Reset everything** deletes them too.
 - Installed packages on this PC stay installed. On another PC, install them again in [Marketplace](studio:marketplace).
 - The history of values.
 
