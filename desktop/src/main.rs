@@ -156,6 +156,8 @@ fn main() -> ExitCode {
             closing::closing,
             terminal::terminal,
             terminal::set_terminal,
+            login::login_is_off,
+            browser::open_startup_apps,
             touch::give_back_touchscreen,
             updater::update_state,
             updater::update_look,
@@ -272,6 +274,8 @@ fn a_page_only_calls_what_its_window_may() {
     let own = [
         "terminal",
         "set_terminal",
+        "login_is_off",
+        "open_startup_apps",
         "open_first_start",
         "open_tools",
         "open_tasks",

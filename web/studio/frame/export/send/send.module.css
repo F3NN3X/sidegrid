@@ -73,6 +73,37 @@
   list-style: none;
 }
 
+.choices {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.choices > li {
+  display: grid;
+  gap: 6px;
+}
+
+.choices small {
+  display: block;
+  color: var(--dim);
+}
+
+.media {
+  width: 100%;
+  max-height: 260px;
+  border-radius: 8px;
+  background: var(--field);
+  object-fit: contain;
+}
+
+.texts {
+  max-height: 220px;
+  overflow: auto;
+}
+
 .findings {
   display: grid;
   gap: 6px;

@@ -10,6 +10,7 @@ use crate::net::Net;
 use crate::net::socket::{Closed, Socket};
 use crate::ticker::every;
 use crate::twitch::{Began, api};
+use crate::wake::Wakes;
 use jiff::Timestamp;
 use std::time::Duration;
 use tokio::time::Instant;
@@ -66,6 +67,7 @@ async fn clear(room: &Room, began: &Began) {
 
 async fn read(context: &Context, room: &Room, saved: &Connection) {
     let mut wait = FIRST;
+    let mut wakes = Wakes::default();
     let mut names = None;
     let mut refused: Option<Secret> = None;
     loop {
@@ -83,8 +85,11 @@ async fn read(context: &Context, room: &Room, saved: &Connection) {
             Err(Not::Said(say)) => room.trouble(From::Twitch, &say),
             Ok(End::Refused) | Err(_) => {}
         }
-        tokio::time::sleep(wait).await;
-        wait = (wait * 2).min(LONGEST);
+        wait = if wakes.rest(wait).await {
+            FIRST
+        } else {
+            (wait * 2).min(LONGEST)
+        };
     }
 }
 

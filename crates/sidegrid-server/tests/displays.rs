@@ -1148,6 +1148,8 @@ fn only_an_allowed_site_on_a_screen_of_the_users_own_keeps_them_signed_in() {
     };
     let good = "https://chat.example.com/rooms?a=1";
     let own = format!("http://127.0.0.1:{}/", server.port);
+    // The devices at home come by this, at the same port.
+    let secure = format!("https://localhost:{}/", server.port);
     let cards = [
         page("yes", good, true.into()),
         page("off", good, false.into()),
@@ -1169,9 +1171,14 @@ fn only_an_allowed_site_on_a_screen_of_the_users_own_keeps_them_signed_in() {
         .collect();
     let mut doc = screen("clock.day");
     doc["pages"][1]["cards"] = json!(cards);
-    let mut beside = page("beside", good, true.into());
-    (beside["edge"], beside["size"]) = ("left".into(), 100.into());
-    doc["pinned"] = json!([beside]);
+    let pinned = |mut card: Value, edge: &str| {
+        (card["edge"], card["size"]) = (edge.into(), 100.into());
+        card
+    };
+    doc["pinned"] = json!([
+        pinned(page("beside", good, true.into()), "left"),
+        pinned(page("secure", &secure, true.into()), "right"),
+    ]);
     put(&server, "/api/files/screens/desk", &doc);
 
     let key = server.pair("displays");
@@ -1193,8 +1200,8 @@ fn only_an_allowed_site_on_a_screen_of_the_users_own_keeps_them_signed_in() {
 
     let settings = json!({
         "format": 1,
-        "network": { "pages": ["http://nas.lan:8080"] },
-        "safety": { "sites": ["https://Chat.example.com", "http://nas.lan:8080", "http://open.lan", own.trim_end_matches('/')] }
+        "network": { "pages": ["http://nas.lan:8080", secure] },
+        "safety": { "sites": ["https://Chat.example.com", "http://nas.lan:8080", "http://open.lan", own.trim_end_matches('/'), secure.trim_end_matches('/')] }
     });
     put(&server, "/api/files/settings", &settings);
     let all = json!([

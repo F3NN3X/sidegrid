@@ -30,6 +30,7 @@ import { Fault } from "./panel/fault.tsx";
 import { usePanel } from "./panel/panel.ts";
 import { Targets } from "./panel/targets.tsx";
 import { useTrouble } from "./panel/trouble.ts";
+import { goSecure } from "./secure.ts";
 import { seldom } from "./seldom.ts";
 import { ask, follow, send } from "./server.ts";
 import { useShift } from "./shift.ts";
@@ -75,6 +76,7 @@ function useShown(gone: () => void) {
       // Asked for again since: what comes then is newer than this.
       if (mine !== last.current) return;
       frames.current = own.frames ?? [];
+      goSecure(own.secure === true);
       setDrawn((before) => newer(before, own, known));
     } catch {
       // The connection is gone too, and it is read again when that is back.
@@ -82,6 +84,12 @@ function useShown(gone: () => void) {
       reads.current--;
     }
   }, []);
+  useEffect(() => {
+    // Such as after somebody was in the settings of the device, to install the certificate.
+    const seen = () => !document.hidden && !isSecureContext && void read();
+    document.addEventListener("visibilitychange", seen);
+    return () => document.removeEventListener("visibilitychange", seen);
+  }, [read]);
   const wondering = useMemo(
     () =>
       seldom(async () => {

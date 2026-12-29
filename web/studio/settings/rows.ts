@@ -178,6 +178,13 @@ const ALL = [
     path: "network.others",
   },
   {
+    id: "secure",
+    group: "network",
+    title: "Secure connection (https)",
+    hint: "Encrypts what goes to other devices, and lets a tablet stay awake. Each device needs Sidegrid's certificate once. Addresses with http:// go on working.",
+    words: "tls ssl certificate encrypted https fingerprint wake",
+  },
+  {
     id: "edit",
     group: "network",
     title: "Allow editing from other PCs",

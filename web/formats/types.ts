@@ -4970,7 +4970,7 @@ export interface Display {
    */
   shift?: boolean;
   /**
-   * With page: asks the browser to keep the device's screen on while the page is seen. A browser does so only at an https address, or on this PC. Left out: false.
+   * With page: asks the browser to keep the device's screen on while the page is seen. At an address without https, where a browser has no way for it, a silent dark clip behind the page keeps it on, if the browser lets it. Left out: false.
    */
   awake?: boolean;
   /**
@@ -10844,6 +10844,10 @@ export interface WireDisplay {
    */
   connections: number;
   /**
+   * All of them came by https. Left out: not so, or none is connected.
+   */
+  secure?: boolean;
+  /**
    * The screen it shows now. Left out: none.
    */
   screen?: string;
@@ -11859,7 +11863,7 @@ export interface WireLookAtProgram {
  * via the `definition` "WireLookAtSend".
  */
 export interface WireLookAtSend {
-  kind: "widget" | "theme" | "package";
+  kind: "widget" | "theme" | "screen" | "package";
   /**
    * mine/load, or the id of a package that was installed from a folder.
    */
@@ -11884,6 +11888,18 @@ export interface WireLookAtSend {
    * The author said that it is the next version of what Themely has by this name. Asked for with the code send-next when this PC doesn't know that.
    */
   next?: boolean;
+  /**
+   * The choices its author says yes to, by their ids. What isn't here is left out.
+   *
+   * @maxItems 500
+   */
+  chosen?: {
+    id: string;
+    /**
+     * Who made it, and its licence. Left out: the author did.
+     */
+    by?: string;
+  }[];
 }
 /**
  * POST /api/files/<kind>/<id>/copy: makes a screen, a widget or a theme of the user's own from another one, with all its files. Answered as a save is, and refused when there is one with this id.
@@ -12176,6 +12192,10 @@ export interface WireMarketTry {
   publisher: string;
   themes: WireMarketTryPart[];
   widgets: WireMarketTryPart[];
+  /**
+   * Only of what is about to be sent.
+   */
+  screens?: WireMarketTryPart[];
 }
 /**
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -12331,6 +12351,10 @@ export interface WireNetwork {
    * The port when the settings name none.
    */
   usual: number;
+  /**
+   * Other devices can come by https too, at the same port, once they have the certificate. Left out: they can't.
+   */
+  secure?: boolean;
   next?: WireMove;
 }
 /**
@@ -12574,6 +12598,10 @@ export interface WireOwnScreen {
    * Where on the user's own network a web page may be from, as origins. Left out: nowhere.
    */
   frames?: string[];
+  /**
+   * The page came by http, and could have come by https at the same address. Left out: not so.
+   */
+  secure?: boolean;
   units: WireUnits;
 }
 export interface WireShownConnection {
@@ -13267,6 +13295,65 @@ export interface WireSaved {
   say?: string;
 }
 /**
+ * GET /api/secure, and the answer of whatever changes it: https for other devices, and the certificate they need for that.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireSecure".
+ */
+export interface WireSecure {
+  /**
+   * It is wanted.
+   */
+  on: boolean;
+  /**
+   * There is a certificate that can be used now. Other devices also have to be allowed to connect.
+   */
+  works: boolean;
+  /**
+   * Why it doesn't work though it is on.
+   */
+  why?: string;
+  certificate?: WireCertificate;
+  /**
+   * Addresses and names of this PC now that the certificate isn't good for. Left out: none.
+   */
+  leftOut?: string[];
+}
+/**
+ * The one a device installs. Left out: there is none.
+ */
+export interface WireCertificate {
+  /**
+   * SHA-256 of it, in small hexadecimal digits.
+   */
+  fingerprint: string;
+  /**
+   * When it runs out, in UTC.
+   */
+  until: string;
+  /**
+   * That is within 60 days, or over.
+   */
+  ends: boolean;
+  /**
+   * The names of this PC it is good for.
+   */
+  names: string[];
+  /**
+   * The networks it is good for, such as 192.168.1.0/24.
+   */
+  networks: string[];
+}
+/**
+ * PUT /api/secure: whether other devices can come by https.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireSecureOn".
+ */
+export interface WireSecureOn {
+  on: boolean;
+}
+/**
  * That the user has seen a text that was written by hand.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -13393,6 +13480,39 @@ export interface WireSent {
   edit?: string;
 }
 /**
+ * Something on a screen, or in a widget or a theme, that goes to everybody only when its author says yes to it.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireSendChoice".
+ */
+export interface WireSendChoice {
+  /**
+   * The same one as long as it is the same thing.
+   */
+  id: string;
+  kind: "picture" | "video" | "web" | "touch" | "alert";
+  /**
+   * What it is: the name of the file, the address, what the touch does and with what, or the title of the alert.
+   */
+  say: string;
+  /**
+   * Where on the screen it is.
+   */
+  more?: string;
+  /**
+   * Whether it is in the file that was looked at.
+   */
+  goes: boolean;
+  /**
+   * Where the picture or video is, to look at it.
+   */
+  from?: string;
+  /**
+   * What it is called in the screen that is sent.
+   */
+  file?: string;
+}
+/**
  * What the author has to know before it is sent.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -13419,6 +13539,18 @@ export interface WireSendLook {
    * What was left out, and where or why.
    */
   left: WireMay[];
+  /**
+   * What goes only when its author says yes to it. Left out: there is nothing of that.
+   */
+  choices?: WireSendChoice[];
+  /**
+   * true: it isn't right without a choice that doesn't go. This is how it would be with all of them, and it can't be sent.
+   */
+  waits?: boolean;
+  /**
+   * Every text in it that somebody typed, and where it is, to be read before it is sent.
+   */
+  texts?: WireMay[];
   /**
    * What is still in it that looks like the user's own: what it is, and in which text or file. None of it is taken out.
    */

@@ -7,12 +7,14 @@ import { Backups, BringBackup, MakeBackup } from "./backups/backups.tsx";
 import { type Control, fromList, line, lines, oneOf, onOff } from "./controls.tsx";
 import { FirstStart } from "./first-start.tsx";
 import { LANGUAGES } from "./languages.ts";
+import { OffInWindows } from "./login.tsx";
 import { Others, Port, Running } from "./network.tsx";
 import { Report } from "./report.tsx";
 import { Reset } from "./reset.tsx";
 import type { Row, RowId } from "./rows.ts";
 import { OwnGames } from "./safety/games.tsx";
 import { Allowed, Started } from "./safety/programs.tsx";
+import { Secure } from "./secure.tsx";
 import { Terminal } from "./terminal.tsx";
 import { Touchscreens } from "./touchscreens.tsx";
 import { DataFolder, Fault, Log, Tasks, Tools } from "./trouble.tsx";
@@ -20,9 +22,14 @@ import { Channel, Updates } from "./updates.tsx";
 
 type Way =
   /** With `isTall` the control has the whole width, under its name. */
-  | { control: Control; isTall?: boolean; Whole?: undefined }
+  | { control: Control; isTall?: boolean; Whole?: undefined; Below?: ComponentType<{ value: unknown }> }
   /** It is drawn whole by this. */
-  | { Whole: ComponentType<{ row: Row; isDebug: boolean }>; control?: undefined; isTall?: undefined };
+  | {
+      Whole: ComponentType<{ row: Row; isDebug: boolean }>;
+      control?: undefined;
+      isTall?: undefined;
+      Below?: undefined;
+    };
 
 const AS_WINDOWS = "Use Windows setting";
 const PLACE = /^https?:\/\/[A-Za-z0-9.-]{1,253}(:\d{1,5})?$/;
@@ -42,7 +49,7 @@ function nameOf(typed: string) {
 }
 
 export const WAYS: Record<RowId, Way> = {
-  login: { control: onOff(false) },
+  login: { control: onOff(false), Below: OffInWindows },
   open: { control: onOff(true) },
   tray: { control: onOff(true) },
   bounds: { control: onOff(true) },
@@ -100,6 +107,7 @@ export const WAYS: Record<RowId, Way> = {
   server: { Whole: Running },
   restart: { control: onOff(true) },
   others: { Whole: Others },
+  secure: { Whole: Secure },
   edit: { control: onOff(false) },
   port: { Whole: Port },
   addresses: { Whole: Addresses },

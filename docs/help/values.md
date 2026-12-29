@@ -23,6 +23,10 @@ Under [Data sources](studio:sources), select a source's card, or choose the sour
 
 Turn off **Show in value picker** to hide readings from the list. Existing cards and rules still work. Select **Show again** to return to the switch.
 
+### When a virus scanner warns about a sensor program
+
+Temperatures and fans can only be read with a driver. Sidegrid has none and installs none: the driver belongs to the sensor program or another tool for fans and lights. Several of those use **WinRing0**, an old driver with a known security hole, and Microsoft Defender reports it as `VulnerableDriver:WinNT/Winring0`. The [warning is right](https://support.microsoft.com/windows/security/threat-malware-protection/microsoft-defender-antivirus-alert-vulnerabledriver-winnt-winring0). Update the program that the warning names, or ask its maker for a version without that driver. Until then some readings can be missing.
+
 ## Sensor source
 
 Under [Data sources](studio:sources), **Sensors of this PC** has three choices, each with its status. Your choice saves and applies at once.

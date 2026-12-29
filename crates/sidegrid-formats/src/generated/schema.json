@@ -2923,7 +2923,7 @@
         },
         "awake": {
           "type": "boolean",
-          "description": "With page: asks the browser to keep the device's screen on while the page is seen. A browser does so only at an https address, or on this PC. Left out: false."
+          "description": "With page: asks the browser to keep the device's screen on while the page is seen. At an address without https, where a browser has no way for it, a silent dark clip behind the page keeps it on, if the browser lets it. Left out: false."
         },
         "full": {
           "type": "boolean",
@@ -15145,6 +15145,10 @@
                 "minimum": 0,
                 "description": "How many pages are connected with it now."
               },
+              "secure": {
+                "type": "boolean",
+                "description": "All of them came by https. Left out: not so, or none is connected."
+              },
               "screen": {
                 "type": "string",
                 "description": "The screen it shows now. Left out: none."
@@ -16626,6 +16630,7 @@
           "enum": [
             "widget",
             "theme",
+            "screen",
             "package"
           ]
         },
@@ -16671,6 +16676,29 @@
         "next": {
           "type": "boolean",
           "description": "The author said that it is the next version of what Themely has by this name. Asked for with the code send-next when this PC doesn't know that."
+        },
+        "chosen": {
+          "type": "array",
+          "maxItems": 500,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 2100
+              },
+              "by": {
+                "type": "string",
+                "maxLength": 160,
+                "description": "Who made it, and its licence. Left out: the author did."
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          "description": "The choices its author says yes to, by their ids. What isn't here is left out."
         }
       },
       "required": [
@@ -17188,6 +17216,13 @@
           "items": {
             "$ref": "#/$defs/WireMarketTryPart"
           }
+        },
+        "screens": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WireMarketTryPart"
+          },
+          "description": "Only of what is about to be sent."
         }
       },
       "required": [
@@ -17471,6 +17506,10 @@
           "minimum": 1,
           "maximum": 65535,
           "description": "The port when the settings name none."
+        },
+        "secure": {
+          "type": "boolean",
+          "description": "Other devices can come by https too, at the same port, once they have the certificate. Left out: they can't."
         },
         "next": {
           "$ref": "#/$defs/WireMove",
@@ -17918,6 +17957,10 @@
             "type": "string"
           },
           "description": "Where on the user's own network a web page may be from, as origins. Left out: nowhere."
+        },
+        "secure": {
+          "type": "boolean",
+          "description": "The page came by http, and could have come by https at the same address. Left out: not so."
         },
         "units": {
           "$ref": "#/$defs/WireUnits"
@@ -18967,6 +19010,92 @@
       ],
       "additionalProperties": false
     },
+    "WireSecure": {
+      "title": "WireSecure",
+      "description": "GET /api/secure, and the answer of whatever changes it: https for other devices, and the certificate they need for that.",
+      "type": "object",
+      "properties": {
+        "on": {
+          "type": "boolean",
+          "description": "It is wanted."
+        },
+        "works": {
+          "type": "boolean",
+          "description": "There is a certificate that can be used now. Other devices also have to be allowed to connect."
+        },
+        "why": {
+          "type": "string",
+          "description": "Why it doesn't work though it is on."
+        },
+        "certificate": {
+          "type": "object",
+          "title": "WireCertificate",
+          "description": "The one a device installs. Left out: there is none.",
+          "properties": {
+            "fingerprint": {
+              "type": "string",
+              "description": "SHA-256 of it, in small hexadecimal digits."
+            },
+            "until": {
+              "type": "string",
+              "description": "When it runs out, in UTC."
+            },
+            "ends": {
+              "type": "boolean",
+              "description": "That is within 60 days, or over."
+            },
+            "names": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "The names of this PC it is good for."
+            },
+            "networks": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "The networks it is good for, such as 192.168.1.0/24."
+            }
+          },
+          "required": [
+            "fingerprint",
+            "until",
+            "ends",
+            "names",
+            "networks"
+          ],
+          "additionalProperties": false
+        },
+        "leftOut": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Addresses and names of this PC now that the certificate isn't good for. Left out: none."
+        }
+      },
+      "required": [
+        "on",
+        "works"
+      ],
+      "additionalProperties": false
+    },
+    "WireSecureOn": {
+      "title": "WireSecureOn",
+      "description": "PUT /api/secure: whether other devices can come by https.",
+      "type": "object",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "on"
+      ],
+      "additionalProperties": false
+    },
     "WireSeen": {
       "title": "WireSeen",
       "description": "That the user has seen a text that was written by hand.",
@@ -19098,6 +19227,54 @@
       ],
       "additionalProperties": false
     },
+    "WireSendChoice": {
+      "title": "WireSendChoice",
+      "description": "Something on a screen, or in a widget or a theme, that goes to everybody only when its author says yes to it.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The same one as long as it is the same thing."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "picture",
+            "video",
+            "web",
+            "touch",
+            "alert"
+          ]
+        },
+        "say": {
+          "type": "string",
+          "description": "What it is: the name of the file, the address, what the touch does and with what, or the title of the alert."
+        },
+        "more": {
+          "type": "string",
+          "description": "Where on the screen it is."
+        },
+        "goes": {
+          "type": "boolean",
+          "description": "Whether it is in the file that was looked at."
+        },
+        "from": {
+          "type": "string",
+          "description": "Where the picture or video is, to look at it."
+        },
+        "file": {
+          "type": "string",
+          "description": "What it is called in the screen that is sent."
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "say",
+        "goes"
+      ],
+      "additionalProperties": false
+    },
     "WireSendLook": {
       "title": "WireSendLook",
       "description": "What the author has to know before it is sent.",
@@ -19137,6 +19314,24 @@
             "$ref": "#/$defs/WireMay"
           },
           "description": "What was left out, and where or why."
+        },
+        "choices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WireSendChoice"
+          },
+          "description": "What goes only when its author says yes to it. Left out: there is nothing of that."
+        },
+        "waits": {
+          "type": "boolean",
+          "description": "true: it isn't right without a choice that doesn't go. This is how it would be with all of them, and it can't be sent."
+        },
+        "texts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WireMay"
+          },
+          "description": "Every text in it that somebody typed, and where it is, to be read before it is sent."
         },
         "own": {
           "type": "array",
