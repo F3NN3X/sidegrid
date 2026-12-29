@@ -93,6 +93,17 @@ impl Rules {
         })
     }
 
+    /// Whether the user still allows a card with this address, wherever that card is.
+    pub fn may_stay(&self, address: &str) -> bool {
+        let origin = |address: &str| Url::parse(address).ok().map(|url| url.origin());
+        let is_same = |site: &String| origin(site).is_some_and(|own| Some(own) == origin(address));
+        self.may_go(address)
+            && self
+                .sites
+                .as_ref()
+                .is_some_and(|all| all.iter().any(is_same))
+    }
+
     /// Whether a frame in it may: anywhere, and to what the site itself made.
     fn may_frame(&self, address: &str) -> bool {
         let made = ["about:blank", "about:srcdoc", "blob:https:", "data:"];

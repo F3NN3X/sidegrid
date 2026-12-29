@@ -123,10 +123,19 @@ pub struct Origins {
     pub allowed: Vec<String>,
 }
 
-/// The cards of this display that may keep the user signed in, each with its address, and the origins on the user's own network that pages
-/// may be from, with those that are allowed. None when the server doesn't say, of all of it or of the origins: those aren't told of a
-/// display that shows no screen.
-pub fn sites(run: &Run, id: &str) -> Option<(May, Option<Origins>)> {
+/// What the server says of the sites of a display.
+#[derive(Default)]
+pub struct Told {
+    /// The name of the screen that it shows. None: it shows none.
+    pub screen: Option<String>,
+    /// The cards that may keep the user signed in, each with its address.
+    pub may: May,
+    /// None for a display that shows no screen: they aren't told then.
+    pub origins: Option<Origins>,
+}
+
+/// None when the server doesn't say.
+pub fn sites(run: &Run, id: &str) -> Option<Told> {
     #[derive(Deserialize)]
     struct One {
         #[serde(flatten)]
@@ -136,6 +145,7 @@ pub fn sites(run: &Run, id: &str) -> Option<(May, Option<Origins>)> {
     }
     #[derive(Deserialize)]
     struct All {
+        screen: Option<String>,
         sites: Vec<One>,
         pages: Vec<String>,
         allowed: Vec<String>,
@@ -149,6 +159,7 @@ pub fn sites(run: &Run, id: &str) -> Option<(May, Option<Origins>)> {
         return Some(Default::default());
     }
     let All {
+        screen,
         sites,
         pages,
         allowed,
@@ -156,7 +167,11 @@ pub fn sites(run: &Run, id: &str) -> Option<(May, Option<Origins>)> {
         .ok()
         .filter(|_| reply.status == 200)?;
     let all = sites.into_iter().map(|one| (one.spot, one.site));
-    Some((all.collect(), Some(Origins { pages, allowed })))
+    Some(Told {
+        screen,
+        may: all.collect(),
+        origins: Some(Origins { pages, allowed }),
+    })
 }
 
 /// Says which displays have a window, and whether each is on its monitor. Which of them may have none now. None when the server doesn't say,
