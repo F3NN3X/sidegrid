@@ -83,8 +83,11 @@ Some touches on a web page stay with Sidegrid:
 - Gestures with three fingers.
 - A swipe from an edge that has a pinned item to swipe in.
 - The first tap on a dimmed display, which only wakes it.
+- A hold on the lock or the paused rules at the bottom right.
 
-Swipes with one or two fingers on a web page are for that page and don't turn the page of your screen. Start beside the web page to turn it.
+Swipes with one or two fingers on a web page are for that page and don't turn the page of your screen. Start beside the web page to turn it. If the web page fills the display, see [Swipe and tap](displays.md#swipe-and-tap).
+
+What you set for the card itself under **Tap, hold and swipe** doesn't run when you touch the web page, as with a mouse. The web page gets the touch.
 
 If an alert appears on the web page while you touch it, or the display dims or changes page, the touch ends without pressing anything.
 

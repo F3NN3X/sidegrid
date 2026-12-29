@@ -20,6 +20,8 @@ const AHEAD = 48;
 export type Reading = Pick<Tuning, "slop" | "hold" | "predict" | "together"> & {
   /** A tap with three fingers does something of its own here. */
   isTapTaken?: boolean;
+  /** Whether something that lies over the page takes the hold of a finger there. A finger goes through it for everything else. */
+  isHoldTaken?: (at: Point) => boolean;
 };
 
 interface Contact {
@@ -168,8 +170,10 @@ export class Glass {
     const isThree = near.length > 2;
     if (this.reading.isTapTaken && isThree) for (const one of near) one.isOfThree = true;
     if (isThree) this.#takeBack(near);
+    // Asked before anybody hears of the finger: what is there can go with it.
+    const isOurs = isThree || this.reading.isHoldTaken?.(at) === true;
     this.#send("pointerdown", contact);
-    if (isThree || !this.#frames?.down(contact.pointer, target, at)) return;
+    if (isOurs || !this.#frames?.down(contact.pointer, target, at)) return;
     // It was a touch, for whoever waits for one, and it presses nothing here.
     contact.isInside = true;
     this.#send("pointercancel", contact);

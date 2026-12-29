@@ -534,6 +534,7 @@ fn create(
     lock(&displays.open).insert(id.to_string(), is);
     still::make(&window);
     engine::watch(&window);
+    engine::shows_no_menu(&window);
     let (of, name) = (window.clone(), id.to_string());
     window.on_window_event(move |event| {
         if let WindowEvent::Moved(_)

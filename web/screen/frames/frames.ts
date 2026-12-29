@@ -32,7 +32,9 @@ export class Frames {
 
   constructor(send: Send) {
     this.#passes = new Passes(send, {
-      lost: () => this.#forget(),
+      lost: (on) => {
+        if (!on || on === this.#now?.sight) this.#forget();
+      },
       refused: () => {
         this.#isRefused = true;
         this.refused?.();
@@ -85,7 +87,8 @@ export class Frames {
 
   /** All are gone, and none of them has pressed anything by that. What they do from here on is nothing. */
   letGo() {
-    if (!this.#now) return;
+    // Fingers that went can still wait for a page that is busy.
+    if (!this.#now && this.#passes.isIdle) return;
     this.#forget();
     this.#passes.cancel();
   }
@@ -98,7 +101,7 @@ export class Frames {
   #say(is: "down" | "move" | "here" | "up", fingers: Finger[]) {
     if (!this.#now) return;
     this.#now.said = performance.now();
-    this.#passes.push({ is, frame: this.#now.sight.place, fingers });
+    this.#passes.push({ is, frame: this.#now.sight.place, fingers }, this.#now.sight);
   }
 
   #look() {

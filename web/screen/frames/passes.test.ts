@@ -5,6 +5,7 @@ beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
 
 const all = { frame: [0, 0, 9, 9] as [number, number, number, number], fingers: [{ id: 0, x: 1, y: 1 }] };
+const on = { isSame: () => true };
 const soon = () => vi.advanceTimersByTimeAsync(0);
 
 /** Each answer comes when the test gives it. */
@@ -25,10 +26,10 @@ function made() {
 
 it("sends one at a time, and only moves become one", async () => {
   const { passes, sent, answer } = made();
-  passes.push({ is: "down", ...all });
-  for (const x of [2, 3, 4]) passes.push({ is: "move", ...all, fingers: [{ id: 0, x, y: 1 }] });
-  passes.push({ is: "up", ...all });
-  passes.push({ is: "down", ...all });
+  passes.push({ is: "down", ...all }, on);
+  for (const x of [2, 3, 4]) passes.push({ is: "move", ...all, fingers: [{ id: 0, x, y: 1 }] }, on);
+  passes.push({ is: "up", ...all }, on);
+  passes.push({ is: "down", ...all }, on);
   expect(sent).toEqual(["down"]);
   for (let i = 0; i < 4; i++) await answer();
   expect(sent).toEqual(["down", "move 4", "up", "down"]);
@@ -36,15 +37,15 @@ it("sends one at a time, and only moves become one", async () => {
 
 it("goes on after an answer that never comes, and what was sent before says nothing of the next finger", async () => {
   const { passes, sent, answer, told } = made();
-  passes.push({ is: "down", ...all });
+  passes.push({ is: "down", ...all }, on);
   await vi.advanceTimersByTimeAsync(800);
   expect(told.lost).toHaveBeenCalledTimes(1);
   expect(sent).toEqual(["down", "cancel"]);
   await answer();
   await answer();
-  passes.push({ is: "down", ...all });
+  passes.push({ is: "down", ...all }, on);
   passes.cancel();
-  passes.push({ is: "down", ...all });
+  passes.push({ is: "down", ...all }, on);
   await answer(false);
   expect(told.lost).toHaveBeenCalledTimes(1);
   await answer();

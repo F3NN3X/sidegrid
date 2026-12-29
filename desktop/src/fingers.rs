@@ -210,8 +210,14 @@ pub fn touch_frame(window: WebviewWindow, key: String, touch: Touch) -> Result<b
     Ok(is_right)
 }
 
-/// Every finger in this window is gone, and none of them has pressed anything by that.
+/// Every finger in this window is gone, and none of them has pressed anything by that. From a thread of its own: on the one of the windows
+/// the engine would hear of it at once, and before a finger that another thread told just now.
 pub fn let_go(window: &WebviewWindow) {
+    let own = window.clone();
+    std::thread::spawn(move || let_all_go(&own));
+}
+
+fn let_all_go(window: &WebviewWindow) {
     let state = window.state::<Fingers>();
     let mut all = state.held();
     let Some(held) = all.get_mut(window.label()) else {
@@ -253,7 +259,7 @@ fn watch(window: &WebviewWindow) {
             held.is_silent(Instant::now())
         };
         if is_silent {
-            let_go(window);
+            let_all_go(window);
         }
     }
 }

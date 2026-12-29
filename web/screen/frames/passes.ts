@@ -16,6 +16,12 @@ export interface Pass {
   fingers?: Finger[];
 }
 
+/** What fingers are on, from the first one until none is there. It outlives them here, as long as something of them waits. */
+export interface Ground {
+  /** Whether it is still there, and nothing new over it. */
+  isSame(): boolean;
+}
+
 /** False: those fingers aren't there any more. It throws "late" when the page doesn't answer, and anything else when it can't be done. */
 export type Send = (pass: Pass) => Promise<boolean>;
 
@@ -25,45 +31,58 @@ const LIMIT = 700;
 const FAILS = 3;
 
 export class Passes {
-  #waiting: Pass[] = [];
+  #waiting: { pass: Pass; on?: Ground }[] = [];
+  /** What the last one that was sent was on. */
+  #last?: Ground;
   #isBusy = false;
   /** Another number after each time that all were let go: what was sent before that says nothing of those that are there now. */
   #turn = 0;
   #fails = 0;
   readonly #send: Send;
-  readonly #told: { lost: () => void; refused: () => void };
+  readonly #told: { lost: (on?: Ground) => void; refused: () => void };
 
-  /** `lost`: the fingers are gone there, and here they still are. `refused`: it never works. */
-  constructor(send: Send, told: { lost: () => void; refused: () => void }) {
+  /** `lost`: the fingers are gone there, and here they still are: those on this ground, or all. `refused`: it never works. */
+  constructor(send: Send, told: { lost: (on?: Ground) => void; refused: () => void }) {
     [this.#send, this.#told] = [send, told];
   }
 
-  push(pass: Pass) {
+  /** Nothing of it is on its way or waits. */
+  get isIdle() {
+    return !this.#isBusy;
+  }
+
+  push(pass: Pass, on: Ground) {
     const last = this.#waiting.length - 1;
     if (last >= 0 && pass.is === "here") return;
-    if (pass.is === "move" && this.#waiting[last]?.is === "move") this.#waiting[last] = pass;
-    else this.#waiting.push(pass);
+    if (pass.is === "move" && this.#waiting[last]?.pass.is === "move") this.#waiting[last] = { pass, on };
+    else this.#waiting.push({ pass, on });
     void this.#run();
   }
 
   /** All are gone, and what still waits is told to nobody. */
   cancel() {
     this.#turn++;
-    this.#waiting = [{ is: "cancel" }];
+    this.#waiting = [{ pass: { is: "cancel" } }];
     void this.#run();
   }
 
   async #run() {
     if (this.#isBusy) return;
     this.#isBusy = true;
-    for (let pass = this.#waiting.shift(); pass; pass = this.#waiting.shift()) {
+    for (let next = this.#waiting.shift(); next; next = this.#waiting.shift()) {
+      const { pass, on } = next;
+      if (on && (pass.is === "down" || pass.is === "up") && !on.isSame()) {
+        this.#drop(on);
+        continue;
+      }
+      if (on) this.#last = on;
       const turn = this.#turn;
       const how = await this.#one(pass);
       if (how === "done" && pass.is === "down") this.#fails = 0;
       const isRefused = how === "refused" && pass.is !== "cancel" && ++this.#fails === FAILS;
       // A page that is busy with what the last finger pressed answers late, and there is no finger to lose then.
-      const [next] = this.#waiting;
-      const isOver = pass.is === "up" && (!next || (next.is === "down" && next.fingers?.length === 1));
+      const after = this.#waiting[0]?.pass;
+      const isOver = pass.is === "up" && (!after || (after.is === "down" && after.fingers?.length === 1));
       if (how !== "done" && pass.is !== "cancel" && !isOver && turn === this.#turn) {
         this.cancel();
         this.#told.lost();
@@ -71,6 +90,14 @@ export class Passes {
       if (isRefused) this.#told.refused();
     }
     this.#isBusy = false;
+  }
+
+  /** By the time its turn came, something else can be where it was: it would press that. */
+  #drop(on: Ground) {
+    this.#waiting = this.#waiting.filter((one) => one.on !== on);
+    // Some of it was sent before, so a finger can be there.
+    if (this.#last === on) this.#waiting.unshift({ pass: { is: "cancel" } });
+    this.#told.lost(on);
   }
 
   async #one(pass: Pass): Promise<"done" | "lost" | "refused"> {
