@@ -159,6 +159,7 @@ mod tests {
                 level: 50,
                 muted,
                 in_use: false,
+                for_calls: false,
             })
             .collect();
         list.push(Channel {
@@ -168,6 +169,7 @@ mod tests {
             level: 50,
             muted: false,
             in_use: true,
+            for_calls: true,
         });
         list
     }

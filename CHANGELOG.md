@@ -1,5 +1,10 @@
 # What's new in Sidegrid
 
+## Next
+
+- You can choose the microphone from a display, as you could the output: in Single volume control, set **View** to **Button** and **Button action** to **Select microphone**. It shows which one Windows uses, and which one it keeps for calls if that is another. Any other button can do it too, with **Use this output or microphone**.
+- New values: **Data to the graphics card (PCIe)** and **Data from the graphics card (PCIe)**, when your sensor app reads them.
+
 ## 2026.1229.4-beta.1, 29 December 2026
 
 - **Playlists from Spotify** has a search: touch the magnifying glass, type, and touch a song, album, artist or playlist to play it. A display of this PC shows its own keys to type with. A phone, tablet or browser uses its own keyboard. You don't have to sign in again.

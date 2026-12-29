@@ -71,7 +71,7 @@ const LISTS: Readonly<Record<string, readonly string[]>> = {
   "audio.mute channel": ["audio.channels"],
   "audio.solo channel": ["audio.channels"],
   "audio.solo-all channel": ["audio.channels"],
-  "audio.use channel": ["audio.outputs"],
+  "audio.use channel": ["audio.outputs", "audio.inputs"],
   "wavelink.level channel": ["wavelink.channels", "wavelink.mixes"],
   "wavelink.mute channel": ["wavelink.channels", "wavelink.mixes"],
   "wavelink.send.level channel": ["wavelink.channels"],

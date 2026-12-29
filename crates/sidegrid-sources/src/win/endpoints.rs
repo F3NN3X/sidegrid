@@ -9,9 +9,9 @@ use windows::Win32::Devices::FunctionDiscovery::PKEY_Device_FriendlyName;
 use windows::Win32::Foundation::S_OK;
 use windows::Win32::Media::Audio::Endpoints::{IAudioEndpointVolume, IAudioEndpointVolumeCallback};
 use windows::Win32::Media::Audio::{
-    AudioSessionStateExpired, DEVICE_STATE_ACTIVE, EDataFlow, IAudioSessionControl,
+    AudioSessionStateExpired, DEVICE_STATE_ACTIVE, EDataFlow, ERole, IAudioSessionControl,
     IAudioSessionControl2, IAudioSessionEvents, IAudioSessionManager2, IAudioSessionNotification,
-    IMMDevice, IMMDeviceEnumerator, ISimpleAudioVolume, eCapture, eConsole, eRender,
+    IMMDevice, IMMDeviceEnumerator, ISimpleAudioVolume, eCapture, eCommunications, eConsole, eRender,
 };
 use windows::Win32::System::Com::StructuredStorage::PropVariantToStringAlloc;
 use windows::Win32::System::Com::{CLSCTX_ALL, CoTaskMemFree, STGM_READ};
@@ -203,9 +203,10 @@ impl Sound {
         }
     }
 
-    fn default_id(&self, flow: EDataFlow) -> Option<String> {
+    /// The device that Windows uses for this: `eConsole` for everything, `eCommunications` for calls.
+    fn default_id(&self, flow: EDataFlow, role: ERole) -> Option<String> {
         // SAFETY: a COM call on this thread's interface.
-        unsafe { self.enumerator.GetDefaultAudioEndpoint(flow, eConsole) }
+        unsafe { self.enumerator.GetDefaultAudioEndpoint(flow, role) }
             .ok()
             .and_then(|d| device_id(&d))
     }
@@ -221,7 +222,8 @@ impl Sound {
         let mut channels = Vec::new();
         let (mut seen, mut seen_sessions) = (HashSet::new(), HashSet::new());
         for (flow, kind) in [(eRender, Kind::Output), (eCapture, Kind::Input)] {
-            let default = self.default_id(flow);
+            let default = self.default_id(flow, eConsole);
+            let calls = self.default_id(flow, eCommunications);
             let mut list = Vec::new();
             for (id, device) in self.endpoints(flow) {
                 let watch = self.watch_endpoint(&id, &device);
@@ -242,7 +244,8 @@ impl Sound {
                     .clone();
                 seen.insert(id.clone());
                 list.push(Channel {
-                    in_use: flow == eRender && default.as_deref() == Some(&id),
+                    in_use: default.as_deref() == Some(&id),
+                    for_calls: calls.as_deref() == Some(&id),
                     id: format!("{}:{id}", kind.word()),
                     name,
                     kind,
@@ -305,6 +308,7 @@ impl Sound {
                     level: percent(level),
                     muted: muted.as_bool(),
                     in_use: false,
+                    for_calls: false,
                 });
             }
         }

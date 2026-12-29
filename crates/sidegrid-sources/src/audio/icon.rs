@@ -110,6 +110,7 @@ mod tests {
                 level: 0,
                 muted: false,
                 in_use: false,
+                for_calls: false,
             })
         };
         assert_eq!(of("obs64.exe", "OBS Studio"), Some("video"));

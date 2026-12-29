@@ -54,8 +54,17 @@ pub struct Channel {
     /// 0 to 100.
     pub level: u8,
     pub muted: bool,
-    /// The output that is in use: the one Windows plays on.
+    /// The output that Windows plays on, or the microphone that it hears with.
     pub in_use: bool,
+    /// The one of its kind that Windows gives to calls. It keeps that apart from the one for everything else.
+    pub for_calls: bool,
+}
+
+impl Channel {
+    /// Whether it is the output that is heard.
+    pub fn is_playing(&self) -> bool {
+        self.in_use && self.kind == Kind::Output
+    }
 }
 
 /// What is asked of Windows.
@@ -247,7 +256,7 @@ impl<M: Machine> Audio<M> {
                 muted: command.on().unwrap_or(!channel.muted),
             }]),
             "audio.use" if channel.kind != Kind::App => Ok(vec![Act::Use { id }]),
-            "audio.use" => Err("an app cannot be the output in use".into()),
+            "audio.use" => Err("an app can't be the output or microphone in use".into()),
             _ => Err("it is not a command of the sound source".into()),
         }
     }
@@ -444,21 +453,32 @@ fn channel_readings(channels: &[Channel]) -> Vec<Reading> {
             .map(row)
             .collect()
     };
-    let in_use = channels.iter().find(|c| c.in_use);
-    vec![
+    let named = |id: &str, name: &str, own: Option<&Channel>| {
+        let of = |value: &str, own: Option<&str>| {
+            own.map_or_else(|| Reading::empty(value), |own| Reading::new(value, own))
+        };
+        [
+            of(id, own.map(|c| c.id.as_str())),
+            of(name, own.map(|c| c.name.as_str())),
+        ]
+    };
+    let input = |is_it: fn(&&Channel) -> bool| {
+        let mut inputs = channels.iter().filter(|c| c.kind == Kind::Input);
+        inputs.find(is_it)
+    };
+    let output = channels.iter().find(|c| c.is_playing());
+    let mut readings = vec![
         Reading::new("audio.channels", of(None)),
         Reading::new("audio.outputs", of(Some(Kind::Output))),
         Reading::new("audio.inputs", of(Some(Kind::Input))),
         Reading::new("audio.apps", of(Some(Kind::App))),
-        in_use.map_or_else(
-            || Reading::empty("audio.device"),
-            |c| Reading::new("audio.device", c.name.as_str()),
-        ),
-        in_use.map_or_else(
-            || Reading::empty("audio.id"),
-            |c| Reading::new("audio.id", c.id.as_str()),
-        ),
-    ]
+    ];
+    readings.extend(named("audio.id", "audio.device", output));
+    let own = input(|c| c.in_use);
+    readings.extend(named("audio.input.id", "audio.input.name", own));
+    let calls = input(|c| c.for_calls);
+    readings.extend(named("audio.input.calls.id", "audio.input.calls.name", calls));
+    readings
 }
 
 fn level_readings(levels: &Levels, channels: &[Channel], measuring: &Measure) -> Vec<Reading> {

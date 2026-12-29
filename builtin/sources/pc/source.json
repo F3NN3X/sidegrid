@@ -308,6 +308,24 @@
       "icon": "gpu",
       "unit": "iB"
     },
+    "gpu.bus.to": {
+      "label": "Data to the graphics card (PCIe)",
+      "short": "To GPU",
+      "icon": "gpu",
+      "unit": "B/s",
+      "min": 0,
+      "max": "auto",
+      "history": true
+    },
+    "gpu.bus.from": {
+      "label": "Data from the graphics card (PCIe)",
+      "short": "From GPU",
+      "icon": "gpu",
+      "unit": "B/s",
+      "min": 0,
+      "max": "auto",
+      "history": true
+    },
     "gpu.engine.3d": {
       "label": "Graphics card load, 3D",
       "short": "GPU 3D",
@@ -442,6 +460,14 @@
         },
         "vram-free": {
           "unit": "iB"
+        },
+        "bus-to": {
+          "label": "Data to the card (PCIe)",
+          "unit": "B/s"
+        },
+        "bus-from": {
+          "label": "Data from the card (PCIe)",
+          "unit": "B/s"
         },
         "engine-3d": {
           "label": "3D load",
