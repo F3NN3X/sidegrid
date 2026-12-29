@@ -25,6 +25,10 @@ fn listed<'a>(one: &'a One, name: &str) -> Option<&'a Value> {
         .then_some(own)
 }
 
+pub fn confirms(one: &One, name: &str) -> Option<String> {
+    listed(one, name)?["confirm"].as_str().map(str::to_string)
+}
+
 /// Whether it was done, when the server says so only in what it answers. Else why not, as far as that may be shown.
 fn was_done(done: &Value, bytes: &[u8], one: &One) -> Result<(), NotDone> {
     let answer: Value = serde_json::from_slice(bytes).unwrap_or_default();

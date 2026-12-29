@@ -16,17 +16,17 @@ const MOST_COMBINATIONS: usize = 64;
 pub(super) enum Frame {
     /// Items with fields.
     Rows(Info),
-    /// Items that are only a picked value or word.
-    Plain,
+    /// Items that are only a picked value or word, with the setting they are picked in when it is one.
+    Plain(Option<String>),
     /// A list that could be anything.
     Open,
 }
 
 impl Frame {
-    pub(super) fn of(list: &Info) -> Self {
+    pub(super) fn of(list: &Info, name: &str) -> Self {
         match (&list.kind, &list.fields) {
             (Kind::List, Some(_)) => Self::Rows(list.clone()),
-            (Kind::List, None) => Self::Plain,
+            (Kind::List, None) => Self::Plain(name.strip_prefix("set.").map(str::to_string)),
             _ => Self::Open,
         }
     }
@@ -165,7 +165,7 @@ impl Check<'_> {
     }
 
     /// The words that are chosen in a setting, just as they are written there.
-    fn picked(&self, id: &str) -> Vec<String> {
+    pub(super) fn picked(&self, id: &str) -> Vec<String> {
         let value = self.chosen.as_ref().and_then(|chosen| chosen.get(id));
         match value.filter(|_| !self.autos.contains(id)) {
             Some(Value::Array(all)) => all.iter().map(super::plain).collect(),
@@ -462,7 +462,7 @@ impl Check<'_> {
                     list.field_names().map(|f| format!("{first}.{f}")).collect(),
                 )),
             },
-            (_, Frame::Plain) => Err(Miss::Say(format!(
+            (_, Frame::Plain(_)) => Err(Miss::Say(format!(
                 "the items of this list are plain values: use {{{first}}} for one"
             ))),
         }

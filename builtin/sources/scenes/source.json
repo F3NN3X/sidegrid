@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "title": "Scenes",
+  "about": "Your scenes, and how each is going.",
+  "values": {
+    "scenes.list": {
+      "label": "Scenes",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "name": {
+          "type": "text"
+        },
+        "icon": {
+          "type": "text"
+        },
+        "state": {
+          "type": "word",
+          "states": {
+            "ready": "off",
+            "running": "current",
+            "done": "ok",
+            "failed": "danger"
+          }
+        },
+        "text": {
+          "type": "text"
+        }
+      },
+      "private": true
+    }
+  },
+  "commands": {
+    "scenes.run": {
+      "title": "Run a scene",
+      "about": "Does the steps of a scene, one after another.",
+      "with": {
+        "scene": {
+          "type": "text",
+          "required": true,
+          "about": "Enter the scene ID directly. Values can't supply it."
+        }
+      }
+    }
+  }
+}

@@ -7010,6 +7010,242 @@ export interface Rule {
   off?: boolean;
 }
 /**
+ * Several actions with one name, done one after another by Sidegrid.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Scene".
+ */
+export interface Scene {
+  id: Id;
+  /**
+   * Its name.
+   */
+  title: string;
+  icon?: IconName;
+  /**
+   * What it does, in this order.
+   *
+   * @maxItems 20
+   */
+  steps:
+    | []
+    | [SceneStep]
+    | [SceneStep, SceneStep]
+    | [SceneStep, SceneStep, SceneStep]
+    | [SceneStep, SceneStep, SceneStep, SceneStep]
+    | [SceneStep, SceneStep, SceneStep, SceneStep, SceneStep]
+    | [SceneStep, SceneStep, SceneStep, SceneStep, SceneStep, SceneStep]
+    | [SceneStep, SceneStep, SceneStep, SceneStep, SceneStep, SceneStep, SceneStep]
+    | [SceneStep, SceneStep, SceneStep, SceneStep, SceneStep, SceneStep, SceneStep, SceneStep]
+    | [SceneStep, SceneStep, SceneStep, SceneStep, SceneStep, SceneStep, SceneStep, SceneStep, SceneStep]
+    | [SceneStep, SceneStep, SceneStep, SceneStep, SceneStep, SceneStep, SceneStep, SceneStep, SceneStep, SceneStep]
+    | [
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep
+      ]
+    | [
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep
+      ]
+    | [
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep
+      ]
+    | [
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep
+      ]
+    | [
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep
+      ]
+    | [
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep
+      ]
+    | [
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep
+      ]
+    | [
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep
+      ]
+    | [
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep
+      ]
+    | [
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep,
+        SceneStep
+      ];
+}
+export interface SceneStep {
+  do: Action;
+  /**
+   * Seconds to wait before it. Left out: none.
+   */
+  wait?: number;
+  /**
+   * What happens when it fails: the scene stops there, or goes on with the next step. Left out: stop.
+   */
+  else?: "stop" | "go-on";
+}
+/**
+ * state/scenes.json: every scene.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Scenes".
+ */
+export interface Scenes {
+  /**
+   * The version of the format.
+   */
+  format: 1;
+  savedBy?: SavedBy;
+  /**
+   * Every scene, in the order they are listed.
+   *
+   * @maxItems 100
+   */
+  scenes: Scene[];
+}
+/**
  * screen.json: a set of pages made for one shape of display.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -9459,6 +9695,7 @@ export interface WireBackupCounts {
    */
   connections: number;
   alerts: number;
+  scenes: number;
   settings: boolean;
 }
 /**
@@ -9998,7 +10235,7 @@ export interface WireDo {
     [k: string]: string | number | boolean;
   };
   /**
-   * The card it comes from, by its id on the screen. For games.start: that card has to be one that may start it.
+   * The card it comes from, by its id on the screen. For games.start and scenes.run: that card has to be one that may send it.
    */
   card?: string;
   /**
@@ -10392,7 +10629,7 @@ export interface WireLibraryFont {
  * via the `definition` "WireUse".
  */
 export interface WireUse {
-  kind: "settings" | "displays" | "connections" | "alerts" | "screens" | "widgets" | "themes" | "changes";
+  kind: "settings" | "displays" | "connections" | "alerts" | "scenes" | "screens" | "widgets" | "themes" | "changes";
   /**
    * Of the screen, the widget or the theme, or of the one alert.
    */
@@ -10877,6 +11114,7 @@ export interface WireChanged {
     | "displays"
     | "connections"
     | "alerts"
+    | "scenes"
     | "library"
     | "screens"
     | "widgets"

@@ -478,6 +478,32 @@ const PAGES = [
       note: "An alert that shows when the processor has been over 90 degrees for ten seconds, and may come back after five minutes. Written for this page: the repository holds no alerts file.",
     },
   },
+  {
+    file: "scenes",
+    blurb: "Several actions with one name",
+    title: "Scenes",
+    intro:
+      "`state/scenes.json` in the data folder holds every scene; check it with `sidegrid check <data folder>`. Sidegrid does the steps in their order, and a button runs a scene with the command `scenes.run`. A step can't open more keys, change what a widget remembers or run another scene. Text in `with` is written out, or is one value in braces and nothing beside it. All waits together are 300 seconds at most. A scene brings no permission: a program is started only when it's allowed in the settings, and a step that has to be held makes the whole scene held.",
+    roots: ["scenes", "scene"],
+    example: {
+      text: {
+        format: 1,
+        scenes: [
+          {
+            id: "stream",
+            title: "Start streaming",
+            icon: "video",
+            steps: [
+              { do: { do: "obs.mic", with: { on: false } } },
+              { do: { do: "obs.scene", with: { scene: "Live" } }, wait: 2, else: "go-on" },
+              { do: { page: "stream" } },
+            ],
+          },
+        ],
+      },
+      note: "A scene that unmutes the microphone in OBS, shows another OBS scene two seconds later and then opens a page. Written for this page: the repository holds no scenes file.",
+    },
+  },
 ];
 
 // Every section belongs to the first page that reaches it. What is only a word or a pattern lives in the index.

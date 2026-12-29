@@ -101,6 +101,7 @@ fn every_file_of_every_kind_survives_a_round_trip() {
             "sidegrid.json" => "package",
             n if n.starts_with("answer") => "answer",
             "alerts.json" if in_state => "alerts",
+            "scenes.json" if in_state => "scenes",
             "displays.json" if in_state => "displays",
             "connections.json" if in_state => "connections",
             "settings.json" if in_state => "settings",
@@ -123,13 +124,14 @@ fn every_file_of_every_kind_survives_a_round_trip() {
             "package" => round_trip_file::<types::Package>(&path),
             "answer" => round_trip_file::<types::Answer>(&path),
             "alerts" => round_trip_file::<types::Alerts>(&path),
+            "scenes" => round_trip_file::<types::Scenes>(&path),
             "displays" => round_trip_file::<types::Displays>(&path),
             "connections" => round_trip_file::<types::Connections>(&path),
             _ => round_trip_file::<types::Settings>(&path),
         }
         *kinds.entry(kind).or_default() += 1;
     }
-    assert_eq!(kinds.len(), 11, "a kind of file was not met: {kinds:?}");
+    assert_eq!(kinds.len(), 12, "a kind of file was not met: {kinds:?}");
 }
 
 fn everything() -> PathBuf {
@@ -2442,6 +2444,45 @@ fn the_state_files_are_clean_and_what_they_get_wrong_is_found() {
             vec![("/alerts/1/id", Some(json!("hot")))],
             "alerts[1].id",
             "used twice",
+        ),
+        (
+            "scenes",
+            vec![("/scenes/1/id", Some(json!("stream")))],
+            "scenes[1].id",
+            "used twice",
+        ),
+        (
+            "scenes",
+            vec![("/scenes/0/steps/0/do/do", Some(json!("obs.mix")))],
+            "scenes[0].steps[0].do.do",
+            "did you mean \"obs.mic\"",
+        ),
+        (
+            "scenes",
+            vec![(
+                "/scenes/0/steps/4/do",
+                Some(json!({ "keys": [{ "tap": { "page": "pc" } }] })),
+            )],
+            "scenes[0].steps[4].do",
+            "cannot open more buttons",
+        ),
+        (
+            "scenes",
+            vec![(
+                "/scenes/0/steps/4/do",
+                Some(json!({ "do": "scenes.run", "with": { "scene": "empty" } })),
+            )],
+            "scenes[0].steps[4].do",
+            "cannot run another scene",
+        ),
+        (
+            "scenes",
+            vec![(
+                "/scenes/0/steps/2/do/with/channel",
+                Some(json!("a {audio.id}")),
+            )],
+            "scenes[0].steps[2].do",
+            "stands alone",
         ),
         (
             "connections",

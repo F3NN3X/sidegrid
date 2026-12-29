@@ -349,6 +349,13 @@ impl Plugins {
     }
 
     /// Does what a plugin lists as a command, and waits for its server to say yes or no.
+    /// How this command has to be confirmed. None: not at all, or its connection doesn't run, which is said when it is sent.
+    pub fn confirms(&self, command: &str) -> Option<String> {
+        let name = named(command)?;
+        let one = self.running(name.source)?;
+        command::confirms(&one, name.path)
+    }
+
     pub async fn command(
         &self,
         command: &str,

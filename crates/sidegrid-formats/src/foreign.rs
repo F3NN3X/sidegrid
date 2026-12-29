@@ -1,5 +1,5 @@
 //! What a package can't do, however its files say it. A game's id is no secret, as that of a program on the user's list is: it is the same
-//! on every PC. So only the widgets of Sidegrid and what the user made start one, and a package can have those widgets on its screens.
+//! on every PC, and a scene can do anything its user can. So only the widgets of Sidegrid and what the user made start a game or run a scene, and a package can have those widgets on its screens.
 //!
 //! [`may_send`] is the one place that says so. It is asked with the name a command is declared under, never with what is written in a file:
 //! when a package is read ([`of_widget`], [`of_screen`]), and once more when it is worked out what each card of a screen sends
@@ -11,6 +11,8 @@ use serde_json::{Value, json};
 
 /// The command that starts a game.
 pub const START_GAME: &str = "games.start";
+/// The command that runs a scene.
+pub const RUN_SCENE: &str = "scenes.run";
 
 fn is_ours(package: &str) -> bool {
     matches!(package, "mine" | "sidegrid")
@@ -18,7 +20,7 @@ fn is_ours(package: &str) -> bool {
 
 /// Whether something of this package may send this command. `mine` is what the user made, and `sidegrid` what comes with it.
 pub(crate) fn may_send(package: &str, command: &str) -> bool {
-    is_ours(package) || command != START_GAME
+    is_ours(package) || ![START_GAME, RUN_SCENE].contains(&command)
 }
 
 /// What `this.` stands for where an action is.
@@ -147,6 +149,8 @@ mod tests {
             (None, START_GAME),
             (Some("games"), "this.start"),
             (Some("games"), START_GAME),
+            (None, RUN_SCENE),
+            (Some("scenes"), "this.run"),
         ] {
             let start = json!({ "do": name, "with": { "game": "steam-10" } });
             let mut doc = json!({

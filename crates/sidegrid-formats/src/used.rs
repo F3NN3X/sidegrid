@@ -56,10 +56,10 @@ pub struct Sent {
     pub of_row: bool,
 }
 
-/// What is done after a touch showed this other screen, in the order it is done.
+/// What is done after a touch did something that can show another screen, in the order it is done.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Follow {
-    pub screen: String,
+    pub after: Next,
     pub then: Vec<Next>,
 }
 
@@ -102,8 +102,8 @@ impl Used {
         };
         self.follows
             .extend(own.follows.into_iter().map(|follow| Follow {
+                after: next(follow.after),
                 then: follow.then.into_iter().map(next).collect(),
-                ..follow
             }));
         self.commands.extend(own.commands);
         self.webs.extend(own.webs);

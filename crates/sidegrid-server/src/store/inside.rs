@@ -32,6 +32,7 @@ pub struct Counts {
     pub displays: u64,
     pub connections: u64,
     pub alerts: u64,
+    pub scenes: u64,
     pub settings: bool,
 }
 
@@ -83,6 +84,7 @@ fn counted<'a>(
             Some(Kind::Themes) => counts.themes += 1,
             Some(Kind::Changes) => counts.changes += 1,
             Some(Kind::Alerts) => counts.alerts = length(read(name), "alerts"),
+            Some(Kind::Scenes) => counts.scenes = length(read(name), "scenes"),
             Some(Kind::Displays) => counts.displays = length(read(name), "displays"),
             Some(Kind::Connections) => counts.connections = length(read(name), "connections"),
             Some(Kind::Settings) => counts.settings = true,

@@ -2,6 +2,7 @@
 use super::Check;
 use super::Scene;
 use super::info::Kind;
+use super::resolve::Frame;
 use crate::explain::join;
 use crate::finding::{Level, Rule};
 use crate::foreign::START_GAME;
@@ -9,6 +10,9 @@ use crate::names::{Slot, list, nearest, slots};
 use crate::used::{Follow, Given, Next, Sent, Typed};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
+
+/// The command that runs a scene.
+pub(crate) const RUN: &str = "scenes.run";
 
 impl<'a> Check<'a> {
     pub(super) fn action(&mut self, action: &Value, at: &str) {
@@ -44,11 +48,14 @@ impl<'a> Check<'a> {
                     });
                 }
                 for (i, next) in done.iter().enumerate() {
-                    if let Next::Screen(screen) = next
-                        && i + 1 < done.len()
-                    {
+                    // A scene can show one too.
+                    let can = match next {
+                        Next::Screen(_) => true,
+                        Next::Sent(sent) => sent.iter().any(|sent| sent.command == RUN),
+                    };
+                    if can && i + 1 < done.len() {
                         self.reach.follows.push(Follow {
-                            screen: screen.clone(),
+                            after: next.clone(),
                             then: done[i + 1..].to_vec(),
                         });
                     }
@@ -248,9 +255,42 @@ impl<'a> Check<'a> {
         (!["", "auto"].contains(&chosen)).then(|| chosen.into())
     }
 
-    /// The command as it is sent from here. What is filled in while it runs can be anything.
-    fn sent(&self, command: &str, with: Option<&Map<String, Value>>, adds_value: bool) -> Sent {
+    /// What `{item}` can be here, when it is one of those that are picked in a setting of the card.
+    fn picked_items(&self) -> Vec<String> {
+        match self.frames.last() {
+            Some(Frame::Plain(Some(id))) => self.picked(id),
+            _ => Vec::new(),
+        }
+    }
+
+    /// The command as it is sent from here, once for each `{item}` it can be sent with. What else is filled in while it runs can be anything.
+    fn sent(
+        &self,
+        command: &str,
+        with: Option<&Map<String, Value>>,
+        adds_value: bool,
+    ) -> Vec<Sent> {
+        let has_item = |value: &Value| value.as_str() == Some("{item}");
+        let of_items = with.is_some_and(|with| with.values().any(has_item));
+        let items = self.picked_items();
+        if !of_items || items.is_empty() {
+            return vec![self.sent_with(command, with, adds_value, None)];
+        }
+        let one = |item: &String| self.sent_with(command, with, adds_value, Some(item));
+        items.iter().map(one).collect()
+    }
+
+    fn sent_with(
+        &self,
+        command: &str,
+        with: Option<&Map<String, Value>>,
+        adds_value: bool,
+        item: Option<&String>,
+    ) -> Sent {
         let given = |value: &Value| match value.as_str().filter(|t| t.contains('{')) {
+            Some("{item}") if item.is_some() => {
+                Given::This(item.map_or(Value::Null, |item| item.as_str().into()))
+            }
             Some(text) => self
                 .whole_setting(text)
                 .cloned()
@@ -388,7 +428,7 @@ impl<'a> Check<'a> {
         // A switch can have a command that only turns it round, which takes no value.
         let takes = def.get("with").and_then(|with| with.get("value")).is_some();
         let sent = self.sent(sent, with, adds_value && takes);
-        self.reach.sent.push(sent);
+        self.reach.sent.extend(sent);
         let needs = def.get("with").and_then(Value::as_object);
         let known: Vec<&str> = needs
             .into_iter()
