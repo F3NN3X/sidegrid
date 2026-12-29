@@ -32,17 +32,17 @@ Sidegrid doesn't change your InfoPanel Studio files. They stay in `%LOCALAPPDATA
 - **Panels, components and styles** that you saved, and your own CSS, are gone. A look is now [a theme](themes.md), and a widget of your own is made of [parts](own-widgets.md).
 - **The gauge editor**, and the gauges you made with it, are gone. A widget of your own can have [a gauge](own-widgets.md) as one of its parts.
 - **Code widgets** don't run. A widget can still have a script, which runs shut in.
-- **Widgets, themes and plugins made for InfoPanel Studio** don't work, also those from Themely. New versions aren't available yet for ComfyUI, CrowdSec, Dispatcharr, TerraMaster (over SNMP), and UniFi cameras and doorbells.
+- **Widgets, themes and plugins made for InfoPanel Studio** don't work, also those from Themely. Look for their new versions in [the Marketplace](packages.md).
 - **Pages don't turn by themselves after a time.** A page changes by a [rule](sidegrid.md#rules), a touch or a key.
-- **A screen no longer switches with the program in front.**
-- **Double tap is gone.** Tap, hold and swipe are left.
+- **A screen no longer switches with the program in front.** A page of it can, with a [rule](sidegrid.md#rules).
+- **A double tap can't have an action of its own** any more. Tap, hold and swipe can. Some actions ask for a second tap to be sure.
 - **Stream chat can only be read.** You can't send a message from a display.
 - **Wave Link** channels have one volume and one mute for all mixes. You can't set them for each mix.
 - **The Web page widget** keeps you signed in only to sites you allow, and only in a display window of the Sidegrid app. See [Sidegrid's own browser](own-widgets.md#sidegrids-own-browser).
 - **Batteries** come only from Rust Panel, with its Battery plugin.
 - **The widgets Text File, Bluetooth and Departures** aren't there.
 - **Addresses of displays are new.** What shows your screen in Rust Panel or a browser has to be added again, see [Displays](displays.md).
-- **The Stream Deck has a new plugin**, called Themely, published together with the first non-beta version. You place its keys anew. A remote or a script made for InfoPanel Studio doesn't work. See [Remotes](remotes.md).
+- **The Stream Deck has a new plugin**, called [Themely](https://github.com/F3NN3X/themely-streamdeck/releases). You need to add its keys again. A remote or a script made for InfoPanel Studio doesn't work. See [Remotes](remotes.md).
 
 The sensors come from Rust Panel or [InfoPanel 2](values.md#from-infopanel-2), one of which has to run beside Sidegrid.
 
