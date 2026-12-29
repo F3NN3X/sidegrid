@@ -38,8 +38,9 @@ async function asApp(page, no = {}) {
     window.asked = [];
     window.__TAURI_INTERNALS__ = {
       invoke: async (command, given) => {
-        if (/^sites?_/.test(command)) window.asked.push([command, given?.address ?? ""]);
+        if (/^sites?_(?!whole)/.test(command)) window.asked.push([command, given?.address ?? ""]);
         if (no[command]) throw no[command];
+        if (command === "site_whole") return "example.com";
       },
     };
   }, no);
@@ -59,6 +60,7 @@ test("a site keeps its user signed in only once they said yes to that site, and 
   const question = page.getByRole("dialog", { name: "Keep you signed in?" });
   await on.click();
   await expect(question).toContainText(SITE);
+  await expect(question).toContainText("This allows all of example.com");
   await question.getByRole("button", { name: "Cancel" }).click();
   await expect(on).not.toBeChecked();
   await on.click();

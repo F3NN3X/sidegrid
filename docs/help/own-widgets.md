@@ -73,7 +73,7 @@ The **Web page** widget can keep you signed in, on a display that is a window of
 
 - A tablet, a browser and other PCs don't show such a card's page.
 - You can tap, scroll and click on the display, but not type there.
-- The page stays on its own site and the others you allowed. `music.example.com` and `accounts.example.com` count as one site. Other links aren't opened, and the card says so.
+- The page stays on its own site and the others you allowed. `music.example.com` and `accounts.example.com` count as one site, so allowing one allows all of `example.com`. Names at home work the same: `https://photos.home.lan` also allows `https://router.home.lan`. An IP address, a name without a dot or an `http://` address allows only itself. Other links aren't opened, and the card says so.
 - If the site sends the page to another one to sign in again, the card says that. Sign in again with **Sign in…** in Edit.
 - **Reload interval** isn't used for these cards.
 - The page is closed when nobody has seen it for 5 minutes, and loads again when it's shown.

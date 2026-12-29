@@ -150,6 +150,7 @@ fn main() -> ExitCode {
             sites::site_place,
             sites::site_mouse,
             sites::site_sign_in,
+            sites::site_whole,
             sites::sites_clear,
             windows::restart_server,
             numbers::number_monitors,
@@ -265,8 +266,9 @@ fn a_page_only_calls_what_its_window_may() {
     const BUTTONS: [&str; 4] = ["minimize", "toggle_maximize", "is_maximized", "close"];
     let buttons = BUTTONS.map(|button| format!("plugin:window|{button}"));
     // Settings has a window of its own already, and Help leads into the studio.
-    let opens: [(&str, &[&str]); 7] = [
+    let opens: [(&str, &[&str]); 8] = [
         ("site_sign_in", &["studio", "settings"]),
+        ("site_whole", &["studio", "settings"]),
         ("open_settings", &["studio", "help"]),
         ("open_help", &["studio", "settings"]),
         ("open_widget", &["studio"]),

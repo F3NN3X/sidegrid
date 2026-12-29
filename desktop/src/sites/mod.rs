@@ -79,6 +79,9 @@ struct Now {
     is_watched: bool,
     /// What the engine has kept is being deleted: nothing of it starts until that is done.
     is_shut: bool,
+    /// How often that went wrong since it last went well, and when it is tried again by itself.
+    failed: u32,
+    again: Option<Instant>,
 }
 
 #[derive(Default)]
@@ -93,6 +96,19 @@ impl Now {
         }
     }
 
+    /// The deletion is over. Whether it is the first time that it went wrong, which is said once.
+    fn went(&mut self, is_done: bool) -> bool {
+        self.is_shut = false;
+        self.failed = if is_done { 0 } else { self.failed + 1 };
+        self.again = (!is_done).then(|| Instant::now() + pause(self.failed));
+        self.failed == 1
+    }
+
+    /// Whether it may be tried by itself now.
+    fn is_time(&self) -> bool {
+        !self.is_shut && self.again.is_none_or(|again| Instant::now() >= again)
+    }
+
     /// Whether this window may still have its sites shown, however long ago that was asked for.
     fn is_there(&self, label: &str, mark: &Arc<()>) -> bool {
         let own = self.windows.get(label).filter(|_| !self.is_shut);
@@ -104,6 +120,12 @@ impl Sites {
     fn now(&self) -> MutexGuard<'_, Now> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
+}
+
+/// How long nobody tries again after so many failures: half a minute, and twice as long each time, up to an hour.
+fn pause(failed: u32) -> Duration {
+    let wait = Duration::from_secs(30 << failed.saturating_sub(1).min(7));
+    wait.min(Duration::from_secs(3600))
 }
 
 /// Whether these can be places in a page of this size.
@@ -245,6 +267,15 @@ fn rules_for(address: &str, sites: &[String], pages: &[String], port: u16) -> Op
     (is_allowed && rules.may_go(address)).then_some(rules)
 }
 
+/// All that is allowed with this address: the part of its name that somebody owns, such as google.com. Empty: only the address itself.
+#[tauri::command(async)]
+pub fn site_whole(address: &str) -> String {
+    Url::parse(address)
+        .ok()
+        .and_then(|url| guard::owned(&url))
+        .unwrap_or_default()
+}
+
 /// Signs the user out of all sites: whatever the engine has kept is deleted.
 #[tauri::command(async)]
 pub fn sites_clear(app: AppHandle) -> Result<(), String> {
@@ -258,9 +289,13 @@ pub fn clear_all(app: &AppHandle) -> Result<(), String> {
         return Err("Sidegrid is still signing you out.".into());
     }
     let done = forget(app);
-    state.now().is_shut = false;
+    let is_first = state.now().went(done.is_ok());
     done.map_err(|e| {
-        log::say(&format!("what the sites kept can't be deleted: {e}"));
+        if is_first {
+            log::say(&format!(
+                "what the sites kept can't be deleted yet, and it is tried again: {e}"
+            ));
+        }
         "Not everything could be deleted. Restart Sidegrid and try again.".into()
     })
 }
@@ -294,7 +329,7 @@ fn forget(app: &AppHandle) -> std::io::Result<()> {
 pub fn look(app: &AppHandle) {
     let keeper = app.state::<Keeper>();
     let root = keeper.root();
-    if store::sites::is_marked(root) && !app.state::<Sites>().now().is_shut {
+    if app.state::<Sites>().now().is_time() && store::sites::is_marked(root) {
         let app = app.clone();
         // It waits for the engine, and says so in the log when that keeps the files.
         std::thread::spawn(move || clear_all(&app));
@@ -546,4 +581,18 @@ mod tests {
         };
         assert!(!are_right(&[wild], (800.0, 400.0)));
     }
+}
+
+#[test]
+fn a_deletion_that_fails_waits_longer_each_time_and_is_said_once() {
+    let mut now = Now::default();
+    assert!(now.is_time());
+    now.is_shut = true;
+    assert!(!now.is_time(), "one is going on");
+    assert!(now.went(false), "the first is said");
+    assert!(!now.is_time() && !now.went(false));
+    assert!(!now.went(true) && now.is_time());
+    assert!(now.went(false), "and after a good one again");
+    let waits = [1, 2, 3, 20].map(|failed| pause(failed).as_secs());
+    assert_eq!(waits, [30, 60, 120, 3600]);
 }

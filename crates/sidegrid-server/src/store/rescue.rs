@@ -101,20 +101,15 @@ impl Store {
             undo(&Refused::Busy);
             return Err(Refused::Busy);
         }
-        // Also when this is cut off. The app can still have them open: they go when it lets go of them.
-        let marked = sites::mark(&self.root).map_err(|e| disk::refused(&e));
-        let is_new = marked.inspect_err(undo)?;
         let before = restore::swap(&self.root, true).map_err(|stopped| {
             self.halfway.store(stopped.halfway, Ordering::SeqCst);
             if stopped.halfway {
                 return Refused::Halfway;
             }
-            if is_new {
-                let _ = sites::unmark(&self.root);
-            }
             undo(&stopped.why);
             stopped.why
         })?;
+        // The app can still have them open: then they go when it lets go of them.
         let _ = sites::finish(&self.root);
         // What isn't saved in an open window is offered, and doesn't come back by itself.
         self.has_restored();
@@ -278,8 +273,15 @@ mod tests {
         put(&root, signed_in, "who=me");
         assert!(store.begin_anew(true).is_err());
         drop(held);
+        assert!(!sites::is_marked(&root));
         sites::finish(&root).expect("nothing to do");
         assert!(root.join(signed_in).is_file(), "nothing was reset");
+        // Nor when it is stopped by the very last step.
+        let last = root.join("state/restored");
+        let held = open.read(true).share_mode(1).open(last);
+        assert!(store.begin_anew(true).is_err());
+        drop(held);
+        assert!(!sites::is_marked(&root) && root.join(signed_in).is_file());
         assert!(root.join(PICTURE).is_file() && root.join(&broken).is_file());
         assert!(root.join(LAST_GOOD).is_file());
         assert_eq!(
@@ -297,7 +299,12 @@ mod tests {
         let before = aside::within(&root, &before);
         let mark = serde_json::json!({ "before": before, "new": [], "reset": true });
         put(&root, "restore/begun", &mark.to_string());
+        put(&root, signed_in, "who=me");
+        sites::mark(&root).expect("marked");
+        assert!(!sites::is_marked(&root), "the reset can still be undone");
+        assert!(sites::finish(&root).is_err() && root.join(signed_in).is_file());
         Store::open(&root, "1");
+        assert!(!root.join(signed_in).exists());
         assert!(!root.join("mine/files").exists() && !root.join(FILE).exists());
         assert!(!root.join(LAST_GOOD).exists() && root.join(before).join(LAST_GOOD).is_file());
         let _ = fs::remove_dir_all(&root);

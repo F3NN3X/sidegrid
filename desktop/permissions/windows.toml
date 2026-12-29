@@ -75,8 +75,8 @@ commands.allow = ["site_place", "site_mouse"]
 
 [[permission]]
 identifier = "site-sign-in"
-description = "Opens a window to sign in to a site that the user has allowed. The app looks in the settings whether it is one."
-commands.allow = ["site_sign_in"]
+description = "Opens a window to sign in to a site that the user has allowed. The app looks in the settings whether it is one. Also says how much of a name is one site."
+commands.allow = ["site_sign_in", "site_whole"]
 
 [[permission]]
 identifier = "sites-clear"

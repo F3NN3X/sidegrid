@@ -66,7 +66,9 @@ static MANY: AtomicUsize = AtomicUsize::new(0);
 struct Window {
     /// The address that the user wanted to sign in to. A window that a site opened has that of the one it came from.
     of: String,
-    /// What its top line says. At first that of the site that opened it, which can also write into it while it is empty.
+    /// The site that opened it, which can write into it for as long as it is empty. None did: it is empty text.
+    opener: String,
+    /// What its top line says.
     site: RefCell<String>,
     line: HWND,
     font: Cell<HFONT>,
@@ -213,7 +215,7 @@ fn fill(
         let address = take_pwstr(address);
         let asked = Asked { args, deferral };
         let may = address.is_empty()
-            || address == "about:blank"
+            || address == guard::EMPTY
             || own
                 .borrow()
                 .as_ref()
@@ -292,12 +294,29 @@ fn says(window: HWND, core: &ICoreWebView2) -> Result<()> {
     let mut address = PWSTR::null();
     // SAFETY: the engine is alive, and the text is ours to give back.
     unsafe { core.Source(&mut address)? };
-    let address = Url::parse(&take_pwstr(address)).ok();
-    // An empty one is still of the site that opened it.
-    if let Some(url) = address.filter(|url| url.has_host()) {
-        *open.site.borrow_mut() = url.origin().ascii_serialization();
-    }
+    *open.site.borrow_mut() = whose(&take_pwstr(address), &open.opener);
     write(window)
+}
+
+/// Whose page this is. One without a site of its own, such as an empty one, is of the site that opened the window, whatever was there before.
+fn whose(address: &str, opener: &str) -> String {
+    let url = Url::parse(address).ok().filter(Url::has_host);
+    url.map_or_else(
+        || opener.to_owned(),
+        |url| url.origin().ascii_serialization(),
+    )
+}
+
+#[test]
+fn an_empty_window_is_of_the_site_that_opened_it() {
+    let evil = "https://evil.example";
+    assert_eq!(
+        whose("https://login.example/a?b", evil),
+        "https://login.example"
+    );
+    for empty in ["about:blank", "", "about:srcdoc", "data:text/html,x"] {
+        assert_eq!(whose(empty, evil), evil, "{empty}");
+    }
 }
 
 /// Writes it as wide as there is room.
@@ -433,6 +452,7 @@ fn window(parent: HWND, of: &str, site: &str) -> Result<HWND> {
         let line = line.inspect_err(|_| _ = DestroyWindow(window))?;
         let open = Rc::new(Window {
             of: of.to_owned(),
+            opener: site.to_owned(),
             site: RefCell::new(site.to_owned()),
             line,
             font: Cell::default(),

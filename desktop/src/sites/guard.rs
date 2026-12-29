@@ -40,11 +40,35 @@ pub struct Rules {
 /// What makes two addresses the same site. By https it is the part of the name that somebody owns, such as example.co.uk. A name that is
 /// nobody's, a number, and all that goes by http are only the same as themselves.
 fn site_of(url: &Url) -> String {
-    let name = url.domain().map(|name| name.trim_end_matches('.'));
-    let owned = name.filter(|_| url.scheme() == "https");
-    let owned = owned.and_then(psl::domain_str).map(str::to_owned);
-    owned.unwrap_or_else(|| url.origin().ascii_serialization())
+    owned(url).unwrap_or_else(|| url.origin().ascii_serialization())
 }
+
+/// The part of its name that somebody owns, when all of that is one site.
+pub fn owned(url: &Url) -> Option<String> {
+    let name = url.domain().map(|name| name.trim_end_matches('.'));
+    let name = name.filter(|_| url.scheme() == "https")?;
+    psl::domain_str(name).map(str::to_owned)
+}
+
+/// Whether a window to sign in may go to an empty page: only as it begins. Later whoever opened it could send it there and write into it
+/// what looks like the site that was there.
+#[derive(Default)]
+struct Begins {
+    is_over: Cell<bool>,
+}
+
+impl Begins {
+    /// Hears of each address that it goes to, and whether that one may be.
+    fn may(&self, address: &str, is_allowed: bool) -> bool {
+        if is_allowed {
+            self.is_over.set(true);
+        }
+        is_allowed || address == EMPTY && !self.is_over.get()
+    }
+}
+
+/// A page with nothing in it.
+pub const EMPTY: &str = "about:blank";
 
 impl Rules {
     /// Whether anything of this address may be loaded: by https, or where the settings say. Never of the server, by whatever name.
@@ -233,6 +257,7 @@ pub fn set(
     };
     let goes = |is_frame: bool| {
         let (rules, says) = (Rc::clone(rules), says(Refused::Address));
+        let begins = Begins::default();
         move |args: Option<ICoreWebView2NavigationStartingEventArgs>| {
             let Some(args) = args else { return Ok(()) };
             let mut address = PWSTR::null();
@@ -243,9 +268,9 @@ pub fn set(
                 args.Uri(&mut address)?;
             }
             let address = take_pwstr(address);
-            let may = may(rules.borrow().as_ref(), &address, is_frame)
-                || (is_sign_in && address == "about:blank");
-            if may {
+            let is_allowed = may(rules.borrow().as_ref(), &address, is_frame);
+            let is_window = is_sign_in && !is_frame;
+            if is_allowed && !is_window || is_window && begins.may(&address, is_allowed) {
                 // SAFETY: as above.
                 return unsafe { args.SetCancel(false) };
             }
@@ -420,6 +445,33 @@ fn a_site_goes_nowhere_but_the_internet_and_what_is_listed() {
             rules.may_frame(address) && !rules.may_go(address),
             "{address}"
         );
+    }
+}
+
+#[test]
+fn a_window_to_sign_in_is_empty_only_before_its_first_page() {
+    let begins = Begins::default();
+    assert!(begins.may(EMPTY, false) && begins.may(EMPTY, false));
+    assert!(!begins.may("http://evil.example/", false));
+    assert!(begins.may(EMPTY, false), "it went nowhere yet");
+    assert!(begins.may("https://login.example/", true));
+    assert!(!begins.may(EMPTY, false), "somebody could write into it");
+    assert!(!begins.may("about:srcdoc", false));
+    assert!(begins.may("https://other.example/", true) && !begins.may(EMPTY, false));
+}
+
+#[test]
+fn what_is_allowed_with_an_address_is_named() {
+    let of = |address: &str| owned(&Url::parse(address).expect("one"));
+    for (address, all) in [
+        ("https://calendar.google.com/x", Some("google.com")),
+        ("https://photos.home.lan", Some("home.lan")),
+        ("https://www.example.co.uk", Some("example.co.uk")),
+        ("http://photos.home.lan", None),
+        ("https://192.168.1.9:8443", None),
+        ("https://nas", None),
+    ] {
+        assert_eq!(of(address).as_deref(), all, "{address}");
     }
 }
 

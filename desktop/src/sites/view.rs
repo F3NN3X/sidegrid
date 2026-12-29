@@ -536,10 +536,12 @@ impl View {
         let Some(Ok(parts)) = made.as_ref() else {
             return;
         };
+        if self.state.is.get() != Is::There {
+            return;
+        }
         let mut now = PWSTR::null();
         // SAFETY: the engine is alive, and the text is ours to give back.
-        let asked = unsafe { parts.core.Source(&mut now) };
-        if self.state.is.get() != Is::There || asked.is_err() {
+        if unsafe { parts.core.Source(&mut now) }.is_err() {
             return;
         }
         let now = take_pwstr(now);
