@@ -68,7 +68,7 @@ const garage: Draw = (context) => {
   box(context, "#3f4a52", 548, 236, 46, 64);
 };
 
-const SCENES = [door, driveway, garden, garage];
+const SCENES = [door, garage, garden, driveway];
 
 /** A picture of a camera has a name that says so. */
 export const isCamera = (name: string) => /camera|snap|still|latest\.jpg|doorbell/i.test(name);
