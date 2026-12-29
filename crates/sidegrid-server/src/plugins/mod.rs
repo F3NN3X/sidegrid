@@ -16,6 +16,7 @@ mod pictures;
 mod run;
 mod sending;
 mod session;
+mod waits;
 mod worker;
 
 pub use packages::container;

@@ -6,7 +6,7 @@ mod plugin_stand_ins;
 mod studio;
 mod support;
 
-use plugin_stand_ins::{Made, StandIn, file_of, install, plugin, yes};
+use plugin_stand_ins::{Made, StandIn, file_of, install, no, plugin, yes};
 use serde_json::{Value, json};
 use std::fs;
 use std::io::{Read, Write};
@@ -276,5 +276,156 @@ fn a_stream_ends_with_its_connection_and_with_what_a_display_may_see() {
     assert_eq!(off.0, 204);
     count(0);
     assert_eq!(own.join().expect("read").expect("an answer").status, 200);
+    studio.stops();
+}
+
+/// Some servers lock out whoever sends a wrong key a few times. A second path that says no to it says that it is the key, and not the path.
+#[test]
+fn a_key_that_is_not_taken_waits_for_all_that_send_it() {
+    let made = Made::new("refused");
+    let is_good = Arc::new(AtomicUsize::new(0));
+    let good = Arc::clone(&is_good);
+    let wrong = StandIn::start(move |_| match good.load(Ordering::SeqCst) {
+        0 => no("401 Unauthorized"),
+        _ => yes(&json!({ "n": 1 })),
+    });
+    // Another path may be for this key.
+    let shut = StandIn::start(|asked| match asked.path.as_str() {
+        "/api/one" => no("403 Forbidden"),
+        _ => yes(&json!({ "n": 2 })),
+    });
+    let studio = Studio::start("plugin-refused", wrong.at, "clock");
+    let ask = |path: &str| json!({ "every": 1, "get": { "it": path } });
+    let brings = plugin(
+        json!({ "one": ask("api/one"), "two": ask("api/two"), "three": ask("api/three") }),
+        json!({ "count": {} }),
+    );
+    let script = "
+        export const one = ({ it }) => ({ count: it.n });
+        export const two = one;
+        export const three = one;";
+    let file = made.package("acme.box", "acme", "1.0.0", (&brings, script));
+    install(&studio, &made, &file);
+    let at = |server: &StandIn| json!({ "for": "acme.box/box", "title": "Home", "address": server.url(), "secrets": { "key": KEY } });
+    let id = studio.add(&at(&wrong));
+    let other = studio.add(&at(&shut));
+    studio.value(&format!("pkg.acme.box.{other}.count"), &|v| *v == 2);
+    studio.wait("it is asked again", || {
+        (shut.count("/api/one") >= 2 && shut.count("/api/two") >= 3).then_some(())
+    });
+    let says = studio.until(&id, "wrong");
+    a_while();
+    assert_eq!(wrong.asked().len(), 2);
+    assert!(says.contains("then save"), "{says}");
+
+    // Saved again with the same in it, it is tried at once.
+    is_good.store(1, Ordering::SeqCst);
+    let path = format!("/api/connections/{id}");
+    assert_eq!(studio.ask("PUT", &path, &at(&wrong)).0, 204);
+    studio.until(&id, "ok");
+    studio.wait("all are asked", || (wrong.asked().len() >= 6).then_some(()));
+
+    // One that worked is sent once, and it isn't shown as working while nothing is read.
+    is_good.store(0, Ordering::SeqCst);
+    studio.until(&id, "wrong");
+    let many = wrong.asked().len();
+    a_while();
+    a_while();
+    assert_eq!(wrong.asked().len(), many);
+    studio.stops();
+}
+
+/// A good key may not have every path, and what asks for nothing knows nothing of the key. What the user does ends the wait.
+#[test]
+fn a_closed_path_holds_nobody_and_a_command_ends_the_wait_that_pictures_keep_too() {
+    let made = Made::new("closed");
+    let is_good = Arc::new(AtomicUsize::new(1));
+    let good = Arc::clone(&is_good);
+    let server = StandIn::start(move |asked| match asked.path.as_str() {
+        "/api/admin" => no("401 Unauthorized"),
+        "/api/wake" => yes(&json!({})),
+        _ if good.load(Ordering::SeqCst) == 0 => no("401 Unauthorized"),
+        _ => yes(&json!({ "n": 1 })),
+    });
+    let studio = Studio::start("plugin-closed", server.at, "clock");
+    let ask = |path: &str| json!({ "every": 1, "get": { "it": path } });
+    let mut brings = plugin(
+        json!({ "admin": ask("api/admin"), "data": ask("api/data"), "idle": { "every": 1, "get": {} },
+            "tries": { "every": 1, "get": {}, "then": { "more": "api/admin?more" } } }),
+        json!({ "count": {}, "cover": { "type": "picture" }, "idles": {} }),
+    );
+    brings["pictures"] = json!(["api/cover"]);
+    brings["commands"] = json!({ "wake": { "title": "Wake", "refresh": "data", "send": { "method": "POST", "path": "api/wake" } } });
+    let script = "
+        let n = 0;
+        export const admin = () => ({});
+        export const data = ({ it }) => ({ count: it.n, cover: 'api/cover' });
+        export const idle = () => ({ idles: ++n });
+        export const tries = async (_, { ask }) => { await ask('more', {}).catch(() => 0); return {}; };";
+    let file = made.package("acme.box", "acme", "1.0.0", (&brings, script));
+    install(&studio, &made, &file);
+    let home = json!({ "for": "acme.box/box", "title": "Home", "address": server.url(), "secrets": { "key": KEY } });
+    let id = studio.add(&home);
+    let name = |of: &str| format!("pkg.acme.box.{id}.{of}");
+    studio.value(&name("count"), &|v| *v == 1);
+    studio.wait("the others go on", || {
+        (server.count("/api/data") >= 3).then_some(())
+    });
+    let own = || {
+        server
+            .asked()
+            .iter()
+            .filter(|a| a.path == "/api/admin")
+            .count()
+    };
+    assert_eq!(own(), 1);
+    assert!(studio.until(&id, "ok").contains("The others go on"));
+    let now = studio.get(&format!("/api/values/now?names={}", name("cover")));
+    let cover = now["set"][name("cover")]
+        .as_str()
+        .expect("an address")
+        .to_string();
+    studio.server.as_app("GET", &cover, &[], b"");
+    assert_eq!(server.count("/api/cover"), 1);
+
+    is_good.store(0, Ordering::SeqCst);
+    let says = studio.until(&id, "wrong");
+    assert!(says.contains("then save"), "{says}");
+    let many = server.asked().len();
+    a_while();
+    studio.server.as_app("GET", &cover, &[], b"");
+    assert_eq!(server.asked().len(), many);
+    assert!(studio.until(&id, "wrong").contains("then save"));
+
+    is_good.store(1, Ordering::SeqCst);
+    let wake = json!({ "do": name("wake"), "with": {} });
+    let (status, said) = studio.ask("POST", "/api/do", &wake);
+    assert!(status < 300, "{status} {said}");
+    studio.until(&id, "ok");
+    studio.stops();
+}
+
+/// A server that wants a key where none was filled in: there is none that it could lock out, nor one to correct.
+#[test]
+fn a_connection_without_a_key_does_not_wait_for_one() {
+    let made = Made::new("keyless");
+    let server = StandIn::start(|_| no("401 Unauthorized"));
+    let studio = Studio::start("plugin-keyless", server.at, "clock");
+    let mut brings = plugin(
+        json!({ "now": { "every": 1, "get": { "now": "api/now" } } }),
+        json!({ "count": {} }),
+    );
+    brings["connections"][0]["fields"][0]["required"] = false.into();
+    brings["connections"][0]["auth"]["headers"]["X-Version"] = "2".into();
+    let script = "export const now = ({ now }) => ({ count: now.n });";
+    let file = made.package("acme.box", "acme", "1.0.0", (&brings, script));
+    install(&studio, &made, &file);
+    let id =
+        studio.add(&json!({ "for": "acme.box/box", "title": "Home", "address": server.url() }));
+    studio.wait("it is asked again", || {
+        (server.asked().len() >= 3).then_some(())
+    });
+    let says = studio.until(&id, "wrong");
+    assert!(!says.contains("then save"), "{says}");
     studio.stops();
 }
