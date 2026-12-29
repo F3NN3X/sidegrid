@@ -230,8 +230,8 @@ test("a small gauge with a setting of its own is built part by part, and a card 
   await expect(shown).toContainText("42");
   // The page shows it before it is saved.
   await expect.poll(async () => (await own()).settings).toBeUndefined();
-  const cards = async () => (await (await pc.ask("GET", "api/files/screens/shelf")).json()).pages[0].cards;
-  await expect.poll(async () => (await cards())[0].settings).toBeUndefined();
+  const shelf = async () => (await (await pc.ask("GET", "api/files/screens/shelf")).json()).pages[0].cards;
+  await expect.poll(async () => (await shelf())[0].settings).toBeUndefined();
 });
 
 test("a gauge is made from nothing, put on a page, and its card chooses what it shows; its file is changed as text", async ({
