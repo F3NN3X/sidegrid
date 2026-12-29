@@ -7,7 +7,7 @@ use crate::store::disk;
 use serde_json::{Map, Value, json};
 use sidegrid_sources::accounts::steam::ACCOUNT;
 use sidegrid_sources::deck::{DECKS, FORGOTTEN};
-use sidegrid_sources::{Connection, NOT_RUNNING, Secret, State};
+use sidegrid_sources::{Connection, NOT_RUNNING, Secret, State, other_pcs};
 use std::collections::BTreeMap;
 
 /// What keeps a connection from being used.
@@ -204,6 +204,10 @@ impl One {
             (Some(Lacks::Key), _) if is_link => ("key", Some("Paste the link again.".to_string())),
             (Some(Lacks::Key), _) if is_made => {
                 let say = "Pairing unavailable on this PC. Select Pair to reconnect.";
+                ("key", Some(say.to_string()))
+            }
+            (Some(Lacks::Key), _) if self.belongs == other_pcs::ID => {
+                let say = "Get a new code in Rust Panel on that PC, and enter it here.";
                 ("key", Some(say.to_string()))
             }
             (Some(Lacks::Key), _) => ("key", Some("Enter the key again.".to_string())),

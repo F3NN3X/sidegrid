@@ -3,6 +3,7 @@
 import type { Source, Values } from "../../engine/source.ts";
 import type { Source as SourceFile, WireValue } from "../../formats/types.ts";
 import { historyOf, NOW, nowOf, pictureOf, playedOf, type Sample, valuesOf } from "../../picture/samples.ts";
+import { isOtherPc } from "../pick/sensors/own.ts";
 import { withPlaces } from "./place.ts";
 
 /** What the server or the library has, and no value that is made up. */
@@ -22,7 +23,7 @@ export function madeUp(base: Source, known: readonly WireValue[], sample: Sample
   /** What is made up for a place of the weather is what is made up for the weather. */
   const without = (name: string) => {
     const { source = "" } = Object.hasOwn(all, name) ? all[name] : {};
-    const whole = withPlaces(source);
+    const whole = isOtherPc(source) ? undefined : withPlaces(source);
     return whole ? whole + name.slice(source.length) : name;
   };
   /** Each list with the keys of now, the same one as long as those are the same. */

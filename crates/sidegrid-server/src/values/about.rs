@@ -3,7 +3,7 @@
 use serde_json::{Map, Value, json};
 use sidegrid_formats::embedded_sources;
 use sidegrid_formats::names::is_microphone;
-use sidegrid_sources::{Described, Kind};
+use sidegrid_sources::{Described, Kind, other_pcs};
 use std::collections::HashMap;
 use std::sync::{Arc, PoisonError, RwLock};
 use std::time::Duration;
@@ -372,6 +372,40 @@ pub fn list(
         }
     }
     json!({ "sources": sources, "values": values })
+}
+
+/// Every other PC as a source of its own, with its title, and its values with it. `pcs` gives the id and the title of each. A value of
+/// one that is gone goes with it.
+pub fn apart(list: &mut Value, pcs: Vec<(String, String)>) {
+    let front = |id: &str| format!("{}.{id}", other_pcs::ID);
+    if let Some(all) = list["sources"].as_array_mut() {
+        let own = all.iter().position(|one| one["id"] == other_pcs::ID);
+        let Some(own) = own.map(|at| all.remove(at)) else {
+            return;
+        };
+        all.extend(pcs.iter().map(|(id, title)| {
+            let mut one = own.clone();
+            one["id"] = front(id).into();
+            one["title"] = title.as_str().into();
+            one
+        }));
+    }
+    let of = |name: &str| {
+        let mut ids = pcs.iter().map(|(id, _)| front(id));
+        ids.find(|id| {
+            name.strip_prefix(id.as_str())
+                .is_some_and(|rest| rest.starts_with('.'))
+        })
+    };
+    if let Some(all) = list["values"].as_array_mut() {
+        all.retain_mut(|value| {
+            if value["source"] != other_pcs::ID {
+                return true;
+            }
+            let id = value["id"].as_str().and_then(of);
+            id.map(|id| value["source"] = id.into()).is_some()
+        });
+    }
 }
 
 /// Each place of the user's own, as a source with its values: `weather.oslo` with `weather.oslo.temp`. What a card with that place reads

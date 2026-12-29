@@ -90,3 +90,27 @@ export const programs = {
     })),
   },
 };
+
+/** Two other PCs with Rust Panel, of which one is off, and all values with those of the first. */
+export const otherPcs = [
+  { id: "gaming-pc", title: "Gaming PC", state: "ok", address: "http://192.0.2.20:39210", secrets: ["key"] },
+  {
+    ...{ id: "attic", title: "Attic", state: "wrong", address: "http://192.0.2.21:39210", secrets: [] },
+    say: "No response. Turn on the other PC and start Rust Panel with its Data API on.",
+  },
+].map((one) => ({ ...one, for: "sensors-pc", fields: {}, version: "1" }));
+export const withOtherPcs = (all) => ({
+  sources: [
+    ...all.sources.filter(({ id }) => !id.startsWith("sensors-pc")),
+    ...otherPcs.map(({ id, title }) => ({ id: `sensors-pc.${id}`, title, reader: "sensors-pc" })),
+  ],
+  values: [
+    ...all.values,
+    ...all.values
+      .filter(({ source }) => source === "sensors")
+      .map((one) => ({
+        ...{ ...one, id: one.id.replace("sensors.", "sensors-pc.gaming-pc.") },
+        source: "sensors-pc.gaming-pc",
+      })),
+  ],
+});

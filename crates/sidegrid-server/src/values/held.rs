@@ -3,7 +3,7 @@ use super::about::{About, Declared, Traits, named};
 use super::pasts::Pasts;
 use super::rows::Rows;
 use serde_json::Value;
-use sidegrid_sources::{Reading, State};
+use sidegrid_sources::{Reading, State, other_pcs};
 use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -14,6 +14,8 @@ const MOST: usize = 20_000;
 /// connected to it, so there is some for the others.
 const MOST_OF_PLUGINS: usize = 10_000;
 const MOST_OF_ONE: usize = 4_000;
+/// So many the other PCs can have together, beside all of these: nothing of what they say takes a place from this one.
+const MOST_OF_PCS: usize = 8_000;
 /// A value that is read all the time is told to be older than the message after this part of the time it lasts. Some are only read
 /// every five seconds of twelve.
 const LATE: f32 = 2.0 / 3.0;
@@ -342,7 +344,15 @@ impl Held {
 
     /// How many more names this source can have.
     fn room(&self, source: usize) -> usize {
-        let left = MOST.saturating_sub(self.slots.len());
+        let of_pcs = |name: &str| {
+            let rest = name.strip_prefix(other_pcs::ID);
+            rest.is_some_and(|rest| rest.starts_with('.'))
+        };
+        let pcs = self.slots.iter().filter(|slot| of_pcs(&slot.name)).count();
+        if *self.sources[source].id == *other_pcs::ID {
+            return MOST_OF_PCS.saturating_sub(pcs);
+        }
+        let left = MOST.saturating_sub(self.slots.len() - pcs);
         let id = format!("{}.", self.sources[source].id);
         let Some(own) = named(&id) else {
             return left;
