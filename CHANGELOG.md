@@ -22,6 +22,13 @@
 - The window of Studio opens whole on its monitor after you choose a larger display scale in Windows.
 - A display that couldn't load its screen tries again every 3 seconds. It could stay empty until the screen changed or the page was loaded again.
 - When another page comes while your finger is down, the swipe you began no longer turns that page too.
+- A button or scene that mutes your microphone and then starts a recording waits until Windows has muted it. If Windows doesn't, the button says so and the rest isn't done. The same goes for choosing an output or microphone, and for muting everything else.
+- **Next track**, **Previous track** and **Play** say so when no player is open or the player doesn't do it. A button then skips its other actions. **Pause** with no player open is still fine.
+- When Wave Link refuses a part of **Mute every other Wave Link channel**, it no longer shows as on. **On** tries what is missing again, and **Off** can always bring back how the channels were. While Wave Link doesn't say whether a channel is muted, nothing is changed.
+- An app that is muted on one output and heard on another is so again after you muted everything else, and it no longer shows as muted while you can hear it.
+- When another player starts and Windows can't read what it plays, the track of the one before goes away.
+- The playback position keeps up with podcasts and videos that you play faster or slower.
+- Wave Link sends no levels of its mixes any more once no page shows them.
 - A backup made at the moment a screen is saved always has that screen. A scheduled backup could leave it out without saying so.
 - When a package can't be removed because one of its files is in use, its connections and saved keys stay too. They are deleted once the package is gone, also if Sidegrid stops in between.
 - Before you restore a backup, Studio says what really happens to your displays: those that aren't in the backup are removed and have to be paired again. It also says when editing from other PCs is turned off.
@@ -29,6 +36,7 @@
 - After a quick restart, the graphs of an hour and longer keep a peak from just after it.
 - **Undo** after deleting brings back exactly what you deleted, also when you deleted another copy of it since and its name is taken.
 - If another window changes a widget or a theme while Studio asks whether to delete it, Studio asks again about the new one.
+- When you muted yourself in a Discord call from Sidegrid, closing Sidegrid could leave out the warning that Discord will probably unmute you.
 - **Back up now** and **Restore** stop when your latest changes couldn't be saved, and say so. You can still go on without them. A restore dropped such a change to a setting without a word.
 - **Pair again** works for a display that is called Remote or Editor. It let the device in as a remote, or gave it editing access.
 - When you close **Save as theme** while it is still saving, the new theme is kept and nothing wears it. It could end up on the page you went to.

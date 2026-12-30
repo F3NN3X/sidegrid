@@ -277,6 +277,15 @@ impl Link {
         }
     }
 
+    /// The events with this name that wait: they came before whatever was answered last.
+    pub fn waiting(&mut self, name: &str) -> Vec<Value> {
+        let all = std::mem::take(&mut self.events);
+        let (own, others): (VecDeque<_>, _) =
+            all.into_iter().partition(|(_, one)| one.name == name);
+        self.events = others;
+        own.into_iter().map(|(_, one)| one.data).collect()
+    }
+
     /// Forgets the events that wait and are like this.
     pub fn forget(&mut self, is_old: impl Fn(&str) -> bool) {
         self.events.retain(|(_, event)| !is_old(&event.name));

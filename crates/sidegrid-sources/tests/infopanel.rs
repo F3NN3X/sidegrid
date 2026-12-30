@@ -322,7 +322,11 @@ async fn infopanel_2_fills_what_rust_panel_does_and_is_found_again_at_another_po
         host.values(),
         host.described()
     );
-    assert!(!all.contains(KEY) && !all.contains(&port.to_string()));
+    assert!(!all.contains(KEY));
+    // Nor is the port, as a number of its own: a longer one can have its digits by chance.
+    let port = port.to_string();
+    let mut numbers = all.split(|c: char| !c.is_ascii_digit());
+    assert!(!numbers.any(|number| number == port), "{port}: {all}");
 }
 
 /// Without its driver InfoPanel says 0 of the processor and the board, and that this is live. 0 degrees must never be shown.

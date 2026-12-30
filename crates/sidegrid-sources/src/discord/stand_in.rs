@@ -23,6 +23,8 @@ pub struct World {
     pub sound: (bool, bool),
     /// It takes a change of the sound, and doesn't do it.
     pub is_deaf_to_us: bool,
+    /// Just before it does a change of the sound it says how it was, as for a change of something else. That it is done is only answered.
+    pub is_behind: bool,
     /// This command is never answered.
     pub is_silent: Option<&'static str>,
     /// This one is refused.
@@ -125,11 +127,16 @@ impl World {
                     Some(1),
                     "only one field"
                 );
+                if self.is_behind {
+                    self.say("VOICE_SETTINGS_UPDATE", None, self.sound());
+                }
                 if !self.is_deaf_to_us {
                     self.sound.0 = with["mute"].as_bool().unwrap_or(self.sound.0);
                     self.sound.1 = with["deaf"].as_bool().unwrap_or(self.sound.1);
                 }
-                self.say("VOICE_SETTINGS_UPDATE", None, self.sound());
+                if !self.is_behind {
+                    self.say("VOICE_SETTINGS_UPDATE", None, self.sound());
+                }
                 Ok(self.sound())
             }
             "GET_SELECTED_VOICE_CHANNEL" => {
