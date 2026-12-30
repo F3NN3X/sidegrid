@@ -3975,7 +3975,7 @@ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 
 [[package]]
 name = "sidegrid-agent"
-version = "2026.1230.4"
+version = "2026.1230.5"
 dependencies = [
  "base64 0.23.1",
  "blake2",
@@ -3988,14 +3988,14 @@ dependencies = [
 
 [[package]]
 name = "sidegrid-build"
-version = "2026.1230.4"
+version = "2026.1230.5"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "sidegrid-checker"
-version = "2026.1230.4"
+version = "2026.1230.5"
 dependencies = [
  "serde_json",
  "sidegrid-formats",
@@ -4003,7 +4003,7 @@ dependencies = [
 
 [[package]]
 name = "sidegrid-cli"
-version = "2026.1230.4"
+version = "2026.1230.5"
 dependencies = [
  "base64 0.23.1",
  "serde",
@@ -4015,7 +4015,7 @@ dependencies = [
 
 [[package]]
 name = "sidegrid-desktop"
-version = "2026.1230.4"
+version = "2026.1230.5"
 dependencies = [
  "base64 0.23.1",
  "psl",
@@ -4036,7 +4036,7 @@ dependencies = [
 
 [[package]]
 name = "sidegrid-formats"
-version = "2026.1230.4"
+version = "2026.1230.5"
 dependencies = [
  "flate2",
  "jiff",
@@ -4057,7 +4057,7 @@ dependencies = [
 
 [[package]]
 name = "sidegrid-logic"
-version = "2026.1230.4"
+version = "2026.1230.5"
 dependencies = [
  "serde",
  "serde_json",
@@ -4066,7 +4066,7 @@ dependencies = [
 
 [[package]]
 name = "sidegrid-scripts"
-version = "2026.1230.4"
+version = "2026.1230.5"
 dependencies = [
  "rquickjs",
  "serde",
@@ -4079,7 +4079,7 @@ dependencies = [
 
 [[package]]
 name = "sidegrid-server"
-version = "2026.1230.4"
+version = "2026.1230.5"
 dependencies = [
  "axum",
  "brotli",
@@ -4113,7 +4113,7 @@ dependencies = [
 
 [[package]]
 name = "sidegrid-sources"
-version = "2026.1230.4"
+version = "2026.1230.5"
 dependencies = [
  "aes",
  "base64 0.23.1",
@@ -4151,7 +4151,7 @@ dependencies = [
 
 [[package]]
 name = "sidegrid-touch"
-version = "2026.1230.4"
+version = "2026.1230.5"
 dependencies = [
  "nusb",
  "touch-core",

@@ -1,6 +1,6 @@
 # What's new in Sidegrid
 
-## Next
+## 2026.1230.5, 30 December 2026
 
 - A YouTube page in Sidegrid's own browser may go to Google by itself to renew your sign-in. Sidegrid stopped that before. When you have to sign in yourself, the card now says where: **Sign in…** in Edit.
 - The log says of a page that was stopped on its way to another site whether somebody pressed something, or it went by itself.
