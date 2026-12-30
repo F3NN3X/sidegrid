@@ -31,7 +31,8 @@ jobs:
         include:
           - { row: web, cache: web }
           - { row: rust, part: lint, cache: rust-lint }
-          - { row: rust, part: others, cache: rust }
+          - { row: rust, part: units, cache: rust }
+          - { row: rust, part: others, cache: rust, reads: true }
           - { row: rust, part: server, cache: rust, reads: true }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

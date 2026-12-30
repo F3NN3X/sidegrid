@@ -54,8 +54,8 @@ function testsIn(crate) {
 const RUST_TESTS = new Map(readdirSync("crates").map((crate) => [crate, testsIn(crate)]));
 
 /**
- * The same steps of Rust, shared out. The tests of the server start it again and again, and take as long as all the others together. Each part
- * names the whole workspace: then all are built with the same features, and use the same cache.
+ * The same steps of Rust, shared out. The tests of the server start it again and again, and take as long as all the others together, and what is
+ * beside the code itself compiles longest. Each part names the whole workspace: then all are built with the same features, and use the same cache.
  */
 function partsOfRust() {
   const others = [...RUST_TESTS].filter(([crate]) => crate !== "sidegrid-server").flatMap(([, names]) => names);
@@ -67,10 +67,8 @@ function partsOfRust() {
   const [format, lint, , packages] = ROWS.rust;
   return {
     lint: [format, lint, packages],
-    others: [
-      ...tests(["", "--lib --bins", ...named(others)]),
-      ["rust docs", "cargo test --workspace --locked --quiet --doc"],
-    ],
+    units: [...tests(["", "--lib --bins"]), ["rust docs", "cargo test --workspace --locked --quiet --doc"]],
+    others: tests(["", ...named(others)]),
     server: tests(["", ...named(RUST_TESTS.get("sidegrid-server"))]),
   };
 }
@@ -120,7 +118,7 @@ if (part && only === "rust") {
     process.exit(1);
   }
   // Half of the processor otherwise, as cargo builds beside the tests. With everything built they get all of it.
-  const workers = process.env.SIDEGRID_BUILT ? " --workers=4" : "";
+  const workers = process.env.SIDEGRID_BUILT ? " --workers=4 --reporter=list" : "";
   ROWS.browser = [
     ["browser", `npx playwright test ${browserFiles(...part.split("/").map(Number)).join(" ")}${workers}`],
   ];
