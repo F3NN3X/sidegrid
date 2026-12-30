@@ -170,7 +170,7 @@
 .stage[data-wide] > .effects > [data-layer="cards"] {
   display: none;
 }
-/* The button that has a card fill the display, on that card, and the one that ends it. */
+/* The button that has a card fill the display, on that card, and the one that ends it. And the one that loads a web page again. */
 .sizes {
   position: absolute;
   z-index: 4;
@@ -199,8 +199,14 @@
 .stage .sizes:focus-visible {
   outline: 2px solid var(--shape-accent);
 }
-.grow {
+.grow,
+.reload {
   inset: 6px 6px auto auto;
+}
+/* Beside the one for full screen, and beside the way back from there. */
+.reload:has(+ .grow),
+[data-wide] .reload {
+  right: 60px;
 }
 [data-wide] .grow {
   visibility: hidden;
@@ -208,4 +214,7 @@
 /* What is on a rail can't fill the display. */
 [data-on-rail] .grow {
   display: none;
+}
+[data-on-rail] .reload {
+  right: 6px;
 }

@@ -383,7 +383,7 @@ pub fn look(app: &AppHandle) {
     let _ = app.run_on_main_thread(move || sign_in::keep_only(&may));
 }
 
-/// Shows the site of this card once more, after what drew it ended.
+/// Loads the site of this card again, also after what drew it ended.
 #[tauri::command(async)]
 pub fn site_again(window: WebviewWindow, key: String, site: Spot) -> Result<(), &'static str> {
     if !is_own(&window, &key) {

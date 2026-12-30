@@ -56,6 +56,8 @@ const FOLDER: &str = "sites";
 const UNSEEN: Duration = Duration::from_secs(5 * 60);
 /// How long until a site that couldn't be reached is tried again, or an engine that didn't start.
 const AGAIN: Duration = Duration::from_secs(15);
+/// How long a page may take to come, until the button that loads it again goes to the address of its card.
+const STUCK: Duration = Duration::from_secs(10);
 
 /// A card that is to be seen now.
 pub struct Want {
@@ -210,8 +212,10 @@ struct View {
 struct Life {
     /// It goes on while nobody sees it.
     runs: bool,
-    /// Since when nobody sees it.
+    /// Since when nobody sees it, or didn't at last.
     unseen: Instant,
+    /// Somebody saw it before that.
+    was_hidden: bool,
     /// The screen that its card is on.
     screen: Option<String>,
     /// Since when the display shows another one.
@@ -633,6 +637,7 @@ impl Life {
         Self {
             runs,
             unseen: Instant::now(),
+            was_hidden: false,
             screen: None,
             away: None,
         }
@@ -696,6 +701,19 @@ impl View {
             // SAFETY: as above, and it copies the text.
             let _ = unsafe { parts.core.Navigate(&HSTRING::from(&self.address)) };
         }
+    }
+
+    /// How long its page is open, and when it was last hidden, for the log.
+    fn was(&self) -> String {
+        let open = match self.state.is.get() {
+            Is::There => format!("open for {} s", self.state.since.get().elapsed().as_secs()),
+            _ => "not there".into(),
+        };
+        let hidden = match self.life.was_hidden {
+            true => format!("last hidden {} s ago", self.life.unseen.elapsed().as_secs()),
+            false => "never hidden".into(),
+        };
+        format!("{open}, {hidden}")
     }
 
     /// Whether it is what this card shows.
@@ -801,7 +819,7 @@ impl View {
         if !std::mem::replace(&mut self.is_seen, false) {
             return;
         }
-        self.life.unseen = Instant::now();
+        (self.life.unseen, self.life.was_hidden) = (Instant::now(), true);
         if let Some(Ok(parts)) = &*self.made.borrow() {
             // SAFETY: it is ours and alive. One whose engine is gone only gives an error.
             let _ = unsafe { parts.controller.SetIsVisible(false) };
@@ -1004,9 +1022,71 @@ pub fn touch(
     unsafe { core.CallDevToolsProtocolMethod(w!("Input.dispatchTouchEvent"), &call, done) }
 }
 
-/// The site of this card may be made again, after it ended.
+/// What a press of the button loads.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Loads {
+    /// The page that is open there.
+    Page,
+    /// The address of the card.
+    Address,
+}
+
+/// None: it is on its way, and whoever presses once more only has no patience. What is open would be lost.
+fn loads(is: Is, since: Duration) -> Option<Loads> {
+    match is {
+        Is::There => Some(Loads::Page),
+        Is::Waits if since < STUCK => None,
+        _ => Some(Loads::Address),
+    }
+}
+
+/// The user wants the site of this card loaded again, which is seen. One that ended may be made again.
 pub fn once_more(label: &str, spot: Spot) {
-    with(|house| house.ended.remove(&(label.to_owned(), spot)));
+    let found = with(|house| {
+        let key = (label.to_owned(), spot);
+        if house.ended.remove(&key) {
+            log::say("a site is loaded again by its button, after it ended");
+            return None;
+        }
+        let view = house.views.get(&key)?;
+        // Another screen can have a card of the same name, and its site goes on hidden.
+        if !(view.is_seen && view.state.is_guarded.get()) {
+            return None;
+        }
+        let made = view.made.borrow();
+        let parts = made.as_ref()?.as_ref().ok()?;
+        let what = loads(view.state.is.get(), view.state.since.get().elapsed())?;
+        log::say(&format!(
+            "a site is loaded again by its button: {}",
+            view.was()
+        ));
+        let before = (view.state.is.get(), view.state.since.get());
+        view.state.set(Is::Waits);
+        let state = view.state.clone();
+        Some((
+            parts.core.clone(),
+            view.address.clone(),
+            what,
+            state,
+            before,
+        ))
+    });
+    let Some((core, address, what, state, (is, since))) = found.flatten() else {
+        return;
+    };
+    // SAFETY: the engine is alive, and copies the text.
+    let went = unsafe {
+        match what {
+            Loads::Page => core.Reload(),
+            Loads::Address => core.Navigate(&HSTRING::from(address)),
+        }
+    };
+    if let Err(e) = went {
+        log::say(&format!("a site isn't loaded again: {e}"));
+        // What was there still is.
+        state.is.set(is);
+        state.since.set(since);
+    }
 }
 
 /// What the mouse does on a site, and the shape it has there. Nothing when it isn't seen, or that isn't on it.
@@ -1303,4 +1383,14 @@ fn a_site_goes_on_while_the_display_shows_another_screen_for_a_moment() {
     assert_eq!(off(&mut life, b, Some(&allowed)), None);
     now.set(now.get() + UNSEEN / 2);
     assert_eq!(off(&mut life, b, Some(&allowed)), Some(Why::Screen));
+}
+
+#[test]
+fn a_second_press_keeps_the_page_that_is_open_and_one_that_never_comes_is_given_up() {
+    let soon = Duration::from_secs(2);
+    assert_eq!(loads(Is::There, soon), Some(Loads::Page));
+    assert_eq!(loads(Is::Waits, soon), None);
+    assert_eq!(loads(Is::Waits, STUCK), Some(Loads::Address));
+    assert_eq!(loads(Is::Silent, soon), Some(Loads::Address));
+    assert_eq!(loads(Is::Elsewhere, soon), Some(Loads::Address));
 }

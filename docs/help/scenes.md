@@ -74,7 +74,7 @@ The step **Set the wallpaper** has Windows show a picture of your library on all
 
 Sidegrid leaves the wallpaper alone, and the scene says why, when the old one couldn't come back:
 
-- a slideshow, Windows Spotlight or a plain color is on
+- a slideshow, Windows Spotlight or a plain colour is on
 - Wallpaper Engine or Lively Wallpaper is running. Sidegrid doesn't recognize other wallpaper apps
 - the file of the wallpaper on one of your monitors is gone, or your organization has set it.
 
