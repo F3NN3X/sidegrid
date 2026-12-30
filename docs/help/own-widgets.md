@@ -20,7 +20,7 @@ A widget is made of parts, such as a text, a number, a gauge or a row of parts.
 - Select a part in the widget to edit it, or drag it into place.
 - On the left, switch from **Parts** to **Values** to assign a value to the selected part.
 
-On the right you say what the part shows, how it looks, and under **When it's shown** when it is there at all.
+On the right you choose what the part shows and how it looks. Under **Visibility**, **Show when** says when it is there at all.
 
 ## Shared parts
 
@@ -73,7 +73,7 @@ If the same thing keeps going wrong in Sidegrid's own browser, press the button 
 
 A web page on a card usually opens in a closed frame without cookies or saved data, so that a site can't follow you or reach your displays. Many sites refuse to be shown that way, and the card then says something like "refused to connect". When a site on the internet says so itself, Edit tells you.
 
-The **Web page** widget can show such a site in Sidegrid's own browser and keep you signed in, on a display that is a window of the Sidegrid app (**Another monitor**):
+The **Web page** widget can show such a site in Sidegrid's own browser and keep you signed in, on a display that is a Sidegrid window (**Screens › Add a display › Monitor on this PC**):
 
 1. In Edit, select the card and turn on **Show in Sidegrid's own browser**.
 2. Sidegrid names the site. Select **Allow**.
