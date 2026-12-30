@@ -250,6 +250,43 @@ async fn at_a_start_while_it_cant_go_back_it_is_tried_from_then_on() {
     assert!(!desk.has_mark());
 }
 
+/// A mark of yesterday, and somebody has arranged them by hand since.
+#[tokio::test]
+async fn an_old_mark_is_nothing_once_somebody_arranged_them_also_after_a_look_in_vain() {
+    let own = vec![one("a", 0), one("b", -1920)];
+    for stops in [false, true] {
+        let desk = Desk::new(if stops { "old-stops" } else { "old" });
+        mark::write(&desk.root, &both(), &alone()).expect("written");
+        let file = desk.root.join("state/monitors-before.json");
+        let text = std::fs::read(&file).expect("there");
+        let mut old: serde_json::Value = serde_json::from_slice(&text).expect("JSON");
+        old["at"] = (old["at"].as_u64().expect("a time") - 86_400_000).into();
+        std::fs::write(&file, old.to_string()).expect("written");
+        let done = desk.made.change(|room| {
+            room.on = own.clone();
+            room.is_remote = true;
+        });
+        done.expect("written");
+        let goes_on = tokio::spawn(Arc::clone(&desk.arranging).go_on());
+        let returns = |asked: &Asked| asked.returns;
+        assert!(desk.arranging.until(PATIENCE, returns).await);
+        let here = || desk.made.change(|room| room.is_remote = false);
+        if stops {
+            // Still over Remote Desktop, so what is left is for the next start.
+            desk.arranging.finish().await;
+            assert!(desk.has_mark());
+            here().expect("written");
+            desk.arranging.finish().await;
+        } else {
+            here().expect("written");
+        }
+        let done = timeout(PATIENCE, goes_on).await.expect("it ends");
+        done.expect("it holds");
+        assert_eq!(desk.on(), own);
+        assert!(!desk.has_mark());
+    }
+}
+
 /// Windows, which takes its time to show them: until it is told to go on.
 struct Slow(
     PathBuf,

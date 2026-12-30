@@ -233,6 +233,8 @@ struct Asked {
     ends: bool,
     /// The monitors still have to go back.
     returns: bool,
+    /// The mark is of a try of this run, and has been looked after since. One that was found can be old.
+    is_own: bool,
     /// How many of the app's calls wait for the next one, and when the last of them ended.
     listens: usize,
     listened: Option<Instant>,
@@ -306,26 +308,35 @@ impl Arranging {
     }
 
     /// The same beside the others. Whether nothing is left to do.
-    async fn follows(&self, by: By<'static>) -> bool {
+    async fn follows(&self) -> bool {
+        let by = if self.asked().is_own {
+            By::Server
+        } else {
+            By::Finder
+        };
         let root = self.root.clone();
         let done = self.with(move |screens| Ok(mark::follow(&root, screens, by)));
-        done.await.unwrap_or(false)
+        let is_done = done.await.unwrap_or(false);
+        if is_done {
+            self.asked().is_own = false;
+        }
+        is_done
     }
 
     /// Goes on with what couldn't go back at the start.
     pub async fn go_on(self: Arc<Self>) {
         let _turn = Arc::clone(&self.turn).lock_owned().await;
-        if !self.follows(By::Finder).await {
+        if !self.follows().await {
             self.settle(None).await;
         }
     }
 
-    /// Tries until the monitors are as they were, or Sidegrid is to stop: then the second process goes on. Whoever calls it has the turn.
+    /// Tries until the monitors are as they were, or Sidegrid is to stop: then the second process goes on, when there is one. For a mark that
+    /// was found none is started: it would take it for a new one. Whoever calls it has the turn.
     async fn settle(&self, guard: Option<guard::Guard>) {
         self.change(|asked| asked.returns = true);
-        let guard = guard.or_else(|| self.guard.and_then(|start| start().ok()));
         while !self.until(self.waits.again, |asked| asked.ends).await {
-            if self.follows(By::Server).await {
+            if self.follows().await {
                 if let Some(guard) = guard {
                     guard.over();
                 }
@@ -339,7 +350,7 @@ impl Arranging {
     pub async fn finish(&self) {
         self.change(|asked| asked.ends = true);
         if let Ok(_turn) = timeout(LAST, self.turn.lock()).await {
-            self.follows(By::Server).await;
+            self.follows().await;
         }
     }
 
@@ -436,7 +447,7 @@ impl Arranging {
             return Err(CLOSING.into());
         }
         // What is there now is no "before" as long as an older one still has to go back.
-        if !self.follows(By::Finder).await {
+        if !self.follows().await {
             let own = Arc::clone(self);
             tokio::spawn(async move {
                 let _turn = turn;
@@ -505,9 +516,13 @@ impl Arranging {
         (before, next): (Vec<One>, Vec<One>),
         says: oneshot::Sender<Result<Change, String>>,
     ) {
+        self.asked().is_own = true;
         let guard = match self.watched(&before, &next) {
             Ok(guard) => guard,
-            Err(why) => return drop(says.send(Err(why))),
+            Err(why) => {
+                self.asked().is_own = false;
+                return drop(says.send(Err(why)));
+            }
         };
         let went = self.tried(&before, next).await;
         if went.is_err() {
@@ -522,6 +537,7 @@ impl Arranging {
             }
         }
         mark::remove(&self.root);
+        self.asked().is_own = false;
         if let Some(guard) = guard {
             guard.over();
         }
