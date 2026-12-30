@@ -1,2 +1,3 @@
-//! The Rust types of every format, made from the generated bundle when the crate is compiled.
-typify::import_types!(schema = "src/generated/rust.json");
+//! The Rust types of every format. They are made from the schemas by crates/sidegrid-types.
+#![allow(clippy::all)]
+include!("generated/types.rs");
