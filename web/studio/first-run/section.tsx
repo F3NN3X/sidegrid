@@ -96,6 +96,18 @@ export default function FirstRun() {
   useEffect(() => theLive().on("restored", () => go("screens")), []);
 
   const put = (more: Partial<Chosen>) => setChosen((before) => ({ ...before, ...more }));
+  /**
+   * For a display that is on its way. Once it is there it is one of ours, and it is the one that is chosen, unless something else was chosen
+   * in the meantime.
+   */
+  const awaits = () => {
+    const { where, size, display } = picked;
+    return (id: string, isThere = true) =>
+      setChosen((now) => {
+        const isMeant = isThere && now.where === where && now.size === size && now.display === display;
+        return { ...now, ours: [...now.ours, id], ...(isMeant && { display: id }) };
+      });
+  };
   const displays = now === "gone" || now === undefined ? undefined : now;
   const kept = stored.doc?.displays ?? [];
   const sizes = monitorsOf(monitors);
@@ -191,7 +203,7 @@ export default function FirstRun() {
     if (at === DISPLAY)
       return (
         <Display
-          {...{ chosen, put, displays, display, isOurs, file, target, sizeOn }}
+          {...{ chosen, put, awaits, displays, display, isOurs, file, target, sizeOn }}
           holder={isFree ? undefined : holder}
           monitors={sizes}
           others={settings.doc?.network?.others === true}

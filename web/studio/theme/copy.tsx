@@ -3,12 +3,17 @@ import { Button } from "../../ui/button.tsx";
 import { Dialog } from "../../ui/dialog.tsx";
 import { Field, Text } from "../../ui/field.tsx";
 import { Note } from "../../ui/note.tsx";
+import { useIsOpen } from "../files/on-its-way.ts";
+import { say } from "../frame/messages.tsx";
 import { useUnsaved } from "../frame/unsaved.tsx";
 import type { Theming } from "./editing.ts";
 import { type Made, saveAs } from "./make.ts";
 
 /** As long as the name of a theme can be. */
 export const LONGEST = 60;
+
+/** It was made, and not with all that was changed. */
+export const withoutThese = (title: string, lacks: string) => `Saved ${title} without these changes. ${lacks}`;
 
 interface Props {
   theming: Theming;
@@ -21,6 +26,7 @@ export function Copy({ theming: { choice, title: from, changes, around, where },
   const [first] = useState(`My ${from}`.slice(0, LONGEST));
   const [title, setTitle] = useState(first);
   const isMade = useUnsaved("copy", () => title !== first);
+  const isOpen = useIsOpen();
   const [isBusy, setBusy] = useState(false);
   const [why, setWhy] = useState<string>();
   const name = title.trim();
@@ -28,6 +34,11 @@ export function Copy({ theming: { choice, title: from, changes, around, where },
     if (!name || isBusy) return;
     setBusy(true);
     const made = await saveAs(choice.use, name, changes, around);
+    // Closed meanwhile: it is there, and nothing wears it.
+    if (!isOpen.current) {
+      if ("why" in made) return say(`Couldn't save ${name}. ${made.why}`);
+      return say(made.lacks ? withoutThese(name, made.lacks) : `Saved ${name}.`);
+    }
     setBusy(false);
     if ("why" in made) return setWhy(made.why);
     isMade();

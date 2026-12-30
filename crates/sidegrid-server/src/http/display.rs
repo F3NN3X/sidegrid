@@ -409,7 +409,8 @@ pub async fn command(State(shared): App, Extension(caller): Who, uri: Uri, body:
     let confirmed = asked.confirmed == Some(true);
     let by = (&caller, on.as_deref().ok());
     let done = if command == RUN {
-        scenes::run(&shared, by, &with, confirmed).await
+        let seen = asked.seen.as_ref().map(|seen| seen.as_str());
+        scenes::run(&shared, by, &with, confirmed, seen).await
     } else if command == STOP {
         scenes::stop(&shared, &with)
     } else if command == BACK {

@@ -43,17 +43,19 @@ const listen = (call: () => void) => {
  */
 export function useUnsaved(whose: string, is: () => boolean): () => void {
   const isOver = useRef(false);
+  const own = useRef(is);
+  // By then another one can be open that has the same name.
+  const drop = useCallback(() => unsaved.get(whose) === own.current && unsaved.delete(whose), [whose]);
   useEffect(() => {
     if (isOver.current) return;
+    own.current = is;
     unsaved.set(whose, is);
-    return () => {
-      unsaved.delete(whose);
-    };
+    return () => void drop();
   });
   return useCallback(() => {
     isOver.current = true;
-    unsaved.delete(whose);
-  }, [whose]);
+    drop();
+  }, [drop]);
 }
 
 /** Whether a form has something else in it than what it was opened with. Fields without a name aren't part of what is saved. */

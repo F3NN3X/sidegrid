@@ -75,6 +75,8 @@ struct Run {
 struct Inside {
     /// Those there are, as they were last read.
     all: Vec<Scene>,
+    /// The version of the file they are from. None: there is no file.
+    version: Option<String>,
     /// Those that run, by their ids. One stays here until it has ended, also when it isn't in the file any more: it can come back there.
     running: HashMap<String, Run>,
     /// How each went the last time, and as the how manieth. One that isn't here is ready.
@@ -144,9 +146,12 @@ impl Scenes {
     /// all is as it was. It waits for the disk.
     pub fn look(&self, store: &Store, values: &Values) -> bool {
         let doc = Doc::new(Kind::Scenes, None).expect("there is one");
-        let all = match store.read(&doc) {
-            Ok(read) => serde_json::from_slice::<File>(&read.json).map(|file| file.scenes),
-            Err(Refused::Missing) => Ok(Vec::new()),
+        let (all, version) = match store.read(&doc) {
+            Ok(read) => (
+                serde_json::from_slice::<File>(&read.json).map(|file| file.scenes),
+                read.version,
+            ),
+            Err(Refused::Missing) => (Ok(Vec::new()), None),
             Err(_) => return false,
         };
         let Ok(all) = all else {
@@ -160,6 +165,7 @@ impl Scenes {
             run.ends.send_replace(Some("The scene was deleted."));
         }
         own.all.clone_from(&all);
+        own.version = version;
         values.scenes(own.rows());
         drop(own);
         self.itself().set(&all);
@@ -292,15 +298,17 @@ struct By {
     itself: bool,
 }
 
-/// Runs a scene, and waits a while for how it went. One that takes longer goes on, and its value says the rest.
+/// Runs a scene, and waits a while for how it went. One that takes longer goes on, and its value says the rest. `seen`: the version whose
+/// steps were confirmed, and no other is run.
 pub(super) async fn run(
     shared: &Arc<Shared>,
     (caller, on): (&Caller, Option<&str>),
     with: &Map<String, Value>,
     confirmed: bool,
+    seen: Option<&str>,
 ) -> Result<(), Wrong> {
     check(RUN, with, confirmed)?;
-    let scene = found(shared, with).await?;
+    let scene = found(shared, with, seen).await?;
     if let Some(how) = asks(shared, &scene).filter(|_| !confirmed) {
         return Err(how);
     }
@@ -320,7 +328,7 @@ pub(super) async fn back(
     with: &Map<String, Value>,
 ) -> Result<(), Wrong> {
     check(BACK, with, false)?;
-    let scene = found(shared, with).await?;
+    let scene = found(shared, with, None).await?;
     let by = By {
         caller: caller.clone(),
         on: on.map(str::to_string),
@@ -330,8 +338,12 @@ pub(super) async fn back(
     hear(shared, by, scene, Job::Back).await
 }
 
-/// The scene that is meant, as it is in the file now.
-async fn found(shared: &Arc<Shared>, with: &Map<String, Value>) -> Result<Scene, Wrong> {
+/// The scene that is meant, as it is in the file now. `seen`: only when that has this version.
+async fn found(
+    shared: &Arc<Shared>,
+    with: &Map<String, Value>,
+    seen: Option<&str>,
+) -> Result<Scene, Wrong> {
     let id = with.get(SCENE).and_then(Value::as_str).unwrap_or_default();
     let again = Arc::clone(shared);
     let look = move || again.scenes.look(&again.store, &again.values);
@@ -341,6 +353,10 @@ async fn found(shared: &Arc<Shared>, with: &Map<String, Value>) -> Result<Scene,
         return Err(Wrong::new(StatusCode::CONFLICT, "unreadable", say));
     }
     let own = shared.scenes.lock();
+    if seen.is_some() && seen != own.version.as_deref() {
+        let say = "The scenes were changed. Check the steps and run it again.";
+        return Err(Wrong::new(StatusCode::CONFLICT, "changed", say));
+    }
     let found = own.all.iter().find(|scene| *scene.id == *id);
     found.cloned().ok_or_else(missing)
 }

@@ -8,10 +8,11 @@ export const awayWith = (what: string) =>
   `Sidegrid isn't responding. You can close this window. We'll confirm whether ${what} was created when Sidegrid reconnects.`;
 export const IS_AWAY = awayWith("the copy");
 
-export function useOnItsWay() {
-  const [isBusy, setBusy] = useState(false);
-  const [isAway, setAway] = useState(false);
-  /** Whether it is still open: another section can be, when the answer comes. */
+/**
+ * Whether what asked is still open. An answer that comes later is only for that: what is open by then, also the same dialog opened again,
+ * is another one and is left alone.
+ */
+export function useIsOpen() {
   const isOpen = useRef(true);
   useEffect(() => {
     isOpen.current = true;
@@ -19,6 +20,13 @@ export function useOnItsWay() {
       isOpen.current = false;
     };
   }, []);
+  return isOpen;
+}
+
+export function useOnItsWay() {
+  const [isBusy, setBusy] = useState(false);
+  const [isAway, setAway] = useState(false);
+  const isOpen = useIsOpen();
   return {
     isBusy,
     isAway,

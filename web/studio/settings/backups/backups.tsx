@@ -9,7 +9,7 @@ import { say } from "../../frame/messages.tsx";
 import { inWords } from "../../frame/save-as.ts";
 import { useFailed } from "../../pick/backup/failed.ts";
 import { FromFile } from "../../pick/backup/from-file.tsx";
-import { make, remove, saveElsewhere, useBackups } from "../../pick/backup/list.ts";
+import { make, NOT_SAVED, remove, saveElsewhere, useBackups } from "../../pick/backup/list.ts";
 import { PutBack } from "../../pick/backup/put-back.tsx";
 import { insideOf, WHY } from "../../pick/backup/words.ts";
 import { Part } from "../part.tsx";
@@ -18,18 +18,27 @@ import type { Row } from "../rows.ts";
 export function MakeBackup({ row }: { row: Row }) {
   const { doing } = useBackups();
   const [why, setWhy] = useState<string>();
-  const go = async () => {
+  const go = async (without = false) => {
     setWhy(undefined);
-    const wrong = await make();
+    const wrong = await make(without);
     if (wrong) setWhy(wrong);
     else say("Backup created. It's first in the list.");
   };
   return (
     <Part row={row}>
-      <Button disabled={doing !== undefined} onClick={go}>
+      <Button disabled={doing !== undefined} onClick={() => go()}>
         {doing === "make" ? "One moment" : "Back up now"}
       </Button>
-      {why && <Note kind="alert">{why}</Note>}
+      {why === NOT_SAVED ? (
+        <Note kind="alert">
+          <p>{NOT_SAVED} No backup was made. Try again in a moment, or make one that doesn't have those changes.</p>
+          <Button disabled={doing !== undefined} onClick={() => go(true)}>
+            Back up without them
+          </Button>
+        </Note>
+      ) : (
+        why && <Note kind="alert">{why}</Note>
+      )}
     </Part>
   );
 }
@@ -78,11 +87,11 @@ function One({ backup, onPutBack }: { backup: WireBackupFile; onPutBack: () => v
   useEffect(() => {
     if (isLast) own.current?.scrollIntoView({ block: "nearest" });
   }, [isLast]);
-  const during = async (work: Promise<string | undefined>, done: string) => {
+  const during = async (work: Promise<string | undefined>, done?: string) => {
     setWhy(undefined);
     const wrong = await work;
     if (wrong) setWhy(wrong);
-    else say(done);
+    else if (done) say(done);
   };
   const facts = [WHY[backup.why], inWords(backup.bytes), ...(inside ? [insideOf(inside)] : [])];
   return (
@@ -102,7 +111,7 @@ function One({ backup, onPutBack }: { backup: WireBackupFile; onPutBack: () => v
             icon="download"
             tip="Download copy"
             disabled={isBusy}
-            onClick={() => during(saveElsewhere(backup), "Backup saved to Downloads.")}
+            onClick={() => during(saveElsewhere(backup))}
           />
           <Button
             ref={byDelete}

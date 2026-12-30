@@ -174,7 +174,6 @@ function Certificate({ certificate, page, works }: CertificateProps) {
     const answer = await ask("/certificate.crt").catch(() => undefined);
     if (!answer?.ok) return setWhy("Couldn't save the certificate. Try again.");
     saveAs("sidegrid-certificate.crt", await answer.blob());
-    say("Saved sidegrid-certificate.crt to Downloads.");
   };
   return (
     <>

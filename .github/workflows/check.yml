@@ -109,6 +109,7 @@ jobs:
             target/picture
             target/debug/sidegrid-server.exe
             target/debug/sidegrid-cli.exe
+            target/debug/examples/stand-in.exe
             target/debug/examples/started.exe
             target/debug/examples/worn.exe
             target/debug/examples/stream-deck.exe

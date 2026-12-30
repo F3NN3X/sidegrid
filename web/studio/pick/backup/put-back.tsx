@@ -7,7 +7,7 @@ import { Dialog } from "../../../ui/dialog.tsx";
 import { Note } from "../../../ui/note.tsx";
 import { useWhen } from "../../draw/when.ts";
 import { say } from "../../frame/messages.tsx";
-import { restore, useBackups } from "./list.ts";
+import { NOT_SAVED, restore, useBackups } from "./list.ts";
 import styles from "./put-back.module.css";
 import { PARTS, WHY } from "./words.ts";
 
@@ -23,9 +23,9 @@ export function PutBack({ backup, inside, now, onClose }: Props) {
   const when = useWhen();
   const [why, setWhy] = useState<string>();
   const isBusy = doing === "restore";
-  const go = async () => {
+  const go = async (without = false) => {
     setWhy(undefined);
-    const wrong = await restore(backup);
+    const wrong = await restore(backup, without);
     if (wrong) return setWhy(wrong);
     say("Backup restored. Your previous data is saved in the backup list.");
     onClose();
@@ -42,7 +42,7 @@ export function PutBack({ backup, inside, now, onClose }: Props) {
           <Button disabled={isBusy} onClick={onClose}>
             Cancel
           </Button>
-          <Button kind="main" disabled={doing !== undefined} onClick={go}>
+          <Button kind="main" disabled={doing !== undefined} onClick={() => go()}>
             {isBusy ? "One moment" : "Restore"}
           </Button>
         </>
@@ -95,7 +95,19 @@ export function PutBack({ backup, inside, now, onClose }: Props) {
       {why && (
         // It can be below what is seen of a long one.
         <div ref={(own) => void own?.scrollIntoView({ block: "nearest" })}>
-          <Note kind="alert">{why}</Note>
+          {why === NOT_SAVED ? (
+            <Note kind="alert">
+              <p>
+                {NOT_SAVED} Nothing was restored. Try again in a moment, or restore without them: the backup of your
+                current data won't have those changes, and changes to settings and displays are lost.
+              </p>
+              <Button disabled={doing !== undefined} onClick={() => go(true)}>
+                Restore without them
+              </Button>
+            </Note>
+          ) : (
+            <Note kind="alert">{why}</Note>
+          )}
         </div>
       )}
     </Dialog>

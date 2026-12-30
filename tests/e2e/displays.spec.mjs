@@ -119,6 +119,36 @@ test("a display is let in by its code, and shows what the rules, a finger and th
   await expect(page.getByRole("heading", { name: /^[A-Z]{6}$/ })).toBeVisible();
 });
 
+test("a display called Remote comes back as the display it was", async ({ page, context }) => {
+  await server.kill();
+  const token = await server.start();
+  await page.goto(server.display());
+  const code = page.getByRole("heading", { name: /^[A-Z]{6}$/ });
+  const studio = await context.newPage();
+  await studio.goto(server.studio("screens"));
+  await giveToken(studio, token);
+  const dialog = studio.getByRole("dialog");
+  await studio.getByRole("button", { name: "Add a display" }).click();
+  await studio.getByRole("menuitem", { name: "A browser or another device" }).click();
+  await dialog.getByLabel("Code").fill(await code.textContent());
+  await dialog.getByLabel("Name").fill("Remote");
+  await dialog.getByRole("button", { name: "Pair" }).click();
+  await expect(code).toBeHidden();
+  await studio.getByRole("button", { name: "Remote, settings" }).click();
+  const details = studio.getByRole("complementary", { name: "Details" });
+  await details.getByRole("button", { name: "Unpair" }).click();
+  await details.getByText("Its settings will be kept.").waitFor();
+  await details.getByRole("button", { name: "Unpair" }).click();
+  await expect(code).toBeVisible();
+
+  await details.getByRole("button", { name: "Pair again" }).click();
+  await expect(dialog.getByLabel("Device type").locator("option:checked")).toHaveText("Remote, again");
+  await dialog.getByLabel("Code").fill(await code.textContent());
+  await dialog.getByRole("button", { name: "Pair" }).click();
+  await expect(details).toContainText("Connected");
+  await expect(code).toBeHidden();
+});
+
 test("a copied address opens the display in a fresh browser without a code, and another one ends it", async ({
   page: studio,
   browser,

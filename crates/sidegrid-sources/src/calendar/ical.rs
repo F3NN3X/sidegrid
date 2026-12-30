@@ -112,6 +112,21 @@ pub struct Rule {
     by_parts: bool,
 }
 
+/// One RDATE.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Listed {
+    start: Time,
+    /// Of a period: when it ends, or how long it is. `None`: it is as long as the event.
+    end: Option<Ends>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+enum Ends {
+    At(Time),
+    /// Its days and the rest, as `duration` gives them.
+    After((i64, i64)),
+}
+
 /// One VEVENT.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Event {
@@ -126,7 +141,7 @@ pub struct Event {
     hours: Option<i64>,
     pub rule: Option<Rule>,
     pub exdates: Vec<Time>,
-    pub rdates: Vec<Time>,
+    pub rdates: Vec<Listed>,
     pub recurrence_id: Option<Time>,
 }
 
@@ -162,7 +177,13 @@ impl Event {
     }
 
     /// When the one at this RDATE ends.
-    fn end_of_listed(&self, t: &Time, local: LocalZone) -> i64 {
+    fn end_of_listed(&self, listed: &Listed, local: LocalZone) -> i64 {
+        let t = &listed.start;
+        match &listed.end {
+            Some(Ends::At(end)) => return instant(end, local),
+            Some(Ends::After((days, rest))) => return instant_at(t, t.wall + days, local) + rest,
+            None => {}
+        }
         let days = || instant_at(t, t.wall + (self.end.wall - self.start.wall), local);
         match self.hours {
             Some(hours) => days() + hours,
@@ -590,6 +611,21 @@ fn duration(value: &str) -> (i64, i64) {
     )
 }
 
+/// An RDATE: a time, or a period, which is a time with its end or its length after a "/".
+fn parse_listed(value: &str, params: &Params) -> Option<Listed> {
+    let Some((start, end)) = value.split_once('/') else {
+        let start = parse_time(value, params)?;
+        return Some(Listed { start, end: None });
+    };
+    let length = Some(duration(end)).filter(|length| *length != (0, 0));
+    Some(Listed {
+        start: parse_time(start, params)?,
+        end: parse_time(end, params)
+            .map(Ends::At)
+            .or(length.map(Ends::After)),
+    })
+}
+
 const WEEKDAYS: [&str; 7] = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
 
 fn parse_by_day(item: &str) -> Option<ByDay> {
@@ -704,7 +740,7 @@ struct Draft {
     duration: Option<(i64, i64)>,
     rule: Option<Rule>,
     exdates: Vec<Time>,
-    rdates: Vec<Time>,
+    rdates: Vec<Listed>,
     recurrence_id: Option<Time>,
 }
 
@@ -767,7 +803,7 @@ impl Draft {
                 p.value
                     .split(',')
                     .take(1024)
-                    .filter_map(|v| parse_time(v, &p.params)),
+                    .filter_map(|v| parse_listed(v, &p.params)),
             ),
             "RECURRENCE-ID" => {
                 self.recurrence_id = parse_time(&p.value, &p.params).or(self.recurrence_id.take())
@@ -1303,10 +1339,10 @@ fn each(
         }
         // RDATEs are times of their own, besides the rule.
         if ev.recurrence_id.is_none() {
-            for t in &ev.rdates {
-                let start = instant(t, local);
+            for listed in &ev.rdates {
+                let start = instant(&listed.start, local);
                 if !is_out(start) {
-                    push(ev, start, ev.end_of_listed(t, local));
+                    push(ev, start, ev.end_of_listed(listed, local));
                 }
             }
         }
@@ -1604,6 +1640,25 @@ END:VEVENT",
         );
         assert_eq!(listed[1], at("2026-03-29T11:00:00Z"));
         assert!(!events[0].over(listed[1] - 1, berlin) && events[0].over(listed[1] + 1, berlin));
+    }
+
+    #[test]
+    fn a_period_that_is_listed_has_its_own_end() {
+        let out = between(
+            "BEGIN:VEVENT\nUID:a\nDTSTART:20261201T090000Z\nDURATION:PT1H\nRDATE;VALUE=PERIOD:20261208T090000Z/PT2H,20261209T090000Z/20261209T120000Z\nEND:VEVENT",
+            "2026-11-30T00:00:00Z",
+            "2026-12-10T00:00:00Z",
+        );
+        let all: Vec<_> = out.list.iter().map(|o| (o.start, o.end)).collect();
+        let on = |from: &str, to: &str| (at(from), at(to));
+        assert_eq!(
+            all,
+            [
+                on("2026-12-01T09:00:00Z", "2026-12-01T10:00:00Z"),
+                on("2026-12-08T09:00:00Z", "2026-12-08T11:00:00Z"),
+                on("2026-12-09T09:00:00Z", "2026-12-09T12:00:00Z"),
+            ]
+        );
     }
 
     #[test]

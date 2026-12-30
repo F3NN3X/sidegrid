@@ -1,9 +1,12 @@
-/** What the browser saves is a file of the user's from then on. */
+import { say } from "./messages.tsx";
+
+/** What the browser saves is a file of the user's from then on. Whether it gets there only the browser knows. */
 export function saveAs(name: string, bytes: Blob) {
   const link = document.createElement("a");
   link.href = URL.createObjectURL(bytes);
   link.download = name;
   link.click();
+  say(`Download started: ${name}.`);
   // It has read it by then.
   setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
 }

@@ -48,6 +48,22 @@
 - The bar of a widget that shares out a whole is always full, also when its parts together are less than 1.
 - A change of half a percent is no longer shown as 1%.
 - **Held back**: the text at **Minimum duration** now says what it does. The first cause appears at once, and another one takes its place only after lasting this long.
+- **Back up now** and **Restore** stop when your latest changes couldn't be saved, and say so. You can still go on without them. A restore dropped such a change to a setting without a word.
+- **Pair again** works for a display that is called Remote or Editor. It let the device in as a remote, or gave it editing access.
+- When you close **Save as theme** while it is still saving, the new theme is kept and nothing wears it. It could end up on the page you went to.
+- Undoing what you typed in a widget's **Text view** while it is being saved no longer keeps Studio checking the file without end.
+- What you type in a connection while you sign in to it in the browser stays there when the sign-in is over. While it is being saved, its fields wait.
+- **Try it** runs only the steps you saw. When the scene changed in the meantime, Studio shows the new steps and asks again.
+- When a connection's address or another field changes during **Test**, the answer no longer counts for what you typed after it, and a certificate of another address is no longer offered.
+- An answer that comes after you closed **Add a display**, a sign-in or a step of the initial setup no longer closes, replaces or chooses what you opened since.
+- When you edit from another PC, a second tab leaves alone what the first one hasn't saved. It could save that, or offer it as something left behind.
+- After **Download copy**, saving an export, a report or the certificate, Studio says that the download started. It said the file was in Downloads, also when you had cancelled it.
+- **Undo** in Theme takes back one change at a time when you go from one setting to another and back within a second.
+- Enter that accepts a word while you type with an input method, as for Japanese, no longer runs the first result in **Search** or Marketplace.
+- The page that shows a code for editing from another PC no longer says that the server isn't responding once it is.
+- The colour of the filled part of bars and gauges is called **Bar and gauge fill**. It was called Accent, as another one is.
+- **Log** in Troubleshoot no longer shows the lines of the server under **App**.
+- Calendar: a date that a series lists with its own length or end is shown, and ends when it says. It was left out.
 
 ## 2026.1230.2, 30 December 2026
 

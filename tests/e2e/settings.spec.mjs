@@ -136,6 +136,46 @@ test("what Windows switched off is said where it is on, until it is on there too
   await expect(note).toBeHidden();
 });
 
+test("what can't be saved stops a backup and a restore, until the user goes on without it", async ({ page }) => {
+  await pc.server.kill();
+  await pc.start();
+  const token = JSON.parse(readFileSync(join(pc.server.folder, "state/run.json"), "utf8")).token;
+  const count = async () => (await (await pc.ask("GET", "api/backups")).json()).backups.length;
+  await pc.ask("POST", "api/backups");
+  const before = await count();
+  await page.goto(pc.server.studio("units").replace("/studio/", "/studio/?window=settings"));
+  await giveToken(page, token);
+  // Another test can have chosen the other one.
+  const now = await page.getByRole("radio", { name: /^°[CF]$/, checked: true }).textContent();
+  const first = page.getByRole("radio", { name: now });
+  const no = { status: 422, json: { error: { code: "invalid", say: "Not this one." } } };
+  await page.route("**/api/files/settings", (route) =>
+    route.request().method() === "PUT" ? route.fulfill(no) : route.continue(),
+  );
+  await page.getByRole("radio", { name: /^°[CF]$/, checked: false }).click();
+  await page.evaluate(() => location.assign("#backups"));
+
+  await page.getByRole("button", { name: "Back up now" }).click();
+  const without = page.getByRole("button", { name: "Back up without them" });
+  await expect(without).toBeVisible();
+  expect(await count()).toBe(before);
+  await without.click();
+  await expect.poll(count).toBe(before + 1);
+
+  await page
+    .getByRole("button", { name: /^Restore backup from/ })
+    .last()
+    .click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Restore", exact: true }).click();
+  await expect(dialog.getByRole("alert")).toContainText("Nothing was restored");
+  expect(await count()).toBe(before + 1);
+  await dialog.getByRole("button", { name: "Restore without them" }).click();
+  await expect(dialog).toBeHidden();
+  await page.evaluate(() => location.assign("#units"));
+  await expect(first).toBeChecked();
+});
+
 test("the log goes on by itself, and stays where somebody reads", async ({ page }) => {
   let lines = Array.from({ length: 200 }, (_, i) => `line ${i}`);
   await page.route("**/api/logs/server", (route) => route.fulfill({ json: { lines } }));

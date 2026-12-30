@@ -108,6 +108,8 @@ export default function Search({ onClose, onShortcuts }: Props) {
           setAt(0);
         }}
         onKeyDown={(event) => {
+          // This key is for what is being composed.
+          if (event.nativeEvent.isComposing) return;
           const to = { ArrowDown: on + 1, ArrowUp: on - 1 }[event.key];
           if (to !== undefined) setAt((to + shown.length) % Math.max(1, shown.length));
           else if (event.key === "Enter" && shown[on]) run(shown[on]);

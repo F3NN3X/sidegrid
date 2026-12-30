@@ -8,7 +8,7 @@ export const ROLES = {
   title: "Title",
   label: "Small text",
   line: "Lines",
-  lit: "Accent",
+  lit: "Bar and gauge fill",
   track: "Bar background",
   ok: "Good",
   warning: "Warning",

@@ -27,7 +27,7 @@ import type { SectionProps } from "../frame/sections.ts";
 import { Top } from "../frame/top.tsx";
 import { Waiting } from "../frame/waiting.tsx";
 import { useScreenDeletion } from "../pick/delete/screen.tsx";
-import { LetIn, READS, REMOTE } from "../pick/display/let-in.tsx";
+import { again, LetIn, READS, REMOTE } from "../pick/display/let-in.tsx";
 import { changed, NOT_SAVED } from "../pick/display/window.ts";
 import { ResizeScreen } from "../pick/screen/resize.tsx";
 import { startsOf, widgetsOf } from "../pick/screen/starts.tsx";
@@ -369,7 +369,7 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
         onSendAway={() =>
           void sendDisplayAway(display, its.kind === "window" ? `Closed the window for ${display.title}.` : undefined)
         }
-        onLetIn={() => setLetting(display.id)}
+        onLetIn={() => setLetting(again(display.id))}
         onClose={close}
       />
     );
@@ -619,8 +619,8 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
           editors={hasEditors}
           which={letting === true ? undefined : letting}
           onClose={() => setLetting(undefined)}
-          onDone={(what) => {
-            setLetting(undefined);
+          onDone={(what, _, isOpen) => {
+            if (isOpen) setLetting(undefined);
             say(what);
             void look();
             void readRemotes();

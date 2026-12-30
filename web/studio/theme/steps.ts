@@ -13,13 +13,16 @@ type Turned = Pick<Doc<object>, "undo" | "redo" | "state">;
 export class Steps {
   #done: Turned[][] = [];
   #undone: Turned[][] = [];
+  #count = 0;
   #last: { of?: unknown; as: string; at: number } = { as: "", at: 0 };
 
   change<T extends object>(doc: Doc<T>, change: Change<T>, how: How = {}): boolean {
     const [before, at, as] = [doc.state().doc, Date.now(), how.as ?? ""];
     const goesOn = as !== "" && this.#last.of === doc && this.#last.as === as && at - this.#last.at < APART;
     this.#last = { of: doc, as, at };
-    doc.change(change, how);
+    if (!goesOn) this.#count += 1;
+    // The document knows nothing of what was done elsewhere in between, so what is another step here has another name there.
+    doc.change(change, { ...how, as: as && `${as} ${this.#count}` });
     if (doc.state().doc === before) return false;
     if (!goesOn) this.#add([doc as unknown as Turned]);
     return true;

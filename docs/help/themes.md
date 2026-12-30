@@ -16,7 +16,7 @@ A **Palette** is the same theme in other colours. If your background doesn't sui
 
 ## Change it
 
-- **Colours**: change one under **Colours of** and the palette name, or add a **Custom colour**.
+- **Colours**: change one under **Colours of** and the palette name, or add a **Custom colour**. **Accent** is the main colour of the theme; **Bar and gauge fill** is that of the filled part of bars and gauges alone.
 - **Part**: select it on the page, or under **Part**. Then change its text and box, such as border, corners and shadow.
 - **Options** are choices that some themes bring themselves.
 - **Effects** and **Ornaments** are there when the theme has some, and each one can be switched off. Effects that move may contain flashing.

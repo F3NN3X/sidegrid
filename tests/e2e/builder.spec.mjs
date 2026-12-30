@@ -301,6 +301,23 @@ test("a gauge is made from nothing, put on a page, and its card chooses what it 
   const before = await own();
   const text = await file.inputValue();
   expect(JSON.parse(text)).toEqual(before);
+  // Taken back while it is looked at for saving: there is nothing left to save, and it is looked at no more.
+  const [checks, go] = [[], Promise.withResolvers()];
+  await studio.route("**/api/check/widgets/**", async (route) => {
+    checks.push(route.request().postData());
+    await go.promise;
+    await route.continue();
+  });
+  await file.press("Control+End");
+  await studio.keyboard.type(" ");
+  await studio.keyboard.press("Control+s");
+  await expect.poll(() => checks.length).toBeGreaterThan(0);
+  await studio.keyboard.press("Backspace");
+  expect(await file.inputValue()).toBe(text);
+  go.resolve();
+  await studio.waitForTimeout(1500);
+  expect(checks.filter((one) => !one)).toEqual([]);
+  await studio.unroute("**/api/check/widgets/**");
   await file.fill(text.replace('"title": "Engine room",', '"title": "Boiler"'));
   await expect(studio.getByRole("list", { name: "Mistakes" })).toContainText("Line 5");
   await studio.keyboard.press("Control+s");

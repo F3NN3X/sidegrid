@@ -106,6 +106,8 @@ export function Installed({ here: { packages, unread }, handling, shown, asked }
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
+    // This key is for what is being composed.
+    if (event.nativeEvent.isComposing) return;
     const from = event.target as HTMLElement;
     const tiles = [...(box.current?.querySelectorAll<HTMLElement>("[data-package]") ?? [])];
     const search = box.current?.querySelector<HTMLElement>("input[type=search]");
