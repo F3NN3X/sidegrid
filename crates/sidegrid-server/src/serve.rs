@@ -200,7 +200,7 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
     shared.scenes.look(&shared.store, &shared.values);
     say_ready(&run, written.is_ok());
     let served = runtime.block_on(until_stopped(listeners, shared));
-    monitors.follow_mark();
+    runtime.block_on(monitors.finish());
     let began = sources.join().unwrap_or_else(|_| Instant::now());
     // A new token that is on its way is worth more than a fast end: the old one may work no more.
     runtime.block_on(saved.settled(began, LAST_REQUESTS));
@@ -284,6 +284,7 @@ async fn until_stopped(listeners: Listeners, shared: Arc<Shared>) -> Result<(), 
     tokio::spawn(look_at_connections(Arc::clone(&shared)));
     tokio::spawn(look_at_files(Arc::clone(&shared)));
     tokio::spawn(Scenes::follow(Arc::clone(&shared)));
+    tokio::spawn(Arc::clone(&shared.arranging).go_on());
     tokio::spawn(tell_of_market(Arc::clone(&shared)));
     tokio::spawn(shown::ours::serve(Arc::clone(&shared)));
     if run::is_chosen(market::NAME) {

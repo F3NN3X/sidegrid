@@ -10,7 +10,7 @@ use sidegrid_server::run_file::Run;
 use std::borrow::Cow;
 use std::collections::HashMap;
 use std::sync::mpsc::{Sender, channel};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tauri::http::Response;
 use tauri::webview::PageLoadEvent;
 use tauri::{AppHandle, Manager, Url, WebviewUrl, WebviewWindow};
@@ -68,6 +68,11 @@ pub fn keep(app: &AppHandle) {
     }
 }
 
+/// The seconds that a window counts down that comes so long after the first one: a monitor can take a while to be on.
+fn left(seconds: u64, since: Option<Duration>) -> u64 {
+    seconds.saturating_sub(since.unwrap_or_default().as_secs())
+}
+
 /// Shows one until it is over.
 fn ask(app: &AppHandle, run: &Run, id: u64, seconds: u64) {
     let (says, hears) = channel();
@@ -86,7 +91,8 @@ fn ask(app: &AppHandle, run: &Run, id: u64, seconds: u64) {
         });
         is_over
     };
-    let mut is_shown = false;
+    // The server counts from when the first of them was there.
+    let mut shown: Option<Instant> = None;
     loop {
         for monitor in monitors::all() {
             let at = middle(&monitor);
@@ -95,14 +101,15 @@ fn ask(app: &AppHandle, run: &Run, id: u64, seconds: u64) {
             if open.contains_key(&label) {
                 continue;
             }
-            match create(app, &label, (at, is_main), seconds, &says) {
+            let left = left(seconds, shown.map(|at| at.elapsed()));
+            match create(app, &label, (at, is_main), left, &says) {
                 Ok(window) => _ = open.insert(label, window),
                 Err(e) => log::say(&format!("a monitor can't ask whether to keep it: {e}")),
             }
         }
         match hears.recv_timeout(LOOK) {
-            Ok(Said::Shown) if !is_shown => {
-                is_shown = true;
+            Ok(Said::Shown) if shown.is_none() => {
+                shown = Some(Instant::now());
                 running::answer(run, id, None);
             }
             Ok(Said::Answer(keeps)) => running::answer(run, id, Some(keeps)),
@@ -205,6 +212,8 @@ mod tests {
             [to("/yes"), to("/no"), to("/15"), to("/")],
             [Some(true), Some(false), None, None]
         );
+        let later = |since: u64| left(15, Some(Duration::from_secs(since)));
+        assert_eq!((left(15, None), later(5), later(20)), (15, 10, 0));
         let said = page("/<b>").into_body();
         assert!(!String::from_utf8_lossy(&said).contains("{seconds}"));
     }

@@ -115,7 +115,8 @@ pub async fn show(State(shared): App, Path(id): Path<String>) -> Answer {
     let went = shared
         .arranging
         .arrange(own.monitors, async move { stop.wait().await });
-    went.await.map_err(|why| no("not-kept", why))?;
+    went.await
+        .map_err(|why| no("not-kept", why.named.unwrap_or(why.say)))?;
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 

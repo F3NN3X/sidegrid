@@ -1,6 +1,7 @@
 //! Monitors that are only in a file, for debug builds: tests see there what would have come to Windows.
 use super::{Found, One, Screens};
 use serde::{Deserialize, Serialize};
+use std::io::Write;
 use std::path::PathBuf;
 
 pub struct Made(pub PathBuf);
@@ -15,11 +16,19 @@ pub struct Room {
     pub saved: Vec<One>,
     /// Everything that was shown, by the paths, and whether it was saved.
     pub shown: Vec<(Vec<String>, bool)>,
-    /// Nothing can be shown.
-    pub is_stuck: bool,
 }
 
 impl Made {
+    /// As long as this file is there Windows lets nobody arrange them, as while the session is locked. Each time somebody tries it is longer.
+    pub fn stuck(&self) -> PathBuf {
+        self.0.with_extension("stuck")
+    }
+
+    fn is_stuck(&self) -> bool {
+        let file = std::fs::OpenOptions::new().append(true).open(self.stuck());
+        file.is_ok_and(|mut file| file.write_all(b".").is_ok())
+    }
+
     pub fn read(&self) -> Result<Room, String> {
         let text = std::fs::read(&self.0).map_err(|e| e.to_string())?;
         serde_json::from_slice(&text).map_err(|e| e.to_string())
@@ -66,7 +75,7 @@ impl Screens for Made {
 
     fn show(&self, all: &[One], saves: bool) -> Result<(), String> {
         self.test(all)?;
-        if self.read()?.is_stuck {
+        if self.is_stuck() {
             return Err("Windows can't arrange the monitors like this.".into());
         }
         self.change(|room| {
@@ -80,6 +89,9 @@ impl Screens for Made {
     }
 
     fn last(&self) -> Result<(), String> {
+        if self.is_stuck() {
+            return Err("Windows lets nobody arrange them.".into());
+        }
         self.change(|room| room.on = room.saved.clone())
     }
 }

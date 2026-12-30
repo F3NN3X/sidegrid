@@ -611,7 +611,7 @@ async fn monitors(shared: &Shared, one: &One, is_still: impl Fn() -> bool) -> We
         return Went::Never(SINCE.into());
     }
     let went = shared.arranging.arrange(before, shared.stop.wait()).await;
-    went.map_or_else(Went::NotNow, |_| Went::Back)
+    went.map_or_else(|no| Went::NotNow(no.say), |_| Went::Back)
 }
 
 /// The pictures that something can go back to, and those that are shown because of a scene.

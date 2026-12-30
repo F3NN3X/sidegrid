@@ -56,6 +56,7 @@ impl Desk {
                 app: Duration::from_millis(300),
                 shown: Duration::from_millis(300),
                 answer: Duration::from_millis(300),
+                again: Duration::from_millis(50),
             },
             guard: None,
             ..Arranging::new(root.clone())
@@ -94,7 +95,7 @@ impl Desk {
         })
     }
 
-    async fn try_it(&self, next: Vec<One>) -> Result<Change, String> {
+    async fn try_it(&self, next: Vec<One>) -> Result<Change, No> {
         let tried = self.arranging.arrange(next, pending());
         timeout(PATIENCE, tried).await.expect("in time")
     }
@@ -106,6 +107,7 @@ const PATIENCE: Duration = Duration::from_secs(20);
 async fn it_stays_only_when_somebody_says_so() {
     let desk = Desk::new("stays");
     let said = desk.try_it(alone()).await.expect_err("nobody can ask");
+    let said = said.say;
     assert!(said.contains("app has to run"), "{said}");
     assert!(desk.made.read().expect("a room").shown.is_empty());
 
@@ -118,7 +120,7 @@ async fn it_stays_only_when_somebody_says_so() {
         desk.arranging
             .until(PATIENCE, |asked| asked.listens > 0)
             .await;
-        let said = desk.try_it(alone()).await.expect_err(why);
+        let said = desk.try_it(alone()).await.expect_err(why).say;
         assert!(said.contains(why), "{said}");
         assert_eq!(desk.on(), both());
         let shown = desk.made.read().expect("a room").shown;
@@ -155,14 +157,19 @@ async fn nothing_is_changed_while_a_monitor_is_away_or_somebody_is_elsewhere() {
         .await;
     let more = vec![one("b", 0), one("c", 1920), one("d", 3840)];
     let said = desk.try_it(more).await.expect_err("it is away");
+    // A display that runs a scene isn't told what the monitors are called.
     assert_eq!(
-        said,
-        "Example c and 1 more aren't connected or are off. Nothing was changed."
+        said.say,
+        "A monitor isn't connected or is off. Nothing was changed."
+    );
+    assert_eq!(
+        said.named.as_deref(),
+        Some("Example c and 1 more aren't connected or are off. Nothing was changed.")
     );
     desk.made
         .change(|room| room.is_remote = true)
         .expect("written");
-    let said = desk.try_it(alone()).await.expect_err("it is remote");
+    let said = desk.try_it(alone()).await.expect_err("it is remote").say;
     assert!(said.contains("Remote Desktop"), "{said}");
     assert!(desk.made.read().expect("a room").shown.is_empty());
 }
@@ -182,6 +189,132 @@ async fn it_goes_back_when_sidegrid_is_to_stop() {
     assert!(said.is_err());
     assert_eq!(desk.on(), both());
     assert!(!desk.has_mark());
+}
+
+/// As when the session is locked while the question stands.
+#[tokio::test]
+async fn what_cant_go_back_is_tried_until_it_can_and_nothing_else_is_begun() {
+    let desk = Desk::new("stuck");
+    let app = desk.app(true, None);
+    desk.arranging
+        .until(PATIENCE, |asked| asked.listens > 0)
+        .await;
+    let stuck = desk.made.stuck();
+    let locks = async {
+        let is_shown = |asked: &Asked| asked.shown.is_some();
+        assert!(desk.arranging.until(PATIENCE, is_shown).await);
+        std::fs::write(&stuck, b"").expect("written");
+    };
+    let (said, ()) = tokio::join!(desk.try_it(alone()), locks);
+    let returns = Err(No::from(RETURNS));
+    assert_eq!(said, returns);
+    let mark = mark::read(&desk.root).expect("read").expect("there");
+    // The one that nobody kept is no "before".
+    assert_eq!(desk.try_it(both()).await, returns);
+    let tries = || std::fs::metadata(&stuck).expect("there").len();
+    let (began, had) = (Instant::now(), tries());
+    while tries() < had + 10 {
+        assert!(began.elapsed() < PATIENCE, "it is tried again");
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    assert_eq!(desk.on(), alone());
+    assert_eq!(mark::read(&desk.root).expect("read"), Some(mark));
+
+    std::fs::remove_file(&stuck).expect("removed");
+    let turn = timeout(PATIENCE, desk.arranging.turn.lock()).await;
+    drop(turn.expect("it is done"));
+    assert_eq!(desk.on(), both());
+    assert!(!desk.has_mark());
+    app.abort();
+}
+
+#[tokio::test]
+async fn at_a_start_while_it_cant_go_back_it_is_tried_from_then_on() {
+    let desk = Desk::new("start");
+    mark::write(&desk.root, &both(), &alone()).expect("written");
+    let done = desk.made.change(|room| {
+        room.on = alone();
+        room.is_remote = true;
+    });
+    done.expect("written");
+    desk.arranging.follow_mark();
+    assert!(desk.has_mark(), "nothing is known over Remote Desktop");
+    let goes_on = tokio::spawn(Arc::clone(&desk.arranging).go_on());
+    let returns = |asked: &Asked| asked.returns;
+    assert!(desk.arranging.until(PATIENCE, returns).await);
+    let done = desk.made.change(|room| room.is_remote = false);
+    done.expect("written");
+    let done = timeout(PATIENCE, goes_on).await.expect("it ends");
+    done.expect("it holds");
+    assert_eq!(desk.on(), both());
+    assert!(!desk.has_mark());
+}
+
+/// Windows, which takes its time to show them: until it is told to go on.
+struct Slow(
+    PathBuf,
+    std::sync::mpsc::SyncSender<()>,
+    Mutex<std::sync::mpsc::Receiver<()>>,
+);
+
+impl Screens for Slow {
+    fn find(&self) -> Result<Found, String> {
+        Made(self.0.clone()).find()
+    }
+
+    fn test(&self, all: &[One]) -> Result<(), String> {
+        Made(self.0.clone()).test(all)
+    }
+
+    fn show(&self, all: &[One], saves: bool) -> Result<(), String> {
+        if all == alone() {
+            self.1.send(()).expect("somebody waits");
+            let goes_on = self.2.lock().expect("one");
+            goes_on.recv().expect("somebody says so");
+        }
+        Made(self.0.clone()).show(all, saves)
+    }
+
+    fn last(&self) -> Result<(), String> {
+        Made(self.0.clone()).last()
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn when_sidegrid_stops_while_windows_is_at_it_they_go_back_after_it() {
+    let desk = Desk::new("slow");
+    let ((shows, is_at_it), (go_on, goes_on)) = (
+        std::sync::mpsc::sync_channel(1),
+        std::sync::mpsc::sync_channel(1),
+    );
+    let slow = Slow(desk.made.0.clone(), shows, Mutex::new(goes_on));
+    let arranging = Arc::new(Arranging {
+        screens: Arc::new(slow),
+        guard: None,
+        ..Arranging::new(desk.root.clone())
+    });
+    arranging.change(|asked| asked.listened = Some(Instant::now()));
+    let own = Arc::clone(&arranging);
+    // A scene does it, and whoever ran it isn't told of the end.
+    let tries = tokio::spawn(async move { own.arrange(alone(), pending()).await });
+    let is_at_it = tokio::task::spawn_blocking(move || is_at_it.recv_timeout(PATIENCE));
+    is_at_it.await.expect("it holds").expect("it shows them");
+    let own = Arc::clone(&arranging);
+    let ends = tokio::spawn(async move { own.finish().await });
+    assert!(arranging.until(PATIENCE, |asked| asked.ends).await);
+    assert!(desk.has_mark(), "it isn't over");
+    go_on.send(()).expect("it waits");
+    timeout(PATIENCE, ends)
+        .await
+        .expect("it ends")
+        .expect("it holds");
+    assert_eq!(desk.on(), both());
+    assert!(!desk.has_mark());
+    let said = tries.await.expect("it holds");
+    assert_eq!(said, Err(No::from(CLOSING)));
+    // Nothing is begun any more.
+    assert!(arranging.arrange(alone(), pending()).await.is_err());
+    assert_eq!(desk.on(), both());
 }
 
 #[test]
@@ -213,7 +346,7 @@ fn a_try_that_was_cut_short_goes_back_at_the_next_start() {
     mark::write(&desk.root, &both(), &alone()).expect("written");
     let broken = desk.root.join("other");
     let away = Made(broken);
-    mark::follow(&desk.root, &away);
+    assert!(!mark::follow(&desk.root, &away, By::Finder));
     assert!(desk.has_mark());
 }
 

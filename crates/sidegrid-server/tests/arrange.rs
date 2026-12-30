@@ -216,7 +216,18 @@ fn they_go_back_when_the_server_is_ended_while_it_asks() {
     // Nobody answers, and the server is gone without a word.
     app.join().expect("it has the question");
     assert_eq!(desk.on(), all(&BOTH));
+    // The session is locked just then, so the first tries come to nothing.
+    let stuck = desk.made.with_extension("stuck");
+    std::fs::write(&stuck, b"").expect("written");
     desk.server.child.kill().expect("it ends");
+    let began = Instant::now();
+    // One time are four tries at most: so many are more than one time.
+    while std::fs::metadata(&stuck).expect("there").len() < 6 {
+        assert!(began.elapsed() < PATIENCE, "it is tried again");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert_eq!(desk.on(), all(&BOTH));
+    std::fs::remove_file(&stuck).expect("removed");
     desk.until(&[("b", 0)]);
     let _ = asks.join();
     let mark = desk.server.root.join("state/monitors-before.json");

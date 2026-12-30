@@ -1,17 +1,21 @@
 //! A second process that looks after the monitors while nobody has answered whether they are right. When the server ends without a word, or
 //! hangs, this one has them go back.
-use super::{mark, screens};
+use super::mark::{self, By};
+use super::{AGAIN, screens};
 use crate::folder;
 use std::io::{self, Read, Write};
 use std::os::windows::process::CommandExt;
 use std::process::{Child, Command, Stdio};
-use std::sync::mpsc;
-use std::time::Duration;
+use std::sync::mpsc::{self, RecvTimeoutError};
+use std::thread::sleep;
+use std::time::{Duration, Instant};
 use windows_sys::Win32::System::Threading::CREATE_NO_WINDOW;
 
 pub const FLAG: &str = "--guard-monitors";
 /// Longer than any question can take.
 const PATIENCE: Duration = Duration::from_secs(60);
+/// The session can be locked meanwhile. After that it is up to the next start of Sidegrid.
+const MOST: Duration = Duration::from_secs(3600);
 const OVER: &[u8] = b"over";
 
 pub struct Guard(Child);
@@ -36,7 +40,7 @@ impl Guard {
     }
 }
 
-/// The process itself.
+/// The process itself. Once it is up to it, it tries until the monitors are as they were.
 pub fn run() {
     let (says, hears) = mpsc::channel();
     std::thread::spawn(move || {
@@ -45,8 +49,32 @@ pub fn run() {
         let _ = io::stdin().read_to_end(&mut said);
         let _ = says.send(said);
     });
-    let is_over = hears.recv_timeout(PATIENCE).is_ok_and(|said| said == OVER);
-    if !is_over && let Ok(root) = folder::find() {
-        mark::follow(&root, &*screens());
+    let Ok(root) = folder::find() else { return };
+    let until = Instant::now() + PATIENCE + MOST;
+    let mark = loop {
+        match mark::read(&root) {
+            Ok(Some(mark)) => break mark,
+            Ok(None) => return,
+            Err(_) if Instant::now() > until => return,
+            Err(_) => sleep(AGAIN),
+        }
+    };
+    let (mut has_server, mut wait) = (true, PATIENCE);
+    while Instant::now() < until {
+        match hears.recv_timeout(wait) {
+            Ok(said) if said == OVER => return,
+            Ok(_) => has_server = false,
+            // Its thread has said all it says.
+            Err(RecvTimeoutError::Disconnected) => sleep(wait),
+            Err(RecvTimeoutError::Timeout) => {}
+        }
+        wait = AGAIN;
+        let by = By::Guard {
+            mark: &mark,
+            has_server,
+        };
+        if mark::follow(&root, &*screens(), by) {
+            return;
+        }
     }
 }

@@ -603,7 +603,7 @@ async fn paper(shared: &Arc<Shared>, id: &str, picture: String) -> Result<(), Wr
 async fn arrange(shared: &Arc<Shared>, id: &str, arrangement: &str) -> Result<(), Wrong> {
     let own = super::arrange::one(shared, arrangement).await?;
     let went = shared.arranging.arrange(own.monitors, shared.stop.wait());
-    let change = went.await.map_err(NotDone::Failed)?;
+    let change = went.await.map_err(|no| NotDone::Failed(no.say))?;
     let one = back::One::monitors(&change);
     Scenes::change(shared, |all| back::take(all, id, one)).await;
     Ok(())

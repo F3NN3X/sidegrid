@@ -2,11 +2,12 @@
 //! stands. Windows has it only for a try at first. The app asks on every monitor whether to keep it, and without a yes all is as it was: a
 //! monitor can be dark for whoever should answer. That also holds when Sidegrid ends in the middle of it: what was there before is on the disk
 //! as long as nobody has answered (`mark`), and a second process looks after it (`guard`).
+use mark::By;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
-use tokio::sync::watch;
+use tokio::sync::{OwnedMutexGuard, oneshot, watch};
 use tokio::time::timeout;
 
 pub mod guard;
@@ -19,7 +20,11 @@ mod windows;
 const NEAR: f64 = 0.1;
 /// How often the old arrangement is tried before Windows is asked for its own last one.
 const TRIES: u32 = 3;
-const AGAIN: Duration = Duration::from_millis(500);
+const SOON: Duration = Duration::from_millis(500);
+/// What couldn't go back is tried again after this, as long as it takes: the session can be locked.
+const AGAIN: Duration = Duration::from_secs(2);
+/// How long the end of Sidegrid waits for a try that is just going on. After that it is up to the second process.
+const LAST: Duration = Duration::from_secs(5);
 /// An app that waits for a question asks again at once. One that hasn't for so long is gone.
 const LISTENS: Duration = Duration::from_secs(5);
 
@@ -176,13 +181,16 @@ pub fn screens() -> Box<dyn Screens> {
 
 /// Has it as it was before, or as near to it as Windows can. Waits for Windows.
 fn go_back(screens: &dyn Screens, before: &[One]) -> Result<(), String> {
+    let is_so = || screens.find().is_ok_and(|found| is_same(&found.on, before));
+    if is_so() {
+        return Ok(());
+    }
     for again in 0..TRIES {
         if again > 0 {
-            std::thread::sleep(AGAIN);
+            std::thread::sleep(SOON);
         }
         let shown = screens.show(before, false);
-        let is_so = screens.find().is_ok_and(|found| is_same(&found.on, before));
-        if is_so {
+        if is_so() {
             return Ok(());
         }
         if shown.is_err() && again > 0 {
@@ -190,9 +198,7 @@ fn go_back(screens: &dyn Screens, before: &[One]) -> Result<(), String> {
         }
     }
     // A monitor can have been unplugged meanwhile. Windows knows what it had last for those that are there.
-    screens.last().map_err(|_| {
-        "Windows couldn't bring the old arrangement back. Press Windows+P and choose Extend.".into()
-    })
+    screens.last()
 }
 
 /// How long each has.
@@ -204,12 +210,15 @@ struct Waits {
     shown: Duration,
     /// For the answer from then on.
     answer: Duration,
+    /// From one time they are to go back to the next, when Windows doesn't let them.
+    again: Duration,
 }
 
 const WAITS: Waits = Waits {
     app: Duration::from_secs(3),
     shown: Duration::from_secs(8),
     answer: Duration::from_secs(15),
+    again: AGAIN,
 };
 
 #[derive(Default)]
@@ -220,6 +229,10 @@ struct Asked {
     /// Since when somebody can see it.
     shown: Option<Instant>,
     answer: Option<bool>,
+    /// Sidegrid is to stop: nothing is begun any more, and what is asked has no answer.
+    ends: bool,
+    /// The monitors still have to go back.
+    returns: bool,
     /// How many of the app's calls wait for the next one, and when the last of them ended.
     listens: usize,
     listened: Option<Instant>,
@@ -231,6 +244,27 @@ pub struct Question {
     /// The seconds that are left.
     pub left: u64,
 }
+
+/// Why they aren't arranged like that.
+#[derive(Debug, PartialEq)]
+pub struct No {
+    /// For anybody, also on a display.
+    pub say: String,
+    /// The same with what a monitor is called, for whoever arranges them in Studio.
+    pub named: Option<String>,
+}
+
+impl<T: Into<String>> From<T> for No {
+    fn from(say: T) -> Self {
+        Self {
+            say: say.into(),
+            named: None,
+        }
+    }
+}
+
+const RETURNS: &str = "Windows doesn't let the monitors go back yet, as while the PC is locked. Sidegrid tries it again until they are as they were.";
+const CLOSING: &str = "Sidegrid is closing, so the monitors are as they were.";
 
 /// What came of it.
 #[derive(Debug, PartialEq)]
@@ -245,7 +279,7 @@ pub struct Arranging {
     waits: Waits,
     /// None in the tests here, whose program is no server.
     guard: Option<fn() -> std::io::Result<guard::Guard>>,
-    turn: tokio::sync::Mutex<()>,
+    turn: Arc<tokio::sync::Mutex<()>>,
     asked: Mutex<Asked>,
     news: watch::Sender<()>,
     /// Held while the file with those that are remembered is changed.
@@ -259,16 +293,54 @@ impl Arranging {
             screens: screens().into(),
             waits: WAITS,
             guard: Some(guard::Guard::start),
-            turn: tokio::sync::Mutex::default(),
+            turn: Arc::default(),
             asked: Mutex::default(),
             news: watch::Sender::new(()),
             files: tokio::sync::Mutex::default(),
         }
     }
 
-    /// Has a try go back that was cut short. To be done at the start, and once nothing can be asked any more. It waits for Windows.
+    /// Has a try go back that was cut short. To be done at the start, before all else. It waits for Windows.
     pub fn follow_mark(&self) {
-        mark::follow(&self.root, &*self.screens);
+        mark::follow(&self.root, &*self.screens, By::Finder);
+    }
+
+    /// The same beside the others. Whether nothing is left to do.
+    async fn follows(&self, by: By<'static>) -> bool {
+        let root = self.root.clone();
+        let done = self.with(move |screens| Ok(mark::follow(&root, screens, by)));
+        done.await.unwrap_or(false)
+    }
+
+    /// Goes on with what couldn't go back at the start.
+    pub async fn go_on(self: Arc<Self>) {
+        let _turn = Arc::clone(&self.turn).lock_owned().await;
+        if !self.follows(By::Finder).await {
+            self.settle(None).await;
+        }
+    }
+
+    /// Tries until the monitors are as they were, or Sidegrid is to stop: then the second process goes on. Whoever calls it has the turn.
+    async fn settle(&self, guard: Option<guard::Guard>) {
+        self.change(|asked| asked.returns = true);
+        let guard = guard.or_else(|| self.guard.and_then(|start| start().ok()));
+        while !self.until(self.waits.again, |asked| asked.ends).await {
+            if self.follows(By::Server).await {
+                if let Some(guard) = guard {
+                    guard.over();
+                }
+                break;
+            }
+        }
+        self.change(|asked| asked.returns = false);
+    }
+
+    /// Sidegrid is to stop. Whatever is tried goes back first, unless that takes too long: the mark stays then, for the second process.
+    pub async fn finish(&self) {
+        self.change(|asked| asked.ends = true);
+        if let Ok(_turn) = timeout(LAST, self.turn.lock()).await {
+            self.follows(By::Server).await;
+        }
     }
 
     fn asked(&self) -> MutexGuard<'_, Asked> {
@@ -355,11 +427,23 @@ impl Arranging {
         self: &Arc<Self>,
         next: Vec<One>,
         ends: impl Future<Output = ()>,
-    ) -> Result<Change, String> {
-        let _turn = self
-            .turn
-            .try_lock()
-            .map_err(|_| "The monitors are just being arranged. Answer that first.")?;
+    ) -> Result<Change, No> {
+        let Ok(turn) = Arc::clone(&self.turn).try_lock_owned() else {
+            let busy = "The monitors are just being arranged. Answer that first.";
+            return Err(if self.asked().returns { RETURNS } else { busy }.into());
+        };
+        if self.asked().ends {
+            return Err(CLOSING.into());
+        }
+        // What is there now is no "before" as long as an older one still has to go back.
+        if !self.follows(By::Finder).await {
+            let own = Arc::clone(self);
+            tokio::spawn(async move {
+                let _turn = turn;
+                own.settle(None).await;
+            });
+            return Err(RETURNS.into());
+        }
         let found = self.find().await?;
         if found.is_remote {
             return Err(
@@ -380,10 +464,15 @@ impl Arranging {
             };
             let are = if more.is_empty() { "isn't" } else { "aren't" };
             let is = if more.is_empty() { "is" } else { "are" };
-            return Err(format!(
+            let named = format!(
                 "{}{more} {are} connected or {is} off. Nothing was changed.",
                 first.called()
-            ));
+            );
+            let say = "A monitor isn't connected or is off. Nothing was changed.";
+            return Err(No {
+                say: say.into(),
+                named: Some(named),
+            });
         }
         let has_app = |asked: &Asked| {
             asked.listens > 0 || asked.listened.is_some_and(|at| at.elapsed() < LISTENS)
@@ -396,49 +485,67 @@ impl Arranging {
         // From here on it is finished whatever comes: whoever asked can have gone.
         let own = Arc::clone(self);
         let before = found.on;
-        let tries = tokio::spawn(async move { own.tries(before, next).await });
-        tokio::pin!(ends);
-        let mut tries = tries;
+        let (says, mut hears) = oneshot::channel();
+        tokio::spawn(async move { own.tries(turn, (before, next), says).await });
         let done = tokio::select! {
-            done = &mut tries => done,
-            () = &mut ends => {
-                let id = self.asked().id;
-                self.answer(id, false);
-                tries.await
+            done = &mut hears => done,
+            () = ends => {
+                self.change(|asked| asked.ends = true);
+                hears.await
             }
         };
-        done.unwrap_or_else(|_| Err("The monitors couldn't be arranged.".into()))
+        let done = done.unwrap_or_else(|_| Err("The monitors couldn't be arranged.".into()));
+        done.map_err(No::from)
     }
 
-    async fn tries(self: Arc<Self>, before: Vec<One>, next: Vec<One>) -> Result<Change, String> {
-        let noted = mark::write(&self.root, &before, &next);
-        noted.map_err(|_| "Can't write to the data folder. Nothing was changed.")?;
-        let guard = self.guard.map(|start| start()).transpose();
-        let guard = guard.map_err(|_| {
-            mark::remove(&self.root);
-            "Windows doesn't let Sidegrid look after the old arrangement. Nothing was changed."
-        })?;
-        let went = self.tried(&before, next).await;
-        let went = match went {
-            Ok(left) => Ok(Change { before, left }),
-            Err(why) => {
-                let was = before.clone();
-                match self.with(move |screens| go_back(screens, &was)).await {
-                    Ok(()) => Err(why),
-                    // The mark stays, so it is tried again.
-                    Err(why) => return Err(why),
-                }
-            }
+    /// Has the turn until all is as it is to be, and says before that how it went when that takes long.
+    async fn tries(
+        &self,
+        turn: OwnedMutexGuard<()>,
+        (before, next): (Vec<One>, Vec<One>),
+        says: oneshot::Sender<Result<Change, String>>,
+    ) {
+        let guard = match self.watched(&before, &next) {
+            Ok(guard) => guard,
+            Err(why) => return drop(says.send(Err(why))),
         };
+        let went = self.tried(&before, next).await;
+        if went.is_err() {
+            let was = before.clone();
+            if self
+                .with(move |screens| go_back(screens, &was))
+                .await
+                .is_err()
+            {
+                let _ = says.send(Err(RETURNS.into()));
+                return self.settle(guard).await;
+            }
+        }
         mark::remove(&self.root);
         if let Some(guard) = guard {
             guard.over();
         }
-        went
+        drop(turn);
+        let _ = says.send(went.map(|left| Change { before, left }));
+    }
+
+    /// Notes what there is before anything is changed, and has the second process look after it.
+    fn watched(&self, before: &[One], next: &[One]) -> Result<Option<guard::Guard>, String> {
+        let noted = mark::write(&self.root, before, next);
+        noted.map_err(|_| "Can't write to the data folder. Nothing was changed.")?;
+        let guard = self.guard.map(|start| start()).transpose();
+        guard.map_err(|_| {
+            mark::remove(&self.root);
+            "Windows doesn't let Sidegrid look after the old arrangement. Nothing was changed."
+                .into()
+        })
     }
 
     /// Shows it, asks, and has Windows remember it. How it is then, or why it can't stay.
     async fn tried(&self, before: &[One], next: Vec<One>) -> Result<Vec<One>, String> {
+        if self.asked().ends {
+            return Err(CLOSING.into());
+        }
         let try_it = next.clone();
         self.with(move |screens| screens.show(&try_it, false))
             .await?;
@@ -465,14 +572,18 @@ impl Arranging {
 
     /// Whether somebody wants it to stay, and why it can't.
     async fn hears(&self) -> Result<(), String> {
-        let is_seen = |asked: &Asked| asked.shown.is_some() || asked.answer.is_some();
+        let is_over = |asked: &Asked| asked.answer.is_some() || asked.ends;
+        let is_seen = |asked: &Asked| asked.shown.is_some() || is_over(asked);
         if !self.until(self.waits.shown, is_seen).await {
             return Err("The question whether to keep it couldn't be shown, so the monitors are as they were.".into());
         }
-        self.until(self.waits.answer, |asked| asked.answer.is_some())
-            .await;
-        let answer = self.asked().answer;
+        self.until(self.waits.answer, is_over).await;
+        let (answer, ends) = {
+            let asked = self.asked();
+            (asked.answer, asked.ends)
+        };
         match answer {
+            None if ends => Err(CLOSING.into()),
             Some(true) => Ok(()),
             Some(false) => Err("The monitors are as they were.".into()),
             None => Err("Nobody chose Keep, so the monitors are as they were.".into()),

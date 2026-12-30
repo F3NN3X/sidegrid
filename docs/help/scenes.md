@@ -42,9 +42,9 @@ In [Screens](studio:screens), **Monitors of this PC** remembers which monitors a
 
 Monitors that aren't in the arrangement go off, as in Windows' own settings.
 
-After each change every monitor asks **Keep this?** for 15 seconds. Without an answer the monitors are as they were, so just wait if you see nothing. `Esc` and `Enter` go back at once. The next step of the scene waits for your answer.
+After each change every monitor asks **Keep this?** for 15 seconds. Without an answer the monitors go back to how they were, so just wait if you see nothing. `Esc` and `Enter` go back at once. Windows lets nobody arrange monitors while the PC is locked or used over Remote Desktop: then they go back within a few seconds after you unlock it. The next step of the scene waits for your answer.
 
-- When a monitor isn't connected, nothing changes and the scene says which one.
+- When a monitor isn't connected, nothing changes and the scene says so. **Put back** in Screens says which one.
 - The Sidegrid app has to run on this PC, as it asks the question. Nothing changes over Remote Desktop either.
 - If a monitor stays dark after you chose **Keep**, press **Back** on the scene, or `Windows`+`P` on the keyboard and choose **Extend**.
 - Text size and HDR stay as Windows has them for each monitor.
