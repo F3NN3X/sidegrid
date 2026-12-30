@@ -6936,7 +6936,7 @@
           "type": "string",
           "description": "Another title. Empty for none.",
           "maxLength": 80,
-          "pattern": "\\S"
+          "pattern": "^$|\\S"
         },
         "icon": {
           "$ref": "#/$defs/AnyIcon",

@@ -30107,9 +30107,9 @@ impl ::std::convert::TryFrom<&str> for PinnedTitle {
             return Err("longer than 80 characters".into());
         }
         static PATTERN: ::std::sync::LazyLock<::regress::Regex> = ::std::sync::LazyLock::new(||
-        { ::regress::Regex::with_flags("\\S", "u").unwrap() });
+        { ::regress::Regex::with_flags("^$|\\S", "u").unwrap() });
         if PATTERN.find(value).is_none() {
-            return Err("doesn't match pattern \"\\S\"".into());
+            return Err("doesn't match pattern \"^$|\\S\"".into());
         }
         Ok(Self(value.to_string()))
     }

@@ -114,8 +114,9 @@ it("pins a card with all that was chosen for it, and unpins it again as it was",
   expect(back.pages[0].cards.find(({ id }) => id === "a")).toEqual(own);
 });
 
-it("pins a card that waits for something without its condition, which nothing pinned has", () => {
-  const own = card("a", [0, 0, 2, 2], { when: "game.running", closes: true });
+it("pins a card without its condition and its swipe, which nothing pinned has", () => {
+  const swipe = { left: { page: "next" } } as Card["swipe"];
+  const own = card("a", [0, 0, 2, 2], { when: "game.running", closes: true, swipe });
   const pinned = pinCards("page-0", new Map([["a", { edge: "bottom", size: 90 } as const]]))(screen([[own]])) as Screen;
   expect(pinned.pinned).toEqual([{ id: "a", widget: "sidegrid/value", edge: "bottom", size: 90 }]);
 });
@@ -191,11 +192,24 @@ it("pins on another screen only what works there", () => {
         rail: [{ pages: true }, { id: "key", title: "Go", icon: "home", tap: { page: "page-1" } }],
       },
       { id: "only", widget: "sidegrid/value", edge: "top", size: 60, pages: ["page-1"] },
+      {
+        id: "keys",
+        widget: "sidegrid/buttons",
+        edge: "top",
+        size: 60,
+        settings: {
+          keys: [
+            { title: "Go", tap: { page: "page-1" } },
+            { title: "Stay", tap: { page: "page-0" } },
+          ],
+        },
+      },
       { id: "taken", widget: "sidegrid/value", at: [0, 0, 1, 1] },
     ],
   );
   const to = layerFrom(from)(screen([[card("taken", [0, 0, 1, 1])]])) as Screen;
-  expect(to.pinned?.map(({ id }) => id)).toEqual(["rail", "taken-2"]);
+  expect(to.pinned?.map(({ id }) => id)).toEqual(["rail", "keys", "taken-2"]);
+  expect(to.pinned?.[1]?.settings).toEqual({ keys: [{ title: "Stay", tap: { page: "page-0" } }] });
   // A key with nothing to do would have the file refused.
   expect(to.pinned?.[0]?.rail).toEqual([{ pages: true }]);
   for (const item of to.pinned ?? []) expect(inWayOf(to, item)).toEqual([]);

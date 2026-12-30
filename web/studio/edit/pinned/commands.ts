@@ -126,7 +126,6 @@ function asItem(card: Card, { pages }: Screen): Pinned {
   let own = item.edge ? put(item, "at", undefined) : item;
   if (item.rail) own = put(own, "widget", undefined);
   for (const key of ["off", "locked"] as const) own = put(own, key, undefined);
-  own = put(own as Pinned & Pick<Card, "swipe">, "swipe", undefined);
   const on = item.pages?.filter((page) => pages.some(({ id }) => id === page));
   return put(own, "pages", on?.length ? (on as Pinned["pages"]) : undefined);
 }
