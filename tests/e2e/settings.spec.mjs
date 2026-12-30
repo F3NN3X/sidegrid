@@ -153,7 +153,8 @@ test("what can't be saved stops a backup and a restore, until the user goes on w
     route.request().method() === "PUT" ? route.fulfill(no) : route.continue(),
   );
   await page.getByRole("radio", { name: /^°[CF]$/, checked: false }).click();
-  await page.evaluate(() => location.assign("#backups"));
+  // By the list, which asks nothing: another address asks first once the server has said no.
+  await page.getByRole("navigation", { name: "Settings categories" }).getByText("Backups", { exact: true }).click();
 
   await page.getByRole("button", { name: "Back up now" }).click();
   const without = page.getByRole("button", { name: "Back up without them" });
