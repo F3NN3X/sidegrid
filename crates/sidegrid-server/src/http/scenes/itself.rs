@@ -28,6 +28,8 @@ const SOON: Duration = Duration::from_millis(500);
 /// What can't go back yet, as while a program is just starting, is tried again after this, and for so long.
 const AGAIN: Duration = Duration::from_secs(15);
 const MOST: Duration = Duration::from_secs(600);
+/// What is known of a scene that was deleted, or begins by itself no longer, is kept for so long: it can be put back.
+const KEPT: Duration = Duration::from_secs(3600);
 /// Values that change are looked at this often at most.
 const BETWEEN: Duration = Duration::from_millis(100);
 
@@ -47,7 +49,7 @@ enum Stand {
 /// One that can begin by itself.
 #[derive(Debug, Default)]
 struct One {
-    /// What it is made of, but for its name.
+    /// What it is made of, but for its name. None: there is no such scene now, and `since` is when that was seen.
     of: Option<(Condition, Vec<SceneStep>)>,
     lasts: Duration,
     goes_back: bool,
@@ -144,6 +146,15 @@ impl Itself {
             one.goes_back = scene.back == Some(true);
             self.all.insert(id, one);
         }
+        // One that ran and is put back is no new one: it still waits until what it waits for is over.
+        for (id, mut one) in old {
+            if one.stand != Stand::Ready && !one.is_new {
+                if one.of.take().is_some() {
+                    one.since = None;
+                }
+                self.all.insert(id, one);
+            }
+        }
         self.is_read = true;
     }
 
@@ -209,6 +220,9 @@ impl Itself {
         self.noted
             .theirs
             .retain(|id| open.can.contains(id) || open.runs.contains(id));
+        self.all.retain(|_, one| {
+            one.of.is_some() || now.duration_since(*one.since.get_or_insert(now)) < KEPT
+        });
         for (id, one) in &mut self.all {
             let Some((when, _)) = &one.of else { continue };
             if one.goes {
@@ -278,9 +292,10 @@ impl Itself {
 
     /// What is to be known after another start.
     fn note(&mut self) -> Value {
-        let stands = self.all.iter().filter(|(_, one)| one.stand != Stand::Ready);
+        let all = self.all.iter().filter(|(_, one)| one.of.is_some());
+        let stands = all.clone().filter(|(_, one)| one.stand != Stand::Ready);
         self.noted.stands = stands.map(|(id, one)| (id.clone(), one.stand)).collect();
-        let known = self.all.iter().filter(|(_, one)| !one.known.is_empty());
+        let known = all.filter(|(_, one)| !one.known.is_empty());
         self.noted.known = known
             .map(|(id, one)| (id.clone(), one.known.clone()))
             .collect();
@@ -544,6 +559,28 @@ mod tests {
         change(&mut desk);
         assert_eq!(desk.at(0, None), "");
         desk.all(&[(1, true, ""), (9, true, "")]);
+    }
+
+    #[test]
+    fn one_that_ran_and_is_put_back_is_no_new_one() {
+        let mut desk = Desk::new(Noted::default());
+        desk.all(&[(0, true, ""), (3, true, "begins")]);
+        desk.itself.touched("quiet", Touch::Stop);
+        let none = Itself::default().note();
+        desk.itself.set(&[]);
+        assert_eq!(desk.itself.note(), none, "nothing of it is written");
+        desk.all(&[(40, true, "")]);
+        desk.itself.set(&[scene("Quiet")]);
+        desk.all(&[
+            (41, false, ""),
+            (42, true, ""),
+            (45, true, ""),
+            (99, true, ""),
+        ]);
+        // Nobody puts it back.
+        desk.itself.set(&[]);
+        desk.all(&[(100, true, ""), (4000, true, "")]);
+        assert!(desk.itself.all.is_empty());
     }
 
     #[test]
