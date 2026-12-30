@@ -6,6 +6,7 @@
 //! `guard` is what a site may not do, `view` the engine itself, on the thread of the windows.
 mod client;
 mod guard;
+mod notes;
 mod sign_in;
 mod view;
 

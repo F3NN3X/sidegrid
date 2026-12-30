@@ -63,6 +63,8 @@ Any card can do this: select it in Edit and choose **Full screen** under **Tap, 
 
 Turn on **Reload button** in the **Web page** widget's settings to put a button on the card that loads the page again. Use it when something on the page stopped by itself, such as a video that says something went wrong. In Sidegrid's own browser it loads the page that is open there, and you stay signed in. On any other card it goes back to the card's address. The button is also there in full screen.
 
+If the same thing keeps going wrong in Sidegrid's own browser, press the button right after it happens, then look in the [log](troubleshooting.md#the-log-and-the-report) for **a site, before that**. These lines say what Sidegrid stopped and which requests of the page failed, up to 30 of them. Some failed requests are usual, for example when your network blocks ads. After a second press the log says only what happened since the first.
+
 ### Zoom
 
 **Zoom** in the **Web page** widget's settings makes the page smaller or larger. Smaller shows more of it. A YouTube video always fits its card.
