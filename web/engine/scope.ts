@@ -41,8 +41,9 @@ import {
   type Reading,
   reading,
   type Scale,
+  type Steps,
   startsOf,
-  stepIn,
+  stepsOf,
   undescribed,
   widest,
 } from "./values/reading";
@@ -110,7 +111,7 @@ export interface Shown extends Reading {
   /** The ends of its scale, where they are known. */
   ends: Partial<Scale>;
   /** What it goes in, where its source says it. */
-  step?: number;
+  steps?: Steps;
   /** The widest it can become. */
   widest(): Written;
 }
@@ -379,7 +380,7 @@ export class Scope {
         name,
         how,
         ends,
-        step: stepIn(how, other),
+        steps: stepsOf(how, other),
         isOld: read.state !== "missing" && this.names.isOld(name, look),
         widest: () => widest(read, how, ends.high, units),
       };

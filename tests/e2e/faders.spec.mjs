@@ -182,6 +182,26 @@ test("a value goes in the steps its source says, under a finger and with the key
   pc.set({ "made.volume": 35.2 });
   await page.keyboard.press("ArrowDown");
   await expect.poll(last).toBe(35);
+  // A screen reader moves it by a little, as the browser does from between two steps.
+  pc.set({ "made.volume": 35.2 });
+  await expect(slider).toHaveValue("35.2");
+  const little = (to) =>
+    slider.evaluate((node, value) => {
+      node.value = value;
+      node.dispatchEvent(new Event("input", { bubbles: true }));
+    }, String(to));
+  await little(35.18);
+  await expect.poll(last).toBe(35);
+  pc.set({ "made.volume": 21.1 });
+  await expect(slider).toHaveValue("21.1");
+  await little(21.13);
+  await expect.poll(last).toBe(21.5);
+  // The wheel goes in them too, where the fader has no step of its own.
+  pc.set({ "made.volume": 21.5 });
+  await expect(slider).toHaveValue("21.5");
+  await page.locator(".fader").hover();
+  await page.mouse.wheel(0, -100);
+  await expect.poll(last).toBe(22);
   // One that is no step is as if nothing said it.
   pc.set({ "made.volume": 20, "made.steps": 0 });
   await expect(says).toHaveText("20.0");

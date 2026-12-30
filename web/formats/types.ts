@@ -1612,7 +1612,7 @@ export interface Bar {
   };
   bar: ValueName;
   /**
-   * With do. How far one press of an arrow key moves it, in the unit that is shown. With it the mouse wheel over it moves it by as much too, except in a list that scrolls. Left out: the finest step it is written in, and the wheel does nothing.
+   * With do. How far one press of an arrow key moves it, in the unit that is shown. With it the mouse wheel over it moves it by as much too, except in a list that scrolls. Left out: the steps the value itself says, or else the finest it is written in, and then the wheel does nothing.
    */
   step?: number | ValueName;
   /**
@@ -4206,7 +4206,7 @@ export interface Fader {
   label?: Template;
   look?: FaderLook;
   /**
-   * How far one press of an arrow key moves it, in the unit that is shown. With it the mouse wheel over it moves it by as much too, except in a list that scrolls. Left out: the finest step it is written in, and the wheel does nothing.
+   * How far one press of an arrow key moves it, in the unit that is shown. With it the mouse wheel over it moves it by as much too, except in a list that scrolls. Left out: the steps the value itself says, or else the finest it is written in, and then the wheel does nothing.
    */
   step?: number | ValueName;
   axis?: SwitchOrName;

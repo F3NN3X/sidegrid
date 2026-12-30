@@ -75,8 +75,8 @@ export interface Scale {
   low: number;
   high: number;
   step: number;
-  /** The source says itself what it goes in. */
-  isOwn?: boolean;
+  /** The source says itself what it goes in: where that is counted from, and its own ends, which may be no whole step. */
+  own?: { from: number; ends: number[] };
   /** So near to what was set, it is that. */
   near: number;
   times: number;
@@ -89,20 +89,30 @@ export function stepOf(low: number, high: number, format: string | undefined): n
   return high - low >= 20 ? 1 : 10 ** Math.floor(Math.log10((high - low) / 100 || 1));
 }
 
-/** So little beside a whole step is only how a computer counts. */
-const NOTHING = 1e-6;
+/** So little of a step beside a whole one is how a computer or a device counts: 20.999999 is 21. */
+const NOTHING = 0.01;
 
 /** So many of the source's own steps up or down. From between two of them, the first goes to the next one. */
-export function onward(value: number, by: number, { low, step }: Scale): number {
-  const at = (value - low) / step;
+export function onward(value: number, by: number, { low, step, own }: Scale): number {
+  const first = own?.from ?? low;
+  const at = (value - first) / step;
   const from = by > 0 ? Math.floor(at + NOTHING) : Math.ceil(at - NOTHING);
-  return low + (from + by) * step;
+  return first + (from + by) * step;
 }
 
-export function stepped(value: number, { low, high, step, isOwn }: Scale): number {
+/** On a step of the source's own, or on one of its own ends: whichever is nearest of those on the scale. */
+function onOwn(value: number, { low, high, step }: Scale, { from, ends }: { from: number; ends: number[] }): number {
+  const within = Math.min(Math.max(value, low), high);
+  const at = Math.round((within - from) / step);
+  const all = [...ends, ...[at - 1, at, at + 1].map((steps) => Number((from + steps * step).toFixed(6)))];
+  const fit = all.filter((one) => one >= low && one <= high);
+  return fit.reduce((a, b) => (Math.abs(b - within) < Math.abs(a - within) ? b : a), fit[0] ?? within);
+}
+
+export function stepped(value: number, scale: Scale): number {
+  const { low, high, step, own } = scale;
+  if (own) return Number(onOwn(value, scale, own).toFixed(6));
   const at = low + Math.round((value - low) / step) * step;
-  // It can be set to its highest too when that is no whole step.
-  if (isOwn && high - value <= Math.abs(value - at)) return high;
   // Not 0.30000000000000004.
   return Number(Math.min(Math.max(at, low), high).toFixed(6));
 }
