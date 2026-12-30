@@ -61,17 +61,13 @@ use interface::IPolicyConfig;
 const POLICY_CONFIG_CLIENT: GUID = GUID::from_u128(0x870af99c_171d_4f9e_af0d_e63df40c2bc9);
 
 /// Makes an active endpoint the default one for every role.
-pub fn set_default(id: &str) {
+pub fn set_default(id: &str) -> windows::core::Result<()> {
     let id: Vec<u16> = id.encode_utf16().chain(Some(0)).collect();
     // SAFETY: the policy config is made and used on this thread; `id` ends in a NUL and outlives the calls.
     unsafe {
-        let Ok(policy) =
-            CoCreateInstance::<_, IPolicyConfig>(&POLICY_CONFIG_CLIENT, None, CLSCTX_ALL)
-        else {
-            return;
-        };
-        for role in [eConsole, eMultimedia, eCommunications] {
-            let _ = policy.SetDefaultEndpoint(PCWSTR(id.as_ptr()), role);
-        }
+        let policy: IPolicyConfig = CoCreateInstance(&POLICY_CONFIG_CLIENT, None, CLSCTX_ALL)?;
+        let all = [eConsole, eMultimedia, eCommunications]
+            .map(|role| policy.SetDefaultEndpoint(PCWSTR(id.as_ptr()), role).ok());
+        all.into_iter().collect()
     }
 }
