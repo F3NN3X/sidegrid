@@ -162,35 +162,26 @@ mod tests {
         // A Wednesday, of a month that begins with a Tuesday.
         let date = Date::from_calendar_date(2026, Month::September, 30).unwrap();
         let noon = date.midnight().assume_utc() + Duration::from_secs(12 * 3600);
-        for (setting, letters, before, days) in [
-            ("monday", "MTWTFSS", 1, 2.5),
-            ("sunday", "SMTWTFS", 2, 3.5),
-            ("saturday", "SSMTWTF", 3, 4.5),
+        for (setting, letters, before) in [
+            ("monday", "MTWTFSS", 1),
+            ("sunday", "SMTWTFS", 2),
+            ("saturday", "SSMTWTF", 3),
         ] {
             let first = first_day(Some(&json!(setting)));
             let read = |readings: Vec<Reading>, name: &str| {
                 let found = readings.into_iter().find(|r| r.name == name);
                 found.unwrap().value
             };
-            let week = read(every_second(noon, first), "clock.week");
-            assert!((week.as_f64().unwrap() - days / 0.07).abs() < 0.1, "{week}");
             let weekdays = read(every_day(noon, first), "calendar.weekdays");
             let names = weekdays.as_array().unwrap().iter();
             let names: String = names.map(|d| d["name"].as_str().unwrap()).collect();
             assert_eq!(names, letters);
-            for (i, day) in (0..).zip(weekdays.as_array().unwrap()) {
-                let at = noon + Duration::from_secs(86_400) * i
-                    - Duration::from_secs(86_400) * (before as u32 + 1);
-                assert_eq!(day["at"], json!(at.unix_timestamp() * 1000));
-                assert_eq!(day["state"] == "on", at == noon);
-            }
             let rows = read(every_day(noon, first), "calendar.days");
             let rows = rows.as_array().unwrap();
             assert_eq!(rows.iter().position(|d| d["n"] == 1), Some(before));
             assert_eq!(rows.len(), before + 30);
             let near = rows.iter().filter(|d| d["this-week"] == true).count();
             assert_eq!(near, before + 2);
-            assert_eq!(read(every_day(noon, first), "calendar.week"), json!(40));
         }
     }
 

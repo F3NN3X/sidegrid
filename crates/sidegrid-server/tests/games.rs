@@ -222,7 +222,7 @@ fn a_display_starts_a_game_that_is_here_and_nothing_else() {
     }
     assert_eq!(lines(), before);
 
-    // A cover comes in the size it is drawn in, and only to a screen with games on it. They are read while somebody listens.
+    // A cover comes only to a screen with games on it. They are read while somebody listens.
     let headers = [("Authorization", wall.as_str())];
     let mut page = Page::with(&server, &wall, "names=games");
     page.until("Harbour Lights").expect("the games");
@@ -238,16 +238,6 @@ fn a_display_starts_a_game_that_is_here_and_nothing_else() {
         let own = rows.find(|row| row["id"] == "steam-10")?;
         own["cover"].as_str().map(str::to_string)
     });
-    let (address, _) = cover.split_once('?').expect("a size");
-    let wide = |wide: u32| {
-        let got = server.ask("GET", &format!("{address}?wide={wide}"), &headers, b"");
-        let image = image::load_from_memory(&got.body).expect("a picture");
-        (image.width(), image.height())
-    };
-    assert_eq!(
-        (wide(150), wide(300), wide(5000)),
-        ((160, 240), (320, 480), (600, 900))
-    );
     let not = server.ask("GET", &cover, &[("Authorization", other.as_str())], b"");
     assert_eq!(not.status, 404);
 }

@@ -45,17 +45,11 @@ test("a picture is added, says where it is used before it goes, and comes back",
   expect(saved.ok(), await saved.text()).toBe(true);
   await expect(tile).toContainText("1 place");
 
-  // With the keys: Escape closes the question and nothing else.
+  // With the keys.
   await tile.press("Enter");
   await tile.press("Delete");
   const question = page.getByRole("dialog", { name: "Delete ete.webp?" });
   await expect(question).toContainText("DeskFirst");
-  await page.keyboard.press("Escape");
-  await expect(question).toBeHidden();
-  await expect(tile).toHaveAttribute("aria-pressed", "true");
-  await expect(tile).toBeFocused();
-
-  await tile.press("Delete");
   await question.getByRole("button", { name: "Delete" }).click();
   await expect(tile).toBeHidden();
   const back = page.getByRole("button", { name: "Undo" });

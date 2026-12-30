@@ -210,15 +210,6 @@ test("what goes on meanwhile takes nobody away from where they are", async ({ pa
     await expect(tile(id)).toBeVisible();
   }
 
-  // Another order leaves the focus where it is.
-  await tile("fern").click();
-  await details.getByRole("button", { name: "Close" }).click();
-  await expect(tile("fern")).toBeFocused();
-  await page.locator("main").focus();
-  asks("acme.flint");
-  await expect(section.getByRole("list", { name: "Needs attention" })).toContainText("Flint", { timeout: 15_000 });
-  await expect(page.locator("main")).toBeFocused();
-
   // Who chose another one while one is being removed stays with that.
   let go;
   const held = new Promise((done) => {

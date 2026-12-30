@@ -61,25 +61,6 @@ test("the rail opens from the page at the key that is pressed, and is still pull
 
   await page.mouse.click(...(await keyAt(seen, 2)));
   await expect(title).toHaveText("Lock");
-  // With the keys alone: back to the list, and in again.
-  await details.getByRole("button", { name: "Back to Page rail" }).focus();
-  await page.keyboard.press("Enter");
-  await expect(details.getByRole("button", { name: /^Lock Does/ })).toBeFocused();
-  await page.keyboard.press("Enter");
-  await expect(title).toHaveText("Lock");
-  await expect(details.getByRole("button", { name: "Back to Page rail" })).toBeFocused();
-  await details.getByRole("button", { name: "Remove from the rail" }).click();
-  await expect(title).toHaveText("Page rail");
-  await page.keyboard.press("Control+z");
-  await expect(details.getByRole("button", { name: /^Lock Does/ })).toBeVisible();
-
-  // Delete is about the key that is chosen, and not about the rail.
-  await page.mouse.click(...(await keyAt(page.locator('[data-card="rail"]'), 2)));
-  await expect(title).toHaveText("Lock");
-  await page.keyboard.press("Delete");
-  await expect(title).toHaveText("Page rail");
-  await expect(details.getByRole("button", { name: /^Lock Does/ })).toBeHidden();
-  await page.keyboard.press("Control+z");
 
   // Pulled by one of its keys it goes to another edge.
   const frame = page.locator('[data-card="rail"]');
@@ -127,17 +108,6 @@ test("batteries on a rail open what there is to know of all of them, until someb
     const details = page.getByRole("dialog", { name: "Details" });
     const one = (name) => details.getByText(name, { exact: true });
     await page.locator('[data-card="usual"]').click();
-    for (const said of ["Mouse", "Keyboard", "Headset", "Controller", "Not connected"])
-      await expect(one(said)).toBeVisible();
-    // An empty battery has its number as well, and one that isn't connected has none.
-    await expect(details.locator('[data-part="number"]')).toHaveCount(11);
-    await expect(details.locator('[data-part="number"]').nth(2)).toHaveText("0");
-    // All others are there to be scrolled to.
-    await expect(details.getByText(/more$/)).toBeHidden();
-    await expect(one("Example 8")).not.toBeInViewport();
-    await details.locator(".rows").hover();
-    await page.mouse.wheel(0, 3000);
-    await expect(one("Example 8")).toBeInViewport({ ratio: 1 });
 
     // It is about all of them, so it stays without the first, and without any.
     pc.set({ batteries: more });

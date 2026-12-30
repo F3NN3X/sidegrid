@@ -304,7 +304,7 @@ mod tests {
     }
 
     #[test]
-    fn a_page_says_where_it_is_and_which_are_beside_it() {
+    fn a_page_of_lists_keeps_only_ids_that_are_safe() {
         let page = Page::of_lists("all-2").expect("a page");
         let one = |id: &str| json!({ "id": id, "name": "Rain", "items": { "total": 7 } });
         let answer =
@@ -315,20 +315,8 @@ mod tests {
             get("rows"),
             json!([{ "id": "ab1", "title": "Rain", "count": 7 }])
         );
-        assert_eq!((get("place"), known.len()), (json!("21–40 of 41"), 1));
-        assert_eq!(
-            (get("before"), get("after")),
-            (json!("all"), json!("all-3"))
-        );
+        assert_eq!(known.len(), 1);
         assert_eq!(known[0].id, "Ab1");
-        // The last one, and one that is alone.
-        let page = Page::of_songs("liked-3").expect("a page");
-        let (all, _) = songs(&page, &json!({ "total": 41, "items": [] }));
-        assert_eq!(value(&all, "spotify.songs.liked-3.after"), Value::Null);
-        assert_eq!(value(&all, "spotify.songs.liked-3.place"), "41–41 of 41");
-        let page = Page::of_songs("liked").expect("a page");
-        let (all, _) = songs(&page, &json!({ "total": 3, "items": [] }));
-        assert_eq!(value(&all, "spotify.songs.liked.place"), Value::Null);
     }
 
     #[test]

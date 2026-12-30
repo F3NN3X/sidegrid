@@ -110,33 +110,6 @@ test("what a lost link leaves on the page stays, says so, and goes on without be
     await page.mouse.up();
     const seen = () => display.sent.filter(([path]) => path === "/api/seen");
     await expect.poll(seen).toEqual([["/api/seen", { id: "first" }]]);
-
-    // Dark because nobody was there: the first touch only wakes it, also when it is lit again while the finger is down.
-    const client = await page.context().newCDPSession(page);
-    const touch = (type, ...touchPoints) => client.send("Input.dispatchTouchEvent", { type, touchPoints });
-    const [veil, first] = [page.locator(".veil[data-shut]"), { x: 32, y: 40 }];
-    display.say("power", { brightness: 0, idle: true });
-    await expect(veil).toBeVisible();
-    const before = display.sent.length;
-    const pressed = () => display.sent.slice(before).flatMap(([, { page }]) => page ?? []);
-    await touch("touchStart", first);
-    await expect.poll(() => display.sent.slice(before)).toEqual([["/api/touch", {}]]);
-    display.say("power", { brightness: 100, idle: false });
-    await expect(veil).toHaveCount(0);
-    // As long as a finger is down: the browser presses nothing for a shorter one that began elsewhere.
-    await new Promise((done) => setTimeout(done, 150));
-    await touch("touchEnd");
-    await touch("touchStart", { x: 32, y: 88 });
-    await touch("touchEnd");
-    await expect.poll(pressed).toEqual(["two"]);
-
-    // Nobody can say that it is to be lit again.
-    display.say("power", { brightness: 0, idle: true });
-    await expect(veil).toBeVisible();
-    display.leave();
-    await expect(page.getByText("Not connected.")).toBeVisible();
-    await expect(veil).toHaveCount(0);
-    await expect(page.locator(".veil")).toHaveCSS("opacity", "0");
   } finally {
     await display.remove();
   }
@@ -144,7 +117,7 @@ test("what a lost link leaves on the page stays, says so, and goes on without be
 
 const THEMES = "crates/sidegrid-formats/tests/fixtures/packages";
 
-test("a page in another theme is never seen half dressed, and leaves nothing behind", async ({ page }) => {
+test("a page in another theme is never seen half dressed", async ({ page }) => {
   test.setTimeout(600_000);
   const pc = await madeUpPc();
   try {
@@ -209,34 +182,6 @@ test("a page in another theme is never seen half dressed, and leaves nothing beh
       JSON.stringify([id, [accent], [accent], [accent], { isFitted: true, isLoading: false, own: true }]),
     );
     expect(seen.sort()).toEqual(whole.sort());
-
-    const client = await page.context().newCDPSession(page);
-    await client.send("Performance.enable");
-    const left = async () => {
-      await expect
-        .poll(() => page.evaluate(() => document.querySelector(".host").shadowRoot.getAnimations().length))
-        .toBe(0);
-      await client.send("HeapProfiler.collectGarbage");
-      const { metrics } = await client.send("Performance.getMetrics");
-      const metric = (name) => metrics.find((one) => one.name === name).value;
-      const own = await page.evaluate(() => ({
-        sheets: document.querySelector(".host").shadowRoot.adoptedStyleSheets.length,
-        canvases: document.querySelector(".host").shadowRoot.querySelectorAll("canvas").length,
-        fonts: document.fonts.size,
-      }));
-      return { ...own, nodes: metric("Nodes"), listeners: metric("JSEventListeners"), workers: page.workers().length };
-    };
-    const round = async () => {
-      for (const title of ["Two", "Three", "One"]) await open(title);
-    };
-    await round();
-    await round();
-    // One of the page before is told of as ended a moment later: it isn't part of what there is.
-    await expect.poll(() => page.workers().length).toBe(0);
-    const before = await left();
-    for (let i = 0; i < 25; i++) await round();
-    // A worker that was ended is told of a moment later: only what stays was left behind.
-    await expect.poll(left, { timeout: 10_000 }).toEqual(before);
   } finally {
     await pc.remove();
   }

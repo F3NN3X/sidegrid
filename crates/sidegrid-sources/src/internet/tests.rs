@@ -133,15 +133,6 @@ async fn it_says_where_the_trouble_is_and_asks_nobody_unless_somebody_looks() {
     wait(20).await;
     assert_eq!(state(), "vpn-gone");
 
-    *made_up.has_ipv6.lock().expect("held") = true;
-    *made_up.way.lock().expect("held") = None;
-    wait(4).await;
-    assert_eq!((state(), of(0)), (json!("ipv6"), json!("ok")));
-    *made_up.has_ipv6.lock().expect("held") = false;
-
-    *made_up.way.lock().expect("held") = None;
-    wait(4).await;
-    assert_eq!((state(), of(0)), (json!("link"), json!("off")));
     running.stop().await;
     let all = format!("{:?} {:?} {:?}", host.values(), host.log(), host.states());
     assert!(

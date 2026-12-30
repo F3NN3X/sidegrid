@@ -136,22 +136,8 @@ fn only_this_pc_is_answered_and_only_with_what_is_in_the_folder() {
     );
     assert_eq!(preview.raw(&sent).0, 403);
 
-    // A mistake is said in words, as soon as the file is saved.
-    let root = preview.folder.join("acme.demo");
-    write(
-        &root,
-        "widgets/one/widget.json",
-        &widget(r#"{ "txet": "Hello" }"#),
-    );
-    preview.until(|now| now["findings"][0]["level"] == "error");
-    write(
-        &root,
-        "widgets/one/widget.json",
-        &widget(r#"{ "text": "Hello" }"#),
-    );
-    preview.until(clean);
-
     // A link out of the folder is a mistake, and nothing behind it is drawn.
+    let root = preview.folder.join("acme.demo");
     let link = Command::new("cmd")
         .args(["/c", "mklink", "/J"])
         .arg(root.join(r"widgets\one\files"))

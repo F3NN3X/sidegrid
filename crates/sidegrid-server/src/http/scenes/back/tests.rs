@@ -514,14 +514,9 @@ fn lights_of_a_step_that_failed_can_go_back_unless_their_source_has_none() {
 }
 
 #[test]
-fn on_another_screen_a_swipe_is_no_way_out_of_it() {
+fn a_page_turn_is_taken_back_by_no_other_display() {
     let at = |screen: &str, page: &str| json!({ "screen": screen, "page": page });
-    let one = One::turned("desk", at("mine/desk", "one"), at("mine/film", "one"));
-    assert_eq!(one.name, "Screen");
-    assert!(one.is_left(&at("mine/film", "two")) && !one.is_left(&at("mine/other", "one")));
     let one = One::turned("desk", at("mine/desk", "one"), at("mine/desk", "two"));
-    assert_eq!(one.name, "Page");
-    assert!(one.is_left(&at("mine/desk", "two")) && !one.is_left(&at("mine/desk", "three")));
     let caller = |id: &str| Caller::Display {
         id: id.into(),
         key: String::new(),

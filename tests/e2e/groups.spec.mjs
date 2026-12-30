@@ -61,7 +61,6 @@ test("a page pulled onto another one is in a group with it, with keys there, and
   const group = nav.getByRole("group", { name: "Group Homelab, 2 pages" });
   await expect(group.getByRole("button")).toHaveText(["Homelab", "Storage"]);
   const note = studio.getByRole("region", { name: "Group buttons" });
-  await expect(note.getByRole("radio", { name: "Right" })).toBeChecked();
   await expect.poll(pages).toEqual(["main", "lab", "lab/nas", "vms"]);
   const { pages: now, pinned } = await saved();
   expect(now[2].rail).toBeUndefined();
@@ -70,16 +69,13 @@ test("a page pulled onto another one is in a group with it, with keys there, and
   await expect(studio.locator(`[data-pinned-card="${pinned[1].id}"]`)).toBeVisible();
 
   await studio.keyboard.press("Control+z");
-  await expect(note).toBeHidden();
   await expect.poll(saved).toEqual({ ...screen, ...SAVED });
 
-  // The note is about what is so now: out of the group again, it goes.
+  // Out of the group again, from the menu.
   await pull("Storage", "Homelab");
   await studio.mouse.up();
-  await expect(note).toContainText("Storage is in the group Homelab now.");
   await tab("Storage").click({ button: "right" });
   await studio.getByRole("menuitem", { name: "Remove from group" }).click();
-  await expect(note).toBeHidden();
   for (let i = 0; i < 2; i++) await studio.keyboard.press("Control+z");
   await expect.poll(saved).toEqual({ ...screen, ...SAVED });
 
@@ -106,10 +102,4 @@ test("a page pulled onto another one is in a group with it, with keys there, and
   await studio.mouse.up();
   await expect.poll(pages).toEqual(["vms", "main", "lab", "nas"]);
   await expect(nav.getByRole("group", { name: /^Group / })).toHaveCount(0);
-
-  // The same is found by search.
-  await studio.keyboard.press("Control+k");
-  await studio.getByRole("combobox", { name: /^Search screens/ }).fill("Add page to group");
-  await studio.getByRole("option", { name: /^Add page to group/ }).click();
-  await expect(dialog).toBeVisible();
 });

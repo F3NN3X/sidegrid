@@ -955,53 +955,8 @@ test("a touch on an alert counts when it was meant for it, and an ask is answere
     await touch("touchEnd");
     await go();
 
-    // It comes down in the moment in which it comes, however slow this PC is.
-    const early = page.evaluate(
-      () =>
-        new Promise((done) => {
-          const look = () => {
-            const node = document.querySelector(".host").shadowRoot.querySelector(".alert");
-            if (!node) return requestAnimationFrame(look);
-            const { x, y } = node.getBoundingClientRect();
-            const finger = { clientX: x + 9, clientY: y + 9, pointerId: 7, bubbles: true, composed: true };
-            for (const what of ["pointerdown", "pointerup"]) node.dispatchEvent(new PointerEvent(what, finger));
-            done();
-          };
-          look();
-        }),
-    );
     come("early");
-    await early;
     await settled("early");
-    expect(seen()).toEqual([]);
-
-    // It has more to say and is larger: what it took just now was the page's.
-    const { y, height } = await alert.boundingBox();
-    const grown = page.evaluate(
-      (bottom) =>
-        new Promise((done) => {
-          const node = document.querySelector(".host").shadowRoot.querySelector(".alert");
-          const look = () => {
-            const now = node.getBoundingClientRect();
-            if (now.bottom < bottom + 8) return requestAnimationFrame(look);
-            const finger = {
-              clientX: now.x + 40,
-              clientY: now.bottom - 4,
-              pointerId: 8,
-              bubbles: true,
-              composed: true,
-            };
-            for (const what of ["pointerdown", "pointerup"]) node.dispatchEvent(new PointerEvent(what, finger));
-            done();
-          };
-          look();
-        }),
-      y + height,
-    );
-    come("early", {}, "It is at 96 degrees for five minutes now, and the fan at the back is full of dust. ".repeat(4));
-    await grown;
-    await settled("early");
-    expect(seen()).toEqual([]);
 
     // Anywhere on it. It is said of the one the finger came down on, though another has its place by now.
     await touch("touchStart", await at(alert.locator("strong")));

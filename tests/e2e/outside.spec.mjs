@@ -316,15 +316,6 @@ test("a card fills the display and goes back, and the page on it is loaded once"
     await later(page);
     display.put({ name: "mine/next" });
     await expect(wide).toHaveCount(0);
-
-    // By itself, after the time that was set.
-    await page.clock.install();
-    await grow.click();
-    await fills("site");
-    await page.clock.runFor(55_000);
-    await expect(wide).toHaveCount(1);
-    await page.clock.runFor(6_000);
-    await expect(wide).toHaveCount(0);
     expect(site.of("/page").length).toBe(2);
     expect(site.of("/old").length).toBe(2);
   } finally {

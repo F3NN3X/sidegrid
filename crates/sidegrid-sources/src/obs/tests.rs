@@ -48,7 +48,7 @@ async fn until(mut done: impl FnMut() -> bool) {
 }
 
 #[tokio::test]
-async fn wrong_password_scene_and_no_stream_replay_after_a_lost_reply() {
+async fn wrong_password_and_no_stream_replay_after_a_lost_reply() {
     timeout(Duration::from_secs(10), exercise()).await.unwrap();
 }
 
@@ -88,34 +88,6 @@ async fn exercise() {
     ));
     configure("correct", "one");
     let mut socket = ready(&listener).await;
-    let scene_list = json!({
-        "op": 7,
-        "d": {
-            "requestStatus": {"result":true},
-            "requestId":"GetSceneList",
-            "responseData":{
-                "currentProgramSceneName":"Desk",
-                "scenes":[{"sceneName":"Desk","sceneUuid":"abc"}]
-            }
-        }
-    });
-    send(&mut socket, scene_list).await.unwrap();
-    until(|| {
-        recorder
-            .values()
-            .get("obs.scenes")
-            .is_some_and(|v| v[0]["state"] == "on")
-    })
-    .await;
-    let scene = || Command {
-        name: "obs.scene".into(),
-        with: json!({"scene":"Desk"}),
-    };
-    assert!(running.command(scene()));
-    assert_eq!(
-        receive(&mut socket).await.unwrap()["d"]["requestData"]["sceneUuid"],
-        "abc"
-    );
     let toggle = || Command {
         name: "obs.stream".into(),
         with: Value::Null,

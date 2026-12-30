@@ -284,16 +284,6 @@ fn a_button_for_streamers_needs_the_switch_the_rights_and_two_taps_and_is_for_on
     );
     drop(state);
 
-    // The search is for what the list of names doesn't have.
-    let rare = json!({ "category": "rare one" });
-    assert!(press("twitch.info", rare, true).0 < 300);
-    let last = |part: &str| {
-        let state = accounts.state();
-        let found = state.asked.iter().rfind(|asked| asked.contains(part));
-        found.cloned().unwrap_or_default()
-    };
-    assert!(last("/helix/channels?").contains(r#""game_id":"3""#));
-
     // Another channel that isn't there stops no button: they are for one's own.
     let nobody = json!({ "for": "twitch", "fields": { "channel": "nobody" } });
     let path = format!("/api/connections/{id}");

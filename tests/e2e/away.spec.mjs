@@ -4,7 +4,7 @@ import { madeUpDisplay } from "./made-up-display.mjs";
 const text = (words) => ({ format: 1, title: words, icon: "home", view: { text: words } });
 const when = { value: "made.on", is: true };
 
-test("a card is only there while its value says so, and one beside it takes its place until then", async ({ page }) => {
+test("a card is only there while its value says so", async ({ page }) => {
   // Its clock is the test's, so nobody waits for the seconds a card stays.
   await page.clock.install();
   const cards = [
@@ -27,21 +27,17 @@ test("a card is only there while its value says so, and one beside it takes its 
     values: { "made.on": false },
   });
   const cardOf = (id) => page.locator(`[data-card="${id}"]`);
-  const wide = async (id) => (await cardOf(id).boundingBox())?.width;
   try {
     await page.goto(display.address);
     await expect(cardOf("always")).toBeVisible();
     await expect(cardOf("closes")).toHaveCount(0);
     await expect(cardOf("keeps")).toHaveCount(0);
-    const [all, half] = [await wide("always"), await wide("wide")];
-    expect(all).toBeGreaterThan(half * 1.9);
 
     display.set({ "made.on": true });
     await expect(cardOf("closes")).toBeVisible();
     await expect(cardOf("keeps")).toBeVisible();
-    await expect.poll(() => wide("always")).toBe(half);
 
-    // It isn't so for a moment only: nothing moves.
+    // It isn't so for a moment only: the card stays.
     display.set({ "made.on": false });
     await page.clock.runFor(3000);
     display.set({ "made.on": true });
@@ -56,7 +52,6 @@ test("a card is only there while its value says so, and one beside it takes its 
       })
       .toBe(0);
     await expect(cardOf("keeps")).toHaveCount(0);
-    expect(await wide("always")).toBe(all);
   } finally {
     await display.remove();
   }

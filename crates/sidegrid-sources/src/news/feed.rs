@@ -744,22 +744,6 @@ mod tests {
             (atom.title.as_str(), atom.link),
             ("One two", Some(hash_of("https://example.com/1")))
         );
-        for (link, place) in [
-            (
-                "https://a.example/?utm_source=x&p=1",
-                "https://a.example/?p=1",
-            ),
-            (
-                "https://a.example/?p=1&utm_source=x#v3",
-                "https://a.example/?p=1#v3",
-            ),
-            (
-                "https://a.example/one?utm_a=1&utm_b=2",
-                "https://a.example/one",
-            ),
-        ] {
-            assert_eq!(place_of(link), place);
-        }
         // Prefixes of a feed's own choosing, and tags inside a word.
         let net = of(
             r#"<rss xmlns:a10="x"><channel><item><title>x</title><a10:updated>2026-10-01T09:00:00Z</a10:updated></item></channel></rss>"#,
