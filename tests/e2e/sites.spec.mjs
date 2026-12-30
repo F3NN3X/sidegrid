@@ -244,6 +244,8 @@ test("where a site can't be kept the card says so", async ({ page, browser }) =>
     own.app.answers = isThere;
     await expect(page.getByText("Link not opened.")).toBeHidden({ timeout: 9000 });
     await isOpen(page);
+    own.app.answers = { is: "there", refused: "signin" };
+    await expect(page.getByText("To sign in, use Sign in… for this card in Edit.")).toBeVisible();
     own.app.answers = { is: "elsewhere", refused: null };
     await expect(page.getByText("This page goes on at another site.")).toBeVisible();
     await isShut(page);

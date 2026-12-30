@@ -8,6 +8,7 @@ mod client;
 mod guard;
 mod notes;
 mod sign_in;
+mod trip;
 mod view;
 
 use crate::displays::{self, Displays};

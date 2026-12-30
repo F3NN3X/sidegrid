@@ -63,7 +63,7 @@ Any card can do this: select it in Edit and choose **Full screen** under **Tap, 
 
 Turn on **Reload button** in the **Web page** widget's settings to put a button on the card that loads the page again. Use it when something on the page stopped by itself, such as a video that says something went wrong. In Sidegrid's own browser it loads the page that is open there, and you stay signed in. On any other card it goes back to the card's address. The button is also there in full screen.
 
-If the same thing keeps going wrong in Sidegrid's own browser, press the button right after it happens, then look in the [log](troubleshooting.md#the-log-and-the-report) for **a site, before that**. These lines say what Sidegrid stopped and which requests of the page failed, up to 30 of them. Some failed requests are usual, for example when your network blocks ads. After a second press the log says only what happened since the first.
+If the same thing keeps going wrong in Sidegrid's own browser, press the button right after it happens, then look in the [log](troubleshooting.md#the-log-and-the-report) for **a site, before that**. These lines say what Sidegrid stopped, where the page went to renew your sign-in and which of its requests failed, up to 30 of them. **Pressed**, **by itself** and **sent on** say how a page came to go to another site. Some failed requests are usual, for example when your network blocks ads. After a second press the log says only what happened since the first.
 
 ### Zoom
 
@@ -85,6 +85,7 @@ The **Web page** widget can show such a site in Sidegrid's own browser and keep 
 - You can tap, scroll and click on the display, but not type there.
 - The page stays on its own site and the others you allowed. `music.example.com` and `accounts.example.com` count as one site, so allowing one allows all of `example.com`. Names at home work the same: `https://photos.home.lan` also allows `https://router.home.lan`. An IP address, a name without a dot or an `http://` address allows only itself. Other links aren't opened, and the card says so.
 - If the site sends the page to another one to sign in again, the card says that. Sign in again with **Sign in…** in Edit.
+- A page of YouTube may go to Google's sign-in (`accounts.google.com`) by itself to renew yours. The card is empty for that moment and can't be touched. If you have to sign in yourself, the page comes back after 10 seconds and the card says so. Selecting **Sign in** on the page itself opens nothing: use **Sign in…** in Edit.
 - **Reload interval** isn't used for these cards.
 - **Site sees** is the device that the site is told it is on, such as an iPhone. Many sites have a phone layout, which suits a narrow card. **Your own text** is sent as the browser's name (user agent). Some sites still turn you away: this doesn't get past a site's own rules or sign-in checks. A page in a closed frame always sees the device it is shown on.
 - **When not shown** is what happens while another page of the screen is open. **Stop after 5 minutes** closes the web page, and it loads again when it's shown. **Keep running** leaves it open, so music goes on. If the display shows another screen, for example for an alert, the page goes on for up to 5 minutes with both choices.

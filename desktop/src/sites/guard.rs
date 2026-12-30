@@ -4,6 +4,7 @@
 // The calls of WebView2 itself, on the thread of the windows.
 use super::client::Client;
 use super::notes::Notes;
+use super::trip::{self, Trip, Way};
 use serde_json::Value;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -41,7 +42,7 @@ pub struct Rules {
 
 /// What makes two addresses the same site. By https it is the part of the name that somebody owns, such as example.co.uk. A name that is
 /// nobody's, a number, and all that goes by http are only the same as themselves.
-fn site_of(url: &Url) -> String {
+pub fn site_of(url: &Url) -> String {
     owned(url).unwrap_or_else(|| url.origin().ascii_serialization())
 }
 
@@ -81,6 +82,11 @@ impl Rules {
         !is_named && (is_listed || url.scheme() == "https" && !is_ours)
     }
 
+    /// The same of an address that can be anything.
+    pub fn may_load_text(&self, address: &str) -> bool {
+        Url::parse(address).is_ok_and(|url| self.may_load(&url))
+    }
+
     /// Whether the page itself may go to this address.
     pub fn may_go(&self, address: &str) -> bool {
         Url::parse(address).is_ok_and(|url| {
@@ -108,8 +114,7 @@ impl Rules {
     /// Whether a frame in it may: anywhere, and to what the site itself made.
     fn may_frame(&self, address: &str) -> bool {
         let made = ["about:blank", "about:srcdoc", "blob:https:", "data:"];
-        made.iter().any(|front| address.starts_with(front))
-            || Url::parse(address).is_ok_and(|url| self.may_load(&url))
+        made.iter().any(|front| address.starts_with(front)) || self.may_load_text(address)
     }
 }
 
@@ -132,6 +137,8 @@ pub enum Refused {
     Download,
     Program,
     Address,
+    /// The page where the user signs in to this site.
+    SignIn,
 }
 
 /// What was turned down, for whoever asks.
@@ -142,6 +149,8 @@ pub struct Turned {
     pub away: Cell<bool>,
     /// All of that, and what failed by itself, for the log.
     pub notes: Notes,
+    /// To where its sign-in is renewed, and back.
+    pub trip: Trip,
 }
 
 /// What a window to sign in may have, and a card may not.
@@ -281,6 +290,31 @@ fn hear_failures(core: &ICoreWebView2, turned: &Rc<Turned>) -> Result<()> {
     }
 }
 
+/// How the page of a card comes to go to this address.
+fn way(
+    core: Option<&ICoreWebView2>,
+    args: &ICoreWebView2NavigationStartingEventArgs,
+    to: &str,
+) -> Result<Way> {
+    let (mut is_sent, mut is_pressed) = Default::default();
+    let mut id = 0;
+    let core = core.ok_or_else(windows_core::Error::empty)?;
+    // SAFETY: the engine is alive, the arguments are its own for the length of this call, and the numbers outlive the calls.
+    unsafe {
+        args.IsRedirected(&mut is_sent)?;
+        args.IsUserInitiated(&mut is_pressed)?;
+        args.NavigationId(&mut id)?;
+    }
+    Ok(Way {
+        to: to.into(),
+        // SAFETY: as above.
+        open: text(|own| unsafe { core.Source(own) })?,
+        id,
+        is_sent: windows_core::BOOL::as_bool(is_sent),
+        is_pressed: windows_core::BOOL::as_bool(is_pressed),
+    })
+}
+
 /// Turns down all of that, before the site is loaded: `done` hears when it is, and only then it may be. Any of it that can't be set is an
 /// error, here or there, and then the site isn't shown.
 /// `client`: what the site is told that it is on. `more`: it is a window to sign in. There the user can use a key of Windows' or on a stick.
@@ -298,14 +332,15 @@ pub fn set(
         let turned = Rc::clone(turned);
         move || {
             turned.told.set(Some(why));
-            turned.away.set(why == Refused::Address);
+            turned.away.set(false);
         }
     };
     let goes = |is_frame: bool| {
-        let (rules, says) = (Rc::clone(rules), says(Refused::Address));
+        let rules = Rc::clone(rules);
         let begins = Begins::default();
         let notes = Rc::clone(turned);
-        move |args: Option<ICoreWebView2NavigationStartingEventArgs>| {
+        move |core: Option<ICoreWebView2>,
+              args: Option<ICoreWebView2NavigationStartingEventArgs>| {
             let Some(args) = args else { return Ok(()) };
             let mut address = PWSTR::null();
             // Whatever goes wrong after the first of these, it stays where it is.
@@ -317,14 +352,38 @@ pub fn set(
             let address = take_pwstr(address);
             let is_allowed = may(rules.borrow().as_ref(), &address, is_frame);
             let is_window = is_sign_in && !is_frame;
+            let mut kind = if is_frame { "frame" } else { "page" };
+            let mut why = Refused::Address;
+            // The page of a card.
+            if !is_sign_in && !is_frame {
+                let (way, trip) = (way(core.as_ref(), &args, &address)?, &notes.trip);
+                let rules = rules.borrow();
+                if is_allowed {
+                    trip.goes(&way);
+                } else if trip.may(trip::SERVICES, rules.as_ref(), &way) {
+                    notes.notes.renews(&address);
+                    // SAFETY: as above.
+                    return unsafe { args.SetCancel(false) };
+                } else if trip.is_to_sign_in(trip::SERVICES, rules.as_ref(), &way) {
+                    why = Refused::SignIn;
+                }
+                if !is_allowed {
+                    trip.refused(&way);
+                }
+                kind = match (way.is_sent, way.is_pressed) {
+                    (true, _) => "page (sent on)",
+                    (false, true) => "page (pressed)",
+                    (false, false) => "page (by itself)",
+                };
+            }
             if is_allowed && !is_window || is_window && begins.may(&address, is_allowed) {
                 // SAFETY: as above.
                 return unsafe { args.SetCancel(false) };
             }
-            let kind = if is_frame { "frame" } else { "page" };
             notes.notes.stopped(kind, &address);
             if !is_frame {
-                says();
+                notes.told.set(Some(why));
+                notes.away.set(true);
             }
             Ok(())
         }
@@ -385,9 +444,9 @@ pub fn set(
                 .SetUserAgent(&HSTRING::from(agent))?;
         }
 
-        let own = NavigationStartingEventHandler::create(Box::new(move |_, args| page(args)));
+        let own = NavigationStartingEventHandler::create(Box::new(page));
         core.add_NavigationStarting(&own, &mut token)?;
-        let own = NavigationStartingEventHandler::create(Box::new(move |_, args| frame(args)));
+        let own = NavigationStartingEventHandler::create(Box::new(frame));
         core.add_FrameNavigationStarting(&own, &mut token)?;
         let own = PermissionRequestedEventHandler::create(Box::new(move |_, args| {
             let Some(args) = args else { return Ok(()) };
