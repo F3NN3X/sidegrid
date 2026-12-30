@@ -1,5 +1,5 @@
 //! What Windows tells by itself: a device that came or went, a volume or a mute that moved, a session that began or ended.
-use crate::audio::{Act, Measure};
+use crate::audio::{Act, Hears, Measure};
 use std::sync::mpsc::Sender;
 use windows::Win32::Foundation::PROPERTYKEY;
 use windows::Win32::Media::Audio::Endpoints::{
@@ -15,7 +15,8 @@ use windows::core::{BOOL, GUID, PCWSTR, Ref, implement};
 
 pub enum Msg {
     Changed,
-    Act(Act, std::time::Instant),
+    /// All of one command.
+    Acts(Vec<Act>, std::time::Instant, Option<Hears>),
     Measure(Measure),
 }
 

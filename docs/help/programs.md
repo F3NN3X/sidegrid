@@ -122,7 +122,8 @@ Actions run in the order of the list, also after **Show another screen**. If one
 
 These actions have **Set to**: mute, solo, stream, record, pause a recording, play, lock the page, show the island and mute alerts. **Toggle** changes whatever it is now. **On** and **Off** always lead to the same result, so use them when a button does several things. Some plugins only offer a toggle.
 
-- Play and pause go to the player that Windows shows as current, which is the one in **Now playing**.
+- Play and pause go to the player that Windows shows as current, which is the one in **Now playing**. If no player is open, **Next track** and **Previous track** fail, and the actions after them are skipped.
+- Muting a microphone, app or output is done once Windows says so. If you mute your microphone before **Record**, the recording starts only after that. A volume doesn't wait as long, so use mute there.
 - Muting alerts for some minutes starts that time again each time.
 - Meld Studio can only be told to toggle. Until it confirms a change, another press changes nothing and says so.
 

@@ -585,6 +585,14 @@ fn a_scene_begins_by_itself_and_then_does_only_what_needs_nobody() {
     assert_eq!(refused.status, 422);
     put(&server, "/api/files/scenes", &file(&itself));
     assert_eq!(stands(&server, "itself").0, "ready");
+    // One that is just saved doesn't begin before its condition was seen to be over, and nothing says when that was. One that was there at
+    // the start begins in any case.
+    let (root, saved) = (server.root.clone(), "state/scenes.json");
+    let scenes = std::fs::read(root.join(saved)).expect("saved");
+    drop(server);
+    std::fs::create_dir_all(root.join("state")).expect("made");
+    std::fs::write(root.join(saved), scenes).expect("written");
+    let server = Server::on(root);
 
     let own = json!({ "do": "scenes.run", "with": { "scene": "long" }, "confirmed": true });
     let stop = json!({ "do": "scenes.stop", "with": { "scene": "long" } });

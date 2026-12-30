@@ -9,16 +9,21 @@ pub(crate) mod solo;
 pub(crate) mod spectrum;
 
 use crate::host::{Context, Run, Source};
-use crate::reading::{Command, Reading, State, Stop, finite};
+use crate::reading::{Asked, Command, Reading, State, Stop, finite};
 use crate::scale;
 use serde_json::{Value, json};
-use solo::Memories;
+use solo::{Memories, Turn};
 use std::collections::HashMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
-use tokio::sync::watch;
-use tokio::time::Instant;
+use tokio::sync::{oneshot, watch};
+use tokio::task::JoinSet;
+use tokio::time::{Instant, timeout};
 
+/// How long Windows has to do what was asked. After that it isn't done any more, and whoever asked hears so.
+const ANSWERS: Duration = Duration::from_secs(4);
+/// The same for a volume. A finger on a fader sends the next one after 100 ms, and never waits: what isn't refused by then counts as done.
+const ANSWERS_LEVEL: Duration = Duration::from_millis(80);
 /// How often it looks at whether a page wants the meters, so that they start within about a quarter of a second.
 const WANTED_EVERY: Duration = Duration::from_millis(250);
 /// How long Windows has to use a device that was chosen.
@@ -73,9 +78,34 @@ impl Channel {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Act {
     Level { id: String, level: u8 },
-    Mute { id: String, muted: bool },
+    Mute { id: String, muted: bool, by: By },
     Use { id: String },
 }
+
+/// Why a channel is muted or not. An app can have several mutes in Windows, one for each output that it plays on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum By {
+    /// Somebody wants it: all of them are so.
+    Person,
+    /// A solo begins or goes on. What each was is remembered.
+    Solo,
+    /// A solo ends: each is what it was.
+    Back,
+}
+
+/// Why Windows didn't do one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum No {
+    /// It isn't there any more.
+    Gone,
+    /// Or its sound is away altogether for now.
+    Refused,
+    /// It didn't say in time.
+    Late,
+}
+
+/// How each of the acts went, in their order. Whoever waits for it and has gone doesn't want them any more.
+pub type Hears = oneshot::Sender<Vec<Result<(), No>>>;
 
 /// What is measured, and so what is read: costly, and only seen while a page shows it.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -117,7 +147,8 @@ pub struct Link {
     /// None is no sound system.
     pub channels: watch::Receiver<Option<Vec<Channel>>>,
     pub levels: watch::Receiver<Levels>,
-    pub send: Box<dyn Fn(Act) + Send + Sync>,
+    /// `None`: nobody waits to hear how it went.
+    pub send: Box<dyn Fn(Vec<Act>, Option<Hears>) + Send + Sync>,
     pub measure: Box<dyn Fn(Measure) + Send + Sync>,
     /// Whether a call into Windows has hung for a while.
     pub hung: Box<dyn Fn() -> bool + Send + Sync>,
@@ -154,8 +185,19 @@ pub struct Audio<M: Machine = System> {
     machine: M,
     /// A solo is kept here, so that it can be given back after the source started again.
     solos: Mutex<Memories>,
-    /// The mutes that were asked for and when: until Windows says so, or a second has passed, they are what a channel is.
-    asked: Mutex<HashMap<String, (bool, Instant)>>,
+    /// The mutes that were asked for: until Windows says so they are what a channel is.
+    asked: Mutex<HashMap<String, Wish>>,
+    /// The solos of the commands that wait, by their numbers. Kept here, so that none is lost when the source ends before the answer.
+    turns: Mutex<HashMap<u64, Turn>>,
+}
+
+/// A mute that was asked for.
+struct Wish {
+    muted: bool,
+    /// Since when it isn't waited for any more. A second later it counts no longer.
+    at: Instant,
+    /// The number of the command that still waits for it.
+    of: Option<u64>,
 }
 
 impl Default for Audio {
@@ -170,6 +212,7 @@ impl<M: Machine> Audio<M> {
             machine,
             solos: Mutex::default(),
             asked: Mutex::default(),
+            turns: Mutex::default(),
         }
     }
 
@@ -177,16 +220,33 @@ impl<M: Machine> Audio<M> {
         self.solos.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
+    fn asked(&self) -> MutexGuard<'_, HashMap<String, Wish>> {
+        self.asked.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn turns(&self) -> MutexGuard<'_, HashMap<u64, Turn>> {
+        self.turns.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// What waited when the source ended wasn't done, as far as anybody knows.
+    fn begin(&self) {
+        self.asked().clear();
+        for (_, turn) in self.turns().drain() {
+            solo::went(turn, false, &mut self.solos());
+        }
+    }
+
     /// The channels as they are with what was asked for and not yet heard from Windows.
     fn effective(&self, channels: &[Channel]) -> Vec<Channel> {
-        let mut asked = self.asked.lock().unwrap_or_else(PoisonError::into_inner);
-        asked.retain(|id, (muted, at)| {
-            at.elapsed() < SETTLING && channels.iter().any(|c| &c.id == id && c.muted != *muted)
+        let mut asked = self.asked();
+        asked.retain(|id, wish| {
+            let is_new = |c: &Channel| c.id == *id && c.muted != wish.muted;
+            wish.of.is_some() || wish.at.elapsed() < SETTLING && channels.iter().any(is_new)
         });
         channels
             .iter()
             .map(|c| Channel {
-                muted: asked.get(&c.id).map_or(c.muted, |(muted, _)| *muted),
+                muted: asked.get(&c.id).map_or(c.muted, |wish| wish.muted),
                 ..c.clone()
             })
             .collect()
@@ -202,17 +262,58 @@ impl<M: Machine> Audio<M> {
         ]
     }
 
-    fn remember(&self, acts: &[Act]) {
-        let mut asked = self.asked.lock().unwrap_or_else(PoisonError::into_inner);
+    /// `of`: the number of the command that waits for these.
+    fn remember(&self, acts: &[Act], of: Option<u64>) {
         for act in acts {
-            if let Act::Mute { id, muted } = act {
-                asked.insert(id.clone(), (*muted, Instant::now()));
+            if let Act::Mute { id, muted, .. } = act {
+                let (muted, at) = (*muted, Instant::now());
+                self.asked().insert(id.clone(), Wish { muted, at, of });
             }
         }
     }
 
+    /// This command waits for it no longer. What wasn't done isn't what a channel is.
+    fn settle(&self, act: &Act, of: u64, is_done: bool) {
+        let Act::Mute { id, .. } = act else { return };
+        let mut asked = self.asked();
+        // Another command can have asked since.
+        if let Some(wish) = asked.get_mut(id).filter(|wish| wish.of == Some(of)) {
+            (wish.of, wish.at) = (None, Instant::now());
+            if !is_done {
+                asked.remove(id);
+            }
+        }
+    }
+
+    /// Windows has said how it went, or didn't in time. Why it isn't done, in words.
+    fn hear(&self, sent: &Sent, went: Option<Vec<Result<(), No>>>) -> Result<(), String> {
+        let is_level = sent.is_level();
+        let went = went.unwrap_or_else(|| {
+            let late = if is_level { Ok(()) } else { Err(No::Late) };
+            vec![late; sent.acts.len()]
+        });
+        let turn = self.turns().remove(&sent.number);
+        let mut why = None;
+        for (act, went) in sent.acts.iter().zip(went) {
+            self.settle(act, sent.number, went.is_ok());
+            let Err(no) = went else { continue };
+            // A solo is of whatever is still there.
+            if no != No::Gone || turn.is_none() {
+                why.get_or_insert_with(|| sent.say(act, no));
+            }
+        }
+        if let Some(turn) = turn {
+            solo::went(turn, why.is_none(), &mut self.solos());
+        }
+        why.map_or(Ok(()), Err)
+    }
+
     /// What a command does: the acts, or why it does nothing. `channels` are as `effective` says.
-    fn acts(&self, command: &Command, channels: &[Channel]) -> Result<Vec<Act>, String> {
+    fn acts(
+        &self,
+        command: &Command,
+        channels: &[Channel],
+    ) -> Result<(Vec<Act>, Option<Turn>), String> {
         let (name, with) = (command.name.as_str(), &command.with);
         let id = with
             .get("channel")
@@ -223,27 +324,23 @@ impl<M: Machine> Audio<M> {
         if name == "audio.solo" || name == "audio.solo-all" {
             let everything = name == "audio.solo-all";
             let mut solos = self.solos();
-            let is = solo::is_on(&id, &solos);
-            let acts = match command.on() {
-                Some(true) if is == Some(everything) => return Ok(Vec::new()),
-                Some(true) => solo::begin(channels, &id, everything, &mut solos),
-                Some(false) if is.is_none() => return Ok(Vec::new()),
-                _ => solo::press(channels, &id, everything, &mut solos),
-            };
-            return if acts.is_empty() && !channels.iter().any(|c| c.id == id) {
-                Err("that channel is gone".into())
-            } else {
-                Ok(acts
-                    .into_iter()
-                    .map(|(id, muted)| Act::Mute { id, muted })
-                    .collect())
-            };
+            let asked = solo::ask(channels, &id, everything, command.on(), &mut solos);
+            let (mutes, turn) = asked.ok_or("that channel is gone")?;
+            let acts = mutes.into_iter().map(|(id, muted)| {
+                let by = if turn.is_about(&id, &solos) {
+                    By::Solo
+                } else {
+                    By::Back
+                };
+                Act::Mute { id, muted, by }
+            });
+            return Ok((acts.collect(), Some(turn)));
         }
         let channel = channels
             .iter()
             .find(|c| c.id == id)
             .ok_or("that channel is gone")?;
-        match name {
+        let act = match name {
             "audio.level" => {
                 let value = with
                     .get("value")
@@ -251,16 +348,62 @@ impl<M: Machine> Audio<M> {
                     .filter(|v| v.is_finite())
                     .ok_or("it needs a number as value")?;
                 let level = value.round().clamp(0.0, 100.0) as u8;
-                Ok(vec![Act::Level { id, level }])
+                Ok(Act::Level { id, level })
             }
-            "audio.mute" => Ok(vec![Act::Mute {
+            "audio.mute" => Ok(Act::Mute {
                 id,
                 muted: command.on().unwrap_or(!channel.muted),
-            }]),
-            "audio.use" if channel.kind != Kind::App => Ok(vec![Act::Use { id }]),
-            "audio.use" => Err("an app cannot be chosen as the output or microphone".into()),
-            _ => Err("it is not a command of the sound source".into()),
+                by: By::Person,
+            }),
+            "audio.use" if channel.kind != Kind::App => Ok(Act::Use { id }),
+            "audio.use" => Err("an app cannot be chosen as the output or microphone"),
+            _ => Err("it is not a command of the sound source"),
+        };
+        Ok((vec![act?], None))
+    }
+}
+
+/// What Windows was asked to do for a command, until it is known how that went.
+struct Sent {
+    number: u64,
+    asked: Asked,
+    acts: Vec<Act>,
+    /// What the channel of each is called.
+    names: Vec<String>,
+}
+
+impl Sent {
+    fn is_level(&self) -> bool {
+        matches!(self.acts.as_slice(), [Act::Level { .. }])
+    }
+
+    fn say(&self, act: &Act, no: No) -> String {
+        let at = self.acts.iter().position(|own| own == act);
+        let name = at.map_or("it", |at| self.names[at].as_str());
+        match (no, act) {
+            (No::Gone, _) => format!("{name} is gone."),
+            (No::Late, _) => {
+                format!("Windows didn't answer. Check {name} before you go on.")
+            }
+            (_, Act::Level { .. }) => format!("Windows didn't change the volume of {name}."),
+            (_, Act::Mute { muted: true, .. }) => format!("Windows didn't mute {name}."),
+            (_, Act::Mute { .. }) => format!("Windows didn't unmute {name}."),
+            (_, Act::Use { .. }) => format!("Windows didn't switch to {name}."),
         }
+    }
+
+    /// Waits for how it went. None: Windows didn't say in time.
+    async fn hear(
+        self,
+        hears: oneshot::Receiver<Vec<Result<(), No>>>,
+    ) -> (Self, Option<Vec<Result<(), No>>>) {
+        let most = if self.is_level() {
+            ANSWERS_LEVEL
+        } else {
+            ANSWERS
+        };
+        let went = timeout(most, hears).await;
+        (self, went.ok().and_then(Result::ok))
     }
 }
 
@@ -288,6 +431,7 @@ impl<M: Machine> Source for Audio<M> {
 
     fn run<'a>(&'a self, context: &'a Context) -> Run<'a> {
         Box::pin(async move {
+            self.begin();
             let mut link = self.machine.open()?;
             let mut channels = link
                 .channels
@@ -300,6 +444,7 @@ impl<M: Machine> Source for Audio<M> {
             let mut wanted = crate::ticker::every(WANTED_EVERY);
             let (mut waiting, mut refused) = (false, false);
             let mut used = None;
+            let (mut waits, mut number) = (JoinSet::new(), 0);
             context.publish(channel_readings(&channels));
             context.publish(self.solo_readings(&channels));
             context.state(state_of(waiting, refused));
@@ -313,10 +458,20 @@ impl<M: Machine> Source for Audio<M> {
                         context.publish(channel_readings(&channels));
                         // An app that begins during a solo is silenced too, and given back with the rest.
                         let joined = solo::joined(&self.effective(&channels), &mut self.solos());
-                        let acts: Vec<Act> = joined.into_iter().map(|(id, muted)| Act::Mute { id, muted }).collect();
-                        self.remember(&acts);
-                        acts.into_iter().for_each(&link.send);
+                        let acts: Vec<Act> = joined.into_iter().map(|(id, muted)| Act::Mute { id, muted, by: By::Solo }).collect();
+                        self.remember(&acts, None);
+                        if !acts.is_empty() {
+                            (link.send)(acts, None);
+                        }
                         context.publish(self.solo_readings(&channels));
+                    }
+                    Some(Ok((sent, went))) = waits.join_next(), if !waits.is_empty() => {
+                        let done = self.hear(&sent, went);
+                        if done.is_err() {
+                            context.log(&format!("{}: Windows didn't do it", sent.asked.command.name));
+                        }
+                        context.publish(self.solo_readings(&channels));
+                        sent.asked.answer(done);
                     }
                     changed = link.levels.changed() => {
                         if changed.is_err() {
@@ -331,14 +486,29 @@ impl<M: Machine> Source for Audio<M> {
                     }
                     asked = context.asked() => match asked {
                         Some(asked) => match self.acts(&asked.command, &self.effective(&channels)) {
-                            Ok(acts) => {
-                                self.remember(&acts);
+                            Ok((acts, turn)) => {
+                                number += 1;
+                                self.remember(&acts, Some(number));
+                                self.turns().extend(turn.map(|turn| (number, turn)));
                                 if let [Act::Use { id }] = acts.as_slice() {
                                     used = Some((id.clone(), Instant::now()));
                                 }
-                                acts.into_iter().for_each(&link.send);
+                                let name = |act: &Act| {
+                                    let (Act::Level { id, .. } | Act::Mute { id, .. } | Act::Use { id }) = act;
+                                    let own = channels.iter().find(|c| c.id == *id);
+                                    own.map_or_else(|| "it".to_string(), |c| c.name.clone())
+                                };
+                                let names = acts.iter().map(name).collect();
+                                let sent = Sent { number, asked, acts, names };
+                                if sent.acts.is_empty() {
+                                    let done = self.hear(&sent, Some(Vec::new()));
+                                    sent.asked.answer(done);
+                                } else {
+                                    let (hears, heard) = oneshot::channel();
+                                    (link.send)(sent.acts.clone(), Some(hears));
+                                    waits.spawn(sent.hear(heard));
+                                }
                                 context.publish(self.solo_readings(&channels));
-                                asked.answer(Ok(()));
                             }
                             Err(why) => {
                                 context.log(&format!("{}: {why}", asked.command.name));
@@ -408,8 +578,8 @@ fn state_of(is_waiting: bool, is_refused: bool) -> State {
     }
 }
 
-/// Whether the device that was chosen still isn't the one Windows uses, as when it was unplugged in between. Said once. Nobody waits for this:
-/// the command was answered before.
+/// Whether the device that was chosen still isn't the one Windows uses, as when it was unplugged in between. Said once. Whoever asked
+/// heard that Windows took it.
 fn not_taken(used: &mut Option<(String, Instant)>, channels: &[Channel]) -> bool {
     let Some((id, since)) = used else {
         return false;

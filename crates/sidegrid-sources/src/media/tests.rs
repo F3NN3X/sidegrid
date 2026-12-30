@@ -40,7 +40,10 @@ async fn what_plays_is_published_and_the_position_moves_on_by_itself() {
     let (acts, asked) = mpsc::channel();
     let link = Link {
         tracks: seen,
-        send: Box::new(move |act| acts.send(act).unwrap()),
+        send: Box::new(move |act, hears| {
+            hears.into_iter().for_each(|hears| hears.tell(Did::Done));
+            acts.send(act).unwrap();
+        }),
         hung: Box::new(|| false),
         guard: Box::new(()),
     };
@@ -77,6 +80,16 @@ async fn what_plays_is_published_and_the_position_moves_on_by_itself() {
     settle().await;
     assert_eq!(host.values()["media.position"], json!(90));
 
+    // Twice as fast from here on, as a podcast is heard.
+    let fast = Track {
+        rate: Some(2.0),
+        ..track("First", 91.0, 1)
+    };
+    tracks.send_replace(Some(fast));
+    settle().await;
+    tokio::time::sleep(Duration::from_millis(3100)).await;
+    assert_eq!(host.values()["media.position"], json!(97));
+
     // The next track has no cover yet: not the last one's.
     tracks.send_replace(Some(track("Second", 0.0, 0)));
     settle().await;
@@ -109,6 +122,48 @@ async fn what_plays_is_published_and_the_position_moves_on_by_itself() {
     running.stop().await;
 }
 
+/// What a button does next must not begin when this came to nothing.
+#[tokio::test(start_paused = true)]
+async fn whoever_presses_hears_what_the_player_made_of_it() {
+    let (_tracks, seen) = watch::channel(None);
+    let (asks, asked) = mpsc::channel::<(Act, Option<Hears>)>();
+    let link = Link {
+        tracks: seen,
+        send: Box::new(move |act, hears| asks.send((act, hears)).unwrap()),
+        hung: Box::new(|| false),
+        guard: Box::new(()),
+    };
+    let host = Arc::new(Recorder::new());
+    let running = start(Arc::new(Media::on(Made(Mutex::new(Some(link))))), host);
+    settle().await;
+    let press = |name: &str, with: Value| {
+        let name = name.to_string();
+        let hears = running.asks().ask(Command { name, with });
+        hears.expect("it is taken").expect("it says how it went")
+    };
+    let off = || json!({ "on": false });
+    for (name, with, did, is_done) in [
+        ("media.next", json!({}), Some(Did::Done), true),
+        ("media.next", json!({}), Some(Did::Not), false),
+        ("media.next", json!({}), Some(Did::Refused), false),
+        ("media.next", json!({}), None, false),
+        ("media.play", off(), Some(Did::Not), true),
+        ("media.play", off(), Some(Did::Refused), false),
+    ] {
+        let hears = press(name, with);
+        settle().await;
+        let (_, windows) = asked.try_recv().expect("Windows is asked");
+        let windows = windows.expect("somebody waits");
+        did.into_iter().for_each(|did| windows.tell(did));
+        assert_eq!(hears.await.unwrap().is_ok(), is_done, "{name} {did:?}");
+        assert!(windows.is_gone());
+    }
+    let hears = press("media.seek", json!({ "value": 5 }));
+    assert!(hears.await.unwrap().is_err(), "nobody knows in what");
+    assert!(asked.try_recv().is_err());
+    running.stop().await;
+}
+
 #[tokio::test(start_paused = true)]
 async fn a_call_that_hangs_makes_the_source_say_waiting_and_ok_when_it_is_back() {
     use std::sync::atomic::{AtomicBool, Ordering};
@@ -116,7 +171,7 @@ async fn a_call_that_hangs_makes_the_source_say_waiting_and_ok_when_it_is_back()
     let (_tracks, seen) = watch::channel(None);
     let link = Link {
         tracks: seen,
-        send: Box::new(|_| {}),
+        send: Box::new(|_, _| {}),
         hung: Box::new({
             let hung = hung.clone();
             move || hung.load(Ordering::SeqCst)

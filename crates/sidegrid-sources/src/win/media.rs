@@ -2,7 +2,7 @@
 //! Every wait has a limit, so a player that never answers costs one read and not the thread. Nothing is written to the session
 //! but the four acts of the source.
 
-use crate::media::beside::{for_program, is_spotify};
+use crate::media::beside::{Did, Hears, for_program, is_spotify};
 use crate::media::cover::{self, Change};
 use crate::media::tint;
 use crate::media::{Act, Link, Machine, Track};
@@ -32,8 +32,13 @@ use windows_future::{AsyncOperationCompletedHandler, IAsyncOperation};
 const SETTLE: Duration = Duration::from_millis(150);
 /// How often the loop looks at whether it is to stop, and at what is due without an event: a cover read again.
 const IDLE: Duration = Duration::from_secs(1);
-/// The longest one call to the system is waited for.
+/// What waited longer than this is not done any more.
 const STALE: Duration = Duration::from_secs(2);
+/// How long a player has to say whether it did something. With `STALE` it is less than whoever asked waits.
+const ACT_LIMIT: Duration = Duration::from_millis(1500);
+/// How long what was read last of a player stays, when that can't be read any more.
+const HOLDS: Duration = Duration::from_secs(10);
+/// The longest one call to the system is waited for.
 const CALL_LIMIT: Duration = Duration::from_secs(3);
 /// The biggest cover read from the system.
 const COVER_LARGEST: u64 = 4 * 1024 * 1024;
@@ -45,7 +50,7 @@ pub struct System;
 
 enum Wake {
     Changed,
-    Act(Act, Instant),
+    Act(Act, Instant, Option<Hears>),
 }
 
 /// Stops the thread when the link goes.
@@ -76,8 +81,8 @@ impl Machine for System {
         thread.map_err(|e| Stop::new("thread", e.to_string()))?;
         let send = {
             let wake = wake.clone();
-            Box::new(move |act| {
-                let _ = wake.send(Wake::Act(act, Instant::now()));
+            Box::new(move |act, hears| {
+                let _ = wake.send(Wake::Act(act, Instant::now(), hears));
             })
         };
         Ok(Link {
@@ -296,6 +301,34 @@ impl Renewal {
     }
 }
 
+/// Whose track is shown, and since when that player can't be read.
+#[derive(Default)]
+struct Held {
+    of: Option<String>,
+    since: Option<Instant>,
+}
+
+impl Held {
+    /// How the last read of the player with this id went. Whether what is shown may stay.
+    fn read(&mut self, id: Option<&str>, is_read: bool, now: Instant) -> bool {
+        if is_read {
+            (self.of, self.since) = (id.map(Into::into), None);
+            return true;
+        }
+        let is_same = id.is_some() && self.is_of(id);
+        let stays = is_same && now - *self.since.get_or_insert(now) < HOLDS;
+        if !stays {
+            *self = Self::default();
+        }
+        stays
+    }
+
+    /// Whether what is shown is of this player.
+    fn is_of(&self, id: Option<&str>) -> bool {
+        self.of.as_deref() == id
+    }
+}
+
 /// What the thread keeps between reads of the cover.
 #[derive(Default)]
 struct Covers {
@@ -315,10 +348,12 @@ fn read(session: &Session, id: &str, covers: &mut Covers, busy: &super::Busy) ->
         text(props.AlbumTitle()),
     );
     let (artist, album) = parted(id, artist, album);
-    let playing = session
-        .GetPlaybackInfo()
-        .and_then(|i| i.PlaybackStatus())
-        .is_ok_and(|s| s.0 == 4);
+    let info = session.GetPlaybackInfo().ok();
+    let status = info.as_ref().and_then(|i| i.PlaybackStatus().ok());
+    let playing = status.is_some_and(|s| s.0 == 4);
+    // Some players leave it out, and some say 0 while they play.
+    let rate = info.and_then(|i| i.PlaybackRate().ok()?.Value().ok());
+    let rate = rate.filter(|rate| rate.is_finite() && *rate > 0.0);
     let timeline = session.GetTimelineProperties().ok();
     let start = timeline
         .as_ref()
@@ -334,7 +369,11 @@ fn read(session: &Session, id: &str, covers: &mut Covers, busy: &super::Busy) ->
         let reported = t.Position().ok()?.duration / 10_000 - start;
         let updated = (t.LastUpdatedTime().ok()?.universal_time - EPOCH_TICKS) / 10_000;
         let now = unix_ms();
-        let moved = if playing { (now - updated).max(0) } else { 0 };
+        let moved = if playing {
+            ((now - updated).max(0) as f64 * rate.unwrap_or(1.0)) as i64
+        } else {
+            0
+        };
         (updated > 0).then(|| {
             let at = (reported + moved).max(0);
             length.map_or(at, |top| at.min(top))
@@ -376,6 +415,7 @@ fn read(session: &Session, id: &str, covers: &mut Covers, busy: &super::Busy) ->
         app: app_name(id),
         in_spotify: is_spotify(id),
         playing,
+        rate,
         length: length.map(|ms| ms as f64 / 1000.0),
         position: position.map(|ms| ms as f64 / 1000.0),
         cover: (
@@ -392,26 +432,53 @@ fn unix_ms() -> i64 {
         .map_or(0, |d| d.as_millis() as i64)
 }
 
-/// Does what a person asked, on the session that is followed. The answer is not waited for.
-fn act(session: &Session, act: Act) {
-    match act {
-        Act::PlayPause => drop(session.TryTogglePlayPauseAsync()),
-        Act::Play => drop(session.TryPlayAsync()),
-        Act::Pause => drop(session.TryPauseAsync()),
-        Act::Next => drop(session.TrySkipNextAsync()),
-        Act::Back => drop(session.TrySkipPreviousAsync()),
+/// Does what a person asked, on the session that is followed, and says what the player made of it.
+fn act(session: &Session, act: Act, busy: &super::Busy) -> Did {
+    let wanted = match act {
+        Act::Play => Some(true),
+        Act::Pause => Some(false),
+        _ => None,
+    };
+    let asked = match act {
+        Act::PlayPause => session.TryTogglePlayPauseAsync(),
+        Act::Play => session.TryPlayAsync(),
+        Act::Pause => session.TryPauseAsync(),
+        Act::Next => session.TrySkipNextAsync(),
+        Act::Back => session.TrySkipPreviousAsync(),
         Act::Seek(seconds) => {
             let start = session
                 .GetTimelineProperties()
                 .and_then(|t| t.StartTime())
                 .map_or(0, |t| t.duration);
-            drop(
-                session
-                    .TryChangePlaybackPositionAsync(start.saturating_add((seconds * 1e7) as i64)),
-            );
+            session.TryChangePlaybackPositionAsync(start.saturating_add((seconds * 1e7) as i64))
         }
         // Nobody asked whose session it is.
-        Act::InSpotify(..) => {}
+        Act::InSpotify(..) => return Did::Not,
+    };
+    let did = match asked {
+        Err(_) => Some(false),
+        asked => wait(asked, ACT_LIMIT, Some(busy)),
+    };
+    let status = || session.GetPlaybackInfo().ok()?.PlaybackStatus().ok();
+    match did {
+        Some(true) => Did::Done,
+        // A player that is paused can say no to being paused.
+        Some(false)
+            if wanted.is_some_and(|wanted| status().is_some_and(|s| is_so(wanted, s.0))) =>
+        {
+            Did::Done
+        }
+        Some(false) => Did::Refused,
+        None => Did::Unknown,
+    }
+}
+
+/// Whether a player that has this status plays, or doesn't, as it `is_to`. While it opens or changes nobody can say.
+fn is_so(is_to: bool, status: i32) -> bool {
+    match is_to {
+        true => status == 4,
+        // It has stopped, or is paused.
+        false => matches!(status, 3 | 5),
     }
 }
 
@@ -449,6 +516,7 @@ fn run(
     let mut followed: Option<Followed> = None;
     let mut covers = Covers::default();
     let mut failed = false;
+    let mut held = Held::default();
     let mut renewal = Renewal::new(wake::count());
     let mut acts = Vec::new();
     let _ = wake.send(Wake::Changed);
@@ -458,10 +526,8 @@ fn run(
                 std::thread::sleep(SETTLE);
                 // A command that waited longer than STALE is not carried out.
                 for wake in std::iter::once(first).chain(events.try_iter()) {
-                    if let Wake::Act(a, at) = wake
-                        && at.elapsed() <= STALE
-                    {
-                        acts.push(a);
+                    if let Wake::Act(a, at, hears) = wake {
+                        acts.push((a, at, hears));
                     }
                 }
             }
@@ -487,6 +553,7 @@ fn run(
         let current = busy.call(|| manager.GetCurrentSession().ok());
         let present = current.is_some();
         let current_id = busy.call(|| current.as_ref().map(|s| text(s.SourceAppUserModelId())));
+        let id = current_id.clone();
         let same = followed
             .as_ref()
             .zip(current.as_ref())
@@ -500,21 +567,31 @@ fn run(
                     .and_then(|(s, id)| Followed::new(s, id, wake).ok())
             });
         }
-        for a in acts.drain(..) {
-            if let Some(f) = &followed {
-                for_program(a, &f.id, |a| busy.call(|| act(&f.session, a)));
+        for (a, at, hears) in acts.drain(..) {
+            // Those before it can have taken long. Nobody hears of it then, and that says it.
+            if at.elapsed() > STALE || hears.as_ref().is_some_and(Hears::is_gone) {
+                continue;
             }
+            let did = match &followed {
+                // It was meant for what was shown, and that is of another player.
+                Some(f) if matches!(a, Act::Seek(_)) && !held.is_of(Some(&f.id)) => Did::Refused,
+                Some(f) => for_program(a, &f.id, |a| busy.call(|| act(&f.session, a, busy))),
+                None if present => Did::Unknown,
+                None => Did::Not,
+            };
+            hears.into_iter().for_each(|hears| hears.tell(did));
         }
         let read = followed
             .as_ref()
             .and_then(|f| busy.call(|| read(&f.session, &f.id, &mut covers, busy)));
-        // A session that is there but cannot be followed or read keeps what was shown, and is tried again after a second.
+        // A session that is there but cannot be followed or read is tried again after a second. What was shown stays for a while, if it is
+        // of the same player.
         failed = present && read.is_none();
         renewal.read(read.is_some(), Instant::now());
         if !present {
             covers = Covers::default();
         }
-        if !present || read.is_some() {
+        if !held.read(id.as_deref(), read.is_some(), Instant::now()) || read.is_some() {
             tracks.send_if_modified(|now| {
                 if *now == read {
                     return false;
@@ -550,6 +627,29 @@ mod tests {
         ] {
             assert_eq!(of(id, artist, album), is(artist, album), "{id} {artist}");
         }
+    }
+
+    #[test]
+    fn a_player_that_is_paused_already_is_as_it_was_wanted() {
+        let is = |is_to| (0..6).filter(|s| is_so(is_to, *s)).collect::<Vec<_>>();
+        assert_eq!((is(true), is(false)), (vec![4], vec![3, 5]));
+    }
+
+    #[test]
+    fn what_was_read_of_a_player_goes_with_it_and_doesnt_stay_for_ever() {
+        let start = Instant::now();
+        let at = |seconds| start + Duration::from_secs(seconds);
+        let mut held = Held::default();
+        assert!(held.read(Some("song"), true, at(0)));
+        assert!(held.read(Some("song"), false, at(1)) && held.is_of(Some("song")));
+        assert!(!held.read(Some("video"), false, at(2)), "it is another one");
+        assert!(!held.is_of(Some("video")));
+        assert!(!held.read(Some("video"), false, at(3)));
+        assert!(held.read(Some("video"), true, at(4)));
+        assert!(held.read(Some("video"), false, at(5)));
+        assert!(held.read(Some("video"), false, at(14)));
+        assert!(!held.read(Some("video"), false, at(15)));
+        assert!(!held.read(None, false, at(16)), "no player is open");
     }
 
     #[test]
