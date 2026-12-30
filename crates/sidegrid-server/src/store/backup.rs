@@ -291,7 +291,7 @@ pub struct Listed {
 }
 
 fn gather(root: &Path, name: &str, all: &mut Listed) -> io::Result<()> {
-    for entry in disk::names(root, &root.join(name))? {
+    for entry in disk::whole_names(root, &root.join(name))? {
         let small = entry.to_lowercase();
         let own = OWN.contains(&small.as_str())
             || small.starts_with("history.db")

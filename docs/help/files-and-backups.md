@@ -50,7 +50,7 @@ An older backup from this PC can turn on **Let other devices connect** again. Th
 ## Not in a backup
 
 - Passwords and keys. A connection asks for its key again on another PC.
-- The keys of your displays. Those that are let in on this PC stay so, and where each one is stays as it is now. On another PC each one is let in again with a new code.
+- The keys of your displays. A display that is paired now and is also in the backup stays paired, and where it is stays as it is now. A display that isn't in the backup is removed, so pair it again with a new code. Putting back the backup of just before doesn't pair it either. On another PC every display is paired again.
 - What you have allowed on this PC, under Safety, and whether another PC may edit: a backup can turn that off, but not on.
 - Sign-ins to websites on a **Web page** widget. **Reset everything** deletes them too.
 - Installed packages on this PC stay installed. On another PC, install them again in [Marketplace](studio:marketplace).

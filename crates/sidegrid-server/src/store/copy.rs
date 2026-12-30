@@ -41,15 +41,20 @@ impl Store {
     }
 
     /// The one that was thrown away in this version is there again as `doc`, with all that lay beside it. That is its old name, or another
-    /// one when that is taken.
-    pub fn put_back(&self, doc: &Doc, version: &str) -> Result<Saved, Refused> {
+    /// one when that is taken. `entry`: as [`Store::delete`] gave it.
+    pub fn put_back(
+        &self,
+        doc: &Doc,
+        version: &str,
+        entry: Option<&str>,
+    ) -> Result<Saved, Refused> {
         let _inside = self.enter_to_change()?;
         if !doc.kind.is_item() {
             return Err(Refused::Missing);
         }
         self.change(|| {
             let root = &self.root;
-            let found = trash::find(root, doc, version).map_err(|e| disk::refused(&e))?;
+            let found = trash::find(root, doc, version, entry).map_err(|e| disk::refused(&e))?;
             let (whole, bytes) = found.ok_or(Refused::Missing)?;
             self.is_free(doc)?;
             // Before the theme: so nobody sees it without them, and nobody can save others for one that isn't there.
@@ -70,9 +75,14 @@ impl Store {
     }
 
     /// The document of the one that was thrown away in this version, as [`Self::put_back`] brings it back.
-    pub fn thrown_away(&self, doc: &Doc, version: &str) -> Result<Vec<u8>, Refused> {
+    pub fn thrown_away(
+        &self,
+        doc: &Doc,
+        version: &str,
+        entry: Option<&str>,
+    ) -> Result<Vec<u8>, Refused> {
         let _inside = self.enter();
-        let found = trash::find(&self.root, doc, version).map_err(|e| disk::refused(&e))?;
+        let found = trash::find(&self.root, doc, version, entry).map_err(|e| disk::refused(&e))?;
         found.map(|(_, bytes)| bytes).ok_or(Refused::Missing)
     }
 

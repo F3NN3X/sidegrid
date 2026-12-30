@@ -81,10 +81,20 @@ test("a widget is copied, put on a page and is on a display, and comes back afte
   await details.getByRole("button", { name: "Delete" }).click();
   const question = studio.getByRole("dialog", { name: "Delete My hours?" });
   await expect(question).toContainText("DeskFree");
+  // Another window saves it meanwhile: that one isn't deleted before the user is asked about it.
+  const path = "/api/files/widgets/my-hours";
+  const now = await api("GET", path);
+  const renamed = { ...(await now.json()), title: "Our hours" };
+  const headers = { "If-Match": now.headers().etag };
+  expect((await api("PUT", path, { data: renamed, headers })).status()).toBe(200);
   await question.getByRole("button", { name: "Delete" }).click();
+  const again = studio.getByRole("dialog", { name: "Delete Our hours?" });
+  await expect(again).toContainText("DeskFree");
+  expect((await api("GET", path)).status()).toBe(200);
+  await again.getByRole("button", { name: "Delete" }).click();
   await expect(tile("mine/my-hours")).toBeHidden();
   await expect(shown).not.toContainText(/\d\d:\d\d/);
-  await studio.getByRole("button", { name: "Undo delete · My hours" }).click();
+  await studio.getByRole("button", { name: "Undo delete · Our hours" }).click();
   await expect(tile("mine/my-hours")).toBeVisible();
   await expect(shown).toContainText(/\d\d:\d\d/);
 });

@@ -3,7 +3,7 @@ import { type ReactNode, useState } from "react";
 import { Note } from "../../../ui/note.tsx";
 import { type Around, withScreensNow } from "../../draw/around.ts";
 import { asUse, placesOfTheme, unsureOf } from "../../draw/used.ts";
-import { type Deleted, forget, remove, takeBack, useDeleted } from "../../files/deleted.ts";
+import { askedAbout, type Deleted, forget, OTHER, remove, takeBack, useDeleted } from "../../files/deleted.ts";
 import { saved } from "../../files/own.ts";
 import { DeletedNotes } from "../../frame/deleted-notes.tsx";
 import { say } from "../../frame/messages.tsx";
@@ -17,6 +17,8 @@ interface Asked {
   /** What there was when the user was asked. */
   seen: Around;
   isChanged: boolean;
+  /** The one that is there then. */
+  version?: string;
 }
 
 /** What a file of changes has when nothing is changed. */
@@ -39,9 +41,19 @@ export function useThemeDeletion(onDeleted?: (name: string) => void): {
   const [asked, setAsked] = useState<Asked>();
   const [failed, setFailed] = useState<string>();
   const deleted = useDeleted("themes");
-  const run = async ({ name, title, seen }: Asked) => {
+  const begin = async (name: string, title: string, around: Around, isSure = false) => {
+    const [seen, changed] = await Promise.all([withScreensNow(around), isChanged(name)]);
+    const now = await askedAbout("themes", name, around);
+    if (!seen) return setFailed(`Couldn't delete ${title}. Check the server and try again.`);
+    const one = { name, title: now.title ?? title, seen, isChanged: changed, version: now.version };
+    if (isSure || changed || placesOfTheme(seen, name).length > 0 || unsureOf(seen).length > 0) setAsked(one);
+    else await run(one);
+  };
+  const run = async ({ name, title, seen, version }: Asked) => {
     setAsked(undefined);
-    const why = await remove("themes", name, title, seen);
+    const why = await remove("themes", name, title, seen, version);
+    // Another window saved it since: the user is asked about that one.
+    if (why === OTHER) return begin(name, title, seen, true);
     setFailed(why);
     if (!why) onDeleted?.(name);
   };
@@ -54,13 +66,7 @@ export function useThemeDeletion(onDeleted?: (name: string) => void): {
     else say(`Restored ${one.title}.`);
   };
   return {
-    remove: async (name, title, around) => {
-      const [seen, changed] = await Promise.all([withScreensNow(around), isChanged(name)]);
-      if (!seen) return setFailed(`Couldn't delete ${title}. Check the server and try again.`);
-      const one = { name, title, seen, isChanged: changed };
-      if (changed || placesOfTheme(seen, name).length > 0 || unsureOf(seen).length > 0) setAsked(one);
-      else await run(one);
-    },
+    remove: begin,
     question: asked && (
       <DeleteQuestion
         title={asked.title}

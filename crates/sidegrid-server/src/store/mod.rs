@@ -232,6 +232,8 @@ const MARK_PATIENCE: Duration = Duration::from_millis(if cfg!(test) { 200 } else
 pub const SECRETS: &str = "state/secrets.json";
 const CHECK_AGAIN: Duration = Duration::from_millis(300);
 /// The settings the server last started with or saved, for when their own file can't be read.
+/// With so many locks those that nobody holds go.
+const MOST_LOCKS: usize = 256;
 const LAST_GOOD: &str = "state/last-good/settings.json";
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -474,6 +476,10 @@ impl Store {
     /// One change at a time to each document.
     fn own(&self, doc: &Doc) -> Arc<Mutex<()>> {
         let mut locks = lock(&self.locks);
+        if locks.len() >= MOST_LOCKS {
+            // Nobody has one but this map, and nobody can get one meanwhile.
+            locks.retain(|_, own| Arc::strong_count(own) > 1);
+        }
         Arc::clone(locks.entry(doc.file(&self.root)).or_default())
     }
 
@@ -978,7 +984,8 @@ impl Store {
     }
 
     /// Throws a screen, a widget or a theme away, or what the user changed about a theme. It can be taken back out of `state/trash/` for 30 days.
-    pub fn delete(&self, doc: &Doc, from: &MadeFrom) -> Result<(), Refused> {
+    /// Gives what it goes by there.
+    pub fn delete(&self, doc: &Doc, from: &MadeFrom) -> Result<String, Refused> {
         let _inside = self.enter_to_change()?;
         let own = self.own(doc);
         let _own = lock(&own);
@@ -1001,7 +1008,8 @@ impl Store {
         // Who had something isn't at the start any more, also when it was the last one.
         let _ = first::is_over(&self.root);
         self.watch.gone(doc);
-        Ok(())
+        let entry = folder.file_name().unwrap_or_default();
+        Ok(entry.to_string_lossy().into_owned())
     }
 
     /// Whether the studio begins with the first start. Whoever has a screen is through, also when the PC was turned off in the middle.
