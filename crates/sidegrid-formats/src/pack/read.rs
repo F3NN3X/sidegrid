@@ -212,7 +212,7 @@ pub(crate) enum Stopped {
     /// The archive is not one to unpack.
     Refused(Vec<Why>),
     /// This PC couldn't: a full drive, a folder that isn't there. It says nothing of the archive.
-    Machine(Why),
+    Machine(Why, Option<io::Error>),
 }
 
 impl From<Vec<Why>> for Stopped {
@@ -223,14 +223,18 @@ impl From<Vec<Why>> for Stopped {
 
 impl Stopped {
     fn machine(problem: impl Into<String>) -> Self {
-        Self::Machine(why(problem, ""))
+        Self::Machine(why(problem, ""), None)
+    }
+
+    fn by(problem: impl Into<String>, error: io::Error) -> Self {
+        Self::Machine(why(problem, ""), Some(error))
     }
 
     /// For who tells a person, who can see which of the two it is.
     fn all(self) -> Vec<Why> {
         match self {
             Self::Refused(all) => all,
-            Self::Machine(one) => vec![one],
+            Self::Machine(one, _) => vec![one],
         }
     }
 }
@@ -270,7 +274,7 @@ pub(crate) fn unpack_file(file: &Path) -> Result<Unpacked, Result<Report, String
     };
     unpacked(name.clone(), Scratch::new, unpack).map_err(|stopped| match stopped {
         Stopped::Refused(all) => Ok(refused(&name, all)),
-        Stopped::Machine((problem, _)) => Err(problem),
+        Stopped::Machine((problem, _), _) => Err(problem),
     })
 }
 
@@ -314,11 +318,31 @@ fn unpacked(
     })
 }
 
-/// The one folder of the archive, unpacked under `into`. When it cannot be, or should not be, each reason comes with what to do
-/// about it, and what was unpacked so far is still there.
-pub fn unpack(file: &Path, into: &Path, limits: &Limits) -> Result<PathBuf, Vec<Why>> {
-    let (file, size) = opened(file, limits).map_err(Stopped::all)?;
-    unpack_from(file, size, into, limits).map_err(Stopped::all)
+/// Why an archive isn't unpacked.
+#[derive(Debug)]
+pub struct NotUnpacked {
+    /// Each reason with what to do about it.
+    pub why: Vec<Why>,
+    /// Of this PC, such as a full drive: nothing is wrong with the archive then.
+    pub error: Option<io::Error>,
+}
+
+impl From<Stopped> for NotUnpacked {
+    fn from(stopped: Stopped) -> Self {
+        match stopped {
+            Stopped::Machine(one, error) => Self {
+                why: vec![one],
+                error: Some(error.unwrap_or_else(|| io::ErrorKind::Other.into())),
+            },
+            Stopped::Refused(why) => Self { why, error: None },
+        }
+    }
+}
+
+/// The one folder of the archive, unpacked under `into`. When it cannot be, or should not be, what was unpacked so far is still there.
+pub fn unpack(file: &Path, into: &Path, limits: &Limits) -> Result<PathBuf, NotUnpacked> {
+    let (file, size) = opened(file, limits)?;
+    Ok(unpack_from(file, size, into, limits)?)
 }
 
 /// Whether the archive could be unpacked, by everything that is looked at before that is begun.
@@ -331,10 +355,8 @@ pub fn check_archive(file: &Path, limits: &Limits) -> Result<(), Vec<Why>> {
 fn opened(file: &Path, limits: &Limits) -> Result<(File, u64), Stopped> {
     let size = fs::metadata(file)
         .map_err(|e| {
-            Stopped::Machine(why(
-                format!("the file cannot be read: {e}"),
-                "check that it exists",
-            ))
+            let problem = format!("the file cannot be read: {e}");
+            Stopped::Machine(why(problem, "check that it exists"), Some(e))
         })?
         .len();
     if size > limits.file {
@@ -348,8 +370,8 @@ fn opened(file: &Path, limits: &Limits) -> Result<(File, u64), Stopped> {
         )]
         .into());
     }
-    let opened = File::open(file)
-        .map_err(|e| Stopped::machine(format!("the file cannot be opened: {e}")))?;
+    let opened =
+        File::open(file).map_err(|e| Stopped::by(format!("the file cannot be opened: {e}"), e))?;
     Ok((opened, size))
 }
 
@@ -608,7 +630,7 @@ fn unpack_from<R: Read + Seek>(
             .map_err(|e| vec![why(format!("an entry cannot be read: {e}"), "")])?;
         let name = String::from_utf8_lossy(entry.name_raw()).to_string();
         let target = into.join(&name);
-        let cannot = |e: io::Error| Stopped::machine(format!("cannot unpack {name}: {e}"));
+        let cannot = |e: io::Error| Stopped::by(format!("cannot unpack {name}: {e}"), e);
         if entry.is_dir() {
             fs::create_dir_all(&target).map_err(cannot)?;
             continue;
