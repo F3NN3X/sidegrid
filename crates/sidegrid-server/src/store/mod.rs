@@ -231,9 +231,9 @@ const MARK_PATIENCE: Duration = Duration::from_millis(if cfg!(test) { 200 } else
 /// The keys of the connections, sealed for this PC alone.
 pub const SECRETS: &str = "state/secrets.json";
 const CHECK_AGAIN: Duration = Duration::from_millis(300);
-/// The settings the server last started with or saved, for when their own file can't be read.
 /// With so many locks those that nobody holds go.
 const MOST_LOCKS: usize = 256;
+/// The settings the server last started with or saved, for when their own file can't be read.
 const LAST_GOOD: &str = "state/last-good/settings.json";
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {

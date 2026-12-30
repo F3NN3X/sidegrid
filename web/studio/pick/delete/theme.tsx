@@ -44,7 +44,8 @@ export function useThemeDeletion(onDeleted?: (name: string) => void): {
   const begin = async (name: string, title: string, around: Around, isSure = false) => {
     const [seen, changed] = await Promise.all([withScreensNow(around), isChanged(name)]);
     const now = await askedAbout("themes", name, around);
-    if (!seen) return setFailed(`Couldn't delete ${title}. Check the server and try again.`);
+    // What nobody could read isn't asked about: the answer would be for whatever is there then.
+    if (!seen || now.why) return setFailed(`Couldn't delete ${title}. ${now.why ?? "Check the server and try again."}`);
     const one = { name, title: now.title ?? title, seen, isChanged: changed, version: now.version };
     if (isSure || changed || placesOfTheme(seen, name).length > 0 || unsureOf(seen).length > 0) setAsked(one);
     else await run(one);

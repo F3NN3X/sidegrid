@@ -162,8 +162,9 @@ function All({ around, asked: address, brought, gone, goneShared }: AllProps) {
   /** `isSure`: it is asked also when nothing has it. */
   const askDelete = async (name: string, title: string, isSure = false) => {
     const [seen, now] = await Promise.all([withScreensNow(around), askedAbout("widgets", name, around)]);
-    if (!seen) {
-      setFailed(`Couldn't delete ${title}. Check the server and try again.`);
+    // What nobody could read isn't asked about: the answer would be for whatever is there then.
+    if (!seen || now.why) {
+      setFailed(`Couldn't delete ${title}. ${now.why ?? "Check the server and try again."}`);
       return middle.current?.closest("main")?.scrollTo(0, 0);
     }
     const isUsed = placesOfWidget(seen, name).length > 0 || unsureOf(seen).length > 0;

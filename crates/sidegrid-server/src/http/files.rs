@@ -16,10 +16,10 @@ use sidegrid_formats::types::{
 use sidegrid_sources::Host;
 use std::sync::Arc;
 
-/// Which backup was put back last, in the answer to a read, also when there is no such file. Whoever saves can say which one it knows of, and is told `stale` when there
-/// was another one since.
 /// What something that was thrown away goes by, to bring back that one and no other.
 const THROWN_AWAY: HeaderName = HeaderName::from_static("sidegrid-thrown-away");
+/// Which backup was put back last, in the answer to a read, also when there is no such file. Whoever saves can say which one it knows of, and is told `stale` when there
+/// was another one since.
 const RESTORED: HeaderName = HeaderName::from_static("sidegrid-restored");
 
 type App = State<Arc<Shared>>;
