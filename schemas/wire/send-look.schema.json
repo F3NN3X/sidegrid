@@ -119,7 +119,7 @@
         "person",
         "unknown"
       ],
-      "description": "What happens to it after the checks: it goes live by itself, a person at Themely looks at it first, or nobody can say which. The first two are only said when they are certain."
+      "description": "What happens to it after the checks: it goes live by itself, a person at Themely looks at it first, or nobody can say which. The first two are only said when they are certain, and that a person looks isn't by anything Themely says now."
     },
     "because": {
       "type": "string",
@@ -131,7 +131,7 @@
         "pulled",
         "other"
       ],
-      "description": "Why a person looks at it, or with goes: unknown, why one may."
+      "description": "Why a person looks at it, or with goes: unknown, why one may. With first and unpublished nobody gets it before its page is published."
     },
     "more": {
       "type": "array",

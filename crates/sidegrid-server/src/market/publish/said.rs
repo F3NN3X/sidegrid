@@ -133,34 +133,30 @@ pub(super) struct Comes {
 
 impl Comes {
     /// By what Themely says of the package, and what this version may do by the checks here. Only what is certain is said to be so: Themely's
-    /// own checker decides, and it says the same as this one only when it is the same one.
+    /// own checker decides, and it says the same as this one only when it is the same one. That a person looks at it is never certain:
+    /// Themely doesn't say whom it trusts, and what a trusted author sends can go live by itself, also after it waited.
     pub(super) fn of(own: &Value, now: &[Access], checks: u32) -> Self {
         let signed = &own["signed"];
         let is_same = own["checksVersion"] == checks;
-        let if_same = |goes| if is_same { goes } else { "unknown" };
-        let is_person = own["nextGoesLive"] == "person";
+        let is_first = signed.is_null();
+        let is_public = !own["productUrl"].is_null();
         let none = Vec::new;
         let (goes, because, more) =
             match (own["nextGoesLive"].as_str(), changed(&signed["may"], now)) {
-                _ if own["exists"] == false => ("person", Some("first"), none()),
                 // Whatever nobody rejected has a number, so there was one, and nobody has it any more.
-                _ if signed.is_null() && is_person => {
-                    let is_first = own["highest"].is_null();
-                    let because = if is_first { "first" } else { "pulled" };
-                    ("person", Some(because), none())
-                }
-                // Its author can publish its page before the checks are over, and then it goes live by itself.
-                (Some("person"), _) if own["productUrl"].is_null() => {
-                    ("unknown", Some("unpublished"), none())
-                }
+                _ if is_first && !own["highest"].is_null() => ("unknown", Some("pulled"), none()),
+                // Nobody gets either of them before its author publishes the page, which can be before the checks are over.
+                _ if is_first && !is_public => ("unknown", Some("first"), none()),
+                _ if !is_public => ("unknown", Some("unpublished"), none()),
+                _ if is_first => ("unknown", Some("other"), none()),
                 (Some("person"), _) => ("unknown", Some("other"), none()),
                 (Some("itself"), Some(changed)) if !changed.new.is_empty() => {
-                    (if_same("person"), Some("more"), changed.new)
+                    ("unknown", Some("more"), changed.new)
                 }
                 (Some("itself"), Some(changed)) if changed.is_reworded => {
-                    (if_same("person"), is_same.then_some("reworded"), none())
+                    ("unknown", is_same.then_some("reworded"), none())
                 }
-                (Some("itself"), Some(_)) => (if_same("itself"), None, none()),
+                (Some("itself"), Some(_)) if is_same => ("itself", None, none()),
                 _ => ("unknown", None, none()),
             };
         Self {
@@ -179,7 +175,7 @@ pub(super) fn is_name(name: &str) -> bool {
 }
 
 #[test]
-fn a_person_is_promised_only_when_that_is_certain() {
+fn nothing_is_promised_that_is_not_certain() {
     let one = |id: &str| Access {
         id: id.into(),
         title: id.into(),
@@ -204,15 +200,18 @@ fn a_person_is_promised_only_when_that_is_certain() {
         detail: "in other words".into(),
         ..code.clone()
     }];
-    // Its page can be published, and its author verified, while it is checked.
+    // Its page can be published while it is checked. A trusted author's goes live by itself, and nobody gets it either.
     let unpublished = there("person", Value::Null, json!(2));
     assert_eq!(of(&unpublished, &same), ("unknown", Some("unpublished")));
+    let trusted = there("itself", Value::Null, json!(2));
+    assert_eq!(of(&trusted, &more), ("unknown", Some("unpublished")));
     let other = there("person", page.clone(), json!(2));
     assert_eq!(of(&other, &same), ("unknown", Some("other")));
     let known = there("itself", page.clone(), json!(2));
     assert_eq!(of(&known, &same), ("itself", None));
-    assert_eq!(of(&known, &more), ("person", Some("more")));
-    assert_eq!(of(&known, &worded), ("person", Some("reworded")));
+    // Themely says what comes of one that may do the same. Whether its author is trusted with more it doesn't say.
+    assert_eq!(of(&known, &more), ("unknown", Some("more")));
+    assert_eq!(of(&known, &worded), ("unknown", Some("reworded")));
     // Another checker can find something else in it, and so can one that nobody knows.
     for checks in [json!(1), json!(3), Value::Null] {
         let another = there("itself", page.clone(), checks);
@@ -220,12 +219,14 @@ fn a_person_is_promised_only_when_that_is_certain() {
         assert_eq!(of(&another, &more), ("unknown", Some("more")));
         assert_eq!(of(&another, &worded), ("unknown", None));
     }
-    let first = json!({ "exists": false, "nextGoesLive": "person" });
-    assert_eq!(of(&first, &more), ("person", Some("first")));
+    for next in ["person", "itself"] {
+        let first = json!({ "exists": false, "nextGoesLive": next });
+        assert_eq!(of(&first, &more), ("unknown", Some("first")));
+    }
     // All of its versions were withdrawn, or none ever was right.
     let mut pulled = there("person", page, json!(2));
     pulled["signed"] = Value::Null;
-    assert_eq!(of(&pulled, &same), ("person", Some("pulled")));
+    assert_eq!(of(&pulled, &same), ("unknown", Some("pulled")));
     pulled["highest"] = Value::Null;
-    assert_eq!(of(&pulled, &same), ("person", Some("first")));
+    assert_eq!(of(&pulled, &same), ("unknown", Some("other")));
 }

@@ -197,9 +197,9 @@ fn what_is_said_before_it_is_sent_is_what_happens() {
     maker.themely.press("publisher", "");
     assert_eq!(maker.who("GET", "?now=true")["publisher"], "acme");
 
-    // The first version: a person looks at it, and then its author shows it.
+    // The first version: here a person looks at it, which nobody was promised, and then its author shows it.
     let look = maker.sees("1.0.0");
-    assert_eq!([&look["goes"], &look["because"]], ["person", "first"]);
+    assert_eq!([&look["goes"], &look["because"]], ["unknown", "first"]);
     assert_eq!(look["author"], "acme");
     assert_eq!(look["drawn"]["widgets"][0]["name"], "acme.load/load");
     let list = maker.studio.server.root.join("state/sent.json");
@@ -265,10 +265,10 @@ fn what_is_said_before_it_is_sent_is_what_happens() {
     );
     maker.becomes("live");
 
-    // One that may do more waits for a person, who says no.
+    // One that may do more can wait for a person. Here one does, who says no.
     maker.has("load", "Load", &json!({ "text": "{calendar.next}" }));
     let look = maker.sees("1.0.3");
-    assert_eq!([&look["goes"], &look["because"]], ["person", "more"]);
+    assert_eq!([&look["goes"], &look["because"]], ["unknown", "more"]);
     assert!(
         look["more"]
             .to_string()
@@ -437,13 +437,13 @@ fn what_replaces_everything_is_no_next_version_of_what_was_sent() {
     assert_eq!(status, 200, "{told}");
     asks("restore", "1.0.2");
 
-    // Every version was withdrawn, so a person looks again, and that isn't because it is the first.
+    // Every version was withdrawn, so a person can look again, and that isn't because it is the first.
     maker.themely.press("pull", "acme.load");
     maker.themely.press("pull", "acme.load");
     let (status, look) = maker.look_with("mine/load", "load", "1.0.2", &next);
     assert_eq!(
         (status, &look["goes"], &look["because"]),
-        (201, &json!("person"), &json!("pulled")),
+        (201, &json!("unknown"), &json!("pulled")),
         "{look}"
     );
 }
@@ -459,7 +459,7 @@ fn a_package_from_a_folder_is_sent_as_it_is() {
     install(&maker.studio, &maker.made, &file);
     maker.signs_in();
     let (status, look) = maker.look("acme.box", "", "");
-    assert_eq!((status, &look["goes"]), (201, &json!("person")), "{look}");
+    assert_eq!((status, &look["goes"]), (201, &json!("unknown")), "{look}");
     assert_eq!(look["version"], "0.1.0", "what its own file says counts");
     assert_eq!(look["code"], true, "it has a plugin");
     // Nothing is taken out of it, so it is said what is in it, and where.

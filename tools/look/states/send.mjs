@@ -238,7 +238,7 @@ export const states = [
       { say: "An address", more: "What's new" },
     ],
   }),
-  looked("look-more", { goes: "person", because: "more", more: look.may, others: true, costs: ["Holo"] }),
+  looked("look-more", { goes: "unknown", because: "more", more: look.may, others: true, costs: ["Holo"] }),
   screenLooked("look-screen", {}),
   screenLooked("look-screen-ticked", {}, async (p) => {
     await toLook(p);
@@ -254,14 +254,14 @@ export const states = [
       { say: "Door: 4711", more: "the widget “Load tile”" },
     ],
   }),
-  looked("look-pulled", { goes: "person", because: "pulled", before: undefined }),
-  looked("look-reworded", { goes: "person", because: "reworded" }),
+  looked("look-pulled", { goes: "unknown", because: "pulled", before: undefined }),
+  looked("look-reworded", { goes: "unknown", because: "reworded" }),
   looked("look-stops", {
     findings: [
       { level: "warning", at: "themes/blue/theme.json: colors.text", problem: "Hard to read", fix: "make it lighter" },
     ],
     stops: true,
-    goes: "person",
+    goes: "unknown",
     because: "first",
   }),
   looked("sent", {}, async (p) => {
