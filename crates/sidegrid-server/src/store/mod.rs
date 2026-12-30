@@ -58,7 +58,7 @@ pub use watch::{EVERY as LOOKS_EVERY, Hears, Name};
 
 use crate::packages::sent;
 use crate::{clock, log};
-use backup::{Instead, LackWhy};
+use backup::Instead;
 use health::Health;
 use pace::Pace;
 use restore::About;
@@ -386,12 +386,7 @@ impl Store {
         have_documents: impl FnOnce(),
     ) -> Result<Made, Refused> {
         let made = self.pack(why, None, have_documents)?;
-        // What can't be read now, the older ones can have.
-        let is_whole = made
-            .lacks
-            .iter()
-            .all(|(why, _)| *why != LackWhy::Unreadable);
-        if why.is_automatic() && is_whole {
+        if why.is_automatic() && made.has_all_read() {
             backup::prune(&self.root, keep);
         }
         Ok(made)
@@ -1176,7 +1171,9 @@ impl Store {
             undo();
             stopped.why
         })?;
-        backup::prune(&self.root, Some(name));
+        if made.has_all_read() {
+            backup::prune(&self.root, Some(name));
+        }
         self.look_through();
         self.has_restored();
         Ok(Restored {

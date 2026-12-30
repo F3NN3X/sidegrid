@@ -82,7 +82,7 @@ export function useSwipe(
       else if (by && own) {
         // Slowly only a page is turned: what a card does isn't seen coming, and the page isn't meant here.
         if (isQuick(stroke, fingers.tuning)) own.run(by);
-      } else if (by && hasOne) asked.current = turn(by);
+      } else if (by && hasOne) asked.current = turn(by) ?? asked.current;
     };
     const up = ({ clientX: x, clientY: y, timeStamp, pointerId }: PointerEvent) => {
       const { width } = host.getBoundingClientRect();
@@ -94,7 +94,7 @@ export function useSwipe(
       const [first] = read.strokes;
       const by = wayOf(first);
       if (read.strokes.length === 1) swiped(first);
-      else if (read.strokes.length === 2 && by) asked.current = now.current.turn(by);
+      else if (read.strokes.length === 2 && by) asked.current = now.current.turn(by) ?? asked.current;
     };
     const click = (event: Event) => {
       if (!isSwiped) return;

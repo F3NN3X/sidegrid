@@ -150,6 +150,15 @@ pub struct Made {
     pub lacks: Vec<Lack>,
 }
 
+impl Made {
+    /// Whether everything could be read. What couldn't be, the older ones can have, so none of those goes.
+    pub fn has_all_read(&self) -> bool {
+        self.lacks
+            .iter()
+            .all(|(why, _)| *why != LackWhy::Unreadable)
+    }
+}
+
 /// Why something is lacking.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LackWhy {
