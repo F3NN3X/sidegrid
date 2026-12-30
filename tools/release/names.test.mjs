@@ -27,6 +27,8 @@ test("nothing of InfoPanel Studio can be named", () => {
     "app-2026.1224",
     "app-2026.1224.0",
     "app-2026.1224.1-rc.1",
+    "app-2026.1224.1-stable",
+    "app-2026.1224.1-beta.",
     "app-2026.0105.1",
     "app-2026.231.1",
     "app-2026.1232.1",
@@ -38,6 +40,7 @@ test("nothing of InfoPanel Studio can be named", () => {
   own(LISTS, ["beta.json", "stable.json"]);
   own("app-2026.1224.1-beta.1", [installerOf("2026.1224.1-beta.1")]);
   expect(versionOf("app-2026.1224.1-beta.1")).toBe("2026.1224.1-beta.1");
+  expect(versionOf("app-2026.1224.2-beta")).toBe("2026.1224.2-beta");
   expect(numbersOf(new Date(2027, 0, 5))).toBe("2027.105.1");
 });
 
@@ -69,6 +72,9 @@ test("a list never goes backwards, and what can't be read isn't replaced", () =>
     expect(() => goesIn("2026.1224.1", now), now).toThrow();
   expect(compare("2026.1224.1-alpha.9", "2026.1224.1-beta.1")).toBe(-1);
   expect(listsOf("2026.1224.1-beta.1")).toEqual(["beta.json"]);
+  expect(listsOf("2026.1224.1-beta")).toEqual(["beta.json"]);
+  const inOrder = ["2026.1230.5", "2026.1230.6-beta", "2026.1230.6-beta.1", "2026.1230.6", "2026.1230.7-beta"];
+  expect(inOrder.toReversed().toSorted(compare)).toEqual(inOrder);
 });
 
 test("a version is newer than the first betas, which had a 2 in front", () => {

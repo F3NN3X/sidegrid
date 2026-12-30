@@ -18,7 +18,7 @@ Windows, Node 24 and Rust.
 ```text
 npm ci              once
 npm run app         the app, with live reload
-npm run check       everything GitHub checks: types, lint, tests, build, a short browser run, Rust
+npm run check       all checks (GitHub runs a quick part of it for each pull request, and all of it every night): types, lint, tests, build, a short browser run, Rust
 npm run app:build   the installer
 ```
 

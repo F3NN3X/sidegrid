@@ -1,5 +1,5 @@
 name: Release
-# A tag app-2026.1224.1 or app-2026.1224.1-beta.1 (the year, the month with the day, which one of that day) on main publishes that version: `npm run release`
+# A tag app-2026.1224.1 or app-2026.1224.1-beta (the year, the month with the day, which one of that day) on main publishes that version: `npm run release`
 # makes it. InfoPanel Studio has tags of its own, v1.x.x, and this file isn't in the commits those are on, as InfoPanel Studio's isn't in
 # these. What a release may be called and touch is in tools/release/names.mjs. Whether it is the preview or the real one is in
 # crates/sidegrid-build/app.json.
@@ -30,6 +30,26 @@ jobs:
         with:
           node-version: 24
       - run: node tools/release/gate.mjs "$GITHUB_REF_NAME" "$GITHUB_SHA"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  # All tests, for a version that is no beta. They run by themselves since it came to main (stable.yml), in a run of their own: nothing of them
+  # can touch what is built here. This only waits, beside the build, and nothing is signed before it.
+  tested:
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - run: node tools/release/tested.mjs "$GITHUB_REF_NAME" "$GITHUB_SHA"
         env:
           GH_TOKEN: ${{ github.token }}
 
@@ -100,7 +120,7 @@ jobs:
 
   # Signs it. Only Tauri's own command line runs here, as the lock file has it, and no script of any package.
   sign:
-    needs: build
+    needs: [build, tested]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: release

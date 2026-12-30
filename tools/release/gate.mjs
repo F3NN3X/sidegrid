@@ -1,7 +1,8 @@
 // The first step of a release (.github/workflows/release.yml): whether the commit may be released under this tag.
 //   node tools/release/gate.mjs <tag> <commit>
-// The tag fits the version everywhere, the changelog has a part about it, and `check` passed on main for this very commit.
-// One that is no beta also needs the last night to have been green (nightly.yml): a red one can be run again by hand. Those of the plugins and the themes are counted
+// The tag fits the version everywhere, the changelog has a part about it, and the quick check passed on main for this very commit.
+// One that is no beta also needs all tests for it, which run beside the build (tested.mjs).
+// And it needs the last night to have been green (nightly.yml): a red one can be run again by hand. Those of the plugins and the themes are counted
 // by `npm run release`: the key of this run can't read their repositories.
 import { execFileSync } from "node:child_process";
 import { globSync, readFileSync } from "node:fs";

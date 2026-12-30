@@ -1,0 +1,27 @@
+name: Stable
+# All tests for the commit that a finished version is made of. It begins by itself when that version comes to main, and the release waits for it
+# before it signs anything (tools/release/tested.mjs): both take their time beside each other. A beta has the quick check only.
+on:
+  push:
+    branches: [main]
+    paths: [package.json]
+
+permissions:
+  contents: read
+
+jobs:
+  is:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      stable: ${{ steps.is.outputs.stable }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: is
+        run: node tools/release/tested.mjs is >> "$GITHUB_OUTPUT"
+  full:
+    needs: is
+    if: needs.is.outputs.stable == 'true'
+    uses: ./.github/workflows/full.yml

@@ -15,10 +15,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # All of `npm run check` on one machine, one part after the other: side by side they are late for each other.
+  # What the check of a pull request leaves out. It also saves the caches that all of these begin with.
+  full:
+    uses: ./.github/workflows/full.yml
+
+  # And what that check does itself: a test can depend on the day.
   check:
     runs-on: windows-latest
-    timeout-minutes: 90
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -29,15 +33,12 @@ jobs:
           cache: npm
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          shared-key: rust
+          shared-key: rust-lint
           # What check.yml saved on main. The cache has no room for more.
           save-if: false
       - run: npm ci
-      - run: npx playwright install chromium
       - run: npm run check -- web
-      - run: npm run check -- browser
-        if: ${{ !cancelled() }}
-      - run: npm run check -- rust
+      - run: npm run check -- rust lint
         if: ${{ !cancelled() }}
 
   # Every built-in widget, and the checker that the two package repositories take from here.
@@ -55,7 +56,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: rust
-          # What check.yml saved on main. The store is full, so this job adds nothing to it.
+          # What full.yml saved on main. The store is full, so this job adds nothing to it.
           save-if: false
       - run: npm ci
       - run: npm run build
@@ -95,7 +96,7 @@ jobs:
       - run: node tools/night/memory.mjs
 
   issue:
-    needs: [check, pictures, memory]
+    needs: [check, full, pictures, memory]
     # Also when a job failed. Not for a run by hand of a branch.
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
