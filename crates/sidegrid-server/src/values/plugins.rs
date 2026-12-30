@@ -61,7 +61,7 @@ impl OfPlugins {
     }
 }
 
-/// An end of a scale that is another value of the plugin's, by the whole name of that.
+/// An end of a scale, or a step, that is another value of the plugin's, by the whole name of that.
 fn end(value: &Value, source: &str) -> Option<Value> {
     let own = value.as_str()?.strip_prefix("this.")?;
     Some(format!("{source}.{own}").into())
@@ -70,7 +70,7 @@ fn end(value: &Value, source: &str) -> Option<Value> {
 /// What a value is, as `WireValue` has it.
 fn told(source: &str, path: &str, def: &Value) -> Value {
     let mut told = def.as_object().cloned().unwrap_or_default();
-    for key in ["min", "max"] {
+    for key in ["min", "max", "step"] {
         if let Some(end) = told.get(key).and_then(|value| end(value, source)) {
             told.insert(key.into(), end);
         }
