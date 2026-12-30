@@ -1,8 +1,8 @@
 //! What is known of the names that the rules, the alerts and the islands read. It is looked at after every change, so it copies only
 //! what is another one.
-use super::Values;
 use super::held::Held;
 use super::pattern::Pattern;
+use super::{Stands, Values};
 use serde_json::Value;
 use sidegrid_formats::names::safe;
 use sidegrid_logic::Called;
@@ -17,6 +17,7 @@ pub fn row_of(name: &str) -> Option<(&str, &str, &str)> {
 
 #[derive(Default)]
 pub struct Known {
+    of: Stands,
     names: Vec<String>,
     /// The version in which each was last copied, 0 when it wasn't there.
     seen: HashMap<String, u64>,
@@ -26,6 +27,13 @@ pub struct Known {
 }
 
 impl Known {
+    pub fn of(of: Stands) -> Self {
+        Self {
+            of,
+            ..Self::default()
+        }
+    }
+
     pub fn get(&self, name: &str) -> Option<&Value> {
         self.values.get(name)
     }
@@ -53,7 +61,8 @@ impl Known {
             .filter_map(|n| row_of(n))
             .map(|(list, ..)| list);
         let all = names.iter().map(String::as_str).chain(lists);
-        values.stand(all.map(|n| Pattern::Name(n.to_string())).collect());
+        let all = all.map(|n| Pattern::Name(n.to_string())).collect();
+        values.stand(self.of, all);
         self.values.retain(|name, _| names.contains(name));
         self.seen.retain(|name, _| names.contains(name));
         self.names = names;

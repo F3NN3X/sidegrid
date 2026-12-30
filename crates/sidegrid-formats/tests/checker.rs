@@ -2465,6 +2465,33 @@ fn the_state_files_are_clean_and_what_they_get_wrong_is_found() {
         ),
         (
             "scenes",
+            vec![(
+                "/scenes/2/when",
+                Some(json!({ "value": "obs.streaming", "changes": true })),
+            )],
+            "scenes[2].when.changes",
+            "is for alerts",
+        ),
+        (
+            "scenes",
+            vec![(
+                "/scenes/2/when",
+                Some(json!({ "all": ["obs.streaming", "!countdown.over"] })),
+            )],
+            "scenes[2].when",
+            "a countdown of its own",
+        ),
+        (
+            "scenes",
+            vec![(
+                "/scenes/2/steps/0/do",
+                Some(json!({ "do": "programs.start", "with": { "program": "a" } })),
+            )],
+            "scenes[2].steps[0].do",
+            "begins by itself changes only",
+        ),
+        (
+            "scenes",
             vec![("/scenes/0/steps/0/do/do", Some(json!("obs.mix")))],
             "scenes[0].steps[0].do.do",
             "did you mean \"obs.mic\"",

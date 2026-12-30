@@ -29,6 +29,12 @@ use wire::{Device, Put};
 pub const RETURN: &str = "openrgb.return";
 /// Which scene a command is a step of. The server says it with the command.
 pub const SCENE: &str = "scene";
+/// Beside it: that the scene began by itself.
+pub const ITSELF: &str = "itself";
+/// With [`RETURN`]: the scenes there are. What one made that was deleted is of the scene before it.
+pub const THERE: &str = "there";
+/// In the answer to it: some of it is of a scene now that began by itself, and goes back with that one.
+pub const UNDER: &str = "under";
 
 const PORT: u16 = 6742;
 /// How long until it is tried again, and at most.
@@ -168,7 +174,7 @@ async fn refuse<T>(
         tokio::select! {
             biased;
             Some(asked) = ctx.asked() => {
-                tell(&asked, pictures, [], None);
+                tell(&asked, pictures, [], (None, false));
                 asked.answer(Err(say.into()));
             }
             done = &mut until => return done,
@@ -177,16 +183,17 @@ async fn refuse<T>(
     }
 }
 
-/// Says to a scene which scenes have lights that can go back, also when its step failed, and why some didn't.
+/// Says to a scene which scenes have lights that can go back, also when its step failed, why some didn't, and whether some go back with
+/// another scene.
 fn tell<'a>(
     asked: &Asked,
     pictures: &'a Pictures,
     waits: impl IntoIterator<Item = &'a String>,
-    left: Option<String>,
+    (left, under): (Option<String>, bool),
 ) {
     if asked.command.with[SCENE].is_string() {
         let scenes: BTreeSet<_> = pictures.scenes().chain(waits).collect();
-        asked.find(json!({ "scenes": scenes, "left": left }));
+        asked.find(json!({ "scenes": scenes, "left": left, UNDER: under }));
     }
 }
 
@@ -353,14 +360,20 @@ impl<'a> Session<'a> {
         }
         let scene = asked.command.with[SCENE].as_str().map(str::to_string);
         let scene = scene.as_deref();
-        let mut left = None;
+        if let Some(scene) = scene.filter(|_| asked.command.name != RETURN) {
+            let itself = asked.command.with[ITSELF] == true;
+            self.pictures.begins(scene, itself);
+        }
+        let mut left = (None, false);
         let went = match asked.command.name.as_str() {
             "openrgb.profile" => {
                 let name = asked.command.with["profile"].as_str();
                 self.load(name.unwrap_or_default(), scene).await
             }
             RETURN => {
-                let went = self.give_back(scene.unwrap_or_default()).await;
+                let went = self
+                    .give_back(scene.unwrap_or_default(), &asked.command.with)
+                    .await;
                 went.map(|why| {
                     left = why;
                     Ok(())
@@ -379,7 +392,7 @@ impl<'a> Session<'a> {
             }
             Err(why) => {
                 // Some of it can have been sent. What waits is lost with the line.
-                tell(&asked, self.pictures, [], None);
+                tell(&asked, self.pictures, [], (None, false));
                 asked.answer(Err(why.say().into()));
                 Err(why)
             }
@@ -587,8 +600,12 @@ impl<'a> Session<'a> {
     }
 
     /// Makes the lights what they were before this scene, but for those that something else has changed since. Gives why some aren't. What
-    /// couldn't be sent is remembered for the next time.
-    async fn give_back(&mut self, scene: &str) -> Result<Option<String>, Fail> {
+    /// couldn't be sent is remembered for the next time. And whether some of it goes back with another scene.
+    async fn give_back(
+        &mut self,
+        scene: &str,
+        with: &serde_json::Value,
+    ) -> Result<(Option<String>, bool), Fail> {
         // A step of it can still wait here, and would come after this.
         for key in self.waits.keys().cloned().collect::<Vec<_>>() {
             self.rest(&key).await;
@@ -596,6 +613,11 @@ impl<'a> Session<'a> {
             // Whoever asked has gone, and the next look says how it is.
             let _ = self.change(&key, &wants).await?;
         }
+        if let Some(there) = with[THERE].as_array() {
+            self.pictures.only(|id| there.iter().any(|own| own == id));
+        }
+        // A scene that began by itself takes nothing from another one, and only a person has the last word.
+        let is_under = with[ITSELF] != true && self.pictures.withdraw(scene);
         let keys = self.pictures.keys(scene);
         let (all, mut since, mut gone) = (keys.len(), 0, 0);
         for key in keys {
@@ -637,9 +659,11 @@ impl<'a> Session<'a> {
             said(gone, "not found in OpenRGB now"),
         ];
         let why: Vec<_> = why.into_iter().flatten().collect();
-        Ok(match all {
+        let left = match all {
+            0 if is_under => None,
             0 => Some("changed since".into()),
             _ => (!why.is_empty()).then(|| why.join(", ")),
-        })
+        };
+        Ok((left, is_under))
     }
 }

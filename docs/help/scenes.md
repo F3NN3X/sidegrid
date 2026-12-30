@@ -36,6 +36,25 @@ Only what is still as the scene left it goes back. If you turned the volume up s
 
 A narrow **Scenes** card, below 200 pixels, has no room for the Back button.
 
+## Let it run by itself
+
+A scene can run without a button: the sound goes down while you stream, or the lights turn blue while a game runs. Open the scene, and choose a value under **Run by itself when**, such as *Streaming in OBS*.
+
+- **After so many seconds**: how long it has to be true before the scene runs. It has to be over for as long before the scene goes back. That is 3 seconds until you change it.
+- **Go back when it is over** puts back what the scene changed, as **Back** does. Turn it off to keep it.
+
+You have the last word. If you press **Stop** or **Back**, the scene leaves everything alone until its condition was over once. What you ran yourself doesn't go back by itself either.
+
+Nobody may be there when it runs, so such a scene can change only sound, lights and the wallpaper. Programs, streams, pages, monitors and everything from packages still need a press. It can mute a microphone, but never turn one on or up, nor choose another one: after it muted yours, press **Back** to turn it on again. In Wave Link any channel can be a microphone, so a channel that is at 0 stays there too.
+
+- After you change its steps or its condition, the scene waits until the condition becomes true the next time.
+- It runs once in 30 seconds at most.
+- If Sidegrid restarts while the condition is true, the scene isn't run again, but it still goes back afterwards. Lights are the exception, as with **Back**.
+- When a value is no longer known, for example because you closed OBS, the scene waits a minute before *Streaming is on* counts as over. The opposite, *Streaming is off*, is also true while OBS is closed.
+- What can't go back yet, for example because Wave Link is closed, is tried again for ten minutes. After that, press **Back**.
+- If you ran another scene before, this one goes back to what that scene left. Your scene can still go back after it. If you press **Back** on yours while the other one runs, what they both changed stays until the other one goes back, and then it is as it was before both.
+- Don't choose a value that the scene changes itself, such as the volume it sets. It would turn itself on and off.
+
 ## Arrange the monitors
 
 In [Screens](studio:screens), **Monitors of this PC** remembers which monitors are on, where each one is, and its size, refresh rate and rotation. Arrange them in Windows first, then choose **Remember this arrangement**. The step **Arrange the monitors** puts one back. Turn on **Let scenes change monitors and wallpaper** in [Settings › Safety](settings:safety) first.

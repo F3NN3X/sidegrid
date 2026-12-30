@@ -1,5 +1,6 @@
 //! Scenes: several actions with one name, done one after another here and not on a page, so the rest is done also when the page is gone.
-//! A scene brings no permission of its own: each step is held to what it is held to anywhere. What it changed can go back ([`back`]).
+//! A scene brings no permission of its own: each step is held to what it is held to anywhere. What it changed can go back ([`back`]), and it
+//! can begin by itself ([`itself`]).
 use super::Shared;
 use super::answer::Wrong;
 use super::display;
@@ -12,7 +13,9 @@ use crate::values::commands::{NotDone, check, declared};
 use crate::values::known::Known;
 use axum::http::StatusCode;
 use serde_json::{Map, Value, json};
-use sidegrid_formats::foreign::{ARRANGE_MONITORS, SET_WALLPAPER, is_bound, is_for_audience};
+use sidegrid_formats::foreign::{
+    ARRANGE_MONITORS, SET_WALLPAPER, is_bound, is_for_audience, not_by_itself,
+};
 use sidegrid_formats::types::{Scene, SceneStep, SceneStepElse, Scenes as File};
 use sidegrid_sources::Found;
 use std::collections::HashMap;
@@ -21,6 +24,10 @@ use std::time::Duration;
 use tokio::sync::watch;
 
 mod back;
+mod itself;
+
+use itself::Touch;
+pub use itself::follow as by_themselves;
 
 /// The commands, and what they are given.
 pub use sidegrid_formats::foreign::{BACK_SCENE as BACK, RUN_SCENE as RUN, STOP_SCENE as STOP};
@@ -77,18 +84,60 @@ struct Inside {
     kept: HashMap<String, back::Kept>,
 }
 
-/// The second is held while what goes back is written, so that the newest is written last.
 #[derive(Default)]
-pub struct Scenes(Mutex<Inside>, Mutex<()>);
+pub struct Scenes {
+    inside: Mutex<Inside>,
+    /// Held while what goes back is written, so that the newest is written last.
+    writes: Mutex<()>,
+    /// Those that begin by themselves. The first can be taken while it is held, and never the other way round.
+    itself: Mutex<itself::Itself>,
+    /// They are others, or somebody did something with one.
+    news: watch::Sender<()>,
+}
 
 impl Scenes {
     fn lock(&self) -> MutexGuard<'_, Inside> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        self.inside.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn itself(&self) -> MutexGuard<'_, itself::Itself> {
+        self.itself.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Somebody ran it, or had it stop or go back.
+    fn touched(&self, id: &str, how: Touch) {
+        self.itself().touched(id, how);
+        self.news.send_replace(());
+    }
+
+    fn open(&self) -> itself::Open {
+        let own = self.lock();
+        itself::Open {
+            runs: own.running.keys().cloned().collect(),
+            can: back::those(&own.kept),
+        }
+    }
+
+    /// Whether something that this one changed by itself still waits to go back.
+    fn waits(&self, id: &str) -> bool {
+        self.lock().kept.get(id).is_some_and(back::waits)
+    }
+
+    /// Those there are.
+    fn ids(&self) -> Vec<String> {
+        let own = self.lock();
+        own.all.iter().map(|scene| scene.id.to_string()).collect()
+    }
+
+    fn scene(&self, id: &str) -> Option<Scene> {
+        let own = self.lock();
+        own.all.iter().find(|scene| *scene.id == *id).cloned()
     }
 
     /// Reads what was kept to go back from before this start. To be done once, before they are looked at.
     pub fn remember(&self, store: &Store) {
         self.lock().kept = back::read(store);
+        self.itself().remember(store);
     }
 
     /// Reads them again, has the values say which there are, and ends those that aren't there any more. Whether they can be read: if not,
@@ -106,12 +155,15 @@ impl Scenes {
         let mut own = self.lock();
         let is_there = |id: &String| all.iter().any(|scene| *scene.id == **id);
         own.ended.retain(|id, _| is_there(id));
-        own.kept.retain(|id, _| is_there(id));
+        back::only(&mut own.kept, is_there);
         for (_, run) in own.running.iter().filter(|(id, _)| !is_there(id)) {
             run.ends.send_replace(Some("The scene was deleted."));
         }
-        own.all = all;
+        own.all.clone_from(&all);
         values.scenes(own.rows());
+        drop(own);
+        self.itself().set(&all);
+        self.news.send_replace(());
         true
     }
 
@@ -134,17 +186,15 @@ impl Scenes {
             let own = &mut *own;
             let done = change(&mut own.kept);
             let is_there = |id: &String| own.all.iter().any(|scene| *scene.id == **id);
-            own.kept.retain(|id, kept| !kept.is_empty() && is_there(id));
+            back::only(&mut own.kept, is_there);
+            own.kept.retain(|_, kept| !kept.is_empty());
             shared.values.scenes(own.rows());
             done
         };
         let again = Arc::clone(shared);
         let write = move || {
-            let _alone = again
-                .scenes
-                .1
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner);
+            let alone = again.scenes.writes.lock();
+            let _alone = alone.unwrap_or_else(PoisonError::into_inner);
             let kept = again.scenes.lock().kept.clone();
             back::write(&again.store, &kept);
         };
@@ -204,11 +254,11 @@ impl Inside {
     }
 
     fn rows(&self) -> Vec<Value> {
+        let can = back::those(&self.kept);
         let one = |scene: &Scene| {
             let last = self.ended.get(scene.id.as_str()).map(|(_, end)| end);
             let running = self.running(&scene.id);
-            let kept = self.kept.get(scene.id.as_str());
-            let is_back = running.is_none() && kept.is_some_and(back::can);
+            let is_back = running.is_none() && can.contains(scene.id.as_str());
             let (state, text) = match (running, last) {
                 (Some(run), _) => ("running", Some(run.text.as_str())),
                 (None, None) => ("ready", None),
@@ -238,6 +288,8 @@ struct By {
     caller: Caller,
     on: Option<String>,
     confirmed: bool,
+    /// Nobody: it does so by itself.
+    itself: bool,
 }
 
 /// Runs a scene, and waits a while for how it went. One that takes longer goes on, and its value says the rest.
@@ -256,6 +308,7 @@ pub(super) async fn run(
         caller: caller.clone(),
         on: on.map(str::to_string),
         confirmed,
+        itself: false,
     };
     hear(shared, by, scene, Job::Run).await
 }
@@ -272,6 +325,7 @@ pub(super) async fn back(
         caller: caller.clone(),
         on: on.map(str::to_string),
         confirmed: true,
+        itself: false,
     };
     hear(shared, by, scene, Job::Back).await
 }
@@ -293,7 +347,13 @@ async fn found(shared: &Arc<Shared>, with: &Map<String, Value>) -> Result<Scene,
 
 async fn hear(shared: &Arc<Shared>, by: By, scene: Scene, job: Job) -> Result<(), Wrong> {
     let (title, caller) = (scene.title.to_string(), by.caller.clone());
+    let id = scene.id.to_string();
+    let how = match job {
+        Job::Run => Touch::Run,
+        Job::Back => Touch::Back,
+    };
     let mut hears = begin(shared, by, scene, job)?;
+    shared.scenes.touched(&id, how);
     let went = tokio::time::timeout(ANSWERS, end_of(&mut hears)).await;
     match went {
         Ok(Some(End::Failed(say) | End::Stopped(say))) => Err(NotDone::Failed(say).into()),
@@ -339,8 +399,14 @@ async fn tell(
 pub(super) fn stop(shared: &Shared, with: &Map<String, Value>) -> Result<(), Wrong> {
     check(STOP, with, false)?;
     let id = with.get(SCENE).and_then(Value::as_str).unwrap_or_default();
-    if let Some(run) = shared.scenes.lock().running(id) {
-        run.ends.send_replace(Some("Stopped."));
+    let is_running = {
+        let own = shared.scenes.lock();
+        let run = own.running(id);
+        run.map(|run| run.ends.send_replace(Some("Stopped.")))
+            .is_some()
+    };
+    if is_running {
+        shared.scenes.touched(id, Touch::Stop);
     }
     Ok(())
 }
@@ -431,10 +497,7 @@ fn begin(
     if !own.all.iter().any(|one| one.id == scene.id) {
         return Err(missing());
     }
-    let kept = own.kept.get(scene.id.as_str()).cloned();
-    let mut kept = kept.unwrap_or_default();
-    kept.retain(|one| one.is_for(&by.caller));
-    if job == Job::Back && kept.is_empty() {
+    if job == Job::Back && !back::is_any(&own.kept, &scene.id, &by) {
         let say = "There is nothing to go back to here.";
         return Err(Wrong::new(StatusCode::CONFLICT, "nothing", say));
     }
@@ -452,7 +515,7 @@ fn begin(
     let shared = Arc::clone(shared);
     tokio::spawn(async move {
         let end = match job {
-            Job::Back => goes_back(&shared, &by, &scene.id, &kept).await,
+            Job::Back => goes_back(&shared, &by, &scene.id).await,
             Job::Run => steps(&shared, &by, &scene, &mut ending).await,
         };
         let passes = matches!(end, End::Done(_) | End::Stopped(_));
@@ -469,14 +532,20 @@ fn begin(
 }
 
 /// Puts back what it changed. What can't be now stays for the next time.
-async fn goes_back(shared: &Arc<Shared>, by: &By, id: &str, kept: &back::Kept) -> End {
+async fn goes_back(shared: &Arc<Shared>, by: &By, id: &str) -> End {
     let text = "Going back…".to_string();
     shared.scenes.is_at(&shared.values, id, text);
-    let (went, left) = back::go(shared, by, id, kept).await;
-    match (went, left.join(", ")) {
-        (_, left) if left.is_empty() => End::Done("Back."),
-        (0, left) => End::Failed(format!("Not put back: {left}.")),
-        (_, left) => End::Partly(format!("Back, but not: {left}.")),
+    let (went, with, left) = back::go(shared, by, id).await;
+    match (went, with, left.join(", ")) {
+        (_, 0, left) if left.is_empty() => End::Done("Back."),
+        (0, _, left) if left.is_empty() => {
+            End::Done("It goes back with the scene that ran after it.")
+        }
+        (_, _, left) if left.is_empty() => {
+            End::Done("Back. The rest goes back with the scene that ran after it.")
+        }
+        (0, 0, left) => End::Failed(format!("Not put back: {left}.")),
+        (_, _, left) => End::Partly(format!("Back, but not: {left}.")),
     }
 }
 
@@ -546,14 +615,18 @@ async fn one(shared: &Arc<Shared>, by: &By, id: &str, action: &Value) -> Result<
 /// Sends a command that goes back. What it changes is kept first: Sidegrid can end in the middle of it.
 async fn sends(
     shared: &Arc<Shared>,
-    id: &str,
+    (by, id): (&By, &str),
     (command, with): (&str, Map<String, Value>),
-    confirmed: bool,
     mut one: back::One,
 ) -> Result<(), Wrong> {
+    one.itself = by.itself;
+    if by.itself && one.is_silent_channel() {
+        let say = "This is silent now and can be a microphone, so only a person turns it up.";
+        return Err(Wrong::new(StatusCode::FORBIDDEN, "itself", say));
+    }
     let first = one.clone();
     let were = Scenes::change(shared, |all| back::take(all, id, first)).await;
-    let went = back::ask_of(&shared.values, id, command, with, confirmed).await;
+    let went = back::ask_of(&shared.values, id, command, with, by.confirmed).await;
     match went {
         Ok(found) => {
             if one.told(&found["was"]) {
@@ -575,7 +648,7 @@ async fn sends(
 }
 
 /// Sets the wallpaper, or leaves it as it was.
-async fn paper(shared: &Arc<Shared>, id: &str, picture: String) -> Result<(), Wrong> {
+async fn paper(shared: &Arc<Shared>, (by, id): (&By, &str), picture: String) -> Result<(), Wrong> {
     let _turn = shared.wallpaper.turn.lock().await;
     let no = |say: String| Wrong::from(NotDone::Failed(say));
     let kept = back::files(shared.scenes.lock().kept.values());
@@ -583,7 +656,8 @@ async fn paper(shared: &Arc<Shared>, id: &str, picture: String) -> Result<(), Wr
     let look = move || wallpaper.look(&picture, &kept);
     let record = tokio::task::spawn_blocking(look).await;
     let record = record.map_err(|_| Wrong::failed())?.map_err(no)?;
-    let one = back::One::wallpaper(&record);
+    let mut one = back::One::wallpaper(&record);
+    one.itself = by.itself;
     let first = one.clone();
     let were = Scenes::change(shared, |all| back::take(all, id, first)).await;
     let wallpaper = Arc::clone(&shared.wallpaper);
@@ -612,12 +686,18 @@ async fn arrange(shared: &Arc<Shared>, id: &str, arrangement: &str) -> Result<()
 /// The same for the lights, whose source remembers itself how they were.
 async fn lights(
     shared: &Arc<Shared>,
-    id: &str,
+    (by, id): (&By, &str),
     (command, with): (&str, Map<String, Value>),
-    confirmed: bool,
 ) -> Result<(), Wrong> {
     let found = Found::default();
-    let went = back::tells(&shared.values, id, (command, with), confirmed, &found).await;
+    let went = back::tells(
+        &shared.values,
+        (id, by.itself),
+        (command, with),
+        by.confirmed,
+        &found,
+    );
+    let went = went.await;
     Scenes::change(shared, |all| back::heard(all, id, &went, found.get())).await;
     went
 }
@@ -647,23 +727,25 @@ async fn does(shared: &Arc<Shared>, by: &By, id: &str, action: &Value) -> Result
         return Err(Wrong::new(StatusCode::FORBIDDEN, "card", say));
     }
     let with = given(shared, command, action["with"].as_object())?;
+    if by.itself && not_by_itself(&json!({ "do": command, "with": with })).is_some() {
+        let say = "A scene that begins by itself can't do this. Run it from a button.";
+        return Err(Wrong::new(StatusCode::FORBIDDEN, "itself", say));
+    }
     if command.starts_with("screen.") && command != "screen.mute" {
         display()?;
     }
     display::is_allowed(shared, &by.caller, command)?;
     if command == SET_WALLPAPER {
         let picture = with.get("picture").and_then(Value::as_str);
-        return paper(shared, id, picture.unwrap_or_default().to_string()).await;
+        return paper(shared, (by, id), picture.unwrap_or_default().to_string()).await;
     }
     if command == ARRANGE_MONITORS {
         let arrangement = with.get("arrangement").and_then(Value::as_str);
         return arrange(shared, id, arrangement.unwrap_or_default()).await;
     }
     let done = match back::One::sent(&shared.values, command, &with) {
-        Some(one) => sends(shared, id, (command, with), by.confirmed, one).await,
-        None if back::is_of_lights(command) => {
-            lights(shared, id, (command, with), by.confirmed).await
-        }
+        Some(one) => sends(shared, (by, id), (command, with), one).await,
+        None if back::is_of_lights(command) => lights(shared, (by, id), (command, with)).await,
         None => display::send(shared, (&by.caller, on), command, with, by.confirmed).await,
     };
     done.map_err(|wrong| match wrong.status {

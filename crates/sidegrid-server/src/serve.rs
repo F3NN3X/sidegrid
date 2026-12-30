@@ -7,7 +7,7 @@ use crate::displays::Displays;
 use crate::folder::{self, Taken};
 use crate::history::{History, Writer};
 use crate::http::answer::Wrong;
-use crate::http::scenes::Scenes;
+use crate::http::scenes::{self, Scenes};
 use crate::http::{self, Here, Panels, Shared, Tickets, limits::Bodies};
 use crate::listen::{Listeners, Way, listen, nowhere};
 use crate::logic::{Logic, Parts};
@@ -284,6 +284,7 @@ async fn until_stopped(listeners: Listeners, shared: Arc<Shared>) -> Result<(), 
     tokio::spawn(look_at_connections(Arc::clone(&shared)));
     tokio::spawn(look_at_files(Arc::clone(&shared)));
     tokio::spawn(Scenes::follow(Arc::clone(&shared)));
+    tokio::spawn(scenes::by_themselves(Arc::clone(&shared)));
     tokio::spawn(Arc::clone(&shared.arranging).go_on());
     tokio::spawn(tell_of_market(Arc::clone(&shared)));
     tokio::spawn(shown::ours::serve(Arc::clone(&shared)));

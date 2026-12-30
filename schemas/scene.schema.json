@@ -19,6 +19,20 @@
       "$ref": "icon-name.schema.json",
       "description": "Shown with its name. Left out: none."
     },
+    "when": {
+      "$ref": "condition.schema.json",
+      "description": "It begins by itself when this holds. Then only sound, lights and the wallpaper can be in its steps, and none that opens a microphone. Left out: only when somebody runs it."
+    },
+    "for": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 3600,
+      "description": "Seconds that \"when\" has to hold first, and to be over before it goes back. Left out: 3."
+    },
+    "back": {
+      "type": "boolean",
+      "description": "What it changed goes back once \"when\" is over, if it began by itself. Left out: false, it stays."
+    },
     "steps": {
       "type": "array",
       "items": {

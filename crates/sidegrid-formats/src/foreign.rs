@@ -35,6 +35,56 @@ pub fn is_of_scene(command: &str) -> bool {
     command == SET_WALLPAPER || command == ARRANGE_MONITORS
 }
 
+/// The commands for sound that a scene can do by itself: what they change can be read before, so it can go back.
+const SOUND: [&str; 8] = [
+    "audio.level",
+    "audio.mute",
+    "audio.use",
+    "wavelink.level",
+    "wavelink.mute",
+    "wavelink.input.mute",
+    "wavelink.send.level",
+    "wavelink.send.mute",
+];
+
+/// What the ids of programs begin with, among the sound of this PC.
+const PROGRAM: &str = "app:";
+
+/// Whether this channel of the sound of this PC is no microphone, as far as its name says: an output, the one that is used, or a program.
+pub fn is_sound(channel: &str) -> bool {
+    channel.starts_with("output:") || channel.starts_with(PROGRAM) || channel == "{audio.id}"
+}
+
+/// Why a scene that begins by itself can't do this, and what else to do: nobody is there then. Only sound, lights and the wallpaper change, and
+/// no microphone is opened. Only outputs and programs are known to be none.
+pub fn not_by_itself(action: &Value) -> Option<(&'static str, &'static str)> {
+    let command = action["do"].as_str().unwrap_or_default();
+    let is_fit =
+        SOUND.contains(&command) || command.starts_with("openrgb.") || command == SET_WALLPAPER;
+    if !is_fit {
+        return Some((
+            "a scene that begins by itself changes only sound, lights and the wallpaper",
+            "take this step away, or take \"when\" away and run the scene from a button",
+        ));
+    }
+    let with = &action["with"];
+    let channel = with["channel"].as_str().unwrap_or_default();
+    let is_sound = command.starts_with("audio.") && is_sound(channel);
+    // Another microphone can be a live one, and one that is turned down can be so for a reason.
+    if (command == "audio.use" && !(is_sound && !channel.starts_with(PROGRAM)))
+        || (command == "audio.level" && !is_sound)
+    {
+        return Some((
+            "a scene that begins by itself leaves microphones alone, but for muting them",
+            "choose an output, or for a volume a program",
+        ));
+    }
+    (command.ends_with(".mute") && !is_sound && with["on"] != true).then_some((
+        "a scene that begins by itself can only mute this: it can be a microphone",
+        "set \"on\" to true",
+    ))
+}
+
 /// What the commands for streamers begin with: they act before the audience of the user's channel, and an action of Streamer.bot can do
 /// anything that its user made it do.
 const AUDIENCE: [&str; 2] = ["twitch.", "streamerbot."];
@@ -407,5 +457,17 @@ mod tests {
             { "widget": "acme.gone/one", "settings": { "widget": "sidegrid/clock", "rows": [{ "widget": "sidegrid/clock" }] } }] }],
             "pinned": [{ "rail": [{ "icon": "play", "tap": { "page": "" } }, { "tap": start("timer.stop") }] }] });
         assert_eq!(screen, left);
+    }
+
+    /// The studio reads the same (itself.ts).
+    #[test]
+    fn what_a_scene_does_by_itself_opens_no_microphone_and_needs_nobody() {
+        let all = include_str!("../../../tests/cases/by-itself.json");
+        let all: Value = serde_json::from_str(all).expect("a table");
+        for (key, may) in [("may", true), ("not", false)] {
+            for action in all[key].as_array().expect("a list") {
+                assert_eq!(not_by_itself(action).is_none(), may, "{action}");
+            }
+        }
     }
 }

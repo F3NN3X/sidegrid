@@ -17,10 +17,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 #[cfg(test)]
 use sidegrid_formats::foreign::is_of_scene;
-use sidegrid_formats::foreign::{ARRANGE_MONITORS, SET_WALLPAPER};
+use sidegrid_formats::foreign::{ARRANGE_MONITORS, SET_WALLPAPER, is_sound};
 use sidegrid_sources::Found;
-use sidegrid_sources::openrgb::{RETURN, SCENE};
-use std::collections::HashMap;
+use sidegrid_sources::openrgb::{ITSELF, RETURN, SCENE, THERE, UNDER};
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -66,6 +66,12 @@ pub struct One {
     /// Somebody changed it since, also when it is the same again by now: then it is theirs.
     #[serde(default)]
     since: bool,
+    /// The scene began by itself.
+    #[serde(default)]
+    pub itself: bool,
+    /// What a scene that somebody ran had left there before that, with its id: that comes back with this.
+    #[serde(default)]
+    under: Vec<(String, One)>,
     /// When the scene changed it, if that was since the start.
     #[serde(skip)]
     at: Option<Instant>,
@@ -74,6 +80,8 @@ pub struct One {
 /// What came of one that was to go back.
 enum Went {
     Back,
+    /// A scene that began by itself has it now, and it goes back with that one.
+    With,
     /// It doesn't, and never will: why.
     Never(String),
     /// It can't now: why. It is kept for the next time.
@@ -247,6 +255,8 @@ impl One {
             before,
             left,
             since: false,
+            itself: false,
+            under: Vec::new(),
             at,
         }
     }
@@ -276,6 +286,52 @@ impl One {
         made_by(command) == "on" && self.before == false && !(command == "audio.mute" && is_sound)
     }
 
+    /// Whether this makes something heard that can be a microphone, or can choose another one. Whoever muted it, or turned it down, can think
+    /// that it still is so, so only a person has that go back. What Wave Link says of a channel isn't enough to know.
+    fn is_for_a_person(&self) -> bool {
+        let Thing::Sent(command, of) = &self.thing else {
+            return false;
+        };
+        let channel = of.get("channel").and_then(Value::as_str);
+        let is_sound = command == "audio.level" && channel.is_some_and(is_sound);
+        let levels = self.before.as_f64().zip(self.left.as_f64());
+        let is_up = !is_sound
+            && levels.is_some_and(|(before, left)| {
+                let is_known =
+                    command.starts_with("audio.") || command.starts_with("wavelink.input.");
+                before > left && (is_known || left < NEAR)
+            });
+        command == MICROPHONE || self.opens() || is_up
+    }
+
+    /// The same of a step that is about to be done: what is silent now, or what nobody can say of.
+    pub fn is_silent_channel(&self) -> bool {
+        let Thing::Sent(command, _) = &self.thing else {
+            return false;
+        };
+        let is_silent = self.before.as_f64().is_none_or(|before| before < NEAR);
+        let is_up = self.left.as_f64().is_some_and(|left| left >= NEAR);
+        command.starts_with("wavelink.") && command.ends_with(".level") && is_silent && is_up
+    }
+
+    /// It takes over what this one left: it goes back to what was before both. Whether it could.
+    fn take_over(&mut self, own: &Self) -> bool {
+        if let Some((record, theirs)) = self.record().zip(own.record()) {
+            let next = Self::wallpaper(&record.after(&theirs));
+            (self.before, self.left) = (next.before, next.left);
+            return true;
+        }
+        let is_so = own.can() && own.is_left(&self.before);
+        if is_so {
+            self.before.clone_from(&own.before);
+            if let Thing::Shown(display) = &self.thing {
+                let next = Self::turned(display, self.before.clone(), self.left.clone());
+                self.name = next.name;
+            }
+        }
+        is_so
+    }
+
     /// Whether it can go back. After a restart nobody knows who muted a microphone meanwhile, so none is opened then.
     fn can(&self) -> bool {
         !self.before.is_null() && !self.since && !(self.at.is_none() && self.opens())
@@ -287,6 +343,11 @@ impl One {
             (Thing::Shown(display), Caller::Display { id, .. }) => display == id,
             _ => true,
         }
+    }
+
+    /// Whether a scene that began by itself made it. The lights are known by their source, which goes by that too.
+    pub fn is_of_itself(&self) -> bool {
+        self.itself || self.thing == Thing::Lights
     }
 
     /// Its source said how it was, where nobody knew that before.
@@ -334,28 +395,105 @@ type Before = Vec<(String, One)>;
 /// This scene has it from now on, and no other: one that goes back later would undo what this one still wants. What another scene or this one
 /// left there is no "before": then theirs is taken over, unless it can't go back itself. What ends as it began is left out. Gives what there
 /// was, for when nothing comes of it.
+/// A scene that began by itself takes nothing from one that somebody ran: it goes back to what that one left, and then that is theirs again.
 pub fn take(all: &mut HashMap<String, Kept>, id: &str, mut one: One) -> Before {
     let mut were = Vec::new();
     for (scene, kept) in all.iter_mut() {
         let own = kept.extract_if(.., |own| own.thing == one.thing);
         were.extend(own.map(|own| (scene.clone(), own)));
     }
-    let theirs = were.iter().find_map(|(_, own)| own.record());
-    if let Some((own, theirs)) = one.record().zip(theirs) {
-        one = One::wallpaper(&own.after(&theirs));
-    } else if let Some((_, own)) = were
-        .iter()
-        .find(|(_, own)| own.can() && own.is_left(&one.before))
-    {
-        one.before.clone_from(&own.before);
-        if let Thing::Shown(display) = &one.thing {
-            one = One::turned(display, one.before, one.left);
+    for (scene, own) in &were {
+        if one.itself && !own.itself {
+            one.under.push((scene.clone(), own.clone()));
+            continue;
+        }
+        one.take_over(own);
+        match one.itself {
+            true => one.under.extend(own.under.iter().cloned()),
+            false => own.under.iter().for_each(|(_, own)| _ = one.take_over(own)),
         }
     }
     if one.before.is_null() || !is_same(&one.before, &one.left) {
         all.entry(id.to_string()).or_default().push(one);
+    } else {
+        restore(all, one.under);
     }
     were
+}
+
+fn restore(all: &mut HashMap<String, Kept>, under: Vec<(String, One)>) {
+    for (scene, mut own) in under {
+        // Its source can still be about to say that it is so again.
+        own.at = own.at.map(|_| Instant::now());
+        all.entry(scene).or_default().push(own);
+    }
+}
+
+/// This is no longer the scene's. What was under it is there again.
+fn end(all: &mut HashMap<String, Kept>, id: &str, thing: &Thing) {
+    let own = all.get_mut(id).into_iter();
+    let own: Vec<_> = own
+        .flat_map(|own| own.extract_if(.., |own| own.thing == *thing))
+        .collect();
+    restore(all, own.into_iter().flat_map(|own| own.under).collect());
+}
+
+/// Only these scenes are left. What was under one that is gone goes back from what that one left, as nobody else does that now.
+pub fn only(all: &mut HashMap<String, Kept>, is_there: impl Fn(&String) -> bool) {
+    let gone = all.extract_if(|id, _| !is_there(id));
+    let gone: Vec<_> = gone.flat_map(|(_, kept)| kept).collect();
+    for mut one in gone {
+        one.itself = false;
+        for (scene, own) in std::mem::take(&mut one.under) {
+            let mut next = one.clone();
+            if !next.take_over(&own) {
+                restore(all, vec![(scene, own)]);
+            } else if !is_same(&next.before, &next.left) {
+                restore(all, vec![(scene, next)]);
+            }
+        }
+    }
+    all.retain(|id, _| is_there(id));
+    let kept = all.values_mut().flatten();
+    kept.for_each(|one| one.under.retain(|(scene, _)| is_there(scene)));
+}
+
+/// What this scene left that one which began by itself has now, as far as it can go back.
+fn under<'a>(all: &'a HashMap<String, Kept>, id: &str) -> impl Iterator<Item = &'a One> {
+    let under = all.values().flatten().flat_map(|one| &one.under);
+    let own = under.filter(move |(scene, own)| scene == id && own.can());
+    own.map(|(_, own)| own)
+}
+
+/// Takes these out from under the ones that began by themselves: those go back to what was before both. How many go back with those, how
+/// many are so already, and which can't.
+fn withdraw(
+    all: &mut HashMap<String, Kept>,
+    id: &str,
+    is_one: impl Fn(&One) -> bool,
+) -> (usize, usize, Vec<String>) {
+    let (mut with, mut back, mut left) = (0, 0, Vec::new());
+    let mut free = Vec::new();
+    for kept in all.values_mut() {
+        kept.retain_mut(|one| {
+            let is_one = |(scene, own): &mut (String, One)| scene == id && own.can() && is_one(own);
+            let mine: Vec<_> = one.under.extract_if(.., is_one).collect();
+            for (_, own) in mine {
+                if !one.take_over(&own) {
+                    left.push(format!("{} ({SINCE})", own.name));
+                } else if is_same(&one.before, &one.left) {
+                    back += 1;
+                    free.append(&mut one.under);
+                    return false;
+                } else {
+                    with += 1;
+                }
+            }
+            true
+        });
+    }
+    restore(all, free);
+    (with, back, left)
 }
 
 /// Nothing came of it, so it is as it was.
@@ -426,6 +564,7 @@ pub fn look(all: &mut HashMap<String, Kept>, values: &Values) -> bool {
         let (now, _) = now(values, command, of);
         if !now.is_null() && !is_same(&now, &one.left) {
             one.since = true;
+            one.under.iter_mut().for_each(|(_, own)| own.since = true);
             is_new = true;
         }
     }
@@ -437,15 +576,67 @@ pub fn can(all: &Kept) -> bool {
     all.iter().any(One::can)
 }
 
-/// Puts back what is still as the scene left it, from the last to the first. How many went back, and what didn't, each with why. What can't
-/// now is kept.
-pub async fn go(shared: &Arc<Shared>, by: &By, scene: &str, all: &Kept) -> (usize, Vec<String>) {
-    let mut left = Vec::new();
-    for one in all.iter().rev() {
-        let may = |command: &str| {
-            let may = display::is_allowed(shared, &by.caller, command);
-            may.map_err(Wrong::into_say)
+/// The scenes that have something to go back, also when another one that began by itself has it now.
+pub fn those(all: &HashMap<String, Kept>) -> HashSet<String> {
+    let own = all.iter().filter(|(_, kept)| can(kept)).map(|(id, _)| id);
+    let under = all.values().flatten().flat_map(|one| &one.under);
+    let under = under.filter(|(_, own)| own.can()).map(|(id, _)| id);
+    own.chain(under).cloned().collect()
+}
+
+/// Whether this caller finds something of this scene to go back.
+pub fn is_any(all: &HashMap<String, Kept>, id: &str, by: &By) -> bool {
+    !of(all, id, by).is_empty() || (!by.itself && under(all, id).any(|one| one.is_for(&by.caller)))
+}
+
+/// What goes back of this scene for this caller.
+fn of(all: &HashMap<String, Kept>, id: &str, by: &By) -> Kept {
+    let kept = all.get(id).into_iter().flatten();
+    let kept = kept.filter(|one| one.is_for(&by.caller) && (!by.itself || one.is_of_itself()));
+    kept.cloned().collect()
+}
+
+/// Whether something of a scene that began by itself could still go back without a person, once it can be done at all.
+pub fn waits(all: &Kept) -> bool {
+    let mut own = all.iter().filter(|one| one.is_of_itself());
+    own.any(|one| one.can() && !one.is_for_a_person())
+}
+
+/// Puts back what is still as the scene left it, from the last to the first. How many went back, how many do so with a scene that has them
+/// now, and what didn't, each with why. What can't now is kept.
+pub async fn go(shared: &Arc<Shared>, by: &By, scene: &str) -> (usize, usize, Vec<String>) {
+    let may = |command: &str| {
+        let may = display::is_allowed(shared, &by.caller, command);
+        may.map_err(Wrong::into_say)
+    };
+    let (mut with, mut back, mut left) = (0, 0, Vec::new());
+    if !by.itself {
+        let all: Vec<_> = {
+            let own = shared.scenes.lock();
+            under(&own.kept, scene).cloned().collect()
         };
+        let mut things = Vec::new();
+        for one in all.into_iter().filter(|one| one.is_for(&by.caller)) {
+            let may = match &one.thing {
+                Thing::Sent(command, _) => may(command),
+                Thing::Wallpaper => may(SET_WALLPAPER),
+                Thing::Monitors => may(ARRANGE_MONITORS),
+                Thing::Shown(_) | Thing::Lights => Ok(()),
+            };
+            match may {
+                Ok(()) => things.push(one.thing),
+                Err(why) => left.push(format!("{} ({})", one.name, why.trim_end_matches('.'))),
+            }
+        }
+        if !things.is_empty() {
+            let is_one = |one: &One| things.contains(&one.thing);
+            let went = Scenes::change(shared, |all| withdraw(all, scene, is_one)).await;
+            (with, back) = (went.0, went.1);
+            left.extend(went.2);
+        }
+    }
+    let all = of(&shared.scenes.lock().kept, scene, by);
+    for one in all.iter().rev() {
         // What went back before this can have taken a while, and another scene can have run meanwhile.
         let is_still = || shared.scenes.still(scene, one).is_some();
         let went = match &one.thing {
@@ -455,6 +646,9 @@ pub async fn go(shared: &Arc<Shared>, by: &By, scene: &str, all: &Kept) -> (usiz
             }
             _ if one.before.is_null() => Went::Never("nobody could say how it was".into()),
             _ if !one.can() => Went::Never("Sidegrid was restarted, so it stays muted".into()),
+            _ if by.itself && one.is_for_a_person() => {
+                Went::NotNow("it stays so until you press Back".into())
+            }
             Thing::Sent(command, of) => match may(command) {
                 Ok(()) => sent(&shared.values, one, (command, of), is_still).await,
                 Err(why) => Went::NotNow(why),
@@ -468,31 +662,35 @@ pub async fn go(shared: &Arc<Shared>, by: &By, scene: &str, all: &Kept) -> (usiz
                 Err(why) => Went::NotNow(why),
             },
             Thing::Shown(display) => show(shared, one, display).await,
-            Thing::Lights => give_back(shared, scene).await,
+            Thing::Lights => give_back(shared, by, scene).await,
         };
         let why = match went {
             Went::NotNow(why) => Some(why),
             went => {
-                Scenes::change(shared, |all| {
-                    if let Some(own) = all.get_mut(scene) {
-                        own.retain(|own| own.thing != one.thing);
-                    }
-                })
-                .await;
+                Scenes::change(shared, |all| end(all, scene, &one.thing)).await;
                 match went {
                     Went::Never(why) => Some(why),
-                    _ => None,
+                    Went::With => {
+                        with += 1;
+                        None
+                    }
+                    _ => {
+                        back += 1;
+                        None
+                    }
                 }
             }
         };
         left.extend(why.map(|why| format!("{} ({})", one.name, why.trim_end_matches('.'))));
     }
-    (all.len() - left.len(), left)
+    (back, with, left)
 }
 
 /// The lights go back as far as their source can do it. What it still has of them is kept.
-async fn give_back(shared: &Arc<Shared>, scene: &str) -> Went {
-    let with = one_of(SCENE, scene.into());
+async fn give_back(shared: &Arc<Shared>, by: &By, scene: &str) -> Went {
+    let mut with = one_of(SCENE, scene.into());
+    with.insert(ITSELF.into(), by.itself.into());
+    with.insert(THERE.into(), shared.scenes.ids().into());
     match shared.values.find("openrgb", RETURN, with).await {
         Ok(found) => {
             Scenes::change(shared, |all| lights(all, &found["scenes"])).await;
@@ -503,6 +701,7 @@ async fn give_back(shared: &Arc<Shared>, scene: &str) -> Went {
             match found["left"].as_str() {
                 Some(why) if has_more => Went::NotNow(why.into()),
                 Some(why) => Went::Never(why.into()),
+                None if found[UNDER] == true => Went::With,
                 None => Went::Back,
             }
         }
@@ -616,7 +815,8 @@ async fn monitors(shared: &Shared, one: &One, is_still: impl Fn() -> bool) -> We
 
 /// The pictures that something can go back to, and those that are shown because of a scene.
 pub fn files<'a>(all: impl Iterator<Item = &'a Kept>) -> Vec<PathBuf> {
-    let records = all.flatten().filter_map(One::record);
+    let with_under = |one: &'a One| one.under.iter().map(|(_, own)| own).chain([one]);
+    let records = all.flatten().flat_map(with_under).filter_map(One::record);
     let files = records.flat_map(|record| record.files().cloned().collect::<Vec<_>>());
     files.collect()
 }
@@ -660,14 +860,14 @@ pub async fn ask_of(
     confirmed: bool,
 ) -> Result<Value, Wrong> {
     let found = Found::default();
-    tells(values, scene, (command, with), confirmed, &found).await?;
+    tells(values, (scene, false), (command, with), confirmed, &found).await?;
     Ok(found.get().cloned().unwrap_or_default())
 }
 
 /// The same, and what it says is in `found` also when it failed.
 pub async fn tells(
     values: &Values,
-    scene: &str,
+    (scene, itself): (&str, bool),
     (command, mut with): (&str, Map<String, Value>),
     confirmed: bool,
     found: &Found,
@@ -675,6 +875,7 @@ pub async fn tells(
     let source = check(command, &with, confirmed)?;
     if command.starts_with(LIGHTS) {
         with.insert(SCENE.into(), scene.into());
+        with.insert(ITSELF.into(), itself.into());
     }
     Ok(values.tells(source, command, with, found).await?)
 }

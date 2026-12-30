@@ -23,7 +23,7 @@ const OURS: [&str; 5] = ["key", "monitor", "path", "panel", "taken"];
 const AGAIN: u64 = 50;
 
 /// What the machines of one display look at: what is known of every value, and this display's own.
-pub(super) struct View<'a> {
+pub(crate) struct View<'a> {
     pub known: &'a Known,
     pub own: BTreeMap<&'static str, Value>,
 }

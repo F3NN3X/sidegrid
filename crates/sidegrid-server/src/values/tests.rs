@@ -707,7 +707,7 @@ async fn only_a_page_that_names_the_very_microphone_has_it_seen() {
     const NAME: &str = "audio.microphone.input-a";
     let (values, root) = server("seen");
     let read = |names: &[&str]| Pattern::read_all(names.iter().copied()).expect("names");
-    values.stand(read(&[NAME]));
+    values.stand(Stands::Logic, read(&[NAME]));
     let (writing, stop) = (Arc::new(Writing::default()), Stop::default());
     let who = (Caller::App, None);
     let feed = live::connect(&values, read(&["*"]), who, false, None, (writing, 1), stop);

@@ -69,6 +69,16 @@ const NOT_THERE: [&str; 2] = ["not-found", "not-running"];
 const FULL_OF_ROWS: &str = "History row limit reached. Some rows have no history.";
 const FULL: &str = "Value limit reached. Newest values omitted.";
 
+/// What reads values all the time, without a page.
+#[derive(Debug, Clone, Copy, Default)]
+pub enum Stands {
+    /// The rules, the alerts and the islands.
+    #[default]
+    Logic,
+    /// The scenes that begin by themselves.
+    Scenes,
+}
+
 pub struct Values {
     held: Mutex<Held>,
     about: Arc<About>,
@@ -104,8 +114,8 @@ pub struct Values {
     /// Told when a value or a state is another one, and apart from that when a meter is.
     pub slow: watch::Sender<()>,
     pub fast: watch::Sender<()>,
-    /// The names that rules, alerts and islands read. They are wanted also when no page is open.
-    standing: Mutex<Arc<Asked>>,
+    /// The names that each of [`Stands`] reads. They are wanted also when no page is open.
+    standing: Mutex<[Arc<Asked>; 2]>,
     commands: commands::Commands,
     notices: mpsc::Sender<Notice>,
     /// Taken by whoever looks at them.
@@ -193,7 +203,7 @@ impl Values {
     /// Has the names go that are empty and that no page asks for. To be called now and then.
     pub fn let_go(&self) {
         let mut pages = self.connections.asked();
-        pages.push(Arc::clone(&lock(&self.standing)));
+        pages.extend(lock(&self.standing).iter().cloned());
         let mut held = lock(&self.held);
         held.let_go(Instant::now(), |name| pages.iter().any(|p| p.fits(name)));
         if !held.is_full {
@@ -263,8 +273,8 @@ impl Values {
     }
 
     /// Has the sources read these all the time.
-    pub fn stand(&self, names: Vec<Pattern>) {
-        *lock(&self.standing) = Arc::new(names.into());
+    pub fn stand(&self, by: Stands, names: Vec<Pattern>) {
+        lock(&self.standing)[by as usize] = Arc::new(names.into());
     }
 
     /// How each source is doing.
@@ -646,13 +656,15 @@ impl Host for Values {
         Pattern::read(pattern).is_some_and(|pattern| {
             let for_remotes = |name: &str| self.is_for_remotes(name);
             self.connections.want(&pattern, for_remotes)
-                || lock(&self.standing).names_some(&pattern)
+                || lock(&self.standing)
+                    .iter()
+                    .any(|own| own.names_some(&pattern))
         })
     }
 
     fn named(&self, _source: &str, under: &str) -> Vec<String> {
         let mut asked = self.connections.shown();
-        asked.push(Arc::clone(&lock(&self.standing)));
+        asked.extend(lock(&self.standing).iter().cloned());
         let is_below = |name: &&String| {
             let rest = name.strip_prefix(under);
             rest.is_some_and(|rest| rest.starts_with('.'))

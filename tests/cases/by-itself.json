@@ -1,0 +1,35 @@
+{
+  "about": "What a scene that begins by itself may have in its steps, and what not: only sound, lights and the wallpaper, and nothing that can open a microphone. The server refuses it (foreign.rs), and the studio says so (itself.ts).",
+  "may": [
+    { "do": "audio.level", "with": { "channel": "output:0", "value": 20 } },
+    { "do": "audio.mute", "with": { "channel": "output:0" } },
+    { "do": "audio.mute", "with": { "channel": "app:game", "on": false } },
+    { "do": "audio.mute", "with": { "channel": "input:0", "on": true } },
+    { "do": "audio.level", "with": { "channel": "{audio.id}", "value": 20 } },
+    { "do": "audio.use", "with": { "channel": "output:1" } },
+    { "do": "openrgb.color", "with": { "color": "#ff0000" } },
+    { "do": "wallpaper.set", "with": { "picture": "mine/harbour.jpg" } },
+    { "do": "wavelink.level", "with": { "channel": "a", "value": 20 } },
+    { "do": "wavelink.input.mute", "with": { "channel": "a", "on": true } }
+  ],
+  "not": [
+    { "page": "main" },
+    { "screen": "mine/desk" },
+    { "do": "audio.mute", "with": { "channel": "input:0" } },
+    { "do": "audio.mute", "with": { "channel": "{audio.input.id}", "on": false } },
+    { "do": "audio.mute", "with": { "channel": "input:0", "on": "{obs.muted}" } },
+    { "do": "audio.level", "with": { "channel": "input:0", "value": 20 } },
+    { "do": "audio.level", "with": { "channel": "{audio.input.id}", "value": 0 } },
+    { "do": "audio.use", "with": { "channel": "input:1" } },
+    { "do": "audio.use", "with": { "channel": "app:game" } },
+    { "do": "wavelink.input.gain", "with": { "channel": "a", "value": 20 } },
+    { "do": "audio.solo", "with": { "channel": "app:game" } },
+    { "do": "monitors.arrange", "with": { "arrangement": "m1" } },
+    { "do": "obs.mic", "with": { "on": true } },
+    { "do": "obs.stream", "with": { "on": true } },
+    { "do": "pkg.acme.house.light", "with": { "on": true } },
+    { "do": "programs.start", "with": { "program": "a" } },
+    { "do": "wavelink.input.mute", "with": { "channel": "a", "on": false } },
+    { "do": "wavelink.mute", "with": { "channel": "a" } }
+  ]
+}

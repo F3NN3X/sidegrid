@@ -105,7 +105,7 @@ function Middle({ id, doc, file }: Props & { id: string | undefined }) {
       </header>
       {doc.scenes.length > 0 && (
         <ul className={styles.list} aria-label="Scenes">
-          {doc.scenes.map(({ id, title, steps }) => {
+          {doc.scenes.map(({ id, title, steps, when }) => {
             const { color, words } = standOf(id);
             const more = steps.length > 3 ? `, and ${steps.length - 3} more` : "";
             return (
@@ -113,6 +113,7 @@ function Middle({ id, doc, file }: Props & { id: string | undefined }) {
                 <button type="button" onClick={() => go("rules", "scenes", id)}>
                   <b>{title}</b>
                   <span>
+                    {when !== undefined && "Runs by itself. "}
                     {steps.length === 0 ? "No steps yet" : `${steps.slice(0, 3).map(does).join(", ")}${more}`}
                   </span>
                   <small>
@@ -180,7 +181,9 @@ function One({ scene, file, stand }: { scene: Scene; file: Doc<Scenes>; stand: S
       <p className={styles.dim}>
         {uses?.length
           ? `Used on: ${uses.join("; ")}.`
-          : "Nothing runs this scene yet. Add the Scenes widget to a page, or give a button the action Run a scene."}
+          : scene.when !== undefined
+            ? "It runs by itself, and no button runs it yet."
+            : "Nothing runs this scene yet. Add the Scenes widget to a page, or give a button the action Run a scene."}
       </p>
     </>
   );

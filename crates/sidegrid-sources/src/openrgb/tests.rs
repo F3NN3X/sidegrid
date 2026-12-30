@@ -344,6 +344,58 @@ async fn a_step_that_was_cut_in_the_middle_can_go_back_as_far_as_it_came() {
 }
 
 #[tokio::test]
+async fn a_scene_by_itself_gives_back_what_somebodys_own_scene_made() {
+    let desk = Desk::open(5, vec![keyboard()]).await;
+    let before = desk.server.room().devices.clone();
+    let of = |scene: &str, color: &str, itself: bool| json!({ "scene": scene, "color": color, "itself": itself });
+    desk.find("color", of("night", "#ff0000", false)).await;
+    let night = desk.server.room().devices.clone();
+    let found = desk.find("color", of("live", "#0000ff", true)).await;
+    assert_eq!(found["scenes"], json!(["live", "night"]));
+    assert_eq!(
+        desk.give_back("live").await,
+        (Value::Null, json!(["night"]))
+    );
+    assert!(desk.server.room().devices[0].is_lit_as(&night[0]));
+    assert_eq!(desk.give_back("night").await, (Value::Null, json!([])));
+    assert!(desk.server.room().devices[0].is_lit_as(&before[0]));
+
+    // Who runs one after it has all of it go back.
+    desk.find("color", of("night", "#ff0000", false)).await;
+    desk.find("color", of("live", "#0000ff", true)).await;
+    desk.find("color", of("film", "#00ff00", false)).await;
+    assert_eq!(desk.give_back("film").await, (Value::Null, json!([])));
+    assert!(desk.server.room().devices[0].is_lit_as(&before[0]));
+
+    // Whoever has their own go back meanwhile finds it so once the other one ends.
+    desk.find("color", of("night", "#ff0000", false)).await;
+    desk.find("color", of("live", "#0000ff", true)).await;
+    let live = desk.server.room().devices.clone();
+    let found = desk.find("return", json!({ "scene": "night" })).await;
+    assert_eq!(
+        (&found["left"], &found["under"]),
+        (&Value::Null, &json!(true))
+    );
+    assert_eq!(found["scenes"], json!(["live"]));
+    assert!(desk.server.room().devices[0].is_lit_as(&live[0]));
+    let itself = json!({ "scene": "live", "itself": true });
+    assert_eq!(desk.find("return", itself).await["left"], Value::Null);
+    assert!(desk.server.room().devices[0].is_lit_as(&before[0]));
+
+    // The other one was deleted, and left its color.
+    desk.find("color", of("night", "#ff0000", false)).await;
+    desk.find("color", of("live", "#0000ff", true)).await;
+    let there = json!({ "scene": "night", "there": ["night", "film"] });
+    let found = desk.find("return", there).await;
+    assert_eq!(
+        (&found["left"], &found["scenes"]),
+        (&Value::Null, &json!([]))
+    );
+    assert!(desk.server.room().devices[0].is_lit_as(&before[0]));
+    desk.running.stop().await;
+}
+
+#[tokio::test]
 async fn a_light_that_two_scenes_wait_for_is_of_the_last_one() {
     let desk = Desk::open(5, vec![strip()]).await;
     let before = desk.server.room().devices.clone();

@@ -162,7 +162,8 @@ async fn a_mute_is_what_discord_says_and_is_held() {
     desk.discord.world().is_deaf_to_us = false;
     assert_eq!(desk.ask("mute", json!({})).await, Ok(()));
     desk.says("muted", true.into()).await;
-    assert!(desk.holds.load(Ordering::SeqCst));
+    desk.until("it is ours", |desk| desk.holds.load(Ordering::SeqCst))
+        .await;
     // Unmuted in Discord itself.
     desk.discord
         .world()

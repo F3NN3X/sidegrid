@@ -7609,6 +7609,15 @@ export interface Scene {
    */
   title: string;
   icon?: IconName;
+  when?: Condition;
+  /**
+   * Seconds that "when" has to hold first, and to be over before it goes back. Left out: 3.
+   */
+  for?: number;
+  /**
+   * What it changed goes back once "when" is over, if it began by itself. Left out: false, it stays.
+   */
+  back?: boolean;
   /**
    * What it does, in this order.
    *
