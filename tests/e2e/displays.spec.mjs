@@ -33,14 +33,7 @@ test("a display is let in by its code, and shows what the rules, a finger and th
   context,
 }) => {
   let token = await server.start();
-  const put = async (path, data) => {
-    const headers = { Authorization: `Bearer ${token}` };
-    const { origin } = new URL(server.display());
-    const etag = (await page.request.get(origin + path, { headers })).headers().etag;
-    const which = etag ? { "If-Match": etag } : { "If-None-Match": "*" };
-    const answer = await page.request.put(origin + path, { headers: { ...headers, ...which }, data });
-    expect(answer.ok(), await answer.text()).toBe(true);
-  };
+  const put = server.put(page.request, () => token);
   await put("/api/files/screens/desk", screen);
 
   await page.goto(server.display());

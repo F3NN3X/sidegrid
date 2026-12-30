@@ -29,12 +29,7 @@ test("a screen is edited, a display shows it at once, and nothing is lost while 
   context,
 }) => {
   let token = await server.start();
-  const api = (method, path, more = {}) =>
-    context.request.fetch(new URL(path, server.display()).href, {
-      ...more,
-      method,
-      headers: { Authorization: `Bearer ${token}`, ...more.headers },
-    });
+  const api = server.api(context, () => token);
   const made = await api("PUT", "/api/files/screens/desk", { data: screen, headers: { "If-None-Match": "*" } });
   expect(made.status(), await made.text()).toBe(201);
   const display = await context.newPage();
@@ -250,12 +245,7 @@ test("a new screen from a size is on a display, and one that is deleted comes ba
 test("what a tap on a card does is chosen, and only a display does it", async ({ page: studio, context }) => {
   await server.kill();
   const token = await server.start();
-  const api = (method, path, more = {}) =>
-    context.request.fetch(new URL(path, server.display()).href, {
-      ...more,
-      method,
-      headers: { Authorization: `Bearer ${token}`, ...more.headers },
-    });
+  const api = server.api(context, () => token);
   const made = await api("PUT", "/api/files/screens/touch", {
     data: { ...screen, title: "Touch", pinned: [] },
     headers: { "If-None-Match": "*" },

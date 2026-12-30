@@ -109,7 +109,6 @@ const screen = {
 };
 
 let pc;
-let saved;
 /** A theme of the user's own with these effects, by name. */
 function theme(name, scripts) {
   const folder = join(pc.server.folder, "mine/themes", name);
@@ -137,10 +136,6 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => pc?.remove());
 
-async function put(changed) {
-  const etag = saved ? { "if-match": saved } : { "if-none-match": "*" };
-  saved = (await pc.ask("PUT", "api/files/screens/desk", changed, etag)).headers.get("etag");
-}
 /** How many px of a layer have something on them. */
 const drawn = (page, layer) =>
   page.evaluate((name) => {
@@ -162,7 +157,7 @@ test("effects are drawn shut in, one that does harm is stopped by name, and noth
   page.on("console", (message) => said.push(message.text()));
   page.on("pageerror", (error) => said.push(`error: ${error.message}`));
   await page.setViewportSize(screen.size);
-  await put(screen);
+  await pc.put(screen);
   await page.goto(pc.server.display());
   await pc.letIn(await page.getByRole("heading", { name: /^[A-Z]{6}$/ }).textContent(), "Tablet", "mine/desk");
   const picture = (name) => PICTURES && page.screenshot({ path: join(PICTURES, `${name}.png`) });
@@ -175,13 +170,13 @@ test("effects are drawn shut in, one that does harm is stopped by name, and noth
   const policy = async (address) => (await page.request.get(address)).headers()["content-security-policy"];
   expect(await policy(page.workers()[0].url())).toMatch(/default-src 'none'; connect-src 'none'.*'wasm-unsafe-eval'/);
   expect(await policy(pc.server.display())).not.toContain("wasm");
-  await put({ ...screen, theme: "mine/anime" });
+  await pc.put({ ...screen, theme: "mine/anime" });
   await expect.poll(() => drawn(page, "behind")).toBeGreaterThan(100);
   await picture("anime");
   expect(said.filter((line) => /ffect "/.test(line))).toEqual([]);
 
   // What does harm, all at once: each is over, the values go on, and the good one is drawn.
-  await put({ ...screen, theme: "mine/bad" });
+  await pc.put({ ...screen, theme: "mine/bad" });
   for (const [name, [, why]] of Object.entries(BAD))
     await expect
       .poll(() => said.filter((line) => line.startsWith("mine/bad: ") && line.includes(`ffect "${name}" `)), {
@@ -194,14 +189,14 @@ test("effects are drawn shut in, one that does harm is stopped by name, and noth
   expect(said.filter((line) => /ffect "/.test(line))).toHaveLength(Object.keys(BAD).length);
 
   // What looks round finds nothing.
-  await put({ ...screen, theme: "mine/looks" });
+  await pc.put({ ...screen, theme: "mine/looks" });
   await expect.poll(() => drawn(page, "over")).toBe(200 * 60);
   expect(said.filter((line) => /mine\/looks|^error|Content Security Policy|Refused/.test(line))).toEqual([]);
 
   // Without them, and with other themes a hundred times, no worker, canvas or listener is left.
   const wear = ["sidegrid/classic", "mine/anime", "mine/looks", "mine/cyberspec"];
   const change = async (i) => {
-    await put({ ...screen, theme: wear[i % wear.length], title: `Desk ${i}` });
+    await pc.put({ ...screen, theme: wear[i % wear.length], title: `Desk ${i}` });
     const count = [0, 2, 1, 1][i % wear.length];
     await expect.poll(async () => [page.workers().length, await canvases(page)]).toEqual([Math.min(count, 1), count]);
   };
@@ -216,7 +211,7 @@ test("effects are drawn shut in, one that does harm is stopped by name, and noth
   // moment later, and much later on a slow PC: it counts once it stands still.
   const left = async (i) => {
     const named = cards.map((one) => (one.id === "cpu" ? { ...one, title: `Again ${i}` } : one));
-    await put({ ...screen, theme: wear[i % wear.length], pages: [{ ...screen.pages[0], cards: named }] });
+    await pc.put({ ...screen, theme: wear[i % wear.length], pages: [{ ...screen.pages[0], cards: named }] });
     await expect(page.locator('[data-card="cpu"]')).toContainText(`Again ${i}`);
     const all = [];
     const isStill = async () => {

@@ -39,12 +39,7 @@ test("nothing is lost with two studios, a mistake, a server that goes away and a
   // One browser with several windows: they share what it keeps.
   const context = await browser.newContext({ bypassCSP: true });
   let token = await server.start();
-  const api = (method, path, more = {}) =>
-    context.request.fetch(new URL(path, server.display()).href, {
-      ...more,
-      method,
-      headers: { Authorization: `Bearer ${token}`, ...more.headers },
-    });
+  const api = server.api(context, () => token);
   const made = await api("PUT", "/api/files/screens/desk", { data: screen, headers: { "If-None-Match": "*" } });
   expect(made.status(), await made.text()).toBe(201);
   const titles = async () => {

@@ -30,12 +30,7 @@ test("a picture from this PC is behind a page on a display, and an address that 
 }) => {
   test.setTimeout(120_000);
   const token = await server.start();
-  const api = (method, path, more = {}) =>
-    context.request.fetch(new URL(path, server.display()).href, {
-      ...more,
-      method,
-      headers: { Authorization: `Bearer ${token}`, ...more.headers },
-    });
+  const api = server.api(context, () => token);
   const made = await api("PUT", "/api/files/screens/desk", { data: screen, headers: { "If-None-Match": "*" } });
   expect(made.status(), await made.text()).toBe(201);
   const backNow = async () => (await (await api("GET", "/api/files/screens/desk")).json()).pages[0].background;

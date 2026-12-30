@@ -1,7 +1,7 @@
 import { cpSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
-import { madeUpPc } from "./made-up.mjs";
+import { madeUpPc, mark, marked } from "./made-up.mjs";
 import { madeUpDisplay } from "./made-up-display.mjs";
 
 const card = (id, widget, at) => ({ id, widget, at });
@@ -25,13 +25,6 @@ const screen = {
     { id: "two", title: "Two", badge: { value: "made.v", above: 5 }, cards: [card("b", "mine/value", [0, 0, 2, 1])] },
   ],
 };
-const mark = (node) => {
-  const all = [...node.querySelectorAll("*")];
-  for (const one of all) one.marked = true;
-  return all.length;
-};
-const marked = (node) => [...node.querySelectorAll("*")].filter((one) => one.marked).length;
-
 test("what a lost link leaves on the page stays, says so, and goes on without being drawn anew", async ({ page }) => {
   const display = await madeUpDisplay({
     screen,

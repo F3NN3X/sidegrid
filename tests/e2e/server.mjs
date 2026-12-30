@@ -90,15 +90,35 @@ export function ownServer(sources, more = {}, at = undefined) {
     await ended;
   }
 
+  /** Where a display's page is. */
+  const display = () => `http://127.0.0.1:${port}/`;
+
   return {
     folder,
     start,
     kill,
     pid: () => server.pid,
-    /** Where a display's page is. */
-    display: () => `http://127.0.0.1:${port}/`,
+    display,
     /** Where the studio is, with one of its sections open. */
     studio: (section = "") => `http://studio.localhost:${port}/studio/#${section}`,
+    /** Asks it in the browser of `context`, with the token. `token` gives the one of the last start. */
+    api:
+      (context, token) =>
+      (method, path, more = {}) =>
+        context.request.fetch(new URL(path, display()).href, {
+          ...more,
+          method,
+          headers: { Authorization: `Bearer ${token()}`, ...more.headers },
+        }),
+    /** Saves a file over the one that is there, if one is. `request` is a page's. Throws when that is refused. */
+    put: (request, token) => async (path, data) => {
+      const headers = { Authorization: `Bearer ${token()}` };
+      const { origin } = new URL(display());
+      const etag = (await request.get(origin + path, { headers })).headers().etag;
+      const which = etag ? { "If-Match": etag } : { "If-None-Match": "*" };
+      const answer = await request.put(origin + path, { headers: { ...headers, ...which }, data });
+      if (!answer.ok()) throw new Error(`PUT ${path}: ${answer.status()} ${await answer.text()}`);
+    },
     async remove() {
       await kill();
       rmSync(scratch, { recursive: true, force: true, maxRetries: 5 });

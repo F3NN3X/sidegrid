@@ -18,13 +18,7 @@ test("a chosen font is seen before it is used, and a display has it from here wi
 }) => {
   test.setTimeout(120_000);
   const token = await server.start();
-  const { origin } = new URL(server.display());
-  const api = (method, path, more = {}) =>
-    context.request.fetch(origin + path, {
-      ...more,
-      method,
-      headers: { Authorization: `Bearer ${token}`, ...more.headers },
-    });
+  const api = server.api(context, () => token);
   const fonts = async () => (await (await api("GET", "/api/library")).json()).files;
   const screen = {
     format: 1,

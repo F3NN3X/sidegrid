@@ -10,7 +10,7 @@ const UNITS = { temperature: "C", wind: "m/s", clock: "24", showSeconds: true, d
  * A server that has only what the test says, and says it when the test wants: for lists whose rows come and go, and for what comes 20 times
  * a second. The page is the built one. `known` is what each value is (WireValue), by its name, `more` what else the display is told
  * (WireOwnScreen), and `said` answers what the page sends: a status and a body, as soon as it likes. `serves` may answer a request itself,
- * and says whether it did. With `slow` a value comes so many milliseconds after the page asked for it by its name, and never by itself.
+ * and says whether it did.
  */
 export async function madeUpDisplay({
   screen,
@@ -21,15 +21,12 @@ export async function madeUpDisplay({
   history = {},
   more = {},
   said,
-  themes,
   serves,
-  slow,
 }) {
   const open = new Set();
   let isAway = false;
   const sent = [];
   const now = { ...values };
-  const asked = [];
   const told = Object.entries(known).map(([id, one]) => ({ id, label: id, source: "made-up", type: "number", ...one }));
   const own = {
     version: "1",
@@ -54,22 +51,14 @@ export async function madeUpDisplay({
     for (const answer of open) answer.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
   };
   let shown = screen.pages[0].id;
-  const names = new Set();
-  /** Says those that the page listens to, after a while. */
-  const sayAsked = (asked) => {
-    for (const name of asked) names.add(name);
-    const set = () => Object.fromEntries(asked.filter((name) => name in now).map((name) => [name, now[name]]));
-    setTimeout(() => say("values", { at: Date.now(), set: set() }), slow);
-  };
-  const live = (answer, asked) => {
+  const live = (answer) => {
     if (isAway) return answer.writeHead(503).end();
     answer.writeHead(200, { "content-type": "text/event-stream" });
     open.add(answer);
     answer.on("close", () => open.delete(answer));
     const at = Date.now();
     say("open", { connection: "one", version: 1, every: 10_000 });
-    say("values", { at, full: true, set: slow === undefined ? now : {} });
-    if (slow !== undefined) sayAsked(asked);
+    say("values", { at, full: true, set: now });
     say("screen", { version: own.version });
     say("page", { page: shown });
     say("island", { hidden: false });
@@ -91,17 +80,9 @@ export async function madeUpDisplay({
       });
       return;
     }
-    if (slow !== undefined && pathname.startsWith("/api/live/")) {
-      let body = "";
-      request.on("data", (part) => {
-        body += part;
-      });
-      request.on("end", () => sayAsked(JSON.parse(body).names.filter((name) => !names.has(name))));
-    } else request.resume();
-    if (pathname === "/api/live") return live(answer, (searchParams.get("names") ?? "").split(","));
-    if (pathname.startsWith("/api/themes/") && themes) return themes(pathname.slice(12), answer);
+    request.resume();
+    if (pathname === "/api/live") return live(answer);
     if (pathname.startsWith("/api/")) {
-      asked.push(request.url);
       const said = request.method === "POST" ? {} : answers[pathname]?.(searchParams);
       answer.writeHead(said ? 200 : 404, { "content-type": "application/json" });
       return answer.end(JSON.stringify(said ?? {}));
@@ -114,8 +95,6 @@ export async function madeUpDisplay({
   await listen(server);
   return {
     address: `http://127.0.0.1:${server.address().port}/#key`,
-    /** What the page asked for, without the values that come by themselves. */
-    asked,
     /** Says that these values are others now, in one message. */
     set(changed) {
       Object.assign(now, changed);
@@ -132,7 +111,6 @@ export async function madeUpDisplay({
     /** The server is gone, and is there again. */
     leave() {
       isAway = true;
-      names.clear();
       for (const answer of open) answer.end();
     },
     back() {

@@ -60,12 +60,7 @@ test("a touchscreen over USB taps, holds, drags and swipes, and nothing stays pr
   const token = await server.start();
   const { origin } = new URL(server.display());
   const headers = { Authorization: `Bearer ${token}` };
-  const put = async (path, data) => {
-    const etag = (await page.request.get(origin + path, { headers })).headers().etag;
-    const which = etag ? { "If-Match": etag } : { "If-None-Match": "*" };
-    const answer = await page.request.put(origin + path, { headers: { ...headers, ...which }, data });
-    expect(answer.ok(), await answer.text()).toBe(true);
-  };
+  const put = server.put(page.request, () => token);
   await put("/api/files/widgets/plain", widget({ text: "Plain" }));
   await put("/api/files/widgets/slide", slide);
   await put("/api/files/screens/bar", screen);

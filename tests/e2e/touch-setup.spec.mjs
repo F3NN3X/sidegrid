@@ -59,6 +59,13 @@ function touchedAt(fingers, port = "one") {
 }
 
 const display = { id: "bar", title: "Bar", kind: "page", dots: true };
+/** A calibration whose four corners are where they are. */
+const points = [
+  [0, 0],
+  [1, 0],
+  [1, 1],
+  [0, 1],
+].map((at) => ({ touch: at, at }));
 const files = () => `${new URL(server.display()).origin}/api/files/displays`;
 /** The displays there are. Each test says it, so none needs another one. */
 async function displaysAre(request, displays) {
@@ -69,6 +76,23 @@ async function displaysAre(request, displays) {
     data: { format: 1, displays },
   });
   expect(made.ok(), await made.text()).toBe(true);
+}
+/** The page of a display, opened by an address of its own. */
+async function opened(context, id) {
+  const { origin } = new URL(server.display());
+  const headers = { Authorization: `Bearer ${token}` };
+  const given = await context.request.post(`${origin}/api/displays/${id}/address`, { headers });
+  const page = await context.newPage();
+  await page.goto(`${server.display()}#${(await given.json()).key}`);
+  return page;
+}
+/** Unplugged and plugged in anew, and touched there once the display shows again what to touch. */
+async function replugAndTouch(page, at) {
+  pullOut();
+  await expect(page.locator(".targets")).toContainText("Touchscreen not found");
+  plugIn();
+  await expect(page.locator(".targets")).not.toContainText("Touchscreen not found");
+  touchedAt([at]);
 }
 
 test("a touchscreen is set up from the first touch to the last, and what goes wrong on the way counts for nothing", async ({
@@ -321,30 +345,16 @@ test("a touchscreen goes from one display to another once that one is through, a
   test.setTimeout(240_000);
   const headers = { Authorization: `Bearer ${token}` };
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-  const { origin } = new URL(server.display());
   const { request } = context;
-  const corners = [
-    [0, 0],
-    [1, 0],
-    [1, 1],
-    [0, 1],
-  ];
-  const old = { port: "one", turn: 90, points: corners.map((at) => ({ touch: at, at })) };
+  const old = { port: "one", turn: 90, points };
   await displaysAre(request, [
     { ...display, panel: old },
     { ...display, id: "side", title: "Side" },
   ]);
   const panels = async () =>
     (await (await request.get(files(), { headers })).json()).displays.map(({ panel }) => panel);
-  /** The page of a display. */
-  const opened = async (id) => {
-    const given = await request.post(`${origin}/api/displays/${id}/address`, { headers });
-    const page = await context.newPage();
-    await page.goto(`${server.display()}#${(await given.json()).key}`);
-    return page;
-  };
   plugIn();
-  const [bar, side] = [await opened("bar"), await opened("side")];
+  const [bar, side] = [await opened(context, "bar"), await opened(context, "side")];
   const studio = await context.newPage();
   await studio.goto(server.studio("screens/display/side"));
   await giveToken(studio, token);
@@ -356,11 +366,7 @@ test("a touchscreen goes from one display to another once that one is through, a
   await dialog.getByRole("button", { name: "Reassign from Bar" }).click();
   await expect(dialog).toContainText("1 of 2");
   const touch = async (at, says) => {
-    pullOut();
-    await expect(side.locator(".targets")).toContainText("Touchscreen not found");
-    plugIn();
-    await expect(side.locator(".targets")).not.toContainText("Touchscreen not found");
-    touchedAt([at]);
+    await replugAndTouch(side, at);
     await expect(dialog).toContainText(says);
   };
   await touch([0.15, 0.2], "2 of 2");
@@ -391,15 +397,7 @@ test("one that is plugged in where another display had a different one takes the
   test.setTimeout(240_000);
   const headers = { Authorization: `Bearer ${token}` };
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-  const { origin } = new URL(server.display());
   const { request } = context;
-  const corners = [
-    [0, 0],
-    [1, 0],
-    [1, 1],
-    [0, 1],
-  ];
-  const points = corners.map((at) => ({ touch: at, at }));
   const old = { port: "one", usb: "1234:ABCD", turn: 0, points };
   const moves = { port: "two", usb: "0000:0000", turn: 0, points };
   const side = { ...display, id: "side", title: "Side" };
@@ -411,9 +409,7 @@ test("one that is plugged in where another display had a different one takes the
   const panels = async () => (await now()).map(({ panel }) => panel);
   pullOut();
   plugIn();
-  const given = await request.post(`${origin}/api/displays/side/address`, { headers });
-  const glass = await context.newPage();
-  await glass.goto(`${server.display()}#${(await given.json()).key}`);
+  const glass = await opened(context, "side");
   const studio = await context.newPage();
   await studio.goto(server.studio("screens/display/side"));
   await giveToken(studio, token);
@@ -439,11 +435,7 @@ test("one that is plugged in where another display had a different one takes the
     [[0.35, 0.62], "Touch works"],
   ]) {
     expect(await panels()).toEqual([old, undefined]);
-    pullOut();
-    await expect(glass.locator(".targets")).toContainText("Touchscreen not found");
-    plugIn();
-    await expect(glass.locator(".targets")).not.toContainText("Touchscreen not found");
-    touchedAt([at]);
+    await replugAndTouch(glass, at);
     await expect(dialog).toContainText(says);
   }
   await expect.poll(panels).toMatchObject([undefined, { port: "one", usb: "0000:0000", turn: 0 }]);
@@ -474,14 +466,7 @@ test("touch by hand, the switch for all of it, the list in Settings, and a displ
   test.setTimeout(240_000);
   const headers = { Authorization: `Bearer ${token}` };
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-  const { origin } = new URL(server.display());
   const { request } = context;
-  const points = [
-    [0, 0],
-    [1, 0],
-    [1, 1],
-    [0, 1],
-  ].map((at) => ({ touch: at, at }));
   const panel = { port: "one", usb: "0000:0000", turn: 0, points };
   await displaysAre(request, [
     { ...display, panel },
@@ -493,9 +478,7 @@ test("touch by hand, the switch for all of it, the list in Settings, and a displ
   // Nobody ever said that this one is a touchscreen.
   put("two.usb", ["1234:ABCD"]);
   plugIn("two");
-  const given = await request.post(`${origin}/api/displays/bar/address`, { headers });
-  const glass = await context.newPage();
-  await glass.goto(`${server.display()}#${(await given.json()).key}`);
+  const glass = await opened(context, "bar");
   const studio = await context.newPage();
   await studio.goto(server.studio("screens/display/bar"));
   await giveToken(studio, token);
@@ -520,11 +503,7 @@ test("touch by hand, the switch for all of it, the list in Settings, and a displ
     [[0.37, 0.62], "The four touches fit each other to 1 px."],
   ]) {
     expect(await now()).toEqual(panel);
-    pullOut();
-    await expect(glass.locator(".targets")).toContainText("Touchscreen not found");
-    plugIn();
-    await expect(glass.locator(".targets")).not.toContainText("Touchscreen not found");
-    touchedAt([at]);
+    await replugAndTouch(glass, at);
     await expect(dialog).toContainText(says);
   }
   await dialog.getByRole("button", { name: "Done" }).click();
@@ -635,13 +614,7 @@ test("a display goes to the monitor that is there in place of its own, and then 
   const old = monitor("Example bar", "old", { width: 1920, height: 550 });
   const other = monitor("Example wide", "new");
   const third = monitor("Example third", "third", { width: 1920, height: 550 });
-  const corners = [
-    [0, 0],
-    [1, 0],
-    [1, 1],
-    [0, 1],
-  ];
-  const panel = { port: "one", usb: "0000:0000", turn: 90, points: corners.map((at) => ({ touch: at, at })) };
+  const panel = { port: "one", usb: "0000:0000", turn: 90, points };
   const desk = { ...display, id: "desk", title: "Desk", kind: "window", monitor: old.title, path: old.path, panel };
   const screen = {
     ...{
