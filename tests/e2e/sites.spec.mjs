@@ -64,7 +64,12 @@ async function opened(page, answers, more) {
   });
   if (answers) {
     await page.addInitScript(() => {
-      window.__TAURI_INTERNALS__ = { invoke: (command, given) => window.asApp(command, given) };
+      window.unanswered = 0;
+      const invoke = (command, given) => {
+        window.unanswered++;
+        return window.asApp(command, given).finally(() => window.unanswered--);
+      };
+      window.__TAURI_INTERNALS__ = { invoke };
     });
   }
   await page.setViewportSize({ width: 800, height: 400 });
@@ -175,7 +180,12 @@ test("the mouse and fingers are on the site where it is on top, and Sidegrid's o
     await page.mouse.move(MIDDLE[0] + 1, MIDDLE[1]);
     await page.mouse.move(...MIDDLE);
     await expect.poll(() => own.app.mice.length).toBeGreaterThan(1);
-    await page.waitForTimeout(200);
+    // It moves on the spot by itself twice after that, each 60 ms after the last by the page's own clock, and the app hears one after the
+    // other. So this waits by that clock too, twice and longer.
+    await page.evaluate(async () => {
+      for (const ms of [100, 100]) await new Promise((done) => setTimeout(done, ms));
+      while (window.unanswered > 0) await new Promise(requestAnimationFrame);
+    });
     own.app.mice.length = 0;
     await page.mouse.down();
     await page.mouse.up();
