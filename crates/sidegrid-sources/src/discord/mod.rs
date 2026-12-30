@@ -565,7 +565,8 @@ impl<'a> Session<'a> {
                 .await?;
         }
         let sound = self.link.ask("GET_VOICE_SETTINGS", json!({}), None, ANSWER);
-        self.call.sound(&sound.await?);
+        let said = sound.await?;
+        self.answered_sound(&said);
         let now = self
             .link
             .ask("GET_SELECTED_VOICE_CHANNEL", json!({}), None, ANSWER);
@@ -813,17 +814,7 @@ impl<'a> Session<'a> {
                 self.rooms_read = None;
                 self.tell();
             }
-            "VOICE_SETTINGS_UPDATE" => {
-                // Discord says this of any change, so one that says nothing of ours, or that it isn't so yet, ends no wait.
-                let ours = &mut *self.ours;
-                self.pending.retain(|(field, since)| {
-                    let is_late = since.elapsed() > COMES_LATE;
-                    let is_done = !is_late && data[*field] == true;
-                    *ours.of(field) |= is_done;
-                    !is_late && !is_done
-                });
-                self.call.sound(data);
-            }
+            "VOICE_SETTINGS_UPDATE" => self.hear_sound(data),
             "VOICE_STATE_CREATE" | "VOICE_STATE_UPDATE" => self.call.put(data),
             "VOICE_STATE_DELETE" => self.call.take(data),
             "SPEAKING_START" => self.call.talks(data, true),
@@ -831,6 +822,27 @@ impl<'a> Session<'a> {
             _ => {}
         }
         Ok(())
+    }
+
+    fn hear_sound(&mut self, data: &Value) {
+        // Discord says this of any change, so one that says nothing of ours, or that it isn't so yet, ends no wait.
+        let ours = &mut *self.ours;
+        self.pending.retain(|(field, since)| {
+            let is_late = since.elapsed() > COMES_LATE;
+            let is_done = !is_late && data[*field] == true;
+            *ours.of(field) |= is_done;
+            !is_late && !is_done
+        });
+        self.call.sound(data);
+    }
+
+    /// Discord answered how the sound is. What it said before that is older, so it is heard first: after it, a mute of ours would seem to be
+    /// undone.
+    fn answered_sound(&mut self, said: &Value) {
+        for old in self.link.waiting("VOICE_SETTINGS_UPDATE") {
+            self.hear_sound(&old);
+        }
+        self.call.sound(said);
     }
 
     async fn answer(&mut self, asked: Asked) -> Result<(), Fail> {
@@ -902,7 +914,7 @@ impl<'a> Session<'a> {
             }
             Err(why) => return Err(why),
         };
-        self.call.sound(&said);
+        self.answered_sound(&said);
         if said[field] != on {
             self.wait_for(field, on && was != Some(true));
             return Ok(Err(NOT_CONFIRMED.into()));
