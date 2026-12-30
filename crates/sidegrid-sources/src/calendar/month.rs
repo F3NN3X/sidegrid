@@ -1,7 +1,7 @@
 //! The days of a month, for a card that pages through them. Every card names the month it shows, `now` or one such as 2026-11, and gets the
 //! names of the two beside it. So none pages another one, and only the months that a page shows are worked out.
 use super::Feed;
-use super::ical::{self, DAY_MS, Event, LocalZone, midnight, to_instant};
+use super::ical::{self, DAY_MS, Event, LocalZone, local_offset_ms, to_instant};
 use crate::clock::first_day;
 use crate::host::Context;
 use crate::reading::Reading;
@@ -20,14 +20,8 @@ const NEAR: i32 = 6;
 const NOW: &str = "now";
 
 fn day_at(at: i64, local: LocalZone) -> Date {
-    // The beginning of its day, as that day's number since 1970: no zone is more than half a day away from noon.
-    let days = (midnight(at, local) + DAY_MS / 2).div_euclid(DAY_MS);
-    let near = date(1970, 1, 1).saturating_add(days.days());
-    let begins = |day: &Date| begin(*day, local) <= at;
-    let all = [near.tomorrow().unwrap_or(near), near];
-    all.into_iter()
-        .find(begins)
-        .unwrap_or(near.yesterday().unwrap_or(near))
+    let days = (at + local_offset_ms(local, at)).div_euclid(DAY_MS);
+    date(1970, 1, 1).saturating_add(days.days())
 }
 
 /// When a day begins, in ms.

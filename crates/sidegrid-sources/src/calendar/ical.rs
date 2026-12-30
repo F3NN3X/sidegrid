@@ -28,20 +28,14 @@ pub enum LocalZone {
     Pinned(&'static str),
 }
 
+/// A TZID that resolved to a zone.
 #[derive(Debug, Clone, PartialEq)]
-enum ZoneKind {
+pub enum Zone {
     /// The literal "UTC": the wall time as it is.
     Utc,
     Named(TimeZone),
     /// A UTC offset written as the zone (`+01:00`), in seconds.
     Offset(i64),
-}
-
-/// A TZID that resolved to a zone, with the name as it was written.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Zone {
-    pub name: String,
-    kind: ZoneKind,
 }
 
 /// A parsed date or date-time: `wall` in `zone` (`None` = the server's local time).
@@ -246,13 +240,8 @@ fn civil_from_days(days: i64) -> (i64, i64, i64) {
     (yoe + era * 400 + i64::from(month <= 2), month, day)
 }
 
-/// `Date.UTC(year, month, day)` for whole numbers: a month or day out of range carries over, and years 0-99 mean 1900-1999.
+/// The time that a day begins at in UTC. A month (0-11) or day out of range carries over.
 fn date_utc(year: i64, month0: i64, day: i64) -> i64 {
-    let year = if (0..=99).contains(&year) {
-        year + 1900
-    } else {
-        year
-    };
     let total = year.saturating_mul(12).saturating_add(month0);
     let (y, m) = (total.div_euclid(12), total.rem_euclid(12));
     days_from_civil(y, m + 1, 1)
@@ -267,7 +256,7 @@ struct Civil {
     weekday: i64,
 }
 
-/// The UTC fields of a time (`getUTCFullYear`, `getUTCMonth` (0-11), `getUTCDate`, `getUTCDay`).
+/// The UTC fields of a time: the month from 0 to 11, the weekday from 0 (Sunday).
 fn civil(ms: i64) -> Civil {
     let days = ms.div_euclid(DAY_MS);
     let (year, month, date) = civil_from_days(days);
@@ -287,7 +276,7 @@ fn named_offset_ms(tz: &TimeZone, utc_ms: i64) -> i64 {
     i64::from(tz.to_offset(at).seconds()) * 1000
 }
 
-fn local_offset_ms(local: LocalZone, utc_ms: i64) -> i64 {
+pub fn local_offset_ms(local: LocalZone, utc_ms: i64) -> i64 {
     match local {
         #[cfg(test)]
         LocalZone::Pinned(name) => {
@@ -297,8 +286,8 @@ fn local_offset_ms(local: LocalZone, utc_ms: i64) -> i64 {
     }
 }
 
-/// The instant of a wall time as RFC 5545 and JavaScript's `new Date(y, m, d, ...)` read it: the earlier of two instants
-/// when the clock repeats, and moved on by the gap when the clock skips.
+/// The instant of a wall time as RFC 5545 reads it: the earlier of two instants when the clock repeats, and moved on by the
+/// gap when the clock skips.
 fn local_to_utc(wall: i64, offset_at: impl Fn(i64) -> i64) -> i64 {
     let before = offset_at(wall - DAY_MS);
     let after = offset_at(wall + DAY_MS);
@@ -355,16 +344,16 @@ fn parse_offset_zone(name: &str) -> Option<i64> {
     (hours <= 23 && minutes <= 59).then_some(sign * (hours * 3600 + minutes * 60))
 }
 
-/// A zone name the way `Intl.DateTimeFormat` takes it: an IANA name in any letter case, or a UTC offset.
-fn resolve_zone(name: &str) -> Option<ZoneKind> {
+/// The zone of a name: an IANA name in any letter case, or a UTC offset.
+fn resolve_zone(name: &str) -> Option<Zone> {
     if name == "UTC" {
-        return Some(ZoneKind::Utc);
+        return Some(Zone::Utc);
     }
     if let Some(offset) = parse_offset_zone(name) {
-        return Some(ZoneKind::Offset(offset));
+        return Some(Zone::Offset(offset));
     }
     let canonical = tz_names().get(&name.to_ascii_lowercase())?;
-    TimeZone::get(canonical).ok().map(ZoneKind::Named)
+    TimeZone::get(canonical).ok().map(Zone::Named)
 }
 
 /// A TZID as a zone, or `None` (then the time is read as the server's local time).
@@ -382,11 +371,10 @@ pub fn zone_of(tzid: &str) -> Option<Zone> {
     if name.len() > 128 {
         return None;
     }
-    let kind = resolve_zone(&name)?;
-    Some(Zone { name, kind })
+    resolve_zone(&name)
 }
 
-/// `tzid.replace(/^\/[^/]+\/[^/]+\//, "")`: a feed's own `/mozilla.org/20050126_1/` prefix.
+/// A TZID without a feed's own prefix, such as `/mozilla.org/20050126_1/`.
 fn strip_path_prefix(tzid: &str) -> &str {
     let Some(rest) = tzid.strip_prefix('/') else {
         return tzid;
@@ -408,10 +396,10 @@ pub fn to_instant(wall: i64, zone: Option<&Zone>, local: LocalZone) -> i64 {
     let Some(zone) = zone else {
         return local_to_utc(wall, |utc| local_offset_ms(local, utc));
     };
-    let offset = |utc: i64| match &zone.kind {
-        ZoneKind::Utc => 0,
-        ZoneKind::Named(tz) => named_offset_ms(tz, utc),
-        ZoneKind::Offset(seconds) => seconds * 1000,
+    let offset = |utc: i64| match zone {
+        Zone::Utc => 0,
+        Zone::Named(tz) => named_offset_ms(tz, utc),
+        Zone::Offset(seconds) => seconds * 1000,
     };
     local_to_utc(wall, offset)
 }
@@ -557,10 +545,7 @@ pub fn parse_time(value: &str, params: &Params) -> Option<Time> {
         .get("TZID")
         .filter(|tzid| !tzid.is_empty() && !z && !all_day);
     let zone = if z {
-        Some(Zone {
-            name: "UTC".into(),
-            kind: ZoneKind::Utc,
-        })
+        Some(Zone::Utc)
     } else {
         tzid.and_then(|tzid| zone_of(tzid))
     };
