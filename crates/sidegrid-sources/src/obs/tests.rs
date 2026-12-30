@@ -143,6 +143,34 @@ async fn exercise() {
 }
 
 #[test]
+fn a_counter_that_began_anew_and_a_microphone_that_is_gone_say_nothing() {
+    let mut live = live::Live::default();
+    let mut rate = |time: Value, bytes: Value| {
+        let data = json!({"outputActive":true,"outputDuration":time,"outputBytes":bytes});
+        live.reply(&json!({"requestId":"GetStreamStatus","responseData":data}));
+        let all = live.readings(true);
+        let rate = all.into_iter().find(|one| one.name == "obs.bitrate");
+        rate.unwrap().value
+    };
+    assert!(rate(json!(1000), json!(500_000)).is_null());
+    assert_eq!(rate(json!(2000), json!(1_000_000)), 4_000_000.0);
+    // The same moment told twice is no new one.
+    assert_eq!(rate(json!(2000), json!(1_000_000)), 4_000_000.0);
+    assert!(rate(json!(100), json!(2000)).is_null());
+    assert_eq!(rate(json!(1100), json!(127_000)), 1_000_000.0);
+    assert!(rate(Value::Null, Value::Null).is_null());
+    assert!(rate(json!(2100), json!(252_000)).is_null());
+
+    let row =
+        |name: &str, peak: f64| json!({"inputName":name,"inputLevelsMul":[[0.0, peak, peak]]});
+    live.meter(&json!([row("Desktop", 0.5)]), "Mic");
+    assert_eq!(live.heard, None);
+    // Silence is something that was measured.
+    live.meter(&json!([row("Desktop", 0.5), row("Mic", 0.0)]), "Mic");
+    assert_eq!(live.heard, Some(0.0));
+}
+
+#[test]
 fn a_saved_address_is_http_and_ws_is_allowed_too() {
     let to = |a: &str| socket_url(Which::Obs, a).map(|u| u.to_string());
     assert_eq!(

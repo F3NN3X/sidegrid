@@ -448,6 +448,19 @@ fn what_was_played_is_kept_and_goes_with_its_connection() {
     assert!(!file.exists());
 }
 
+/// The last game is asked for too, though no page shows it.
+#[test]
+fn achievements_are_there_with_nothing_else_of_steam_on_a_page() {
+    let accounts = accounts();
+    accounts.state().has_played = true;
+    let studio = Studio::start("reached", accounts.at, "steam");
+    studio.add(
+        &json!({ "for": "steam", "fields": { "account": ME }, "secrets": { "key": STEAM_KEY } }),
+    );
+    let _page = Page::open(&studio.server, "steam.achievements");
+    studio.value("steam.achievements", &|v| v == 50.0);
+}
+
 /// A display asks nobody but Sidegrid for them, and gets only those of a list that is on it.
 #[test]
 fn a_picture_of_a_friend_is_fetched_once_and_from_steam_alone() {

@@ -55,7 +55,8 @@ impl Group {
                 "steam.friend",
                 "steam.friend.game",
             ],
-            // Also what says whether the profile shows what is played, and with that whether the sessions are all there is.
+            // Also what says whether the profile shows what is played, and with that whether the sessions are all there is. And the last
+            // game, which the achievements are of while none is played.
             Self::Library => &[
                 "steam.recent.*",
                 "steam.recent",
@@ -71,6 +72,11 @@ impl Group {
                 "steam.icon",
                 "steam.played",
                 "steam.news",
+                "steam.unlocked",
+                "steam.all",
+                "steam.achievements",
+                "steam.latest",
+                "steam.latest.picture",
             ],
             Self::Owned => &[
                 "steam.games",
