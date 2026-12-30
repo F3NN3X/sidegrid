@@ -643,6 +643,38 @@ fn other_pcs_take_no_place_from_this_one() {
     assert_eq!(held.slots().len(), 28_000);
 }
 
+#[test]
+fn what_a_value_goes_to_is_read_with_it() {
+    let (values, root) = server("tops");
+    let plugin =
+        json!({ "values": { "done": { "max": "this.all" }, "all": {}, "share": { "max": 100 } } });
+    let mut known = known::Known::default();
+    let names = [
+        "media.position",
+        "pkg.acme.box.home.done",
+        "pkg.acme.box.home.share",
+    ];
+    let all: Vec<String> = names.map(String::from).into();
+    assert!(known.read_with(all.clone(), &all, &values));
+    assert_eq!(known.top(names[1]), None);
+    // The package comes only now.
+    values
+        .about
+        .brings([(&"acme.box".to_string(), &plugin)].into_iter());
+    assert!(known.read_with(all.clone(), &all, &values));
+    assert!(!known.read_with(all.clone(), &all, &values));
+    let tops = names.map(|name| known.top(name));
+    assert_eq!(
+        tops,
+        [Some("media.length"), Some("pkg.acme.box.home.all"), None]
+    );
+    values.publish("media", vec![Reading::new("media.length", 200)]);
+    known.look(&values);
+    assert_eq!(known.get("media.length"), Some(&json!(200)));
+    values.history.close();
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 /// An update opens a value that was private. What was read before that stays private, also what the old script says after it.
 #[test]
 fn what_was_private_when_it_was_read_never_reaches_a_remote() {

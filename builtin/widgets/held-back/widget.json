@@ -72,7 +72,7 @@
       "type": "number",
       "id": "lasts",
       "title": "Minimum duration",
-      "hint": "Show a cause only if it persists this long. Use 0 to show it immediately.",
+      "hint": "The first cause appears immediately. Another cause replaces it only after lasting this long.",
       "unit": "s",
       "min": 0,
       "max": 30,

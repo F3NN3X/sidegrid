@@ -879,6 +879,10 @@ impl Check<'_> {
                     for text in compared.into_iter().filter_map(Value::as_str) {
                         if text.contains('{') {
                             self.template(text, &join(at, key));
+                            let name = text.strip_prefix('{').and_then(|t| t.strip_suffix('}'));
+                            if let Some(name) = name.filter(|name| !name.contains(['{', '}'])) {
+                                self.decided_by(name, &join(at, key));
+                            }
                         }
                     }
                 }

@@ -1,7 +1,7 @@
 import { type CSSProperties, useContext, useEffect, useMemo, useRef } from "react";
 import type { Spectrum, SpectrumLook } from "../../../formats/types";
 import type { Scope } from "../../scope";
-import { Covered, Dark } from "../../seen";
+import { Behind, Covered, Dark } from "../../seen";
 import { TINTED } from "../../theme/tint";
 import type { Outfit } from "../../theme/wardrobe";
 import type { Look } from "../../values/readers";
@@ -94,7 +94,10 @@ function howOf(spec: Spectrum, scope: Scope): (look: Look) => How {
 
 /** Sound by pitch, up to 20 times a second, in the theme's own style. */
 export function SpectrumElement({ spec, scope }: { spec: Spectrum; scope: Scope }) {
-  const [isDark, isCovered, drawn] = [useContext(Dark), useContext(Covered), useRef<Bars>(undefined)];
+  const [isAway, drawn] = [
+    [useContext(Dark), useContext(Covered), useContext(Behind)].some(Boolean),
+    useRef<Bars>(undefined),
+  ];
   const ref = useMemo(
     () => (node: HTMLDivElement | null) => {
       if (!node) return undefined;
@@ -136,7 +139,7 @@ export function SpectrumElement({ spec, scope }: { spec: Spectrum; scope: Scope 
   );
   // Another drawing has to be told as well.
   // biome-ignore lint/correctness/useExhaustiveDependencies: see above.
-  useEffect(() => drawn.current?.away(isDark || isCovered), [isDark, isCovered, ref]);
+  useEffect(() => drawn.current?.away(isAway), [isAway, ref]);
   return (
     <div
       className="spectrum"

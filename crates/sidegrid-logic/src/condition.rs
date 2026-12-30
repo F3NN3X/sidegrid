@@ -1,7 +1,9 @@
 //! Whether a condition holds, and which names it reads. Held to the same cases as `web/engine/logic/condition.ts`.
 use crate::values::{Values, known};
 use serde_json::Value;
-use sidegrid_formats::types::{Bound, Condition, ConditionOneOrMore, ConditionScalar};
+use sidegrid_formats::types::{
+    Bound, ComparisonHas, Condition, ConditionOneOrMore, ConditionScalar,
+};
 
 fn truthy(value: Option<&Value>) -> bool {
     match known(value) {
@@ -99,7 +101,40 @@ fn scalars(items: &ConditionOneOrMore) -> &[ConditionScalar] {
     }
 }
 
-fn is_one(value: &Value, one: &ConditionScalar) -> bool {
+/// The value that what is compared with stands for: "{media.album}" is the album. None: it is itself.
+fn name_in(what: &str) -> Option<&str> {
+    let name = what.strip_prefix('{')?.strip_suffix('}')?;
+    (!name.is_empty() && !name.contains(['{', '}'])).then_some(name)
+}
+
+/// A value as JavaScript writes it as a text. One that isn't known is an empty one.
+fn as_text(value: Option<&Value>) -> String {
+    match value {
+        None | Some(Value::Null) => String::new(),
+        Some(Value::Bool(so)) => so.to_string(),
+        Some(Value::Number(n)) => n.as_f64().map(js_number).unwrap_or_default(),
+        Some(Value::String(text)) => text.clone(),
+        Some(Value::Array(all)) => {
+            let all: Vec<_> = all.iter().map(|one| as_text(Some(one))).collect();
+            all.join(",")
+        }
+        Some(Value::Object(_)) => "[object Object]".into(),
+    }
+}
+
+/// Whether it is this one, or the value this one names: any of them when that is a list.
+fn is_one(value: &Value, one: &ConditionScalar, now: &dyn Values) -> bool {
+    if let ConditionScalar::String(what) = one
+        && let Some(name) = name_in(what)
+    {
+        return match now.get(name) {
+            Some(Value::Array(all)) => {
+                let is_plain = !matches!(value, Value::Array(_) | Value::Object(_));
+                is_plain && all.iter().any(|one| same(value, one))
+            }
+            other => value.as_str() == Some(as_text(other).as_str()),
+        };
+    }
     match (value, one) {
         (Value::Number(n), ConditionScalar::Number(x)) => n.as_f64() == Some(*x),
         (Value::String(a), ConditionScalar::String(b)) => a == b,
@@ -155,13 +190,13 @@ pub fn holds(condition: &Condition, now: &dyn Values, before: Option<&dyn Values
             }
             if is
                 .as_ref()
-                .is_some_and(|is| !scalars(is).iter().any(|one| is_one(current, one)))
+                .is_some_and(|is| !scalars(is).iter().any(|one| is_one(current, one, now)))
             {
                 return false;
             }
             if not
                 .as_ref()
-                .is_some_and(|not| scalars(not).iter().any(|one| is_one(current, one)))
+                .is_some_and(|not| scalars(not).iter().any(|one| is_one(current, one, now)))
             {
                 return false;
             }
@@ -176,8 +211,11 @@ pub fn holds(condition: &Condition, now: &dyn Values, before: Option<&dyn Values
             }
             if let Some(needle) = has {
                 let needle = match needle {
-                    sidegrid_formats::types::ComparisonHas::Number(n) => js_number(*n),
-                    sidegrid_formats::types::ComparisonHas::String(text) => text.clone(),
+                    ComparisonHas::Number(n) => js_number(*n),
+                    ComparisonHas::String(text) => match name_in(text) {
+                        Some(name) => as_text(now.get(name)),
+                        None => text.clone(),
+                    },
                 };
                 if !contains(current, &needle) {
                     return false;
@@ -210,6 +248,9 @@ pub fn names_in(condition: &Condition) -> Vec<String> {
                 value,
                 above,
                 below,
+                is,
+                not,
+                has,
                 ..
             } => {
                 add(value.as_str());
@@ -217,6 +258,18 @@ pub fn names_in(condition: &Condition) -> Vec<String> {
                     if let Bound::ValueName(name) = bound {
                         add(name.as_str());
                     }
+                }
+                for one in [is, not].into_iter().flatten().flat_map(scalars) {
+                    if let ConditionScalar::String(what) = one
+                        && let Some(name) = name_in(what)
+                    {
+                        add(name);
+                    }
+                }
+                if let Some(ComparisonHas::String(what)) = has
+                    && let Some(name) = name_in(what)
+                {
+                    add(name);
                 }
             }
             Condition::AllOf { all: parts } | Condition::AnyOf { any: parts } => {

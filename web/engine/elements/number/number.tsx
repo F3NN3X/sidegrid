@@ -94,7 +94,8 @@ function changeOf({ number, change, ...differs }: NumberSpec, key: string, scope
     const before = firstOf(points, from, to);
     const per = before && typeof now.value === "number" ? ((now.value - before) / Math.abs(before)) * 100 : Number.NaN;
     const by = Math.min(Math.round(Math.abs(per)), MOST);
-    const [text, unit] = by >= 1 ? [`${per > 0 ? "▲" : "▼"} ${by}`, "%"] : ["", ""];
+    // Half a per cent isn't rounded up to one: under one nothing is said.
+    const [text, unit] = Math.abs(per) >= 1 ? [`${per > 0 ? "▲" : "▼"} ${by}`, "%"] : ["", ""];
     const widest = (): [string, string] => [`▲ ${MOST}`, "%"];
     return { ...now, ...MISSING, value: per, text, unit, state: "normal", role: "lit", ends: {}, widest };
   };

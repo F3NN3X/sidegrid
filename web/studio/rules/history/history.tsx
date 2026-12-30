@@ -42,7 +42,7 @@ export function HistoryTab() {
     const rows = shown.map((row) => [
       row.title,
       SEVERITIES.find(({ value }) => value === row.severity)?.title ?? row.severity,
-      words(row.text),
+      words(row.text, row.started),
       stamp(row.started),
       stamp(row.ended),
       stamp(row.seen),
@@ -119,7 +119,7 @@ interface RowProps {
 
 function Row({ row, isThere, words, timeOf }: RowProps) {
   const { alert, title, severity, text, started, test } = row;
-  const said = words(text);
+  const said = words(text, started);
   const how = [endedOf(row, timeOf), test && "Test alert"].filter(Boolean).join(" · ");
   const inside = (
     <>

@@ -281,7 +281,7 @@ Something that is true or not. A name alone: there is one, and it isn't empty, o
 What a value is, held against something. More than one of these: all of them.
 
 - `value` (ValueName, needed): The value that is looked at.
-- `is` (text, number or `true` or `false` or list of text, number or `true` or `false`): It is this, or one of these. A setting with several choices stands for all of them: "{set.devices}".
+- `is` (text, number or `true` or `false` or list of text, number or `true` or `false`): It is this, or one of these. A name in braces stands for what that value is now, and for all of them when it is a list or a setting with several choices: "{set.devices}".
 - `not` (text, number or `true` or `false` or list of text, number or `true` or `false`): It is none of these.
 - `above` (number, `auto` or ValueName): More than this.
 - `below` (number, `auto` or ValueName): Less than this.

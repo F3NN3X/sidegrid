@@ -18,7 +18,12 @@ pub fn row_of(name: &str) -> Option<(&str, &str, &str)> {
 #[derive(Default)]
 pub struct Known {
     of: Stands,
+    /// What was asked for.
+    asked: Vec<String>,
+    /// Those, and the tops.
     names: Vec<String>,
+    /// What says how high some of them go.
+    tops: HashMap<String, String>,
     /// The version in which each was last copied, 0 when it wasn't there.
     seen: HashMap<String, u64>,
     values: HashMap<String, Value>,
@@ -42,6 +47,10 @@ impl Known {
         self.units.get(name).map(String::as_str)
     }
 
+    pub fn top(&self, name: &str) -> Option<&str> {
+        self.tops.get(name).map(String::as_str)
+    }
+
     pub fn called(&self, name: &str) -> Called {
         self.called.get(name).cloned().unwrap_or_default()
     }
@@ -53,9 +62,24 @@ impl Known {
 
     /// Reads these from now on, and has the sources read them all the time. Whether they are others than before.
     pub fn read(&mut self, names: Vec<String>, values: &Values) -> bool {
-        if names == self.names {
+        self.read_with(names, &[], values)
+    }
+
+    /// The same, with what these of them go to: `left`. That can be known only later, as of a package that comes.
+    pub fn read_with(&mut self, names: Vec<String>, left: &[String], values: &Values) -> bool {
+        let top = |name: &String| Some((name.clone(), values.top(name)?));
+        let tops: HashMap<_, _> = left.iter().filter_map(top).collect();
+        if names == self.asked && tops == self.tops {
             return false;
         }
+        self.names.clone_from(&names);
+        for top in tops.values() {
+            if !self.names.contains(top) {
+                self.names.push(top.clone());
+            }
+        }
+        (self.asked, self.tops) = (names, tops);
+        let names = &self.names;
         let lists = names
             .iter()
             .filter_map(|n| row_of(n))
@@ -65,7 +89,6 @@ impl Known {
         values.stand(self.of, all);
         self.values.retain(|name, _| names.contains(name));
         self.seen.retain(|name, _| names.contains(name));
-        self.names = names;
         self.look(values);
         self.call(values);
         true

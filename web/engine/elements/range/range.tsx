@@ -6,7 +6,7 @@ import { common } from "../common";
 
 /** How much farther than the highest a scale goes that has no top of its own. */
 const ABOVE = 1.1;
-const numberIn = (one: Shown) => (typeof one.value === "number" ? one.value * one.how.times : undefined);
+const numberIn = (one: Shown) => (typeof one.value === "number" ? one.value : undefined);
 
 /** The scale of the values themselves. */
 function scaleOf(all: Shown[]): [low: number | undefined, high: number | undefined] {

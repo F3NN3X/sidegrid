@@ -33,7 +33,7 @@ export function Open({ now, timeOf, onFail }: Pick<Props, "now" | "timeOf" | "on
       <h3>Active alerts</h3>
       <ul>
         {now.open.map(({ id, title, severity, text, since, test }) => {
-          const said = words(text);
+          const said = words(text, since);
           return (
             <li key={id}>
               <Dot state={colorOf(severity)} />

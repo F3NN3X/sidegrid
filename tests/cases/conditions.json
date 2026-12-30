@@ -350,5 +350,48 @@
     "values": {},
     "names": ["a", "b", "c"],
     "is": false
+  },
+
+  {
+    "about": "is: what another value has",
+    "when": { "value": "a", "is": "{b.c}" },
+    "values": { "a": "Blue", "b.c": "Blue" },
+    "is": true
+  },
+  {
+    "about": "is: what another value has, which is another one",
+    "when": { "value": "a", "is": ["x", "{b.c}"] },
+    "values": { "a": "Blue", "b.c": "Red" },
+    "is": false
+  },
+  {
+    "about": "is: any of the list that another value has",
+    "when": { "value": "a", "is": "{b.c}" },
+    "values": { "a": 2, "b.c": [1, 2] },
+    "is": true
+  },
+  {
+    "about": "not: what another value has",
+    "when": { "value": "a", "not": "{b.c}" },
+    "values": { "a": "Blue", "b.c": "Blue" },
+    "is": false
+  },
+  {
+    "about": "not: any of the list that another value has",
+    "when": { "value": "a", "not": "{b.c}" },
+    "values": { "a": "Blue", "b.c": ["Red", "Green"] },
+    "is": true
+  },
+  {
+    "about": "has: the number that another value has",
+    "when": { "value": "a", "has": "{b.c}" },
+    "values": { "a": "Take 5", "b.c": 5.0 },
+    "is": true
+  },
+  {
+    "about": "is: a text with more than a name is itself",
+    "when": { "value": "a", "is": "{b.c}!" },
+    "values": { "a": "Blue!", "b.c": "Blue" },
+    "is": false
   }
 ]
