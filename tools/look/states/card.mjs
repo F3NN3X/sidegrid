@@ -378,5 +378,5 @@ export const states = [
       await drawn(p);
     },
   }),
-  at("value", { name: "page", act: (p) => button(p, "Fit").or(p.locator("body")).first().waitFor() }),
+  at("value", { name: "page", act: undefined }),
 ];

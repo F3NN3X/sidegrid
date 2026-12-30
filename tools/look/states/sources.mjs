@@ -1,4 +1,4 @@
-import { button, LONG, otherPcs, range, text, withOtherPcs } from "../made-up.mjs";
+import { button, LONG, otherPcs, range, stream, text, withOtherPcs } from "../made-up.mjs";
 
 const OFF = { fields: {}, secrets: [], version: "1" };
 const connections = [
@@ -20,22 +20,11 @@ const values = {
   "deck.one.keys": keys(15),
   "deck.two.keys": keys(16),
 };
-const live = [
-  ["open", { connection: "made-up", version: 1, every: 10_000 }],
-  ["values", { at: 0, full: true, set: values }],
-]
-  .map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
-  .join("");
+const live = stream(["values", { at: 0, full: true, set: values }]);
 
 /** How the sources are doing, said once. */
 const doing = (sources, set = {}) =>
-  [
-    ["open", { connection: "made-up", version: 1, every: 10_000 }],
-    ["sources", { full: true, sources }],
-    ["values", { at: 0, full: true, set }],
-  ]
-    .map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
-    .join("");
+  stream(["sources", { full: true, sources }], ["values", { at: 0, full: true, set }]);
 const main = { address: "http://127.0.0.1:5000", title: "Rust Panel 1.2", main: true, answers: true };
 const other = { address: "http://infopanel-2.localhost", title: "InfoPanel 2.0.0", main: false, answers: true };
 const uses = [

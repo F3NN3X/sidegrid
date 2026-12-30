@@ -577,7 +577,6 @@ const PATTERN_WORDS = {
   "^\\{[a-z0-9-]+\\}$": "`{option}`",
   "^sha256:[0-9a-f]{64}$": "`sha256:` and 64 hex digits",
   "^[a-z]{2}(-[A-Z]{2})?$": "a language such as `en` or `en-GB`",
-  "^[A-Za-z0-9+/_-]{40,120}={0,2}$": "a public key, as its signer gives it: letters, digits and `+ / - _`",
   "^https?://\\S+$": "a web address starting with `http://` or `https://`",
   "^https://\\S+$": "a web address starting with `https://`",
 };

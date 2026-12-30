@@ -3,8 +3,8 @@
 //   node tools/formats.mjs          writes them
 //   node tools/formats.mjs --check  writes nothing, exits 1 when one is out of date
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, posix, relative } from "node:path";
+import { existsSync, globSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compile } from "json-schema-to-typescript";
 
@@ -22,19 +22,9 @@ const pascal = (name) =>
     .map((w) => w[0].toUpperCase() + w.slice(1))
     .join("");
 
-function schemaFiles(dir) {
-  return readdirSync(dir, { withFileTypes: true })
-    .sort((a, b) => (a.name < b.name ? -1 : 1))
-    .flatMap((e) =>
-      e.isDirectory()
-        ? schemaFiles(join(dir, e.name))
-        : e.name.endsWith(".schema.json")
-          ? [relative(schemasDir, join(dir, e.name)).replaceAll("\\", "/")]
-          : [],
-    );
-}
-
-const files = schemaFiles(schemasDir);
+const files = globSync("**/*.schema.json", { cwd: schemasDir })
+  .map((f) => f.replaceAll("\\", "/"))
+  .sort();
 const sources = Object.fromEntries(files.map((f) => [f, JSON.parse(readFileSync(join(schemasDir, f), "utf8"))]));
 const titleOf = Object.fromEntries(files.map((f) => [f, sources[f].title]));
 

@@ -1,4 +1,4 @@
-import { button, LONG, text } from "../made-up.mjs";
+import { button, LONG, stream, text } from "../made-up.mjs";
 
 const monitors = [
   { title: "Example 27", width: 2560, height: 1440, path: "made-up-1", main: true, shared: false },
@@ -29,13 +29,12 @@ const readers = {
   "sensor-api": { state: "stopped", code: "not-found", say: "Neither answers." },
   clock: { state: "ok" },
 };
-const doing = [
-  ["open", { connection: "made-up", version: 1, every: 10_000 }],
+const doing = stream(
   ["sources", { full: true, sources: readers }],
   ["values", { at: 0, full: true, set: { now: Date.now() } }],
-];
+);
 const noSensors = {
-  "/api/live": { events: doing.map(([name, data]) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`).join("") },
+  "/api/live": { events: doing },
   "/api/sensor-programs": { programs: [] },
   "/api/files/settings": { format: 1 },
 };

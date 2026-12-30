@@ -114,3 +114,40 @@ export const withOtherPcs = (all) => ({
       })),
   ],
 });
+
+/** What the server says on its live line: each event by its name, after the one that it opens with. */
+export const stream = (...events) =>
+  [["open", { connection: "made-up", version: 1, every: 10_000 }], ...events]
+    .map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
+    .join("");
+
+/** A screen as wide as a bar, with a rail for its pages. */
+export const barScreen = (title, pages, more) => ({
+  format: 1,
+  title,
+  size: { width: 1920, height: 550 },
+  grid: { columns: 12, rows: 12, gap: 8, pad: 8 },
+  theme: "sidegrid/classic",
+  pages,
+  pinned: [{ id: "rail", edge: "left", size: 72, rail: [{ pages: true }] }],
+  ...more,
+});
+
+/** A taller one, in the theme it is asked in. */
+export const tallScreen = (title, theme, pages) => ({
+  format: 1,
+  title,
+  size: { width: 1920, height: 720 },
+  grid: { columns: 12, rows: 12, gap: 8, pad: 8 },
+  theme,
+  pages,
+});
+
+/** Two places that weather can be of. */
+export const places = {
+  "/api/connections": {
+    connections: ["Oslo", LONG.slice(0, 40)].map((title, i) => ({
+      ...{ id: `place-${i}`, title, for: "weather", state: "ok", fields: {}, secrets: [], version: "1" },
+    })),
+  },
+};

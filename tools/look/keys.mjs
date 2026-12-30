@@ -35,33 +35,7 @@ const SAYS = {
 
 /** Runs in the page before anything is pressed: what helps to look at one control. */
 function helpers() {
-  const brush = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-  const known = new Map();
-  const numbers = (color) => {
-    if (!known.has(color)) known.set(color, read(color));
-    return known.get(color);
-  };
-  const read = (color) => {
-    brush.clearRect(0, 0, 1, 1);
-    brush.fillStyle = color;
-    brush.fillRect(0, 0, 1, 1);
-    const [r, g, b, a] = brush.getImageData(0, 0, 1, 1).data;
-    return [r, g, b, a / 255];
-  };
-  const over = ([r, g, b, a], under) => [r, g, b].map((c, i) => c * a + under[i] * (1 - a));
-  const behind = (e) => {
-    const layers = [];
-    for (let at = e; at; at = at.parentElement) {
-      const color = numbers(getComputedStyle(at).backgroundColor);
-      if (color[3] > 0) layers.push(color);
-      if (color[3] === 1) break;
-    }
-    return layers.reduceRight((under, layer) => over(layer, under), [255, 255, 255]);
-  };
-  const light = (color) => {
-    const [r, g, b] = color.map((c) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
+  const { numbers, over, behind, light } = window.looking;
   const contrast = (color, back) => {
     const [a, b] = [light(over(numbers(color), back)), light(back)].sort((x, y) => y - x);
     return (a + 0.05) / (b + 0.05);
@@ -311,7 +285,6 @@ export async function walk(state, open) {
       await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
       const at = await page.evaluate(() => window.keysLook.step());
       add(at.said);
-      if (process.env.KEYS_TRACE) console.log("   ", stops, at.isBody ? "nothing" : at.name, at.isKnown ? "again" : "");
       if (at.isKnown) isTwice += 1;
       else if (!at.isBody) {
         isTwice = 0;

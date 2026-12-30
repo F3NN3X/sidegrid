@@ -12,7 +12,7 @@ import { pathToFileURL } from "node:url";
 import { chromium } from "@playwright/test";
 import { build } from "vite";
 import { giveToken, ownServer } from "../tests/e2e/server.mjs";
-import { findings } from "./look/findings.mjs";
+import { colours, findings } from "./look/findings.mjs";
 import * as keys from "./look/keys.mjs";
 import { sensors } from "./look/made-up.mjs";
 import { lookOver } from "./look/over.mjs";
@@ -119,6 +119,7 @@ async function open(state, options) {
   page.setDefaultTimeout(15_000);
   const wrong = [];
   page.on("pageerror", (error) => wrong.push(`an error: ${error.message}`));
+  await page.addInitScript(colours);
   for (const [path, answer] of Object.entries(state.answers ?? {}))
     await page.route(
       (url) => url.pathname === path,

@@ -1,4 +1,4 @@
-import { button, LONG, range } from "../made-up.mjs";
+import { button, LONG, range, stream } from "../made-up.mjs";
 
 const card = (id, widget, at) => ({ id, widget: `sidegrid/${widget}`, at });
 const page = (id, title, cards) => ({ id, title, cards });
@@ -91,14 +91,7 @@ const inFront = {
     { id: "front", when: { value: "programs.front", is: "Video Editor" }, page: "gaming" },
   ]),
   "/api/rules": said([{ id: "front" }], ["front"], [left]),
-  "/api/live": {
-    events: [
-      ["open", { connection: "made-up", version: 1, every: 10_000 }],
-      ["values", { at: 0, full: true, set: running }],
-    ]
-      .map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
-      .join(""),
-  },
+  "/api/live": { events: stream(["values", { at: 0, full: true, set: running }]) },
 };
 const hidden = (all) => ({
   ...all,
@@ -137,10 +130,6 @@ const rows = scenes.map(({ id, title, icon = null }) => ({
   ...{ id, name: title, icon, state: "ready", text: null },
   ...stands[id],
 }));
-const live = [
-  ["open", { connection: "made-up", version: 1, every: 10_000 }],
-  ["values", { at: 0, full: true, set: { "scenes.list": rows } }],
-];
 const ofScenes = {
   ...answers(left),
   "/api/files/scenes": { format: 1, scenes },
@@ -150,9 +139,7 @@ const ofScenes = {
       ...{ locked: false, brightness: 80, island: true },
     })),
   },
-  "/api/live": {
-    events: live.map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`).join(""),
-  },
+  "/api/live": { events: stream(["values", { at: 0, full: true, set: { "scenes.list": rows } }]) },
 };
 
 const at = (name, more) => ({
