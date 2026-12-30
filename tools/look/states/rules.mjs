@@ -128,6 +128,13 @@ const scenes = [
     ...{ id: "work", title: "Work" },
     steps: [did({ do: "monitors.arrange", with: { arrangement: "m1" } })],
   },
+  {
+    ...{ id: "quiet", title: "Quiet while live", when: { all: ["obs.streaming", load] }, for: 10, back: true },
+    steps: [
+      did({ do: "audio.mute", with: { channel: "input:0" } }),
+      did({ do: "audio.level", with: { channel: "output:0", value: 20 } }),
+    ],
+  },
 ];
 const stands = {
   stream: { state: "running", text: "Step 2 of 5" },
@@ -265,6 +272,18 @@ export const states = [
     answers: ofScenes,
     until: (p) => button(p, "Try it"),
     act: (p) => p.getByText("Set the wallpaper").first().click(),
+  }),
+  at("scene-itself", {
+    at: "rules/scenes/quiet",
+    answers: ofScenes,
+    until: (p) => button(p, "Try it"),
+    act: (p) => p.getByText("Mute").first().click(),
+  }),
+  at("scene-itself-add", {
+    at: "rules/scenes/quiet",
+    answers: ofScenes,
+    until: (p) => button(p, "Try it"),
+    act: (p) => button(p, "Next action").click(),
   }),
   at("scene-monitors", {
     at: "rules/scenes/work",

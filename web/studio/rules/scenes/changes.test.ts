@@ -1,7 +1,9 @@
 import { expect, it } from "vitest";
+import itself from "../../../../tests/cases/by-itself.json";
 import cases from "../../../../tests/cases/goes-back.json";
-import type { Scene, Scenes } from "../../../formats/types.ts";
-import { addScene, addStep, idOf, NONE, onScene, pagesOf, waiting } from "./changes.ts";
+import type { Action, Scene, Scenes } from "../../../formats/types.ts";
+import { notByItself } from "../../pick/action/itself.ts";
+import { addScene, addStep, idOf, muting, NONE, onScene, onWhen, pagesOf, waiting } from "./changes.ts";
 import { goesBack } from "./goes-back.ts";
 
 it("a scene is made with an id of its own, and its steps are added", () => {
@@ -20,6 +22,22 @@ it("each step says whether it can go back, as the server does it", () => {
   for (const name of ["pkg.acme.house.light", "obs.scene", "obs.record", "programs.start", "audio.solo", "screen.lock"])
     expect(goesBack({ do: name })).toBe(false);
   expect(goesBack({ page: "main" }) && goesBack({ screen: "mine/desk" })).toBe(true);
+});
+
+it("what runs by itself does only what the server lets it, and opens no microphone", () => {
+  expect((itself.may as unknown as Action[]).filter(notByItself)).toEqual([]);
+  expect((itself.not as unknown as Action[]).filter((one) => !notByItself(one))).toEqual([]);
+  const mute = { do: "audio.mute", with: { channel: "input:0" } } as Action;
+  expect(notByItself(muting(mute))).toBeUndefined();
+});
+
+it("a scene that no longer runs by itself has nothing left of it", () => {
+  const scene = { id: "a", title: "A", steps: [] } as Scene;
+  const own = onWhen("obs.streaming" as Scene["when"])(scene) as Scene;
+  expect(own.back).toBe(true);
+  const stays = { ...own, back: undefined, for: 9 };
+  expect(onWhen("obs.muted" as Scene["when"])(stays)).toEqual({ ...scene, when: "obs.muted", for: 9 });
+  expect(onWhen(undefined)(own)).toEqual(scene);
 });
 
 it("a step never waits longer than the file can have", () => {

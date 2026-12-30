@@ -3,7 +3,9 @@
 use super::{Ctx, items, text, unique};
 use crate::explain::join;
 use crate::finding::{Rule, Sink};
-use crate::foreign::{ARRANGE_MONITORS, BACK_SCENE, SET_WALLPAPER, START_GAME, STOP_SCENE};
+use crate::foreign::{
+    ARRANGE_MONITORS, BACK_SCENE, SET_WALLPAPER, START_GAME, STOP_SCENE, not_by_itself,
+};
 use crate::names::{Slot, slots};
 use crate::screen::Scene;
 use crate::used::Used;
@@ -36,13 +38,19 @@ fn one(scene: &Value, at: &str, ctx: &Ctx<'_>, sink: &mut Sink) {
             "let some of them wait less",
         );
     }
+    if let Some(when) = scene.get("when") {
+        let (at, mut used) = (join(at, "when"), Used::default());
+        widget::rule_condition(when, ctx.scope, ctx.scene, &at, &mut used, sink);
+    }
     // Which screen a display shows then isn't known here, so whether that has the page isn't wrong or right.
     let pages = steps.iter().map(|step| text(&step["do"], "page"));
     let around = Scene::new(ctx.scene.around, pages.map(str::to_string).collect());
     for (i, step) in steps.iter().enumerate() {
         let at = format!("{}[{i}].do", join(at, "steps"));
         let action = &step["do"];
-        if let Some((problem, fix)) = not_here(action) {
+        let begins = scene.get("when").is_some();
+        let not = not_here(action).or_else(|| not_by_itself(action).filter(|_| begins));
+        if let Some((problem, fix)) = not {
             sink.error(Rule::Meaning, &at, problem, fix);
             continue;
         }

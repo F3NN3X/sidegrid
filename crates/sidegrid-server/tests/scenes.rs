@@ -567,3 +567,39 @@ fn a_long_scene_that_fails_says_so_on_the_display() {
     }
     assert!(said.contains("event: failed"), "{said}");
 }
+
+/// Nothing of this PC is touched: a copy for trying out has no wallpaper to set. So the step fails, and that it was tried is what counts.
+#[test]
+fn a_scene_begins_by_itself_and_then_does_only_what_needs_nobody() {
+    let server = Server::start("scenes-itself");
+    let wait = json!({ "id": "long", "title": "Long", "steps": [{ "do": { "page": "two" }, "wait": 60 }] });
+    let paper = json!({ "do": "wallpaper.set", "with": { "picture": "mine/none.jpg" } });
+    let runs = json!({ "value": "scenes.list.long.state", "is": "running" });
+    let itself = json!({ "id": "itself", "title": "Itself", "when": runs, "for": 0, "steps": [{ "do": paper }] });
+    let mut bad = itself.clone();
+    bad["steps"][0]["do"] = json!({ "do": "programs.start", "with": { "program": "stranger" } });
+    let file = |own: &Value| json!({ "format": 1, "scenes": [wait, own] });
+    let refused = file(&bad).to_string();
+    let to = [("If-None-Match", "*")];
+    let refused = server.as_app("PUT", "/api/files/scenes", &to, refused.as_bytes());
+    assert_eq!(refused.status, 422);
+    put(&server, "/api/files/scenes", &file(&itself));
+    assert_eq!(stands(&server, "itself").0, "ready");
+
+    let own = json!({ "do": "scenes.run", "with": { "scene": "long" }, "confirmed": true });
+    let stop = json!({ "do": "scenes.stop", "with": { "scene": "long" } });
+    let app = |body: &Value| server.as_app("POST", "/api/do", &[], body.to_string().as_bytes());
+    let press = std::thread::scope(|all| {
+        let press = all.spawn(|| app(&own).status);
+        let until = Instant::now() + PATIENCE;
+        while stands(&server, "itself").0 != "failed" {
+            assert!(Instant::now() < until, "it never began");
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        assert_eq!(app(&stop).status, 202);
+        press.join().expect("an answer")
+    });
+    assert_eq!(press, 502, "it was stopped");
+    let (_, text) = stands(&server, "itself");
+    assert!(text.starts_with("Step 1 of 1: "), "{text}");
+}

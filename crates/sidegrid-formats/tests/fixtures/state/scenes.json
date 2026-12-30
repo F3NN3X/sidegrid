@@ -13,6 +13,14 @@
         { "do": { "page": "pc" } }
       ]
     },
-    { "id": "empty", "title": "Nothing yet", "steps": [] }
+    { "id": "empty", "title": "Nothing yet", "steps": [] },
+    {
+      "id": "quiet",
+      "title": "Quiet while live",
+      "when": { "all": ["obs.streaming", "!obs.muted"] },
+      "for": 10,
+      "back": true,
+      "steps": [{ "do": { "do": "audio.mute", "with": { "channel": "output:0", "on": true } } }]
+    }
   ]
 }

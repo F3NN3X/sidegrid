@@ -1,9 +1,10 @@
 // What can be done with the scenes. Each finds its scene by id, also when somebody else changed the others. Pure.
-import type { Action, Page, Scene, SceneStep, Scenes } from "../../../formats/types.ts";
+import type { Action, Condition, Page, Scene, SceneStep, Scenes } from "../../../formats/types.ts";
 import type { Around } from "../../draw/around.ts";
 import type { Change } from "../../files/document.ts";
 import { put } from "../../files/fields.ts";
 import { GONE, type ListChange } from "../../form/settings.ts";
+import { notByItself } from "../../pick/action/itself.ts";
 import { newId } from "../../pick/program/list.ts";
 
 /** As many as the file can have, and a scene. */
@@ -48,6 +49,23 @@ export const onSteps =
   };
 
 export const addStep = (action: Action) => onSteps((all) => [...all, { do: action }]);
+
+/** In a scene that begins by itself: what can be a microphone is only muted there. */
+export const muting = (action: Action): Action =>
+  notByItself(action) === "microphone" && "do" in action ? { ...action, with: { ...action.with, on: true } } : action;
+
+/** What it waits for to begin by itself. A new one goes back too, and without one nothing of that is left. */
+export const onWhen =
+  (when: Condition | undefined): OnScene =>
+  ({ when: before, for: lasts, back, ...scene }) =>
+    when === undefined
+      ? scene
+      : {
+          ...scene,
+          when,
+          ...(lasts !== undefined && { for: lasts }),
+          ...((before === undefined || back) && { back: true }),
+        };
 
 /** Seconds before this step, as many as are left for it. */
 export function waiting(scene: Scene, at: number, wait: number | undefined): SceneStep {

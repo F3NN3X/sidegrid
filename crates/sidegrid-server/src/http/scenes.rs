@@ -1,5 +1,6 @@
 //! Scenes: several actions with one name, done one after another here and not on a page, so the rest is done also when the page is gone.
-//! A scene brings no permission of its own: each step is held to what it is held to anywhere. What it changed can go back ([`back`]).
+//! A scene brings no permission of its own: each step is held to what it is held to anywhere. What it changed can go back ([`back`]), and it
+//! can begin by itself ([`itself`]).
 use super::Shared;
 use super::answer::Wrong;
 use super::display;
@@ -12,15 +13,21 @@ use crate::values::commands::{NotDone, check, declared};
 use crate::values::known::Known;
 use axum::http::StatusCode;
 use serde_json::{Map, Value, json};
-use sidegrid_formats::foreign::{ARRANGE_MONITORS, SET_WALLPAPER, is_bound, is_for_audience};
+use sidegrid_formats::foreign::{
+    ARRANGE_MONITORS, SET_WALLPAPER, is_bound, is_for_audience, not_by_itself,
+};
 use sidegrid_formats::types::{Scene, SceneStep, SceneStepElse, Scenes as File};
 use sidegrid_sources::Found;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 use tokio::sync::watch;
 
 mod back;
+mod itself;
+
+use itself::Touch;
+pub use itself::follow as by_themselves;
 
 /// The commands, and what they are given.
 pub use sidegrid_formats::foreign::{BACK_SCENE as BACK, RUN_SCENE as RUN, STOP_SCENE as STOP};
@@ -77,18 +84,49 @@ struct Inside {
     kept: HashMap<String, back::Kept>,
 }
 
-/// The second is held while what goes back is written, so that the newest is written last.
 #[derive(Default)]
-pub struct Scenes(Mutex<Inside>, Mutex<()>);
+pub struct Scenes {
+    inside: Mutex<Inside>,
+    /// Held while what goes back is written, so that the newest is written last.
+    writes: Mutex<()>,
+    /// Those that begin by themselves. The first can be taken while it is held, and never the other way round.
+    itself: Mutex<itself::Itself>,
+    /// They are others, or somebody did something with one.
+    news: watch::Sender<()>,
+}
 
 impl Scenes {
     fn lock(&self) -> MutexGuard<'_, Inside> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        self.inside.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn itself(&self) -> MutexGuard<'_, itself::Itself> {
+        self.itself.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Somebody ran it, or had it stop or go back.
+    fn touched(&self, id: &str, how: Touch) {
+        self.itself().touched(id, how);
+        self.news.send_replace(());
+    }
+
+    /// Those that run, or that changed something that can still go back.
+    fn open(&self) -> HashSet<String> {
+        let own = self.lock();
+        let can = own.kept.iter().filter(|(_, kept)| back::can(kept));
+        let can = can.map(|(id, _)| id);
+        can.chain(own.running.keys()).cloned().collect()
+    }
+
+    fn scene(&self, id: &str) -> Option<Scene> {
+        let own = self.lock();
+        own.all.iter().find(|scene| *scene.id == *id).cloned()
     }
 
     /// Reads what was kept to go back from before this start. To be done once, before they are looked at.
     pub fn remember(&self, store: &Store) {
         self.lock().kept = back::read(store);
+        self.itself().remember(store);
     }
 
     /// Reads them again, has the values say which there are, and ends those that aren't there any more. Whether they can be read: if not,
@@ -110,8 +148,11 @@ impl Scenes {
         for (_, run) in own.running.iter().filter(|(id, _)| !is_there(id)) {
             run.ends.send_replace(Some("The scene was deleted."));
         }
-        own.all = all;
+        own.all.clone_from(&all);
         values.scenes(own.rows());
+        drop(own);
+        self.itself().set(&all);
+        self.news.send_replace(());
         true
     }
 
@@ -140,11 +181,8 @@ impl Scenes {
         };
         let again = Arc::clone(shared);
         let write = move || {
-            let _alone = again
-                .scenes
-                .1
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner);
+            let alone = again.scenes.writes.lock();
+            let _alone = alone.unwrap_or_else(PoisonError::into_inner);
             let kept = again.scenes.lock().kept.clone();
             back::write(&again.store, &kept);
         };
@@ -238,6 +276,8 @@ struct By {
     caller: Caller,
     on: Option<String>,
     confirmed: bool,
+    /// Nobody: it does so by itself.
+    itself: bool,
 }
 
 /// Runs a scene, and waits a while for how it went. One that takes longer goes on, and its value says the rest.
@@ -256,6 +296,7 @@ pub(super) async fn run(
         caller: caller.clone(),
         on: on.map(str::to_string),
         confirmed,
+        itself: false,
     };
     hear(shared, by, scene, Job::Run).await
 }
@@ -272,6 +313,7 @@ pub(super) async fn back(
         caller: caller.clone(),
         on: on.map(str::to_string),
         confirmed: true,
+        itself: false,
     };
     hear(shared, by, scene, Job::Back).await
 }
@@ -293,7 +335,13 @@ async fn found(shared: &Arc<Shared>, with: &Map<String, Value>) -> Result<Scene,
 
 async fn hear(shared: &Arc<Shared>, by: By, scene: Scene, job: Job) -> Result<(), Wrong> {
     let (title, caller) = (scene.title.to_string(), by.caller.clone());
+    let id = scene.id.to_string();
+    let how = match job {
+        Job::Run => Touch::Run,
+        Job::Back => Touch::Back,
+    };
     let mut hears = begin(shared, by, scene, job)?;
+    shared.scenes.touched(&id, how);
     let went = tokio::time::timeout(ANSWERS, end_of(&mut hears)).await;
     match went {
         Ok(Some(End::Failed(say) | End::Stopped(say))) => Err(NotDone::Failed(say).into()),
@@ -339,8 +387,14 @@ async fn tell(
 pub(super) fn stop(shared: &Shared, with: &Map<String, Value>) -> Result<(), Wrong> {
     check(STOP, with, false)?;
     let id = with.get(SCENE).and_then(Value::as_str).unwrap_or_default();
-    if let Some(run) = shared.scenes.lock().running(id) {
-        run.ends.send_replace(Some("Stopped."));
+    let is_running = {
+        let own = shared.scenes.lock();
+        let run = own.running(id);
+        run.map(|run| run.ends.send_replace(Some("Stopped.")))
+            .is_some()
+    };
+    if is_running {
+        shared.scenes.touched(id, Touch::Stop);
     }
     Ok(())
 }
@@ -647,6 +701,10 @@ async fn does(shared: &Arc<Shared>, by: &By, id: &str, action: &Value) -> Result
         return Err(Wrong::new(StatusCode::FORBIDDEN, "card", say));
     }
     let with = given(shared, command, action["with"].as_object())?;
+    if by.itself && not_by_itself(&json!({ "do": command, "with": with })).is_some() {
+        let say = "A scene that begins by itself can't do this. Run it from a button.";
+        return Err(Wrong::new(StatusCode::FORBIDDEN, "itself", say));
+    }
     if command.starts_with("screen.") && command != "screen.mute" {
         display()?;
     }

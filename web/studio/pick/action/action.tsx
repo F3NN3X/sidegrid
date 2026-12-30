@@ -1,5 +1,6 @@
-import { useRef, useState } from "react";
+import { useContext, useRef, useState } from "react";
 import type { Action, Actions } from "../../../formats/types.ts";
+import { Button } from "../../../ui/button.tsx";
 import { Choice } from "../../../ui/choice.tsx";
 import { MenuButton } from "../../../ui/menu.tsx";
 import { Note } from "../../../ui/note.tsx";
@@ -20,6 +21,7 @@ import { Template, useKept } from "../template.tsx";
 import styles from "./action.module.css";
 import { ArrangementLine } from "./arrangement.tsx";
 import { listsFor, SURE, useOffered } from "./commands.ts";
+import { ByItself } from "./itself.ts";
 import { CommandList } from "./list.tsx";
 import {
   ARRANGE_MONITORS,
@@ -336,6 +338,7 @@ export function StepFields(props: { step: unknown; depth: number; onValue: Say<A
 /** Chooses what is done, and then to what. Nothing of it is done here. */
 export function AddStep({ title, depth, onAdd }: { title: string; depth: number; onAdd: (step: Action) => void }) {
   const { pages, memory, isCard } = useFormAround();
+  const isItself = useContext(ByItself);
   const screens = useScreens();
   const button = useRef<HTMLButtonElement>(null);
   const [by, setBy] = useState<Element>();
@@ -374,9 +377,16 @@ export function AddStep({ title, depth, onAdd }: { title: string; depth: number;
   ];
   return (
     <>
-      <MenuButton ref={button} icon="plus" label={title} items={items}>
-        {title}
-      </MenuButton>
+      {isItself ? (
+        // Everything else needs somebody there.
+        <Button ref={button} icon="plus" onClick={() => setBy(button.current ?? undefined)}>
+          {title}
+        </Button>
+      ) : (
+        <MenuButton ref={button} icon="plus" label={title} items={items}>
+          {title}
+        </MenuButton>
+      )}
       {by && (
         <CommandList
           by={by}

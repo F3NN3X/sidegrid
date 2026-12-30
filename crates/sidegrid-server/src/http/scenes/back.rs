@@ -455,6 +455,10 @@ pub async fn go(shared: &Arc<Shared>, by: &By, scene: &str, all: &Kept) -> (usiz
             }
             _ if one.before.is_null() => Went::Never("nobody could say how it was".into()),
             _ if !one.can() => Went::Never("Sidegrid was restarted, so it stays muted".into()),
+            // Somebody can think that they are muted: only a person opens one.
+            _ if by.itself && one.opens() => {
+                Went::NotNow("it stays muted until you press Back".into())
+            }
             Thing::Sent(command, of) => match may(command) {
                 Ok(()) => sent(&shared.values, one, (command, of), is_still).await,
                 Err(why) => Went::NotNow(why),

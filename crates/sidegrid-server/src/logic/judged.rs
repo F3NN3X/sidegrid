@@ -7,7 +7,7 @@ use crate::values::known::Known;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use sidegrid_formats::types::{Alert, Condition, IslandRule, Rule};
-use sidegrid_logic::{holds, names_in};
+use sidegrid_logic::{holds, names_in, reads_changes};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// What has something to wait for.
@@ -33,6 +33,11 @@ impl Waits for Alert {
         let until = self.until.filter(|_| self.when.is_some());
         self.when.into_iter().chain(until).collect()
     }
+}
+
+/// Whether the server can say of this at any time whether it holds, without a page, a display or what was before.
+pub fn can_decide(condition: &Condition) -> bool {
+    !is_undecided(condition) && !counts_down(condition) && !reads_changes(condition)
 }
 
 /// What this rule or alert asks for. None when it can't be read.
