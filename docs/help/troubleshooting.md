@@ -16,6 +16,12 @@ Click the icon to open Studio. Right-click it for **Open Studio**, **Screens**, 
 
 The troubleshooting page lists fixes for the current problem. Retry, change the port or sensor address, or restore the last working settings. Open **More** for additional options, including the log and data folder. Use **Reset everything** as a last resort.
 
+## Studio says something needs attention
+
+When Sidegrid can't do its work as usual, for example because another program is using a file or the disk is full, a card in a corner of Studio says what happened and what you can do. The same text is at the top of [Settings](settings:start), for as long as it is true.
+
+If Sidegrid can't use a file, it moves it out of the way and goes on. Settings then lists the file, why it was moved and where it is now. It isn't deleted.
+
 ## A widget shows nothing
 
 See [When a widget shows nothing](shows-nothing.md).

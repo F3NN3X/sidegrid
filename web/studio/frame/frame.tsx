@@ -24,6 +24,7 @@ import { Files } from "./open/files.tsx";
 import { useParts } from "./parts.ts";
 import { Finder } from "./search/finder.tsx";
 import { isShut, SECTIONS, type Section, type SectionProps } from "./sections.ts";
+import { ServerNotes } from "./server-notes.tsx";
 import { Top, TopLine, TopPlace } from "./top.tsx";
 import { LeaveQuestion } from "./unsaved.tsx";
 import { UpdateCard } from "./update/card.tsx";
@@ -134,7 +135,7 @@ export function Frame() {
           </div>
           <Files />
           <Finder section={here.id} />
-          {!isEditor && <UpdateCard instead={<FailedBackup />} />}
+          {!isEditor && <UpdateCard instead={<FailedBackup instead={<ServerNotes />} />} />}
           {!isEditor && <LaterFiles />}
           <Messages />
           <LeaveQuestion />

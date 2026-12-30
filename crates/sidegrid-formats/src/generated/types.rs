@@ -57979,25 +57979,6 @@ impl ::std::str::FromStr for WireControlValueType {
 pub struct WireControlValues {
     pub values: ::std::vec::Vec<WireControlValue>,
 }
-///`WireCopy`
-#[derive(
-    ::serde::Deserialize,
-    ::serde::Serialize,
-    Clone,
-    Debug,
-    Eq,
-    Hash,
-    Ord,
-    PartialEq,
-    PartialOrd
-)]
-#[serde(deny_unknown_fields)]
-pub struct WireCopy {
-    ///The document it was written to.
-    pub file: ::std::string::String,
-    ///Where the text is now, in the data folder.
-    pub now: ::std::string::String,
-}
 ///For a screen: the display it is for. Left out: as it was.
 #[derive(
     ::serde::Deserialize,
@@ -58040,13 +58021,11 @@ pub struct WireData {
         skip_serializing_if = "::std::option::Option::is_none"
     )]
     pub backup: ::std::option::Option<WireBackupTrouble>,
-    ///Texts that were written by hand while the document was saved, until the user has seen them.
-    pub copies: ::std::vec::Vec<WireCopy>,
     ///Where it is.
     pub folder: ::std::string::String,
     ///Files that a later Sidegrid saved and this one can't read. They stay as they are.
     pub later: ::std::vec::Vec<WireLater>,
-    ///What the user should know, each in a sentence: a restore that isn't finished, a file that is in use.
+    ///What the user should know, each in a sentence: a restore that isn't finished, a file that is in use. What the studio says in its own place, as of the connections, is not here.
     pub notes: ::std::vec::Vec<::std::string::String>,
     ///Whether the data folder can be written to.
     pub state: WireDataState,
@@ -65006,23 +64985,6 @@ pub struct WireSecure {
 #[serde(deny_unknown_fields)]
 pub struct WireSecureOn {
     pub on: bool,
-}
-///That the user has seen a text that was written by hand.
-#[derive(
-    ::serde::Deserialize,
-    ::serde::Serialize,
-    Clone,
-    Debug,
-    Eq,
-    Hash,
-    Ord,
-    PartialEq,
-    PartialOrd
-)]
-#[serde(deny_unknown_fields)]
-pub struct WireSeen {
-    ///Where the text is, as the status says it.
-    pub copy: ::std::string::String,
 }
 ///The body of POST /api/seen: somebody has seen this alert.
 #[derive(

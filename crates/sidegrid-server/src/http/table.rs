@@ -1,11 +1,11 @@
 //! Every route there is, with who may call it. The router is made from this list, so there is no route that is not in it.
 use super::answer::Wrong;
 use super::{
-    Shared, agents, alerts, backups, connections, control, control_values, copies, copy, decks,
-    display, displays, drafts, export, files, first_start, fonts, history, library, live, logs,
-    market, monitors, network, outside_picture, own, packages, pages, pair, panel, parts,
-    plugin_picture, programs, report, reset, rules, rust_panel, secure, send, sensors, setup,
-    shown_by, shown_twice, sites, starts, status, ticket, uses, values, web_page,
+    Shared, agents, alerts, backups, connections, control, control_values, copy, decks, display,
+    displays, drafts, export, files, first_start, fonts, history, library, live, logs, market,
+    monitors, network, outside_picture, own, packages, pages, pair, panel, parts, plugin_picture,
+    programs, report, reset, rules, rust_panel, secure, send, sensors, setup, shown_by,
+    shown_twice, sites, starts, status, ticket, uses, values, web_page,
 };
 use crate::connections::{BACK, DONE};
 use crate::displays::keys::same;
@@ -222,7 +222,6 @@ pub fn table() -> Vec<Route> {
         route(Method::GET, DRAFT, ThisPc, drafts::read).and_editors(),
         route(Method::PUT, DRAFT, ThisPc, drafts::keep).and_editors(),
         route(Method::DELETE, DRAFT, ThisPc, drafts::remove).and_editors(),
-        route(Method::POST, "/api/copies/seen", ThisPc, copies::seen),
         route(Method::GET, BACKUPS, ThisPc, backups::all),
         route(Method::POST, BACKUPS, ThisPc, backups::make),
         route(Method::GET, BACKUP, ThisPc, backups::one),

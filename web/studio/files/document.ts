@@ -68,7 +68,7 @@ const SAY: Record<About, string> = {
   dropped: "The item was removed elsewhere. Your edit was lost.",
   old: "Unsaved changes found. Review them before restoring because they may be out of date.",
   kept: "Some changes couldn't be restored because this was changed elsewhere or by an update. They're kept until you discard them.",
-  copy: "The file changed during saving. A copy of the manual edits is next to it.",
+  copy: "The file changed during saving. A copy of the manual edits is in state/replaced in the data folder.",
 };
 
 /** What one change made different. */

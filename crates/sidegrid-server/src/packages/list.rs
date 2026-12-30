@@ -10,8 +10,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 pub const BROKEN: &str = "Can't read the installed package list. Packages are disabled. Review before you start with an empty list.";
-const PUT_ASIDE: &str =
-    "Can't read the installed package list. Reinstall packages from their files.";
+const PUT_ASIDE: &str = "The list of your installed packages couldn't be read, so Sidegrid began an empty one. Install your packages again in Marketplace.";
 const LONGEST_TITLE: usize = 60;
 /// A backup's list is somebody else's file.
 const MOST_OF_A_BACKUP: usize = 2000;

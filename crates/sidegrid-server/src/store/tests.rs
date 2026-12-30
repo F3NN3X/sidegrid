@@ -496,9 +496,9 @@ fn an_edit_by_hand_during_a_save_is_never_lost() {
     // The next save sees that, and keeps it apart.
     let now = MadeFrom::Version(disk::version(b"ours"));
     replaced::put(&scratch.0, &doc, &new(b"ours too"), &now).expect("replaced");
-    let copies = store.copies();
+    let copies = replaced::all_by_hand(&scratch.0);
     assert_eq!(copies.len(), 1);
-    assert_eq!(scratch.text(&copies[0].now), "later still");
+    assert_eq!(fs::read(&copies[0]).expect("there"), b"later still");
 
     // The last twenty are kept, in order.
     for n in 0..25 {
@@ -628,21 +628,16 @@ fn a_save_waits_for_a_file_that_is_held_and_then_leaves_it_as_it_was() {
 }
 
 #[test]
-fn a_text_by_hand_is_told_until_it_is_seen() {
+fn a_text_by_hand_is_kept_after_a_save_that_was_cut_off() {
     let scratch = Scratch::new("told");
     // Written just before the file was replaced.
     let (_, new, old) = cut_off(&scratch, "desk");
     fs::write(&old, "by hand").expect("written");
     fs::rename(&new, scratch.0.join("mine/screens/desk/screen.json")).expect("in its place");
-    let store = scratch.open();
-    let copies = store.copies();
+    let _store = scratch.open();
+    let copies = replaced::all_by_hand(&scratch.0);
     assert_eq!(copies.len(), 1);
-    assert_eq!(copies[0].file, "mine/screens/desk/screen.json");
-    assert_eq!(scratch.text(&copies[0].now), "by hand");
-    assert!(store.seen("state/settings.json").is_err());
-    store.seen(&copies[0].now).expect("seen");
-    assert!(store.copies().is_empty());
-    assert_eq!(replaced::all_by_hand(&scratch.0).len(), 1, "it is kept");
+    assert_eq!(fs::read(&copies[0]).expect("there"), b"by hand");
 }
 
 #[test]

@@ -5,9 +5,7 @@ use super::table::is_app;
 use crate::listen::Way;
 use axum::extract::{ConnectInfo, Extension, State};
 use axum::http::{HeaderMap, StatusCode};
-use sidegrid_formats::types::{
-    WireAside, WireBackupTrouble, WireCopy, WireData, WireLater, WireStatus,
-};
+use sidegrid_formats::types::{WireAside, WireBackupTrouble, WireData, WireLater, WireStatus};
 use std::net::SocketAddr;
 use std::sync::Arc;
 
@@ -30,19 +28,14 @@ pub async fn status(
                 why: a.why,
                 now: a.now,
             };
-            let copy = |c: crate::store::Copy| WireCopy {
-                file: c.file,
-                now: c.now,
-            };
             let later = |l: crate::store::Later| WireLater {
                 file: l.file,
                 by: l.by,
             };
             Ok(WireData {
-                copies: store.copies().into_iter().map(copy).collect(),
                 state: store.state(),
                 folder: store.root().display().to_string(),
-                notes: store.notes(),
+                notes: store.notes_for_all(),
                 backup: store.trouble().map(|own| WireBackupTrouble {
                     since: own.since,
                     say: own.say,

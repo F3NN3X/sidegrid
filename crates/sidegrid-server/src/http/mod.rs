@@ -6,7 +6,6 @@ mod backups;
 mod connections;
 mod control;
 mod control_values;
-mod copies;
 mod copy;
 mod copy_alerts;
 mod decks;

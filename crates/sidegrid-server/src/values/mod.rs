@@ -58,8 +58,8 @@ const LONGEST_LINE: usize = 300;
 /// What a source stops with when what it reads isn't on this PC, or doesn't run.
 const NOT_THERE: [&str; 2] = ["not-found", "not-running"];
 
-const FULL_OF_ROWS: &str = "History row limit reached. Some rows have no history.";
-const FULL: &str = "Value limit reached. Newest values omitted.";
+const FULL_OF_ROWS: &str = "A list has more rows than Sidegrid can keep history for, so some rows have none. Everything else works as usual.";
+const FULL: &str = "There are more values than Sidegrid can hold, so the newest ones are left out. To make room, remove connections you don't need in Data sources.";
 
 /// What reads values all the time, without a page.
 #[derive(Debug, Clone, Copy, Default)]

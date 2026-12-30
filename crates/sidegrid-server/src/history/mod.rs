@@ -144,7 +144,7 @@ impl History {
     fn say(&self, done: Result<(), Trouble>) {
         let why = done.err().map(|trouble| match trouble {
             Trouble::Broken(why) | Trouble::Not(why) => {
-                format!("History recording stopped. Check available disk space. Details: {why}.")
+                format!("History isn't being saved. Check that the disk has space. Sidegrid tries again by itself. Details: {why}.")
             }
         });
         if let Some(why) = &why
@@ -154,7 +154,7 @@ impl History {
         }
         self.store.note("history", why.as_deref());
         let too_many = lock(&self.recent).too_many;
-        let too_many = too_many.then_some("History limit reached. Some values have no history.");
+        let too_many = too_many.then_some("There are more values than Sidegrid can keep history for, so some have none. To make room, remove connections you don't need in Data sources.");
         self.store.note("history-names", too_many);
     }
 
@@ -393,7 +393,8 @@ impl Writer {
                 // The log has why already.
                 if catch_unwind(AssertUnwindSafe(write)).is_err() {
                     history.close();
-                    let why = "History recording failed. Restarting automatically.";
+                    let why =
+                        "Saving history stopped for a moment. Sidegrid starts it again by itself.";
                     history.store.note("history", Some(why));
                 }
                 if end {

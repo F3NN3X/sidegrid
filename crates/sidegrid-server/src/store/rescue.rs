@@ -112,6 +112,7 @@ impl Store {
         // The app can still have them open: then they go when it lets go of them.
         let _ = sites::finish(&self.root);
         // What isn't saved in an open window is offered, and doesn't come back by itself.
+        self.note("restore", None);
         self.has_restored();
         Ok(Before {
             before,

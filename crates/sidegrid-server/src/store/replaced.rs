@@ -17,8 +17,6 @@ const MARKS: &str = "state/replacing";
 const KEPT: usize = 20;
 /// The end of the name of one that was changed by hand while it was replaced. Those are not counted with the others.
 const BY_HAND: &str = "-by-hand";
-/// The same, once the user knows of it.
-const SEEN: &str = "-by-hand-seen";
 const AGAIN: Duration = Duration::from_millis(25);
 
 /// What a mark says: the names of the files, and the version the change was made from.
@@ -38,13 +36,6 @@ pub struct Old {
     pub by_hand: bool,
 }
 
-/// One that was changed by hand while it was replaced.
-pub struct Copy {
-    /// Whose it is, from the data folder down.
-    pub file: String,
-    pub now: String,
-}
-
 fn folder(root: &Path, doc: &Doc) -> PathBuf {
     root.join(FOLDER).join(doc.kind.word()).join(doc.id())
 }
@@ -56,11 +47,7 @@ fn mark_of(root: &Path, doc: &Doc) -> PathBuf {
 /// The number a name begins with. None for a name that is not given here.
 fn number(name: &str) -> Option<u64> {
     let (number, rest) = name.strip_suffix(".json")?.split_once('-')?;
-    let ends = [SEEN, BY_HAND];
-    let rest = ends
-        .iter()
-        .find_map(|e| rest.strip_suffix(e))
-        .unwrap_or(rest);
+    let rest = rest.strip_suffix(BY_HAND).unwrap_or(rest);
     let stamp = rest.split_once('.').map_or(rest, |(stamp, _)| stamp);
     clock::is_stamp(stamp)
         .then(|| number.parse().ok())
@@ -377,8 +364,8 @@ pub fn recover(root: &Path, doc: &Doc) -> Result<(), Refused> {
     Ok(())
 }
 
-/// Every copy that was changed by hand, by its path, with whose it is.
-fn every_by_hand(root: &Path) -> Vec<(PathBuf, Doc)> {
+/// Those that were changed by hand, which go after their days.
+pub fn all_by_hand(root: &Path) -> Vec<PathBuf> {
     let mut found = Vec::new();
     for kind in Kind::ALL {
         let folder = root.join(FOLDER).join(kind.word());
@@ -391,38 +378,8 @@ fn every_by_hand(root: &Path) -> Vec<(PathBuf, Doc)> {
             let folder = self::folder(root, &doc);
             let names = all(root, &folder).into_iter().map(|(_, name)| name);
             let by_hand = names.filter(|n| n.contains(BY_HAND));
-            found.extend(by_hand.map(|n| (folder.join(n), doc.clone())));
+            found.extend(by_hand.map(|n| folder.join(n)));
         }
     }
     found
-}
-
-/// Those that were changed by hand, which go after their days.
-pub fn all_by_hand(root: &Path) -> Vec<PathBuf> {
-    let all = every_by_hand(root).into_iter();
-    all.map(|(path, _)| path).collect()
-}
-
-/// Those the user doesn't know of yet.
-pub fn copies(root: &Path) -> Vec<Copy> {
-    let all = every_by_hand(root).into_iter();
-    let end = format!("{BY_HAND}.json");
-    let new = all.filter(|(path, _)| path.to_string_lossy().ends_with(&end));
-    new.map(|(path, doc)| Copy {
-        file: doc.place().file(),
-        now: super::aside::within(root, &path),
-    })
-    .collect()
-}
-
-/// The user knows of this one now. It stays where it is for its days.
-pub fn seen(root: &Path, now: &str) -> Result<(), Refused> {
-    let copy = copies(root).into_iter().find(|c| c.now == now);
-    let path = root.join(copy.ok_or(Refused::Missing)?.now);
-    let name = path.file_name().unwrap_or_default().to_string_lossy();
-    let name = name
-        .strip_suffix(&format!("{BY_HAND}.json"))
-        .unwrap_or(&name);
-    let to = path.with_file_name(format!("{name}{SEEN}.json"));
-    disk::take(root, &path, &to).map_err(|e| disk::refused(&e))
 }

@@ -18,6 +18,39 @@ const pathOf = (file) => join(server.folder, file);
 
 test.afterAll(() => server?.remove());
 
+test("what the server has to say is seen in the settings and in the studio, and nothing when all is well", async ({
+  page,
+}) => {
+  const say = "The list of your installed packages couldn't be read";
+  const open = async () => {
+    const token = await server.start();
+    await page.goto(server.studio("trouble").replace("/studio/", "/studio/?window=settings"));
+    await giveToken(page, token);
+    // The server has answered by then.
+    await expect(page.getByText(server.folder, { exact: true })).toBeVisible();
+    return token;
+  };
+  await open();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.getByText("moved these files out of the way")).toHaveCount(0);
+
+  await server.kill();
+  mkdirSync(pathOf("packages/.sidegrid"), { recursive: true });
+  writeFileSync(pathOf("packages/.sidegrid/installed.json"), "{");
+  const token = await open();
+  await expect(page.getByRole("alert")).toContainText(say);
+  await expect(page.getByRole("listitem").filter({ hasText: "packages/.sidegrid/installed.json" })).toContainText(
+    /It can't be read\.\s*Now in state\/set-aside\//,
+  );
+  await page.goto(server.studio("screens"));
+  await giveToken(page, token);
+  const card = page.getByRole("status", { name: "Needs attention" });
+  await expect(card).toContainText(say);
+  await card.getByRole("button", { name: "Close" }).click();
+  await expect(card).toBeHidden();
+  await server.kill();
+});
+
 test("the studio says which files a later version saved, and leaves them", async ({ page }) => {
   for (const [file, doc] of Object.entries(later)) {
     mkdirSync(dirname(pathOf(file)), { recursive: true });
