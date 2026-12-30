@@ -24,6 +24,7 @@ const screen = {
   pages: [{ id: "one", title: "First", cards: [{ id: "key", widget: "sidegrid/clock", at: [0, 0, 4, 2] }] }],
 };
 
+// Good test, it found this: a new switch had no control in Settings.
 test("a program is allowed at a key, pressed on a display, and seen in the log", async ({ page: display, context }) => {
   const ask = async (method, path, body, more = {}) => {
     const headers = { authorization: `Bearer ${token}`, "content-type": "application/json", ...more };

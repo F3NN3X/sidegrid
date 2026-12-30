@@ -21,6 +21,7 @@ const value = (id: string, type: Found["type"] = "number", more = {}): Found => 
   ...more,
 });
 const load = value("gpu.vram.load");
+// Good test, it found this: every Value widget was offered for pictures.
 it("goes only into widgets that take such a value", () => {
   const taking = (one: Found) => Object.keys(widgets).filter((name) => takes(widgets[name], undefined, one));
   expect(taking(load)).toEqual(["numbers", "strip", "time-rings", "tracker", "value", "values"]);

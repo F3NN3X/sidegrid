@@ -20,6 +20,7 @@ test("a ready-made screen names no connection and no address: nobody knows those
  */
 const PRESETS = JSON.parse(readFileSync("tests/e2e/picture.presets.json", "utf8"));
 
+// Good test, it found this: a preset lost its gauge at its usual size.
 test("every preset of a widget is drawn, and every layout has one", async ({ page }) => {
   test.setTimeout(300_000);
   const [failed, found, unseen] = [[], new Set(), []];
@@ -42,6 +43,7 @@ test("every preset of a widget is drawn, and every layout has one", async ({ pag
   expect({ wrong: [...found].sort(), layouts: unseen }).toEqual(PRESETS);
 });
 
+// Good test, it found this: a widget that grew was not looked at again, and two lines were too many.
 test("only what makes room is dropped, and never a graph for a long name", async ({ page }) => {
   const gone = async (widget, size, samples) => {
     const said = await drawn(page, `${widget}-${size}`, `widget=sidegrid/${widget}&sizes=${size}&samples=${samples}`);

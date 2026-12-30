@@ -27,6 +27,7 @@ const screen = {
   ],
 };
 
+// Good test, it found this: a widget that a page had just got was deleted without a question.
 test("a widget is copied, put on a page and is on a display, and comes back after it was deleted there", async ({
   page: studio,
   context,

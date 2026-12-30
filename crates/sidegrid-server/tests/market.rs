@@ -768,6 +768,7 @@ fn it_is_asked_by_itself_only_while_something_of_its_is_installed() {
     assert_eq!(asked(), removed, "with the last one removed");
 }
 
+/// Good test, it found this: a look for updates could end without saying why.
 #[test]
 fn what_wants_nothing_more_goes_in_by_itself() {
     let mut shop = Shop::open("market-updates");

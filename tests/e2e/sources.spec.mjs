@@ -52,6 +52,7 @@ test.afterAll(async () => {
   }
 });
 
+// Good test, it found this: a message named an address where it should have said this PC.
 test("from an empty folder to a value that lives, with a name of its own", async ({ page }) => {
   test.setTimeout(150_000);
   const token = await server.start();

@@ -448,6 +448,7 @@ mod tests {
     use super::*;
     use sidegrid_formats::types::WireValueList;
 
+    /// Good test, it found this: a source file that its schema allows was refused.
     #[test]
     fn the_list_is_what_its_schema_says() {
         let made = Described {

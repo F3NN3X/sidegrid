@@ -30,6 +30,7 @@ const ember = {
   colors: { screen: "#101010", card: "#204060", text: "#f0f0f0", accent: "#ff8800" },
 };
 
+// Good test, it found this: a message was on the page twice.
 test("a theme is tried without anybody seeing it, kept, changed on every screen that wears it, and taken back whole", async ({
   page: studio,
   context,

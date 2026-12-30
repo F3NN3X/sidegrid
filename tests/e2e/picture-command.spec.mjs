@@ -97,6 +97,7 @@ const WALL = {
   },
 };
 
+// Good test, it found this: the page that pictures are made on was left out of what the browser tests get.
 test("a screen is drawn with the widgets of the packages that are given, and what their plugins give for their answers", () => {
   test.skip(!hasEdge, "Microsoft Edge is not on this PC");
   test.setTimeout(600_000);
@@ -120,6 +121,7 @@ test("a screen is drawn with the widgets of the packages that are given, and wha
   }
 });
 
+// Good test, it found this: a picture failed while another program held its file.
 test("the command draws a package in Edge, and names the mistakes that are seen on the pictures", () => {
   test.skip(!hasEdge, "Microsoft Edge is not on this PC");
   test.setTimeout(600_000);

@@ -563,6 +563,7 @@ mod tests {
     }
 
     /// What each element had that did nothing, and no more than that: the widget is as good as before.
+    /// Good test, it found this: the clean-up of old files took away a setting that was new.
     #[test]
     fn a_widget_from_an_earlier_beta_loses_what_did_nothing_and_is_drawn() {
         let folder = Folder::new("gone");

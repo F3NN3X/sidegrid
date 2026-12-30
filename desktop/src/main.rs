@@ -231,6 +231,7 @@ fn context<R: Runtime>() -> tauri::Context<R> {
     tauri::generate_context!()
 }
 
+/// Good test, it found this: the rights of a window were those of the app's own pages too.
 #[test]
 fn a_page_only_calls_what_its_window_may() {
     use tauri::ipc::{CallbackFn, InvokeBody};

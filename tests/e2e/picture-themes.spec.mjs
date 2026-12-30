@@ -4,6 +4,7 @@ import { drawn, onPictures, widgets, wrong } from "./pictures.mjs";
 
 onPictures();
 
+// Good test, it found this: an address was cut off in a small frame.
 test("every widget has room for what it shows, from its least size on", async ({ page }) => {
   test.setTimeout(300_000);
   const failed = [];
@@ -32,6 +33,7 @@ for (const theme of THEMES) {
   const name = theme.split("/")[1];
   const ofIt = (all) => all.filter((line) => line.startsWith(`${name} `));
 
+  // Good test, it found this: a name was cut off inside a gauge in wider themes.
   test(`every widget is drawn in the other themes, with all the theme says that the page knows: ${name}`, async ({
     page,
   }) => {

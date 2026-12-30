@@ -113,6 +113,7 @@ it("changes nothing of what a command is given that nobody knows", () => {
   ]);
 });
 
+// Good test, it found this: a new button would have set the sound to 1 %, almost silent.
 it("begins none of Sidegrid's own commands with a number that does nothing or makes it silent", () => {
   const sources = import.meta.glob<Source>("../../../../builtin/sources/*/source.json", {
     eager: true,

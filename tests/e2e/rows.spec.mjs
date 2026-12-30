@@ -149,6 +149,7 @@ const seen = (page, id) =>
   });
 const whole = (shown, all) => ({ shown, whole: shown, more: `+${all - shown} more` });
 
+// Good test, it found this: a page with a rail was not drawn whole.
 test("a value in a row finds no size again, and a list shows as many rows as there is room for", async ({ page }) => {
   pc.show("rows");
   await expect(page.locator('[data-card="hot"] .item')).toHaveCount(4);

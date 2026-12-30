@@ -101,6 +101,7 @@ fn values(page: &mut Page) -> Value {
     now["values"].clone()
 }
 
+/// Good test, it found this: a remote could read what is private in a chat.
 #[test]
 fn a_remote_reads_what_it_may_and_nothing_private() {
     let load = Arc::new(AtomicU64::new(41));

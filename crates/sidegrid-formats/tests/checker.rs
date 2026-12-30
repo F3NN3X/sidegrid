@@ -22,6 +22,7 @@ fn read(path: &Path) -> Value {
     serde_json::from_str(&fs::read_to_string(path).expect("a built-in file")).expect("valid JSON")
 }
 
+/// Good test, it found this: settings of built-in widgets that did nothing, and a file that belonged nowhere.
 #[test]
 fn builtin_passes_clean() {
     let report = check_package(&builtin(), &setup().folder(Folder::Builtin));
@@ -76,6 +77,7 @@ fn json_files(dir: &Path, into: &mut Vec<PathBuf>) {
 
 /// Every file of every kind that is in the repository, built in or kept to test with, is read into its type and written back as it
 /// was. A file is of the kind its name says, and the files of `state/` are by their folder.
+/// Good test, it found this: an empty part of a theme was lost when it was written again.
 #[test]
 fn every_file_of_every_kind_survives_a_round_trip() {
     let mut all = Vec::new();
@@ -191,6 +193,7 @@ fn ids(list: &[sidegrid_formats::Access]) -> Vec<String> {
 }
 
 /// What the fixture package may do.
+/// Good test, it found this: what a package asks for was missing from the list the user says yes to.
 #[test]
 fn a_package_may_do_what_its_files_say() {
     let now = check_package_with(&everything(), &lab(), &setup().answers(false)).access;
@@ -662,6 +665,7 @@ fn gauge() -> &'static str {
     "/view/col/1/row/0"
 }
 
+/// Good test, it found this: every Value widget counted as one that reads the cover of an album.
 #[test]
 fn mistakes_are_found_where_they_are_and_said_plainly() {
     use File::{Drawn, Everything, Source, Theme, Widget};
@@ -1790,6 +1794,7 @@ fn the_folder_is_held_to_the_rules_of_a_package() {
 }
 
 /// A time and a size nobody should be able to make the checker spend.
+/// Good test, it found this: a long file took seconds, as each name was looked up in a list.
 #[test]
 fn long_chains_and_long_words_finish_quickly() {
     use sidegrid_formats::finding::Sink;
@@ -1894,6 +1899,7 @@ fn copy_all(from: &Path, to: &Path) {
 }
 
 /// What a screen gets wrong: take the fixture's screen, change it, and expect a finding at `at` that says `text`.
+/// Good test, it found this: a mistake in a rail was only said to "not fit", without what.
 #[test]
 fn a_screen_that_names_what_is_not_there_or_lies_on_itself_is_found() {
     let main = "/pages/0/cards";
@@ -2726,6 +2732,7 @@ fn fault(file: &'static str, text: impl Into<String>, says: &'static str) -> Fau
 }
 
 /// Drawings, effects and files that hold what they must not, hostile ones too. Each is the fixture with one file replaced.
+/// Good test, it found this: whether an effect passed depended on how fast the PC was.
 #[test]
 fn drawings_effects_and_files_that_break_the_rules_are_found() {
     let svg = |body: &str| format!(r#"<svg viewBox="0 0 10 10">{body}</svg>"#);

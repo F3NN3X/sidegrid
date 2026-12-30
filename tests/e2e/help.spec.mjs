@@ -43,6 +43,7 @@ test("F1 opens the article for where the user is, and takes nothing away", async
   await server.kill();
 });
 
+// Good test, it found this: an article had two links of one name.
 test("a link in Help asks before it takes a dialog away that is filled in", async ({ page: studio }) => {
   const token = await server.start();
   await studio.goto(server.studio("screens"));
