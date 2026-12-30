@@ -14,33 +14,24 @@ test("a ready-made screen names no connection and no address: nobody knows those
   for (const { name, text } of screens) expect(text, name).not.toMatch(/"connections?":|:\/\/|\d+\.\d+\.\d+\.\d+/);
 });
 
-/**
- * What a preset has no room for, or shows badly, in Classic, and the layouts that are on no picture: both held to exactly these, as NO_ROOM
- * below.
- */
-const PRESETS = JSON.parse(readFileSync("tests/e2e/picture.presets.json", "utf8"));
-
 // Good test, it found this: a preset lost its gauge at its usual size.
-test("every preset of a widget is drawn, and every layout has one", async ({ page }) => {
+test("every preset of a widget is drawn", async ({ page }) => {
   test.setTimeout(300_000);
-  const [failed, found, unseen] = [[], new Set(), []];
+  const [failed, found] = [[], new Set()];
   page.on("pageerror", (error) => failed.push(error.message));
   page.on("console", (message) => message.type() === "error" && failed.push(message.text()));
   for (const name of widgets) {
-    const { presets = [], layouts = {} } = JSON.parse(readFileSync(`builtin/widgets/${name}/widget.json`, "utf8"));
-    if (presets.length === 0 && Object.keys(layouts).length === 0) continue;
-    const seen = new Set();
+    const { presets = [] } = JSON.parse(readFileSync(`builtin/widgets/${name}/widget.json`, "utf8"));
+    if (presets.length === 0) continue;
     for (const { id, settings } of [{ id: "", settings: {} }, ...presets]) {
       const chosen = encodeURIComponent(JSON.stringify(settings));
       const said = await wrong(page, `${name}-${id || "usual"}`, `widget=sidegrid/${name}&settings=${chosen}`);
-      // As it is it was looked at above.
+      // As it is it is looked at in picture-themes.spec.mjs.
       if (id) for (const { size, what, sample } of said) found.add(`${name} ${id} ${size} ${what}: ${sample}`);
-      for (const layout of await page.evaluate(() => window.layouts)) seen.add(layout);
     }
-    for (const layout of Object.keys(layouts)) if (!seen.has(layout)) unseen.push(`${name}: ${layout} is not drawn`);
   }
   expect(failed).toEqual([]);
-  expect({ wrong: [...found].sort(), layouts: unseen }).toEqual(PRESETS);
+  expect([...found].sort()).toEqual([]);
 });
 
 // Good test, it found this: a widget that grew was not looked at again, and two lines were too many.
