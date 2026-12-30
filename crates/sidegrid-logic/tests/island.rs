@@ -130,6 +130,19 @@ fn a_rule_with_seconds_shows_then_is_gone_also_while_it_holds_until_it_was_false
 }
 
 #[test]
+fn a_rule_without_an_end_that_gets_seconds_shows_for_all_of_them() {
+    let endless = json!([{ "id": "on", "title": "On", "when": "on", "show": "On" }]);
+    let on = World::with(&[("on", json!(true))]);
+    let mut m = island(endless);
+    assert_eq!(shows(&m.look(0, &on, &[])), some("rule", "on"));
+    let five = json!([{ "id": "on", "title": "On", "when": "on", "seconds": 5, "show": "On" }]);
+    m.set(serde_json::from_value(json!({ "rules": five })).unwrap());
+    // Nothing changed for a minute, so nobody looked.
+    assert_eq!(shows(&m.look(60 * S, &on, &[])), some("rule", "on"));
+    assert_eq!(shows(&m.look(65 * S, &on, &[])), None);
+}
+
+#[test]
 fn a_rule_that_is_gone_makes_room_for_the_next() {
     let mut m = island(json!([
         { "id": "a", "title": "A", "when": "a", "seconds": 3, "show": "A" },

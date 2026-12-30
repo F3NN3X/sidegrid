@@ -122,6 +122,10 @@ impl Machine {
             // One that had no end has all of its time from now on.
             if let (Some(None), Some(run)) = (old, self.runs.get_mut(rule.id.as_str())) {
                 run.shown = 0;
+                // Nor does the time since the last look, which can be long, count.
+                if self.counting.as_deref() == Some(rule.id.as_str()) {
+                    self.counting = None;
+                }
             }
         }
         self.island = island;
