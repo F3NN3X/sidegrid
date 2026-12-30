@@ -27,48 +27,51 @@ const ROWS = {
 };
 
 /**
- * The tests that see a crate from outside are one program: tests/all.rs names each file. One that it doesn't name would never run, and nothing
- * else would say so.
+ * The programs with tests that a crate has beside its own code. Most crates have one, tests/all.rs, which names each file: as many programs were
+ * linked and run one after the other. What needs a program to itself is named in Cargo.toml.
  */
-const forgotten = readdirSync("crates")
-  .map((crate) => `crates/${crate}/tests`)
-  .filter((folder) => existsSync(`${folder}/all.rs`))
-  .flatMap((folder) => {
-    const all = readFileSync(`${folder}/all.rs`, "utf8");
-    const files = readdirSync(folder).filter((file) => file.endsWith(".rs") && file !== "all.rs");
-    return files.filter((file) => !all.includes(`mod ${file.slice(0, -3)};`)).map((file) => `${folder}/${file}`);
-  });
-if (forgotten.length) {
-  console.error(`These tests never run, as tests/all.rs beside them doesn't name them: ${forgotten.join(", ")}.`);
-  process.exit(1);
+function testsIn(crate) {
+  const folder = `crates/${crate}/tests`;
+  if (!existsSync(folder)) return [];
+  const files = readdirSync(folder).filter((file) => file.endsWith(".rs"));
+  if (!files.includes("all.rs")) return files.map((file) => file.slice(0, -3));
+  const names = [...readFileSync(`crates/${crate}/Cargo.toml`, "utf8").matchAll(/^\[\[test\]\]\s+name = "(.+)"/gm)].map(
+    ([, name]) => name,
+  );
+  const all = readFileSync(`${folder}/all.rs`, "utf8");
+  const forgotten = files.filter(
+    (file) => file !== "all.rs" && !names.includes(file.slice(0, -3)) && !all.includes(`mod ${file.slice(0, -3)};`),
+  );
+  if (forgotten.length) {
+    // Nothing else would say so.
+    console.error(
+      `These tests of ${crate} never run, as neither tests/all.rs nor Cargo.toml names them: ${forgotten.join(", ")}.`,
+    );
+    process.exit(1);
+  }
+  return names;
 }
-
-/** The programs with tests that the crates have beside their own code. */
-const testsIn = (crates) =>
-  crates.flatMap((crate) => {
-    const folder = `crates/${crate}/tests`;
-    if (!existsSync(folder)) return [];
-    if (existsSync(`${folder}/all.rs`)) return [` --test ${crate.replace("sidegrid-", "")}`];
-    return readdirSync(folder)
-      .filter((file) => file.endsWith(".rs"))
-      .map((file) => ` --test ${file.slice(0, -3)}`);
-  });
+const RUST_TESTS = new Map(readdirSync("crates").map((crate) => [crate, testsIn(crate)]));
 
 /**
  * The same steps of Rust, shared out. The tests of the server start it again and again, and take as long as all the others together. Each part
  * names the whole workspace: then all are built with the same features, and use the same cache.
  */
 function partsOfRust() {
-  const others = testsIn(readdirSync("crates").filter((crate) => crate !== "sidegrid-server"));
+  const others = [...RUST_TESTS].filter(([crate]) => crate !== "sidegrid-server").flatMap(([, names]) => names);
   // What the tests start. A run of all tests builds these by itself.
   const programs =
     "cargo build --workspace --locked --quiet --bin sidegrid-script-helper --bin sidegrid-hook --example started --example looked_at --example codex";
-  const tests = (which) => [["rust tests", `${programs} && cargo test --workspace --locked --quiet${which.join("")}`]];
+  const tests = (which) => [["rust tests", `${programs} && cargo test --workspace --locked --quiet${which.join(" ")}`]];
+  const named = (names) => names.map((name) => `--test ${name}`);
   const [format, lint, , packages] = ROWS.rust;
   return {
     lint: [format, lint, packages],
-    others: [...tests([" --lib --bins", ...others]), ["rust docs", "cargo test --workspace --locked --quiet --doc"]],
-    server: tests(testsIn(["sidegrid-server"])),
+    others: [
+      ...tests(["", "--lib --bins", ...named(others)]),
+      ["rust docs", "cargo test --workspace --locked --quiet --doc"],
+    ],
+    server: tests(["", ...named(RUST_TESTS.get("sidegrid-server"))]),
   };
 }
 
@@ -76,41 +79,13 @@ function partsOfRust() {
  * The browser tests, shared out by how long each file takes, in seconds. Playwright deals them by their number, and then one machine had five
  * minutes to do and another half a minute. What isn't named takes about 8. A number that is old only makes a part longer than it had to be.
  */
+// biome-ignore format: a table
 const SECONDS = {
-  ...{
-    picture: 214,
-    "touch-setup": 132,
-    effects: 121,
-    touch: 75,
-    panel: 62,
-    themes: 47,
-    sources: 37,
-    moves: 30,
-    outside: 29,
-    sites: 28,
-  },
-  ...{
-    around: 27,
-    studio: 27,
-    displays: 25,
-    builder: 24,
-    "picture-command": 23,
-    engine: 22,
-    taken: 21,
-    "frame-touch": 19,
-    rows: 19,
-  },
-  ...{
-    packages: 17,
-    settings: 17,
-    connections: 15,
-    shared: 14,
-    scripts: 14,
-    editors: 14,
-    widgets: 13,
-    theme: 13,
-    scenes: 12,
-  },
+  "picture": 214, "touch-setup": 132, "effects": 121, "touch": 75, "panel": 62, "themes": 47,
+  "sources": 37, "moves": 30, "outside": 29, "sites": 28, "around": 27, "studio": 27,
+  "displays": 25, "builder": 24, "picture-command": 23, "engine": 22, "taken": 21, "frame-touch": 19,
+  "rows": 19, "packages": 17, "settings": 17, "connections": 15, "shared": 14, "scripts": 14,
+  "editors": 14, "widgets": 13, "theme": 13, "scenes": 12,
 };
 function browserFiles(part, of) {
   const files = readdirSync("tests/e2e").filter((file) => file.includes(".spec."));

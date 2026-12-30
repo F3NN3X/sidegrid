@@ -7,5 +7,4 @@ mod pack;
 mod pieces;
 mod signed;
 mod snmp;
-mod themely;
 mod uses;

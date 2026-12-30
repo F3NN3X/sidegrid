@@ -33,7 +33,7 @@ fn ok() -> State {
 }
 
 #[test]
-fn only_what_is_new_is_told() {
+fn only_what_is_new_is_told_and_an_old_value_is_empty() {
     let (mut held, now) = held();
     let mut page = listener(&held, &["cpu.*", "mem.load"]);
     let second = Duration::from_secs(1);
@@ -61,7 +61,32 @@ fn only_what_is_new_is_told() {
     let next = json(page.next(&held, false, AT, now).values().expect("news"));
     assert_eq!(next, json!({ "at": AT, "set": { "cpu.load": 13 } }));
 
-    // A value that was only late has to be told again.
+    // It stops: the values keep their time, and are empty once they are past it.
+    let gone = State::Stopped {
+        code: "gone".into(),
+        say: "It is gone.".into(),
+    };
+    held.state("sensor-api", gone, now + second);
+    held.age(now + second * 4);
+    let late = json(
+        page.next(&held, false, AT, now + second * 4)
+            .values()
+            .expect("news"),
+    );
+    assert_eq!(
+        late,
+        json!({ "at": AT, "late": { "cpu.load": AT - 3000, "mem.load": AT - 3000 } })
+    );
+    held.age(now + second * 12);
+    assert!(
+        page.next(&held, false, AT, now).values().is_none(),
+        "not yet"
+    );
+    held.age(now + second * 13);
+    let empty = json(page.next(&held, false, AT, now).values().expect("news"));
+    assert_eq!(empty["set"], json!({ "cpu.load": null, "mem.load": null }));
+
+    // Back with what it had. A value that was only late has to be told again too.
     held.publish("sensor-api", readings(13), now + second * 20);
     page.next(&held, false, AT, now).values();
     held.age(now + second * 24);
@@ -321,6 +346,19 @@ fn the_services_are_what_they_are_declared_to_be() {
     let now = json(serde_json::from_slice(&now).expect("JSON"))["set"].clone();
     assert_eq!(now["services.ok"], 1);
     let rows = now["services"].as_array().expect("rows");
+    let word = |id: &str| {
+        rows.iter()
+            .find(|r| r["id"] == id)
+            .map(|r| r["state"].clone())
+    };
+    for (id, state) in [
+        ("clock", "ok"),
+        ("sensor-api", "off"),
+        ("audio", "danger"),
+        ("media", "info"),
+    ] {
+        assert_eq!(word(id), Some(state.into()), "{id}");
+    }
     let list = values.list();
     let def = list["values"]
         .as_array()

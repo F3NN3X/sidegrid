@@ -39,5 +39,9 @@ sidegrid-formats = { path = ".", features = ["stand-in"] }
 name = "formats"
 path = "tests/all.rs"
 
+# It believes the made-up root key, and a program takes only one.
+[[test]]
+name = "themely"
+
 [lints]
 workspace = true
