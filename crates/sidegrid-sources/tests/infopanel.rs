@@ -1,5 +1,6 @@
 //! InfoPanel 2 against a stand-in that says what the examples of its spec say (`spec/examples/api`, MIT: see
 //! `fixtures/infopanel-2.LICENSE`), and a made-up PC beside them.
+use super::until;
 use serde_json::{Value, json};
 use sidegrid_sources::{
     Connection, Recorder, SensorApi, SensorExtra, SensorShare, Source, State, start,
@@ -164,16 +165,6 @@ async fn serve(program: Shared) -> (u16, JoinHandle<()>) {
         }
     });
     (port, task)
-}
-
-async fn until(what: &str, done: impl Fn() -> bool) {
-    for _ in 0..500 {
-        if done() {
-            return;
-        }
-        tokio::time::sleep(Duration::from_millis(20)).await;
-    }
-    panic!("{what} did not happen in ten seconds");
 }
 
 #[tokio::test]

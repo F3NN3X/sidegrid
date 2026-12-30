@@ -46,6 +46,22 @@ fn does(acts: mpsc::Sender<Act>) -> Box<dyn Fn(Vec<Act>, Option<Hears>) + Send +
     })
 }
 
+/// A Windows with these channels, that measures nothing.
+fn link(
+    channels: watch::Receiver<Option<Vec<Channel>>>,
+    levels: watch::Receiver<Levels>,
+    send: Box<dyn Fn(Vec<Act>, Option<Hears>) + Send + Sync>,
+) -> Link {
+    Link {
+        channels,
+        levels,
+        send,
+        measure: Box::new(|_| {}),
+        hung: Box::new(|| false),
+        guard: Box::new(()),
+    }
+}
+
 /// What was muted for a solo stays known until Windows has given it back.
 #[tokio::test(start_paused = true)]
 async fn a_solo_is_never_lost_on_its_way_back() {
@@ -138,14 +154,8 @@ async fn a_mute_is_done_only_once_windows_says_so_and_a_volume_holds_nobody_up()
     ]));
     let (_levels, heard) = watch::channel(Levels::default());
     let (acts, asked) = mpsc::channel();
-    let link = Link {
-        channels: seen,
-        levels: heard,
-        send: Box::new(move |all, hears| acts.send((all, hears)).unwrap()),
-        measure: Box::new(|_| {}),
-        hung: Box::new(|| false),
-        guard: Box::new(()),
-    };
+    let send = Box::new(move |all, hears| acts.send((all, hears)).unwrap());
+    let link = link(seen, heard, send);
     let host = Arc::new(Recorder::new());
     let running = start(Arc::new(Audio::on(Made::of(link))), host.clone());
     settle().await;
@@ -345,14 +355,7 @@ async fn a_solo_pressed_twice_at_once_gives_back_what_was_and_follows_the_apps_t
     ]));
     let (_levels, heard) = watch::channel(Levels::default());
     let (acts, asked) = mpsc::channel();
-    let link = Link {
-        channels: seen,
-        levels: heard,
-        send: does(acts),
-        measure: Box::new(|_| {}),
-        hung: Box::new(|| false),
-        guard: Box::new(()),
-    };
+    let link = link(seen, heard, does(acts));
     let host = Arc::new(Recorder::new());
     let running = start(Arc::new(Audio::on(Made::of(link))), host.clone());
     settle().await;
@@ -416,14 +419,7 @@ async fn told_to_mute_everything_else_it_does_so_when_only_the_apps_were_muted_f
     ]));
     let (_levels, heard) = watch::channel(Levels::default());
     let (acts, asked) = mpsc::channel();
-    let link = Link {
-        channels: seen,
-        levels: heard,
-        send: does(acts),
-        measure: Box::new(|_| {}),
-        hung: Box::new(|| false),
-        guard: Box::new(()),
-    };
+    let link = link(seen, heard, does(acts));
     let host = Arc::new(Recorder::new());
     let running = start(Arc::new(Audio::on(Made::of(link))), host.clone());
     settle().await;
@@ -613,14 +609,7 @@ async fn a_microphone_is_chosen_as_an_output_is_and_the_one_for_calls_is_told_ap
     ]));
     let (_levels, heard) = watch::channel(Levels::default());
     let (acts, asked) = mpsc::channel();
-    let link = Link {
-        channels: seen,
-        levels: heard,
-        send: does(acts),
-        measure: Box::new(|_| {}),
-        hung: Box::new(|| false),
-        guard: Box::new(()),
-    };
+    let link = link(seen, heard, does(acts));
     let host = Arc::new(Recorder::new());
     let running = start(Arc::new(Audio::on(Made::of(link))), host.clone());
     settle().await;

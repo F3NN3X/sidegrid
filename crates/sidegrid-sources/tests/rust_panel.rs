@@ -1,4 +1,5 @@
 //! Rust Panel on another PC, against a stand-in for its gate: what gets its key, and what doesn't.
+use super::until;
 use serde_json::json;
 use sidegrid_sources::rust_panel::key_of;
 use sidegrid_sources::{Connection, Recorder, Secret, SensorApi, State, start};
@@ -77,16 +78,6 @@ async fn serve(is_far: bool) -> (String, Shared) {
         }
     });
     (at, program)
-}
-
-async fn until(what: &str, done: impl Fn() -> bool) {
-    for _ in 0..500 {
-        if done() {
-            return;
-        }
-        tokio::time::sleep(Duration::from_millis(20)).await;
-    }
-    panic!("{what} did not happen in ten seconds");
 }
 
 #[tokio::test]
