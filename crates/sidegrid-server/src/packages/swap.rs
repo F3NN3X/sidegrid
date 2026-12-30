@@ -79,6 +79,26 @@ pub struct Mark {
     /// What Themely said of that. It is written once the list has the change, so it is here until then.
     #[serde(default)]
     pub word: Option<Value>,
+    /// What is connected to it goes too, once it is gone: the mark stays until then. Nobody else gets it meanwhile, as it counts as kept.
+    #[serde(default)]
+    pub connections: bool,
+}
+
+impl Mark {
+    /// The package is gone, and only what was connected to it isn't yet.
+    fn of_connections() -> Self {
+        Self {
+            old: None,
+            data: None,
+            new: None,
+            word: None,
+            connections: true,
+        }
+    }
+
+    fn has_folders(&self) -> bool {
+        self.old.is_some() || self.data.is_some() || self.new.is_some()
+    }
 }
 
 pub type Marks = BTreeMap<String, Mark>;
@@ -161,6 +181,7 @@ fn once(store: &Store, change: &Change, package: Option<&Unpacked>) -> Result<()
     let (id, mut list) = (&change.id, list::read(root)?);
     let mut marks = marks(root)?;
     if let Some(mark) = marks.get(id) {
+        // What was connected to it went before this began.
         settle(root, &list, id, mark).map_err(|e| disk::refused(&e))?;
         marks.remove(id);
     }
@@ -189,6 +210,7 @@ fn once(store: &Store, change: &Change, package: Option<&Unpacked>) -> Result<()
         data: (change.data && is_there(&data)).then(new_old),
         new: change.new.clone(),
         word: change.word.clone(),
+        connections: change.data && change.new.is_none(),
     };
     marks.insert(id.clone(), mark);
     write_marks(root, &marks)?;
@@ -209,7 +231,11 @@ fn once(store: &Store, change: &Change, package: Option<&Unpacked>) -> Result<()
         log::say(&format!("what Themely said of {id} is kept later: {why}"));
         return did;
     }
+    let waits = did.is_ok() && mark.connections;
     marks.remove(id);
+    if waits {
+        marks.insert(id.clone(), Mark::of_connections());
+    }
     if let Err(why) = write_marks(root, &marks) {
         log::say(&format!("the mark of {id} is still there: {why:?}"));
     }
@@ -277,8 +303,8 @@ fn go(
 }
 
 /// What a mark still asks for, whichever way it goes by the list. Every step looks at what is there, so this can be done again from
-/// wherever it stopped.
-fn settle(root: &Path, list: &List, id: &str, mark: &Mark) -> io::Result<()> {
+/// wherever it stopped. Whether the change is in.
+fn settle(root: &Path, list: &List, id: &str, mark: &Mark) -> io::Result<bool> {
     let packages = root.join(PACKAGES);
     let (folder, data) = (packages.join(id), data(root, id));
     let moved = |name: &Option<String>| {
@@ -288,10 +314,11 @@ fn settle(root: &Path, list: &List, id: &str, mark: &Mark) -> io::Result<()> {
     let (old, kept) = (moved(&mark.old), moved(&mark.data));
     // One that was on no list isn't on it before either: it is gone when all of it was moved.
     let is_all_moved = mark.new.is_some()
-        || (disk::is_missing(&folder) && (mark.data.is_none() || disk::is_missing(&data)));
+        || ((mark.old.is_none() || disk::is_missing(&folder))
+            && (mark.data.is_none() || disk::is_missing(&data)));
     if list.packages.get(id) == mark.new.as_ref() && is_all_moved {
         // What was moved out of the way goes later.
-        return vouched::keep(root, id, mark.word.as_ref());
+        return vouched::keep(root, id, mark.word.as_ref()).map(|()| true);
     }
     // The new one goes away again. Without the old one out of the way, what is in its place is the old one itself. And when nothing new
     // was to come, nothing here takes a folder that couldn't be taken before: the user was told that it stays.
@@ -305,7 +332,7 @@ fn settle(root: &Path, list: &List, id: &str, mark: &Mark) -> io::Result<()> {
             log::say(&format!("{id} is put back as it was"));
         }
     }
-    Ok(())
+    Ok(false)
 }
 
 /// Goes on with those that a stop or another program cut off, for this long. Gives the packages there were.
@@ -313,7 +340,9 @@ pub fn go_on(store: &Store, patience: Duration) -> Vec<String> {
     if disk::is_missing(&store.root().join(MARKS)) {
         return Vec::new();
     }
-    let ids = store.within(marks).unwrap_or_default().into_keys();
+    let marks = store.within(marks).unwrap_or_default().into_iter();
+    let ids = marks.filter(|(_, mark)| mark.has_folders());
+    let ids = ids.map(|(id, _)| id);
     let began = Instant::now();
     loop {
         match store.alone(settle_all) {
@@ -334,10 +363,34 @@ fn settle_all(root: &Path) -> Result<(), Refused> {
     marks.retain(|id, mark| {
         let done = settle(root, &list, id, mark);
         stuck = stuck.take().or(done.as_ref().err().map(disk::refused));
-        done.is_err()
+        let is_in = matches!(done, Ok(true));
+        if is_in && mark.connections {
+            *mark = Mark::of_connections();
+        }
+        done.is_err() || (is_in && mark.connections)
     });
     write_marks(root, &marks)?;
     stuck.map_or(Ok(()), Err)
+}
+
+/// The packages that are gone and whose connections aren't yet.
+pub fn connected(root: &Path) -> Result<Vec<String>, Refused> {
+    if disk::is_missing(&root.join(MARKS)) {
+        return Ok(Vec::new());
+    }
+    let list = list::read(root)?;
+    let all = marks(root)?.into_iter();
+    let gone = all.filter(|(id, mark)| {
+        mark.connections && !mark.has_folders() && !list.packages.contains_key(id)
+    });
+    Ok(gone.map(|(id, _)| id).collect())
+}
+
+/// They are gone too.
+pub fn has_none_connected(root: &Path, id: &str) -> Result<(), Refused> {
+    let mut marks = marks(root)?;
+    marks.remove(id);
+    write_marks(root, &marks)
 }
 
 /// Takes away what was moved out of the way. That is slow, so it is only looked up while nobody changes anything: no name is given twice.

@@ -142,6 +142,7 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
     let plugins = Plugins::start(Arc::clone(&store), Arc::clone(&values))
         .map_err(|e| cannot(format!("the plugins cannot start: {e}")))?;
     let _ = packages.saved.set(Arc::clone(&values.saved));
+    packages.disconnect();
     let _ = packages.plugins.set(Arc::clone(&plugins));
     let displays = Displays::new(Arc::clone(&store), Arc::clone(&values), spot.port);
     let sources = Sources::start(sources, &values)

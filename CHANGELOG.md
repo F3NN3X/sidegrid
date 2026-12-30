@@ -12,6 +12,7 @@
 - When a service such as Twitch asks Sidegrid to wait, it waits that long. Another request that was still under way could end the wait.
 - If Windows can't tell whether Sidegrid runs already, it says so and doesn't start. It could run twice on the same data.
 - A scene can run by itself while something is true, such as while you stream, and go back when it is over. Choose it under **Run by itself when** in the scene. It changes only sound, lights and the wallpaper, and never turns a microphone on.
+- A scene that runs by itself is ready as soon as you saved it, when its condition isn't true just then. It could miss the first time when that came within a few seconds.
 - Sidegrid remembers how your monitors are arranged: which are on, where each one is, its size, refresh rate and rotation. Put an arrangement back in Screens, or with a step of a scene. Every monitor then asks **Keep this?**, and without an answer all is as before after 15 seconds. Turn on **Let scenes change monitors and wallpaper** in Settings › Safety first: it is the switch for the wallpaper, under a new name.
 - When you reload Studio in a browser, or close its tab, with something that isn't saved, such as changes to a widget that isn't yours, the browser asks first. It was gone without a word.
 - After more than 100 changes to a widget that isn't yours, **Undo** goes back 100 of them and no further. Studio then said **Nothing changed** though the first ones were still there, and **Save a copy** was off. Now it says **Only here**, and you can save them.
@@ -22,7 +23,13 @@
 - The window of Studio opens whole on its monitor after you choose a larger display scale in Windows.
 - A display that couldn't load its screen tries again every 3 seconds. It could stay empty until the screen changed or the page was loaded again.
 - When another page comes while your finger is down, the swipe you began no longer turns that page too.
-- A scene that runs by itself is ready as soon as you saved it, when its condition isn't true just then. It could miss the first time when that came within a few seconds.
+- A backup made at the moment a screen is saved always has that screen. A scheduled backup could leave it out without saying so.
+- When a package can't be removed because one of its files is in use, its connections and saved keys stay too. They are deleted once the package is gone, also if Sidegrid stops in between.
+- Before you restore a backup, Studio says what really happens to your displays: those that aren't in the backup are removed and have to be paired again. It also says when editing from other PCs is turned off.
+- A backup file from a PC without any connections no longer unpairs Rust Panel on this PC.
+- After a quick restart, the graphs of an hour and longer keep a peak from just after it.
+- **Undo** after deleting brings back exactly what you deleted, also when you deleted another copy of it since and its name is taken.
+- If another window changes a widget or a theme while Studio asks whether to delete it, Studio asks again about the new one.
 
 ## 2026.1230.2, 30 December 2026
 

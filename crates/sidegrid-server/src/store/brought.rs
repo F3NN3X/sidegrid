@@ -94,16 +94,24 @@ fn read(root: &Path, file: &Path) -> Result<Option<Vec<u8>>, Refused> {
 fn connections(root: &Path) -> Result<(), Refused> {
     let refused = |e: io::Error| disk::refused(&e);
     let file = restore::new(root, CONNECTIONS);
-    let Some(found) = read(root, &file)? else {
-        return Ok(());
-    };
-    let Some((blank, _)) = secrets::blanked(root, &found) else {
-        return fs::remove_file(&file).map_err(refused);
-    };
-    let mut new: Value = serde_json::from_slice(&blank).unwrap_or_default();
+    let found = read(root, &file)?;
+    let blank = found
+        .as_ref()
+        .and_then(|found| Some(secrets::blanked(root, found)?.0));
+    if found.is_some() && blank.is_none() {
+        fs::remove_file(&file).map_err(refused)?;
+    }
+    // Without one there are none in it.
+    let none = || json!({ "format": 1, "connections": [] });
+    let is_there = blank.is_some();
+    let new = blank.map(|blank| serde_json::from_slice(&blank).unwrap_or_default());
+    let mut new: Value = new.unwrap_or_else(none);
     let now = read(root, &root.join(CONNECTIONS))?;
     let now = now.and_then(|now| serde_json::from_slice(text::without_mark(&now)).ok());
     settle_connections(&mut new, &now.unwrap_or_default());
+    if !is_there && new == none() {
+        return Ok(());
+    }
     let new = text::tidy(new.to_string().as_bytes());
     disk::write(root, &file, &new).map_err(refused)
 }

@@ -16,6 +16,8 @@ use sidegrid_formats::types::{
 use sidegrid_sources::Host;
 use std::sync::Arc;
 
+/// What something that was thrown away goes by, to bring back that one and no other.
+const THROWN_AWAY: HeaderName = HeaderName::from_static("sidegrid-thrown-away");
 /// Which backup was put back last, in the answer to a read, also when there is no such file. Whoever saves can say which one it knows of, and is told `stale` when there
 /// was another one since.
 const RESTORED: HeaderName = HeaderName::from_static("sidegrid-restored");
@@ -201,7 +203,7 @@ pub async fn delete(
     editors::may_delete(&shared, &caller, &doc).await?;
     let (from, thing) = (made_from(&headers)?, sent_as(doc.kind, &id));
     let delete = Arc::clone(&shared).files(move |store| {
-        store.delete(&doc, &from)?;
+        let entry = store.delete(&doc, &from)?;
         if let MadeFrom::Version(version) = &from {
             // It is gone, whether that can be written or not.
             if let Err(why) = sent::deleted(store, &thing, version) {
@@ -210,11 +212,15 @@ pub async fn delete(
                 ));
             }
         }
-        Ok(())
+        Ok(entry)
     });
-    delete.await?;
+    let entry = delete.await?;
     shared.tell().await?;
-    Ok(StatusCode::NO_CONTENT.into_response())
+    let mut answer = StatusCode::NO_CONTENT.into_response();
+    if let Ok(entry) = HeaderValue::from_str(&entry) {
+        answer.headers_mut().insert(THROWN_AWAY, entry);
+    }
+    Ok(answer)
 }
 
 /// The one that was thrown away in the version of `If-Match`, as it was, and with this name from now on.
@@ -228,10 +234,12 @@ pub async fn put_back(
     let MadeFrom::Version(version) = made_from(&headers)? else {
         return Err(Wrong::missing());
     };
-    editors::may_put_back(&shared, &caller, &doc, &version).await?;
+    let entry = headers.get(THROWN_AWAY).and_then(|v| v.to_str().ok());
+    let entry = entry.map(str::to_string);
+    editors::may_put_back(&shared, &caller, &doc, &version, entry.as_deref()).await?;
     let thing = sent_as(doc.kind, &id);
     let put = Arc::clone(&shared).files(move |store| {
-        let put = store.put_back(&doc, &version)?;
+        let put = store.put_back(&doc, &version, entry.as_deref())?;
         // Otherwise the user is asked once more whether it is the same.
         let _ = sent::put_back(store, &thing, &version);
         Ok(put)

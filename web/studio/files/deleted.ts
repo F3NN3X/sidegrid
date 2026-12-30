@@ -17,6 +17,8 @@ export interface Deleted {
   id: string;
   title: string;
   version: string;
+  /** What it goes by on the server now. */
+  entry?: string;
   /** The backup that was put back last before it went. */
   restored?: string;
   /** Of a screen: what showed it, and whether displays without one of their own did. */
@@ -86,14 +88,47 @@ async function lookAgain() {
 theLive().on("restored", () => void lookAgain());
 onAgain(() => void lookAgain());
 
-/** Deletes a widget, a shared part or a theme. Why it isn't, or undefined when it is. `around`: as it was when the user said so. */
+/**
+ * What the user is asked about, with what this window has to save. Without a version `remove` finds out by itself: it isn't there, or it
+ * was seen with a mistake.
+ */
+export async function askedAbout(kind: "widgets" | "themes", name: string, around: Around): Promise<Now> {
+  const seen = around[kind].get(name);
+  if (seen && !seen.doc) return {};
+  await saved(name, kind === "themes" ? "changes" : kind);
+  return versionOf(kind, idOf(name));
+}
+
+/** It is another one than the user was asked about. */
+export const OTHER = Symbol("another one");
+
+/**
+ * Deletes a widget, a shared part or a theme. Why it isn't, or undefined when it is. `around`: as it was when the user said so, and
+ * `agreed` the version they were asked about. With that it is `OTHER` when somebody saved it since.
+ */
+export async function remove(
+  kind: "widgets" | "themes",
+  name: string,
+  title: string,
+  around: Around,
+  agreed: string | undefined,
+): Promise<string | typeof OTHER | undefined>;
 export async function remove(
   kind: "widgets" | "pieces" | "themes",
   name: string,
   title: string,
   around: Around,
+  agreed?: undefined,
   others?: Deleted["others"],
-): Promise<string | undefined> {
+): Promise<string | undefined>;
+export async function remove(
+  kind: "widgets" | "pieces" | "themes",
+  name: string,
+  title: string,
+  around: Around,
+  agreed?: string,
+  others?: Deleted["others"],
+): Promise<string | typeof OTHER | undefined> {
   const id = idOf(name);
   const waits = await saved(name, kind === "themes" ? "changes" : kind);
   if (waits) return `Couldn't delete ${title}. ${waits}`;
@@ -102,14 +137,15 @@ export async function remove(
   // One with a mistake goes only as the user knows it: it can have been put right by hand since.
   const known = around[kind].get(kind === "pieces" ? id : name);
   const isKnown = known?.version !== undefined && (now.version === undefined || !known.doc);
-  const version = isKnown ? `"${known.version}"` : now.version;
+  const version = agreed ?? (isKnown ? `"${known.version}"` : now.version);
   if (version === undefined) return `Couldn't delete ${title}. ${now.why}`;
-  const not = await throwAway(kind, id, version);
+  const { not, entry } = await throwAway(kind, id, version);
+  if (agreed && not?.code === "stale") return OTHER;
   if (not && !(not.code === GONE && (await versionWhenBack(kind, id)) === undefined))
     return `Couldn't delete ${title}. ${not.say}`;
   const isIn = ([piece]: [string, unknown]) => kind === "widgets" && around.usedIn[piece]?.includes(name);
   const pieces = Object.fromEntries(Object.entries(docsOf(around.pieces)).filter(isIn));
-  remember({ kind, id, title, version, restored: now.restored, others, pieces });
+  remember({ kind, id, title, version, entry, restored: now.restored, others, pieces });
   return undefined;
 }
 
@@ -141,7 +177,7 @@ export async function takeBack(one: Deleted): Promise<{ why: string } | Back> {
     one.others?.drop();
     return { id: one.id, isBeside: false, keep: [], lacks: !(await hasAll(one, one.id)) };
   }
-  const back = await putBack(one.kind, one.id, one.version);
+  const back = await putBack(one.kind, one.id, one.version, one.entry);
   if (!("why" in back)) {
     const isBeside = back.id !== one.id;
     if (one.kind === "pieces" && !isBeside) isBack(one.id);
