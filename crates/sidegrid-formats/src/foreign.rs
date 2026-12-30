@@ -36,17 +36,24 @@ pub fn is_of_scene(command: &str) -> bool {
 }
 
 /// The commands for sound that a scene can do by itself: what they change can be read before, so it can go back.
-const SOUND: [&str; 9] = [
+const SOUND: [&str; 8] = [
     "audio.level",
     "audio.mute",
     "audio.use",
     "wavelink.level",
     "wavelink.mute",
-    "wavelink.input.gain",
     "wavelink.input.mute",
     "wavelink.send.level",
     "wavelink.send.mute",
 ];
+
+/// What the ids of programs begin with, among the sound of this PC.
+const PROGRAM: &str = "app:";
+
+/// Whether this channel of the sound of this PC is no microphone, as far as its name says: an output, the one that is used, or a program.
+pub fn is_sound(channel: &str) -> bool {
+    channel.starts_with("output:") || channel.starts_with(PROGRAM) || channel == "{audio.id}"
+}
 
 /// Why a scene that begins by itself can't do this, and what else to do: nobody is there then. Only sound, lights and the wallpaper change, and
 /// no microphone is opened. Only outputs and programs are known to be none.
@@ -62,10 +69,16 @@ pub fn not_by_itself(action: &Value) -> Option<(&'static str, &'static str)> {
     }
     let with = &action["with"];
     let channel = with["channel"].as_str().unwrap_or_default();
-    let is_sound = command == "audio.mute"
-        && ["output:", "app:"]
-            .iter()
-            .any(|front| channel.starts_with(front));
+    let is_sound = command.starts_with("audio.") && is_sound(channel);
+    // Another microphone can be a live one, and one that is turned down can be so for a reason.
+    if (command == "audio.use" && !(is_sound && !channel.starts_with(PROGRAM)))
+        || (command == "audio.level" && !is_sound)
+    {
+        return Some((
+            "a scene that begins by itself leaves microphones alone, but for muting them",
+            "choose an output, or for a volume a program",
+        ));
+    }
     (command.ends_with(".mute") && !is_sound && with["on"] != true).then_some((
         "a scene that begins by itself can only mute this: it can be a microphone",
         "set \"on\" to true",

@@ -45,12 +45,14 @@ A scene can run without a button: the sound goes down while you stream, or the l
 
 You have the last word. If you press **Stop** or **Back**, the scene leaves everything alone until its condition was over once. What you ran yourself doesn't go back by itself either.
 
-Nobody may be there when it runs, so such a scene can change only sound, lights and the wallpaper. Programs, streams, pages, monitors and everything from packages still need a press. It can mute a microphone, but never turn one on: after it muted yours, press **Back** to turn it on again.
+Nobody may be there when it runs, so such a scene can change only sound, lights and the wallpaper. Programs, streams, pages, monitors and everything from packages still need a press. It can mute a microphone, but never turn one on or up, nor choose another one: after it muted yours, press **Back** to turn it on again. In Wave Link any channel can be a microphone, so a channel that is at 0 stays there too.
 
 - After you change its steps or its condition, the scene waits until the condition becomes true the next time.
 - It runs once in 30 seconds at most.
 - If Sidegrid restarts while the condition is true, the scene isn't run again, but it still goes back afterwards. Lights are the exception, as with **Back**.
-- When a value is no longer known, for example because you closed OBS, the condition counts as over after a minute.
+- When a value is no longer known, for example because you closed OBS, the scene waits a minute before *Streaming is on* counts as over. The opposite, *Streaming is off*, is also true while OBS is closed.
+- What can't go back yet, for example because Wave Link is closed, is tried again for ten minutes. After that, press **Back**.
+- If you ran another scene before, this one goes back to what that scene left. Your scene can still go back after it.
 - Don't choose a value that the scene changes itself, such as the volume it sets. It would turn itself on and off.
 
 ## Arrange the monitors

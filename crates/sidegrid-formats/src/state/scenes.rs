@@ -41,6 +41,14 @@ fn one(scene: &Value, at: &str, ctx: &Ctx<'_>, sink: &mut Sink) {
     if let Some(when) = scene.get("when") {
         let (at, mut used) = (join(at, "when"), Used::default());
         widget::rule_condition(when, ctx.scope, ctx.scene, &at, &mut used, sink);
+        if counts_down(when) {
+            sink.error(
+                Rule::Meaning,
+                &at,
+                "each screen has a countdown of its own, so a scene can't begin by one",
+                "ask for another value",
+            );
+        }
     }
     // Which screen a display shows then isn't known here, so whether that has the page isn't wrong or right.
     let pages = steps.iter().map(|step| text(&step["do"], "page"));
@@ -56,6 +64,28 @@ fn one(scene: &Value, at: &str, ctx: &Ctx<'_>, sink: &mut Sink) {
         }
         widget::action(action, ctx.scope, &around, &at, &mut Used::default(), sink);
     }
+}
+
+/// Whether a condition asks for a countdown, however deep.
+fn counts_down(when: &Value) -> bool {
+    let is_one = |name: &str| name.trim_start_matches('!').starts_with("countdown.");
+    match when {
+        Value::String(name) => is_one(name),
+        Value::Object(parts) => {
+            let groups = ["all", "any"].iter().filter_map(|key| parts.get(*key));
+            let mut groups = groups.flat_map(|all| items(Some(all)));
+            // What it is held against can be a value too.
+            let bounds = ["above", "below"].iter().filter_map(|key| parts.get(*key));
+            let mut own = parts.get("value").into_iter().chain(bounds);
+            groups.any(counts_down) || own.any(|own| counts_down_in(own, is_one))
+        }
+        _ => false,
+    }
+}
+
+fn counts_down_in(own: &Value, is_one: impl Fn(&str) -> bool) -> bool {
+    let name = own.get("value").unwrap_or(own);
+    name.as_str().is_some_and(is_one)
 }
 
 /// Why it is nothing that a scene can do.

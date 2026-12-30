@@ -49,7 +49,9 @@ export function aboutOf({ wait, else: other }: SceneStep) {
 
 const NOT = {
   kind: "A scene that runs by itself can't do this. Remove the step, or run the scene only from a button.",
-  microphone: "This can be a microphone, and a scene that runs by itself only mutes one. Set it to On.",
+  mute: "This can be a microphone, and a scene that runs by itself only mutes one. Set it to On.",
+  microphone:
+    "A scene that runs by itself leaves microphones alone, but for muting them. Choose an output or a program.",
 };
 
 /** As long as it can have to hold, and what it is when nobody says, in seconds. */

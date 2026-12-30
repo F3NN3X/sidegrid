@@ -29,6 +29,8 @@ use wire::{Device, Put};
 pub const RETURN: &str = "openrgb.return";
 /// Which scene a command is a step of. The server says it with the command.
 pub const SCENE: &str = "scene";
+/// Beside it: that the scene began by itself.
+pub const ITSELF: &str = "itself";
 
 const PORT: u16 = 6742;
 /// How long until it is tried again, and at most.
@@ -353,6 +355,10 @@ impl<'a> Session<'a> {
         }
         let scene = asked.command.with[SCENE].as_str().map(str::to_string);
         let scene = scene.as_deref();
+        if let Some(scene) = scene.filter(|_| asked.command.name != RETURN) {
+            let itself = asked.command.with[ITSELF] == true;
+            self.pictures.begins(scene, itself);
+        }
         let mut left = None;
         let went = match asked.command.name.as_str() {
             "openrgb.profile" => {

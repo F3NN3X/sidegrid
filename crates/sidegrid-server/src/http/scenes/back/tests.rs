@@ -98,8 +98,14 @@ const PATIENCE: Duration = Duration::from_secs(10);
 impl Desk<'_> {
     /// A step of a scene, as the scene does it. Then its source has said what came of it.
     async fn step(&mut self, scene: &str, command: &str, with: Value) {
+        self.steps(scene, command, with, false).await;
+    }
+
+    /// `itself`: the scene began by itself.
+    async fn steps(&mut self, scene: &str, command: &str, with: Value, itself: bool) {
         let with = map(with);
-        let one = One::sent(self.values, command, &with).expect("it goes back");
+        let mut one = One::sent(self.values, command, &with).expect("it goes back");
+        one.itself = itself;
         let (thing, left) = (one.thing.clone(), one.left.clone());
         take(&mut self.all, scene, one);
         let went = ask_of(self.values, scene, command, with, false).await;
@@ -127,7 +133,14 @@ impl Desk<'_> {
     /// Why each thing of a scene didn't go back, from the last to the first.
     async fn back(&mut self, scene: &str) -> Vec<Option<String>> {
         let mut all = Vec::new();
-        for one in self.all.remove(scene).unwrap_or_default().iter().rev() {
+        for one in self
+            .all
+            .get(scene)
+            .cloned()
+            .unwrap_or_default()
+            .iter()
+            .rev()
+        {
             let Thing::Sent(command, of) = &one.thing else {
                 panic!("only sound here");
             };
@@ -138,6 +151,7 @@ impl Desk<'_> {
                     Went::Never(why) | Went::NotNow(why) => Some(why),
                 },
             });
+            end(&mut self.all, scene, &one.thing);
         }
         all
     }
@@ -266,6 +280,70 @@ fn a_scene_takes_over_what_another_one_left() {
         give(&mut desk.all, "b", &one, were);
         assert!(desk.all["b"].is_empty() && desk.all["a"][0].before == 80);
     });
+}
+
+#[test]
+fn a_scene_by_itself_goes_back_to_what_somebodys_own_scene_left() {
+    with_sound("itself", &[(80, false)], async |mut desk, _| {
+        desk.step("night", "audio.level", level(10)).await;
+        desk.step("night", "audio.mute", mute(true)).await;
+        desk.steps("live", "audio.level", level(30), true).await;
+        // It is so already, so it stays the other's.
+        desk.steps("live", "audio.mute", mute(true), true).await;
+        assert_eq!((desk.all["live"].len(), desk.all["night"].len()), (1, 1));
+        // Another one by itself takes over from the first, and what is under that.
+        desk.steps("game", "audio.level", level(40), true).await;
+        assert_eq!(desk.back("game").await, [None]);
+        assert_eq!(desk.now(), [(10, true)]);
+        assert_eq!(desk.back("night").await, [None, None]);
+        assert_eq!(desk.now(), [(80, false)]);
+
+        // Who runs one after it has all of it go back.
+        desk.step("night", "audio.level", level(10)).await;
+        desk.steps("live", "audio.level", level(30), true).await;
+        desk.step("film", "audio.level", level(50)).await;
+        assert_eq!(desk.back("film").await, [None]);
+        assert_eq!(desk.now()[0].0, 80);
+
+        // What somebody changes meanwhile is of neither, and nothing is lost with a scene.
+        desk.step("night", "audio.level", level(10)).await;
+        desk.steps("live", "audio.level", level(30), true).await;
+        let mut others = desk.all.clone();
+        only(&mut others, |id| id != "live");
+        assert_eq!(others["night"][0].before, 80);
+        desk.by_hand("audio.level", level(55), json!(55)).await;
+        assert_eq!(desk.back("live").await, [Some("no".into())]);
+        assert!(!can(&desk.all["night"]));
+        assert_eq!(desk.now()[0].0, 55);
+    });
+}
+
+#[test]
+fn only_a_person_has_a_microphone_heard_again() {
+    let of = |command: &str, channel: &str, before: Value, left: Value| {
+        let of = map(json!({ "channel": channel }));
+        let mut one = One::new(Thing::Sent(command.into(), of), "One".into(), before, left);
+        one.itself = true;
+        one
+    };
+    for (command, channel, before, left, is_so) in [
+        ("audio.level", "output:0", json!(80), json!(0), false),
+        ("audio.level", "input:0", json!(80), json!(20), true),
+        ("audio.level", "input:0", json!(20), json!(80), false),
+        ("wavelink.input.gain", "a", json!(80), json!(20), true),
+        ("wavelink.level", "a", json!(80), json!(20), false),
+        ("wavelink.level", "a", json!(80), json!(0), true),
+        ("wavelink.mute", "a", json!(false), json!(true), true),
+        ("audio.mute", "app:game", json!(false), json!(true), false),
+        (MICROPHONE, "", json!("input:0"), json!("input:1"), true),
+    ] {
+        let one = of(command, channel, before, left);
+        assert_eq!(one.is_for_a_person(), is_so, "{one:?}");
+        assert_eq!(waits(&vec![one]), !is_so);
+    }
+    let up = |before: Value| of("wavelink.send.level", "a", before, json!(50));
+    assert!(up(json!(0)).is_silent_channel() && up(Value::Null).is_silent_channel());
+    assert!(!up(json!(20)).is_silent_channel());
 }
 
 #[test]
@@ -444,6 +522,32 @@ async fn the_wallpaper_is_of_the_last_scene_and_stays_kept_until_it_is_back() {
     assert_eq!(desk.shows(), [desk.file("a"), desk.file("b")]);
     let went = super::paper(&desk.paper, || None).await;
     assert!(matches!(went, Went::Never(why) if why == SINCE));
+}
+
+#[tokio::test]
+async fn the_wallpaper_of_somebodys_own_scene_is_there_again_after_one_by_itself() {
+    use crate::wallpaper::tests::Desk;
+    let desk = Desk::new("itself", &[("one", "a"), ("two", "b")]);
+    let mut all = All::new();
+    for (scene, picture, itself) in [("night", &desk.first, false), ("live", &desk.second, true)] {
+        let kept = files(all.values());
+        let record = desk.paper.look(picture, &kept).expect("a picture");
+        let mut one = One::wallpaper(&record);
+        one.itself = itself;
+        take(&mut all, scene, one);
+        assert_eq!(desk.paper.put(&record), Ok(()));
+    }
+    // What is under it needs its files too.
+    let first = files(all.values()).contains(&desk.file("a"));
+    assert!(first && all["night"].is_empty());
+    let live = all["live"][0].clone();
+    let went = super::paper(&desk.paper, || Some(live.clone())).await;
+    assert!(matches!(went, Went::Back));
+    end(&mut all, "live", &Thing::Wallpaper);
+    let night = all["night"][0].clone();
+    let went = super::paper(&desk.paper, || Some(night.clone())).await;
+    assert!(matches!(went, Went::Back));
+    assert_eq!(desk.shows(), [desk.file("a"), desk.file("b")]);
 }
 
 /// `web/studio/rules/scenes/changes.test.ts` holds the studio to the same list.

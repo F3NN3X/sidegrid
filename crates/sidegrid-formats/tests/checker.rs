@@ -2475,6 +2475,15 @@ fn the_state_files_are_clean_and_what_they_get_wrong_is_found() {
         (
             "scenes",
             vec![(
+                "/scenes/2/when",
+                Some(json!({ "all": ["obs.streaming", "!countdown.over"] })),
+            )],
+            "scenes[2].when",
+            "a countdown of its own",
+        ),
+        (
+            "scenes",
+            vec![(
                 "/scenes/2/steps/0/do",
                 Some(json!({ "do": "programs.start", "with": { "program": "a" } })),
             )],

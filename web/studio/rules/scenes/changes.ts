@@ -52,7 +52,7 @@ export const addStep = (action: Action) => onSteps((all) => [...all, { do: actio
 
 /** In a scene that begins by itself: what can be a microphone is only muted there. */
 export const muting = (action: Action): Action =>
-  notByItself(action) === "microphone" && "do" in action ? { ...action, with: { ...action.with, on: true } } : action;
+  notByItself(action) === "mute" && "do" in action ? { ...action, with: { ...action.with, on: true } } : action;
 
 /** What it waits for to begin by itself. A new one goes back too, and without one nothing of that is left. */
 export const onWhen =

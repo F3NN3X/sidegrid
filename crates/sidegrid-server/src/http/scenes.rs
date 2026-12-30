@@ -18,7 +18,7 @@ use sidegrid_formats::foreign::{
 };
 use sidegrid_formats::types::{Scene, SceneStep, SceneStepElse, Scenes as File};
 use sidegrid_sources::Found;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 use tokio::sync::watch;
@@ -110,12 +110,18 @@ impl Scenes {
         self.news.send_replace(());
     }
 
-    /// Those that run, or that changed something that can still go back.
-    fn open(&self) -> HashSet<String> {
+    fn open(&self) -> itself::Open {
         let own = self.lock();
         let can = own.kept.iter().filter(|(_, kept)| back::can(kept));
-        let can = can.map(|(id, _)| id);
-        can.chain(own.running.keys()).cloned().collect()
+        itself::Open {
+            runs: own.running.keys().cloned().collect(),
+            can: can.map(|(id, _)| id.clone()).collect(),
+        }
+    }
+
+    /// Whether something that this one changed by itself still waits to go back.
+    fn waits(&self, id: &str) -> bool {
+        self.lock().kept.get(id).is_some_and(back::waits)
     }
 
     fn scene(&self, id: &str) -> Option<Scene> {
@@ -144,7 +150,7 @@ impl Scenes {
         let mut own = self.lock();
         let is_there = |id: &String| all.iter().any(|scene| *scene.id == **id);
         own.ended.retain(|id, _| is_there(id));
-        own.kept.retain(|id, _| is_there(id));
+        back::only(&mut own.kept, is_there);
         for (_, run) in own.running.iter().filter(|(id, _)| !is_there(id)) {
             run.ends.send_replace(Some("The scene was deleted."));
         }
@@ -175,7 +181,8 @@ impl Scenes {
             let own = &mut *own;
             let done = change(&mut own.kept);
             let is_there = |id: &String| own.all.iter().any(|scene| *scene.id == **id);
-            own.kept.retain(|id, kept| !kept.is_empty() && is_there(id));
+            back::only(&mut own.kept, is_there);
+            own.kept.retain(|_, kept| !kept.is_empty());
             shared.values.scenes(own.rows());
             done
         };
@@ -487,7 +494,7 @@ fn begin(
     }
     let kept = own.kept.get(scene.id.as_str()).cloned();
     let mut kept = kept.unwrap_or_default();
-    kept.retain(|one| one.is_for(&by.caller));
+    kept.retain(|one| one.is_for(&by.caller) && (!by.itself || one.is_of_itself()));
     if job == Job::Back && kept.is_empty() {
         let say = "There is nothing to go back to here.";
         return Err(Wrong::new(StatusCode::CONFLICT, "nothing", say));
@@ -600,14 +607,18 @@ async fn one(shared: &Arc<Shared>, by: &By, id: &str, action: &Value) -> Result<
 /// Sends a command that goes back. What it changes is kept first: Sidegrid can end in the middle of it.
 async fn sends(
     shared: &Arc<Shared>,
-    id: &str,
+    (by, id): (&By, &str),
     (command, with): (&str, Map<String, Value>),
-    confirmed: bool,
     mut one: back::One,
 ) -> Result<(), Wrong> {
+    one.itself = by.itself;
+    if by.itself && one.is_silent_channel() {
+        let say = "This is silent now and can be a microphone, so only a person turns it up.";
+        return Err(Wrong::new(StatusCode::FORBIDDEN, "itself", say));
+    }
     let first = one.clone();
     let were = Scenes::change(shared, |all| back::take(all, id, first)).await;
-    let went = back::ask_of(&shared.values, id, command, with, confirmed).await;
+    let went = back::ask_of(&shared.values, id, command, with, by.confirmed).await;
     match went {
         Ok(found) => {
             if one.told(&found["was"]) {
@@ -629,7 +640,7 @@ async fn sends(
 }
 
 /// Sets the wallpaper, or leaves it as it was.
-async fn paper(shared: &Arc<Shared>, id: &str, picture: String) -> Result<(), Wrong> {
+async fn paper(shared: &Arc<Shared>, (by, id): (&By, &str), picture: String) -> Result<(), Wrong> {
     let _turn = shared.wallpaper.turn.lock().await;
     let no = |say: String| Wrong::from(NotDone::Failed(say));
     let kept = back::files(shared.scenes.lock().kept.values());
@@ -637,7 +648,8 @@ async fn paper(shared: &Arc<Shared>, id: &str, picture: String) -> Result<(), Wr
     let look = move || wallpaper.look(&picture, &kept);
     let record = tokio::task::spawn_blocking(look).await;
     let record = record.map_err(|_| Wrong::failed())?.map_err(no)?;
-    let one = back::One::wallpaper(&record);
+    let mut one = back::One::wallpaper(&record);
+    one.itself = by.itself;
     let first = one.clone();
     let were = Scenes::change(shared, |all| back::take(all, id, first)).await;
     let wallpaper = Arc::clone(&shared.wallpaper);
@@ -666,12 +678,18 @@ async fn arrange(shared: &Arc<Shared>, id: &str, arrangement: &str) -> Result<()
 /// The same for the lights, whose source remembers itself how they were.
 async fn lights(
     shared: &Arc<Shared>,
-    id: &str,
+    (by, id): (&By, &str),
     (command, with): (&str, Map<String, Value>),
-    confirmed: bool,
 ) -> Result<(), Wrong> {
     let found = Found::default();
-    let went = back::tells(&shared.values, id, (command, with), confirmed, &found).await;
+    let went = back::tells(
+        &shared.values,
+        (id, by.itself),
+        (command, with),
+        by.confirmed,
+        &found,
+    );
+    let went = went.await;
     Scenes::change(shared, |all| back::heard(all, id, &went, found.get())).await;
     went
 }
@@ -711,17 +729,15 @@ async fn does(shared: &Arc<Shared>, by: &By, id: &str, action: &Value) -> Result
     display::is_allowed(shared, &by.caller, command)?;
     if command == SET_WALLPAPER {
         let picture = with.get("picture").and_then(Value::as_str);
-        return paper(shared, id, picture.unwrap_or_default().to_string()).await;
+        return paper(shared, (by, id), picture.unwrap_or_default().to_string()).await;
     }
     if command == ARRANGE_MONITORS {
         let arrangement = with.get("arrangement").and_then(Value::as_str);
         return arrange(shared, id, arrangement.unwrap_or_default()).await;
     }
     let done = match back::One::sent(&shared.values, command, &with) {
-        Some(one) => sends(shared, id, (command, with), by.confirmed, one).await,
-        None if back::is_of_lights(command) => {
-            lights(shared, id, (command, with), by.confirmed).await
-        }
+        Some(one) => sends(shared, (by, id), (command, with), one).await,
+        None if back::is_of_lights(command) => lights(shared, (by, id), (command, with)).await,
         None => display::send(shared, (&by.caller, on), command, with, by.confirmed).await,
     };
     done.map_err(|wrong| match wrong.status {
