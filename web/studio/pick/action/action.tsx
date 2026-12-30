@@ -21,7 +21,7 @@ import { Template, useKept } from "../template.tsx";
 import styles from "./action.module.css";
 import { ArrangementLine } from "./arrangement.tsx";
 import { listsFor, SURE, useOffered } from "./commands.ts";
-import { ByItself } from "./itself.ts";
+import { ByItself, notByItself } from "./itself.ts";
 import { CommandList } from "./list.tsx";
 import {
   ARRANGE_MONITORS,
@@ -76,6 +76,7 @@ function useScreens() {
 function CommandStep({ step, onValue }: { step: { do: string; with?: Words }; onValue: Say<Action> }) {
   const { can, names, isScene } = useFormAround();
   const offered = useOffered();
+  const isItself = useContext(ByItself);
   const name = names.command(step.do) ?? step.do;
   const about = commandOf(can, name);
   const own = offered.find((one) => one.name === name);
@@ -130,6 +131,7 @@ function CommandStep({ step, onValue }: { step: { do: string; with?: Words }; on
             isFixed={isFixed}
             start={needs && startOf(needs.type, name, key)}
             lists={listsFor(name, key, words)}
+            fits={(value) => !isItself || notByItself(withWord(step, key, value)) !== "microphone"}
             value={words[key]}
             onValue={(next, how) => onValue(withWord(step, key, next), { ...how, as: how?.as && `${key} ${how.as}` })}
           />

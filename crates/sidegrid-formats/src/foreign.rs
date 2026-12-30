@@ -47,12 +47,37 @@ const SOUND: [&str; 8] = [
     "wavelink.send.mute",
 ];
 
-/// What the ids of programs begin with, among the sound of this PC.
-const PROGRAM: &str = "app:";
+/// A channel of the sound of this PC that is no microphone.
+#[derive(Clone, Copy, PartialEq)]
+enum Sound {
+    Output,
+    Program,
+}
+
+/// Which it is, as far as its name says. Windows' own ids have braces in them, so the studio writes which row of a list it is:
+/// `{audio.channels.output-….id}`. The key of a row begins with its kind, as its id does. None: it can be a microphone.
+fn sound_of(channel: &str) -> Option<Sound> {
+    const LISTS: [&str; 3] = ["channels.", "outputs.", "apps."];
+    if channel.starts_with("output:") || channel == "{audio.id}" {
+        return Some(Sound::Output);
+    }
+    if channel.starts_with("app:") {
+        return Some(Sound::Program);
+    }
+    let row = channel.strip_prefix("{audio.")?.strip_suffix(".id}")?;
+    let key = LISTS.iter().find_map(|list| row.strip_prefix(list))?;
+    let is_key = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-';
+    match key.split_once('-')? {
+        _ if !key.chars().all(is_key) => None,
+        ("output", _) => Some(Sound::Output),
+        ("app", _) => Some(Sound::Program),
+        _ => None,
+    }
+}
 
 /// Whether this channel of the sound of this PC is no microphone, as far as its name says: an output, the one that is used, or a program.
 pub fn is_sound(channel: &str) -> bool {
-    channel.starts_with("output:") || channel.starts_with(PROGRAM) || channel == "{audio.id}"
+    sound_of(channel).is_some()
 }
 
 /// Why a scene that begins by itself can't do this, and what else to do: nobody is there then. Only sound, lights and the wallpaper change, and
@@ -69,17 +94,17 @@ pub fn not_by_itself(action: &Value) -> Option<(&'static str, &'static str)> {
     }
     let with = &action["with"];
     let channel = with["channel"].as_str().unwrap_or_default();
-    let is_sound = command.starts_with("audio.") && is_sound(channel);
+    let sound = sound_of(channel).filter(|_| command.starts_with("audio."));
     // Another microphone can be a live one, and one that is turned down can be so for a reason.
-    if (command == "audio.use" && !(is_sound && !channel.starts_with(PROGRAM)))
-        || (command == "audio.level" && !is_sound)
+    if (command == "audio.use" && sound != Some(Sound::Output))
+        || (command == "audio.level" && sound.is_none())
     {
         return Some((
             "a scene that begins by itself leaves microphones alone, but for muting them",
             "choose an output, or for a volume a program",
         ));
     }
-    (command.ends_with(".mute") && !is_sound && with["on"] != true).then_some((
+    (command.ends_with(".mute") && sound.is_none() && with["on"] != true).then_some((
         "a scene that begins by itself can only mute this: it can be a microphone",
         "set \"on\" to true",
     ))
