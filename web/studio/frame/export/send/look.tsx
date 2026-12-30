@@ -56,9 +56,11 @@ function Outcome({ look: { goes, because } }: { look: WireSendLook }) {
   if (because === "first" || because === "unpublished")
     return (
       <p>
-        Themely may accept this by itself as soon as its checks pass, or a person looks at it first. Nobody gets it
-        before you publish its page on Themely. Once the page is public, everyone can get it, and you can't take it back
-        from here.
+        Themely may accept this by itself as soon as its checks pass, or a person looks at it first.{" "}
+        {because === "first"
+          ? "Nobody gets it before you publish its page on Themely."
+          : "Nobody new gets it before you publish its page on Themely. Those who already have the package can download it there."}{" "}
+        Once the page is public, everyone can get it, and you can't take it back from here.
       </p>
     );
   const all =
@@ -67,7 +69,7 @@ function Outcome({ look: { goes, because } }: { look: WireSendLook }) {
   return <p>{`This may go live by itself as soon as Themely's checks pass. ${because ? WHY[because] : ""}${all}`}</p>;
 }
 
-/** What the button for it says: without a public page nobody gets it yet. */
+/** What the button for it says: without a public page nobody new gets it yet. */
 export const sendsAs = ({ because }: WireSendLook) =>
   because === "first" || because === "unpublished" ? "Send" : "Send and publish";
 

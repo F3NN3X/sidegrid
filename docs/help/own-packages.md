@@ -47,7 +47,7 @@ You need an account on Themely that is an author, and a publisher name there, su
 
 What happens then:
 
-A person at Themely usually looks at a first version, at a version of a package whose page isn't published, and at one that may do more than the one before. That isn't certain: Themely can accept them by itself when it trusts the author, and any other version goes live by itself once Themely's checks pass. While the page isn't published, nobody gets a version. Once it is, everyone who has the package gets a new version as an update, and you can't take it back from Sidegrid. If something is wrong, send a higher version, or ask Themely to withdraw this one.
+A person at Themely usually looks at a first version, at a version of a package whose page isn't published, and at one that may do more than the one before or describes it differently. That isn't certain: Themely can accept them by itself when it trusts the author, and any other version goes live by itself once Themely's checks pass. While the page isn't published, nobody new gets a version, but those who already have the package can download it on Themely. Once it is, everyone who has the package gets a new version as an update, and you can't take it back from Sidegrid. If something is wrong, send a higher version, or ask Themely to withdraw this one.
 
 After the first version, select **Add pictures, text and a price**. Nobody sees the package before you publish its page on Themely.
 
