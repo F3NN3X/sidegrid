@@ -15,7 +15,6 @@ pub fn is_stopped() -> bool {
     STOPPED.load(Ordering::Relaxed)
 }
 
-#[cfg(windows)]
 mod windows {
     use super::*;
     use std::mem::zeroed;
@@ -123,24 +122,4 @@ mod windows {
     }
 }
 
-#[cfg(windows)]
 pub use windows::{Together, begin};
-
-#[cfg(not(windows))]
-pub struct Together;
-
-#[cfg(not(windows))]
-impl Together {
-    pub fn new() -> io::Result<Self> {
-        Err(io::ErrorKind::Unsupported.into())
-    }
-    pub fn take_child(&self, _: &Child) -> io::Result<()> {
-        Ok(())
-    }
-    pub fn end(&self) {}
-}
-
-#[cfg(not(windows))]
-pub fn begin() -> io::Result<()> {
-    Ok(())
-}

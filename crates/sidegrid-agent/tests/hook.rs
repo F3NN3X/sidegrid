@@ -3,7 +3,7 @@
 use serde_json::{Value, json};
 use sidegrid_agent::ask::Answered;
 use sidegrid_agent::run::{ASK, SAY};
-use sidegrid_agent::signed::{For, KEY, Key, print, proven, sign};
+use sidegrid_agent::signed::{For, Key, print, proven, sign};
 use sidegrid_agent::{PROOF, key, wrap};
 use std::fs;
 use std::io::{BufRead, BufReader, Read, Write};
@@ -204,7 +204,6 @@ fn answered(name: &str, told: impl Fn(&str) -> String + Send + 'static) -> Strin
         .ok()
     });
     let data = Data::new(name, port);
-    assert_eq!(data.1.0.len(), KEY);
     *key.lock().expect("whole") = Some(data.1.clone());
     let (printed, _) = run(&["permission", "claude"], &data.0, &permission());
     let heard = heard.lock().expect("whole");
@@ -216,7 +215,6 @@ fn answered(name: &str, told: impl Fn(&str) -> String + Send + 'static) -> Strin
 #[test]
 fn the_users_own_line_is_run_as_before() {
     let own = r#"$input | ForEach-Object { "mine: $_" }"#;
-    let data = Data::new("line", 9);
     let wrapped = wrap::wrap(&serde_json::to_string(own).expect("written"));
     let given = format!("--wrap={wrapped}");
     let mut program = Command::new(env!("CARGO_BIN_EXE_sidegrid-hook"));
@@ -232,5 +230,4 @@ fn the_users_own_line_is_run_as_before() {
     let out = child.wait_with_output().expect("ended");
     let printed = String::from_utf8_lossy(&out.stdout);
     assert_eq!(printed.trim(), "mine: {\"session_id\":\"s\"}");
-    drop(data);
 }

@@ -25,18 +25,4 @@ pub fn open(sealed: &[u8]) -> Option<Key> {
     Some(Key(bytes.try_into().ok()?))
 }
 
-#[cfg(windows)]
 use crate::win as windows;
-
-#[cfg(not(windows))]
-mod windows {
-    use std::io;
-
-    pub fn seal(_: &[u8], _: &[u8]) -> io::Result<Vec<u8>> {
-        Err(io::ErrorKind::Unsupported.into())
-    }
-
-    pub fn open(_: &[u8], _: &[u8]) -> io::Result<Vec<u8>> {
-        Err(io::ErrorKind::Unsupported.into())
-    }
-}
