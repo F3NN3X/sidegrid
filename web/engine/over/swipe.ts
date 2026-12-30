@@ -1,6 +1,6 @@
 // A finger that swipes: to the next page, a pinned item in from its edge, or what it began on does something of its own. What it swiped
 // over isn't pressed. Two fingers turn the page everywhere, and what else several do is set per display.
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Fingers, Swiped } from "../actions/fingers";
 import { gestureOf, isQuick, isSwipe, type Stroke, Strokes, wayOf } from "../actions/strokes";
 import { EDGES, type Edge, isNear } from "./edges";
@@ -15,18 +15,27 @@ const inward = (edge: Edge, from: [number, number], [dx, dy]: [number, number], 
 /**
  * `edges` are those with something to swipe in. `turn` goes to the next page: for one finger only where `hasOne`. `fingers` knows which
  * finger drags something or did something already, and where a swipe isn't the display's. While `isHeld`, as when one of its cards fills the display, what was swiped in
- * stays, and its time begins again after that. Gives the edge that is open.
+ * stays, and its time begins again after that. With another `page` than `turn` says it goes to, a finger that is down swipes no more. Gives
+ * the edge that is open.
  */
 export function useSwipe(
   host: Element | null,
   edges: Edge[],
-  { turn, hasOne }: { turn: (by: 1 | -1) => void; hasOne: boolean },
+  { turn, hasOne }: { turn: (by: 1 | -1) => string | undefined; hasOne: boolean },
+  page: string,
   fingers: Fingers,
   isHeld: boolean,
 ) {
   const [open, setOpen] = useState<Edge>();
   const now = useRef({ edges, turn, hasOne, isHeld });
   const again = useRef(() => {});
+  const strokes = useMemo(() => new Strokes(), []);
+  /** The page that a swipe asked for: who swipes once more before it is there means the one after it. */
+  const asked = useRef<string>(undefined);
+  useLayoutEffect(() => {
+    if (asked.current !== page) strokes.end();
+    asked.current = undefined;
+  }, [page, strokes]);
   useLayoutEffect(() => {
     now.current = { edges, turn, hasOne, isHeld };
     host?.setAttribute(EDGES, edges.join(" "));
@@ -38,7 +47,6 @@ export function useSwipe(
     if (!host) return;
     const stop = new AbortController();
     const listening = { signal: stop.signal, capture: true };
-    const strokes = new Strokes();
     /** What a swipe of the first finger is for, when that is a card. */
     let own: Swiped | undefined;
     let isSwiped = false;
@@ -74,7 +82,7 @@ export function useSwipe(
       else if (by && own) {
         // Slowly only a page is turned: what a card does isn't seen coming, and the page isn't meant here.
         if (isQuick(stroke, fingers.tuning)) own.run(by);
-      } else if (by && hasOne) turn(by);
+      } else if (by && hasOne) asked.current = turn(by);
     };
     const up = ({ clientX: x, clientY: y, timeStamp, pointerId }: PointerEvent) => {
       const { width } = host.getBoundingClientRect();
@@ -86,7 +94,7 @@ export function useSwipe(
       const [first] = read.strokes;
       const by = wayOf(first);
       if (read.strokes.length === 1) swiped(first);
-      else if (read.strokes.length === 2 && by) now.current.turn(by);
+      else if (read.strokes.length === 2 && by) asked.current = now.current.turn(by);
     };
     const click = (event: Event) => {
       if (!isSwiped) return;
@@ -105,6 +113,6 @@ export function useSwipe(
       again.current = () => {};
       close();
     };
-  }, [host, fingers]);
+  }, [host, fingers, strokes]);
   return open;
 }

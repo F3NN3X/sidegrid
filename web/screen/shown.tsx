@@ -44,10 +44,13 @@ function newer(before: Drawn | undefined, own: WireOwnScreen, known: WireValue[]
 }
 
 /** What each value is, or undefined when nobody can say it now. */
-async function readKnown(): Promise<WireValue[] | undefined> {
-  const values = await ask("/api/values");
+async function readKnown(signal?: AbortSignal): Promise<WireValue[] | undefined> {
+  const values = await ask("/api/values", { signal });
   return values.ok ? ((await values.json()) as WireValueList).values : undefined;
 }
+
+/** Milliseconds until a screen that couldn't be read is read again, and until one that doesn't come is given up. */
+const [AGAIN, LONGEST] = [3000, 30_000];
 
 /** The live connection, what it draws and what it says, until the display is sent away. */
 function useShown(gone: () => void) {
@@ -65,13 +68,21 @@ function useShown(gone: () => void) {
   const last = useRef(0);
   const reads = useRef(0);
   const frames = useRef<string[]>([]);
+  const isOpen = useRef(false);
+  const again = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const read = useCallback(async () => {
     const mine = ++last.current;
+    clearTimeout(again.current);
     reads.current++;
+    // The server says once that there is another screen. As long as the link is there, nothing else has it read again.
+    const later = () => {
+      if (mine === last.current && isOpen.current) again.current = setTimeout(() => void read(), AGAIN);
+    };
     try {
-      const [screen, known] = await Promise.all([ask("/api/screen"), readKnown()]);
-      if (!screen.ok || !known) return;
+      const signal = AbortSignal.timeout(LONGEST);
+      const [screen, known] = await Promise.all([ask("/api/screen", { signal }), readKnown(signal)]);
+      if (!screen.ok || !known) return later();
       const own = (await screen.json()) as WireOwnScreen;
       // Asked for again since: what comes then is newer than this.
       if (mine !== last.current) return;
@@ -79,7 +90,8 @@ function useShown(gone: () => void) {
       goSecure(own.secure === true);
       setDrawn((before) => newer(before, own, known));
     } catch {
-      // The connection is gone too, and it is read again when that is back.
+      // When the connection is gone too, it is read again once that is back.
+      later();
     } finally {
       reads.current--;
     }
@@ -129,13 +141,19 @@ function useShown(gone: () => void) {
     connection.on("moved", ({ to }) => follow(to));
     connection.onStatus((status) => {
       setStatus(status);
+      isOpen.current = status === "open";
+      if (!isOpen.current) clearTimeout(again.current);
       // Nobody can answer now. What is still asked is said again when the link is back.
       if (status === "open") return;
       setAsks(undefined);
       setSetup(undefined);
     });
     setLive(connection);
-    return () => connection.close();
+    return () => {
+      isOpen.current = false;
+      clearTimeout(again.current);
+      connection.close();
+    };
   }, [gone, read]);
   const did = useMemo(() => new Did(), []);
   const source = useMemo(

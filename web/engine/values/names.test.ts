@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import pc from "../../../builtin/sources/pc/source.json";
 import cases from "../../../tests/cases/names.json";
 import parts from "../../../tests/cases/parts.json";
@@ -322,4 +322,19 @@ it("says whether a choice is on Auto, also because the chosen row is gone", () =
     true,
   ]);
   expect(["auto", "one", "gone"].map((device) => isAuto(device, true))).toEqual([true, false, false]);
+});
+
+it("reads a moment again when the time zone is another one", () => {
+  const settings = [{ type: "time", id: "at", title: "At", default: "2027-01-01T00:00" }];
+  const known = new Known(new Map(), []);
+  const names = Names.of({ id: "a", widget: "mine/a" }, { settings } as unknown as Widget, known, new Map());
+  const parse = vi.spyOn(Date, "parse");
+  try {
+    for (const at of [1000, 2000]) {
+      parse.mockReturnValue(at);
+      expect(names.settings().at).toBe(at);
+    }
+  } finally {
+    parse.mockRestore();
+  }
 });

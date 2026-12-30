@@ -57,8 +57,9 @@ pub fn settle(root: &Path, program: &str, make: impl FnOnce() -> Result<Made, Re
                 log::say(&format!(
                     "{program} comes after {last}: the backup {name} was made"
                 ));
-                // What the one before made for this is in the new one too, and older.
+                // What the one before made for this is in the new one too, and older, unless the new one lacks something.
                 let old = said(root, "backup").filter(|old| backup::why(old) == Why::Update);
+                let old = old.filter(|_| made.lacks.is_empty());
                 if let Some(old) = old.filter(|old| *old != name) {
                     let _ = backup::delete(root, &old);
                 }

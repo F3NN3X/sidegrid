@@ -116,3 +116,35 @@ test("what lies beside a card that waits is never seen moving because its value 
     await display.remove();
   }
 });
+
+test("a screen that couldn't be read is read again while the connection goes on", async ({ page }) => {
+  let no = 1;
+  const display = await madeUpDisplay({
+    screen: {
+      format: 1,
+      title: "Desk",
+      size: { width: 600, height: 300 },
+      grid: { columns: 1, rows: 1 },
+      theme: "sidegrid/classic",
+      pages: [{ id: "one", title: "One", cards: [{ id: "a", widget: "mine/a", at: [0, 0, 1, 1] }] }],
+    },
+    widgets: { "mine/a": text("There") },
+    known: {},
+    values: {},
+    serves: ({ url }, answer) => {
+      if (url !== "/api/screen" || no-- <= 0) return false;
+      answer.writeHead(503).end();
+      return true;
+    },
+  });
+  try {
+    await page.goto(display.address);
+    await expect(page.locator('[data-card="a"]')).toBeVisible({ timeout: 10_000 });
+    // The same for one that takes the place of what is shown.
+    no = 1;
+    display.put({ widgets: { "mine/a": text("Another") } });
+    await expect(page.getByText("Another")).toBeVisible({ timeout: 10_000 });
+  } finally {
+    await display.remove();
+  }
+});

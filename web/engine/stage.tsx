@@ -207,7 +207,6 @@ export class Stage extends Component<Given, { error?: unknown; of: unknown[] }> 
 function useFingers(
   root: ShadowRoot | undefined,
   { source, fingers, opened }: Pick<Shared, "source" | "fingers" | "opened">,
-  /** The screen and the page: those of two screens can go by the same id. */
   page: string,
   isShut: boolean,
 ) {
@@ -304,9 +303,13 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
   const turn = (by: 1 | -1) => {
     const to = next(pages, shown?.id, by);
     if (to) void source.touch({ page: to.id });
+    return to && placeOf(to.id);
   };
+  /** The screen and the page: those of two screens can go by the same id. */
+  const placeOf = (page: string | undefined) => `${own.name} ${page}`;
+  const at = placeOf(shown?.id);
   const swipes = { turn, hasOne: display.dots === true };
-  const open = useSwipe(root?.host ?? null, edges, swipes, fingers, grownNow !== undefined);
+  const open = useSwipe(root?.host ?? null, edges, swipes, at, fingers, grownNow !== undefined);
   useLayoutEffect(() => {
     fingers.tuning = tuningOf(display.touch as TouchTuning | undefined);
     fingers.holds = holds ?? {};
@@ -354,7 +357,7 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
   const stage = useComing(shown?.id, pages, outfit, isStill, stands);
   useLayoutEffect(() => lit.show(says.lit ?? NONE), [lit, says.lit]);
   useLayoutEffect(() => opened.put(says.asks ?? NO_ASKS), [opened, says.asks]);
-  useFingers(root, { source, fingers, opened }, `${own.name} ${shown?.id}`, isShut === true);
+  useFingers(root, { source, fingers, opened }, at, isShut === true);
 
   // Dealt out one after the other. What is pinned has the same one on every page.
   const variants = outfit?.whole.styles.get("card")?.vary?.length;

@@ -126,6 +126,11 @@ export class Strokes {
     return this.#down.size === 0 ? read(this.#all, tuning, width) : undefined;
   }
 
+  /** What the fingers that are down do from here on is nothing. */
+  end() {
+    this.#isLost = true;
+  }
+
   /** The browser took it. */
   lose(id: number) {
     this.#down.delete(id);

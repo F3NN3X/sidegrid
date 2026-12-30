@@ -1451,10 +1451,43 @@ fn an_update_leaves_one_backup_with_what_was_saved_last() {
     assert!(names(&store).contains(&kept));
 }
 
+#[test]
+fn an_update_keeps_the_whole_backup_when_the_new_one_lacks_something() {
+    let scratch = Scratch::new("update-lacks");
+    let store = scratch.open();
+    let desk = screen("desk");
+    store
+        .write(&desk, &a_screen("Whole"), &MadeFrom::Nothing)
+        .expect("written");
+    let whole = store.back_up_before_update().expect("a backup").name;
+    drop(store);
+    // It is broken at each of many updates. A start puts it aside.
+    for version in 2..15 {
+        by_hand_is(&scratch, "{ not");
+        let store = Store::open(&scratch.0, &version.to_string());
+        store.settle(|| {});
+        let all = names(&store);
+        assert!(all.contains(&whole), "{version}: {all:?}");
+    }
+    // Once one is whole again the old ones go.
+    by_hand(&scratch, "Mended");
+    let store = Store::open(&scratch.0, "15");
+    store.settle(|| {});
+    let all = names(&store);
+    assert!(all.len() == 10 && !all.contains(&whole), "{all:?}");
+    store.restore(&all[0], false).expect("restored");
+    assert_eq!(title_of(&store, &desk), "Mended");
+}
+
 /// Writes a screen by hand, as an editor does, past the store.
 fn by_hand(scratch: &Scratch, title: &str) {
-    let file = scratch.0.join("mine/screens/desk/screen.json");
-    fs::write(file, a_screen(title)).expect("written");
+    by_hand_is(scratch, a_screen(title));
+}
+
+fn by_hand_is(scratch: &Scratch, json: impl AsRef<[u8]>) {
+    let folder = scratch.0.join("mine/screens/desk");
+    fs::create_dir_all(&folder).expect("made");
+    fs::write(folder.join("screen.json"), json).expect("written");
 }
 
 #[test]
