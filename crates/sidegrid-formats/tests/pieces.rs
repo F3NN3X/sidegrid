@@ -1,20 +1,10 @@
 //! Shared parts are filled in as in the studio: `web/engine/piece.test.ts` goes through the same examples.
+use crate::Scratch as Folder;
 use serde_json::{Value, json};
 use sidegrid_formats::{Helper, Known, Level, Place, Setup, check_document, check_with, piece};
 use std::fs;
-use std::path::PathBuf;
-
-struct Folder(PathBuf);
 
 impl Folder {
-    fn new(name: &str) -> Self {
-        let folder =
-            std::env::temp_dir().join(format!("sidegrid-pieces-{name}-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&folder);
-        fs::create_dir_all(&folder).expect("a folder");
-        Self(folder)
-    }
-
     fn has(&self, place: Place<'_>, doc: &Value) {
         let file = self.0.join(place.file());
         fs::create_dir_all(file.parent().expect("a folder")).expect("made");
@@ -24,12 +14,6 @@ impl Folder {
     fn wrong(&self, place: Place<'_>, doc: &Value) -> Vec<(Level, String)> {
         let all = check_document(&self.0, place, doc).into_iter();
         all.map(|own| (own.level, own.at)).collect()
-    }
-}
-
-impl Drop for Folder {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
     }
 }
 

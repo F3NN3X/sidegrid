@@ -23,8 +23,6 @@ pub struct Uses {
     pub rows: BTreeSet<(String, String)>,
     /// Those of the values that are shown as they are, and not only a row of them.
     pub wholes: BTreeSet<String>,
-    /// Whether any of them is one that is not for everyone.
-    pub private: bool,
     pub commands: Vec<Sent>,
     /// The screens a touch can show instead of this one.
     pub screens: BTreeSet<String>,
@@ -168,7 +166,6 @@ fn shown_of(root: &Path, owner: Option<&str>, mut doc: Value) -> Shown {
     let mut uses = Uses {
         rows: walk.used.rows,
         wholes: walk.used.wholes,
-        private: !walk.used.private.is_empty(),
         values: walk.used.names,
         commands: walk.used.sent,
         screens: walk.used.screens,
@@ -438,7 +435,7 @@ impl Walk<'_> {
         for value in items(island.get("values")) {
             let (scope, scene, used) = (self.scope, self.scene, &mut self.used);
             let name = text(value, "value");
-            widget::island_value(name, scope, scene, "", used, &mut Sink::new(""));
+            widget::value_name(name, scope, scene, "", used, &mut Sink::new(""));
         }
         if items(island.get("idle")).iter().any(|what| what == "next") {
             NEXT.iter().for_each(|name| self.name(name));

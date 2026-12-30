@@ -3,7 +3,7 @@
 use crate::drawing::{self, Kind};
 use crate::explain;
 use crate::finding::{Level, Rule, Sink};
-use crate::package::entries;
+use crate::package::{entries, real_folder};
 use crate::theme::{self, Candidates, Listing};
 use crate::theme_files::{LARGEST_SCRIPT, is_animated, raster};
 use serde_json::{Map, Value, json};
@@ -46,7 +46,7 @@ impl Files {
     pub fn names(&self, folder: &str) -> Vec<String> {
         match self {
             Self::Folder(dir) => Some(dir.join(folder))
-                .filter(|path| theme::real_folder(path))
+                .filter(|path| real_folder(path))
                 .and_then(|path| entries(&path).ok())
                 .into_iter()
                 .flatten()

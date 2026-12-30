@@ -30,7 +30,7 @@ const FILES: [&str; 17] = [
 /// The parsed bundle.
 pub fn bundle() -> &'static Value {
     static PARSED: OnceLock<Value> = OnceLock::new();
-    PARSED.get_or_init(|| serde_json::from_str(BUNDLE).unwrap_or(Value::Null))
+    PARSED.get_or_init(|| serde_json::from_str(BUNDLE).expect("the generated schema.json is JSON"))
 }
 
 /// The definition at a JSON pointer of the bundle, such as `/$defs/Gauge/required`.
@@ -43,6 +43,15 @@ pub fn definition(title: &str) -> Option<&'static Value> {
     at(&format!("/$defs/{title}"))
 }
 
+/// The words of the definition with this title, which is a list of them.
+pub(crate) fn words(title: &str) -> Vec<&'static str> {
+    definition(title)
+        .and_then(|d| d.get("enum"))
+        .and_then(Value::as_array)
+        .map(|a| a.iter().filter_map(Value::as_str).collect())
+        .unwrap_or_default()
+}
+
 /// Checks a document against the definition with this title. It never reaches the network.
 pub fn validator(title: &str) -> Option<&'static Validator> {
     static VALIDATORS: OnceLock<HashMap<&'static str, Validator>> = OnceLock::new();
@@ -51,12 +60,10 @@ pub fn validator(title: &str) -> Option<&'static Validator> {
             let defs = bundle().get("$defs");
             FILES
                 .iter()
-                .filter_map(|title| {
+                .map(|title| {
                     let schema = json!({ "$ref": format!("#/$defs/{title}"), "$defs": defs });
-                    jsonschema::options()
-                        .build(&schema)
-                        .ok()
-                        .map(|v| (*title, v))
+                    let built = jsonschema::options().build(&schema);
+                    (*title, built.expect("the generated schema can be built"))
                 })
                 .collect()
         })

@@ -95,8 +95,8 @@ struct File {
     _format: u64,
     #[serde(deserialize_with = "whole")]
     sequence: u64,
-    #[serde(deserialize_with = "time")]
-    issued_at: Timestamp,
+    #[serde(rename = "issuedAt", deserialize_with = "time")]
+    _issued_at: Timestamp,
     root: String,
     keys: Vec<OfFile>,
     revoked: Vec<Revoked>,
@@ -133,7 +133,6 @@ struct Revoked {
 #[derive(Clone)]
 pub struct Keys {
     pub sequence: u64,
-    pub issued_at: Timestamp,
     keys: BTreeMap<String, Key>,
     /// By id: why it was taken back. One of these is never believed, wherever else it is named.
     taken_back: BTreeMap<String, String>,
@@ -188,7 +187,6 @@ impl Keys {
         }
         Ok(Self {
             sequence: file.sequence,
-            issued_at: file.issued_at,
             keys,
             taken_back,
         })

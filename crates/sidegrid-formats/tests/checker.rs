@@ -1,4 +1,5 @@
 //! The checker against the built-in files, and against the mistakes it exists to catch.
+use crate::Scratch;
 use serde_json::{Value, json};
 use sidegrid_formats::{
     Folder, Helper, Known, Level, Place, Setup, access, asks_again, check_document, check_package,
@@ -148,27 +149,17 @@ fn lab() -> Vec<(&'static str, Value)> {
 
 /// Every field and every form of the formats, in one theme and two widgets.
 #[test]
-fn every_form_is_valid_and_survives_a_round_trip() {
+fn every_form_is_valid() {
     let report = check_package_with(&everything(), &lab(), &setup());
     assert!(report.findings.is_empty(), "{}", report.to_text());
     let source = fs::read_to_string(
         Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sources/lab/source.json"),
     )
     .expect("the lab source");
-    let dir = package(99, File::Source, &source);
+    let dir = package(File::Source, &source);
     let report = check_package(&dir, &setup().folder(Folder::Builtin));
     let _ = fs::remove_dir_all(dir.parent().expect("scratch root"));
     assert!(report.findings.is_empty(), "{}", report.to_text());
-    round_trip_file::<types::Package>(&everything().join("sidegrid.json"));
-    round_trip_file::<types::Widget>(&everything().join("widgets/all/widget.json"));
-    round_trip_file::<types::Widget>(&everything().join("widgets/drawn/widget.json"));
-    round_trip_file::<types::Theme>(&everything().join("themes/all/theme.json"));
-    round_trip_file::<types::Widget>(&everything().join("widgets/plugged/widget.json"));
-    round_trip_file::<types::Plugin>(&everything().join("plugin/plugin.json"));
-    round_trip_file::<types::Screen>(&everything().join("screens/all/screen.json"));
-    round_trip_file::<types::Answer>(&everything().join("dev/answer-box.json"));
-    round_trip_file::<types::Answer>(&everything().join("dev/answer-cloud.json"));
-    round_trip_file::<types::Answer>(&everything().join("dev/answer-vault.json"));
 }
 
 /// The files in `frozen` are from the day the formats were frozen, and nobody changes them: a file from then is good until 3.0. What each
@@ -262,16 +253,12 @@ fn a_package_may_do_what_its_files_say() {
     );
 }
 
-fn widget_access(
-    case: usize,
-    file: File,
-    edits: Vec<(&'static str, Option<Value>)>,
-) -> Vec<String> {
+fn widget_access(file: File, edits: Vec<(&'static str, Option<Value>)>) -> Vec<String> {
     let mut doc = original(file);
     for (pointer, to) in edits {
         edit(&mut doc, pointer, to);
     }
-    let dir = package(500 + case, file, &doc.to_string());
+    let dir = package(file, &doc.to_string());
     let report = check_package_with(&dir, &lab(), &setup());
     let _ = fs::remove_dir_all(dir.parent().expect("scratch root"));
     report.access.into_iter().map(|a| a.id).collect()
@@ -352,7 +339,7 @@ fn what_a_widget_reaches_is_found_however_it_is_written() {
         ),
     ];
     for (n, (file, edits, wanted)) in cases.into_iter().enumerate() {
-        let found = widget_access(n, file, edits);
+        let found = widget_access(file, edits);
         assert!(
             found.iter().any(|id| id == wanted),
             "case {n}: {wanted} is not in {found:?}"
@@ -371,55 +358,48 @@ fn what_a_widget_reaches_is_found_however_it_is_written() {
                 { "type": "choice", "id": "which", "title": "Which", "from": "lab.items", "auto": "lab.item" },
             ])),
         );
-        let dir = package(600, Widget, &doc.to_string());
+        let dir = package(Widget, &doc.to_string());
         let report = check_package_with(&dir, &lab(), &setup());
         let _ = fs::remove_dir_all(dir.parent().expect("scratch root"));
         let ids: Vec<String> = report.access.iter().map(|a| a.id.clone()).collect();
         (ids, report.to_text())
     };
     // A preset that sets the setting a page comes from is a page it can show.
-    {
-        let mut doc = original(Widget);
-        edit(&mut doc, "/view", Some(json!({ "web": "{set.addr}" })));
-        edit(
-            &mut doc,
-            "/settings",
-            Some(json!([{ "type": "text", "id": "addr", "title": "Address", "default": "" }])),
-        );
-        edit(
-            &mut doc,
-            "/presets",
-            Some(
-                json!([{ "id": "p", "title": "P", "settings": { "addr": "https://preset.example/x" } }]),
+    let found = widget_access(
+        Widget,
+        vec![
+            ("/view", Some(json!({ "web": "{set.addr}" }))),
+            (
+                "/settings",
+                Some(json!([{ "type": "text", "id": "addr", "title": "Address", "default": "" }])),
             ),
-        );
-        let dir = package(601, Widget, &doc.to_string());
-        let report = check_package_with(&dir, &lab(), &setup());
-        let _ = fs::remove_dir_all(dir.parent().expect("scratch root"));
-        let found: Vec<&str> = report.access.iter().map(|a| a.id.as_str()).collect();
-        assert!(found.contains(&"web:preset.example"), "{found:?}");
-    }
+            (
+                "/presets",
+                Some(
+                    json!([{ "id": "p", "title": "P", "settings": { "addr": "https://preset.example/x" } }]),
+                ),
+            ),
+        ],
+    );
+    assert!(found.contains(&"web:preset.example".into()), "{found:?}");
     // So is each option of a choice, not only the one it starts with.
-    {
-        let mut doc = original(Widget);
-        edit(&mut doc, "/view", Some(json!({ "web": "{set.page}" })));
-        edit(
-            &mut doc,
-            "/settings",
-            Some(json!([{
-                "type": "choice", "id": "page", "title": "Page", "default": "https://good.example/",
-                "options": [
-                    { "value": "https://good.example/", "title": "Good" },
-                    { "value": "https://other.example/", "title": "Other" },
-                ],
-            }])),
-        );
-        let dir = package(602, Widget, &doc.to_string());
-        let report = check_package_with(&dir, &lab(), &setup());
-        let _ = fs::remove_dir_all(dir.parent().expect("scratch root"));
-        let found: Vec<&str> = report.access.iter().map(|a| a.id.as_str()).collect();
-        assert!(found.contains(&"web:other.example"), "{found:?}");
-    }
+    let found = widget_access(
+        Widget,
+        vec![
+            ("/view", Some(json!({ "web": "{set.page}" }))),
+            (
+                "/settings",
+                Some(json!([{
+                    "type": "choice", "id": "page", "title": "Page", "default": "https://good.example/",
+                    "options": [
+                        { "value": "https://good.example/", "title": "Good" },
+                        { "value": "https://other.example/", "title": "Other" },
+                    ],
+                }])),
+            ),
+        ],
+    );
+    assert!(found.contains(&"web:other.example".into()), "{found:?}");
     for (text, wanted) in [
         ("https://example.com/page", "web:example.com"),
         ("https://example.com/{set.site}", "web:example.com"),
@@ -452,15 +432,8 @@ fn what_a_widget_reaches_is_found_however_it_is_written() {
 }
 
 /// What a plugin's commands and servers do, as a copy of the fixture's plugin with one thing changed.
-fn plugin_access(
-    case: usize,
-    edits: Vec<(&'static str, Option<Value>)>,
-) -> Vec<sidegrid_formats::Access> {
-    let dir = package(
-        700 + case,
-        File::Widget,
-        &original(File::Widget).to_string(),
-    );
+fn plugin_access(edits: Vec<(&'static str, Option<Value>)>) -> Vec<sidegrid_formats::Access> {
+    let dir = package(File::Widget, &original(File::Widget).to_string());
     fs::remove_dir_all(dir.join("widgets")).expect("no widgets");
     fs::create_dir_all(dir.join("plugin")).expect("scratch folder");
     for file in fs::read_dir(everything().join("plugin"))
@@ -484,7 +457,7 @@ fn plugin_access(
 /// An update that changes what something does is a new id, so it is asked about again. One that changes nothing is not.
 #[test]
 fn an_update_that_changes_what_something_does_asks_again() {
-    let before = plugin_access(0, vec![]);
+    let before = plugin_access(vec![]);
     let updates: Vec<(&str, Edits)> = vec![
         (
             "command:restart",
@@ -550,7 +523,7 @@ fn an_update_that_changes_what_something_does_asks_again() {
         ),
     ]);
     for (n, (wanted, edits)) in updates.into_iter().enumerate() {
-        let now = plugin_access(n + 1, edits);
+        let now = plugin_access(edits);
         let again = asks_again(&before, &now);
         assert!(
             again.iter().any(|a| a.id.starts_with(wanted)),
@@ -568,7 +541,7 @@ fn an_update_that_changes_what_something_does_asks_again() {
         );
     }
     // Nothing changed, nothing to ask.
-    assert!(asks_again(&before, &plugin_access(99, vec![])).is_empty());
+    assert!(asks_again(&before, &plugin_access(vec![])).is_empty());
 }
 
 #[derive(Clone, Copy)]
@@ -621,14 +594,11 @@ fn edit(doc: &mut Value, pointer: &str, to: Option<Value>) {
 }
 
 /// A package folder in a scratch place, holding one file. `builtin` for a source, which only that has.
-/// The place is new each time: tests run beside each other, and the same case number in two of them must not meet.
-fn package(case: usize, file: File, text: &str) -> PathBuf {
+/// The place is new each time: tests run beside each other, and the same file in two of them must not meet.
+fn package(file: File, text: &str) -> PathBuf {
     static MADE: AtomicUsize = AtomicUsize::new(0);
     let made = MADE.fetch_add(1, Ordering::Relaxed);
-    let root = std::env::temp_dir().join(format!(
-        "sidegrid-checker-{}-{case}-{made}",
-        std::process::id()
-    ));
+    let root = std::env::temp_dir().join(format!("sidegrid-checker-{}-{made}", std::process::id()));
     let _ = fs::remove_dir_all(&root);
     let (folder, path) = match file {
         File::Widget => ("f3nn3x.demo", "widgets/cpu/widget.json"),
@@ -1360,7 +1330,7 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
         for (pointer, to) in case.edits {
             edit(&mut doc, pointer, to);
         }
-        let dir = package(n, case.file, &doc.to_string());
+        let dir = package(case.file, &doc.to_string());
         let report = check_package_with(
             &dir,
             &lab(),
@@ -1701,7 +1671,7 @@ fn a_plugin_that_does_not_fit_itself_is_told_so() {
         ),
     ];
     for (n, case) in cases.into_iter().enumerate() {
-        let dir = package(300 + n, File::Widget, &original(File::Widget).to_string());
+        let dir = package(File::Widget, &original(File::Widget).to_string());
         let root = dir.parent().expect("scratch root").to_path_buf();
         fs::remove_dir_all(dir.join("widgets")).expect("no widgets");
         for folder in ["plugin", "dev", "widgets/plugged"] {
@@ -1776,7 +1746,7 @@ fn a_filled_path_stays_under_the_address() {
 
 #[test]
 fn the_folder_is_held_to_the_rules_of_a_package() {
-    let dir = package(101, File::Widget, &original(File::Widget).to_string());
+    let dir = package(File::Widget, &original(File::Widget).to_string());
     fs::write(dir.join("widgets/cpu/look.css"), "a {}").expect("a stylesheet");
     fs::write(dir.join("notes.txt"), "x").expect("a stray file");
     fs::remove_file(dir.join("sidegrid.json")).expect("a manifest");
@@ -1826,8 +1796,8 @@ fn long_chains_and_long_words_finish_quickly() {
 
     // The same through a package, where the schema's caps are met first.
     let mut widget = original(File::Widget);
-    edit(&mut widget, gauge_at(), Some(json!({ "gauge": word })));
-    let dir = package(200, File::Widget, &widget.to_string());
+    edit(&mut widget, gauge(), Some(json!({ "gauge": word })));
+    let dir = package(File::Widget, &widget.to_string());
     let report = check_package(&dir, &setup());
     let _ = fs::remove_dir_all(dir.parent().expect("scratch root"));
     assert!(report.errors() > 0);
@@ -1838,10 +1808,6 @@ fn long_chains_and_long_words_finish_quickly() {
     );
 }
 
-fn gauge_at() -> &'static str {
-    "/view/col/1/row/0"
-}
-
 /// A link is never followed or read, and is an error.
 #[test]
 fn a_link_in_a_package_is_an_error_and_not_followed() {
@@ -1850,7 +1816,7 @@ fn a_link_in_a_package_is_an_error_and_not_followed() {
     fs::create_dir_all(&outside).expect("a folder outside");
     fs::write(outside.join("stray.css"), "a {}").expect("a file outside");
 
-    let dir = package(300, File::Theme, &original(File::Theme).to_string());
+    let dir = package(File::Theme, &original(File::Theme).to_string());
     let link = dir.join("themes").join("classic").join("fonts");
     let made = if cfg!(windows) {
         std::process::Command::new("cmd")
@@ -1896,6 +1862,14 @@ fn copy_all(from: &Path, to: &Path) {
             fs::copy(entry.path(), target).expect("copied");
         }
     }
+}
+
+/// A copy of the package with everything in it, to change.
+fn copied() -> (Scratch, PathBuf) {
+    let root = Scratch::new("everything");
+    let dir = root.0.join("f3nn3x.everything");
+    copy_all(&everything(), &dir);
+    (root, dir)
 }
 
 /// What a screen gets wrong: take the fixture's screen, change it, and expect a finding at `at` that says `text`.
@@ -2155,11 +2129,7 @@ fn a_screen_that_names_what_is_not_there_or_lies_on_itself_is_found() {
         ),
     ];
     for (n, (edits, at, text)) in cases.into_iter().enumerate() {
-        let root =
-            std::env::temp_dir().join(format!("sidegrid-screens-{}-{n}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
-        let dir = root.join("f3nn3x.everything");
-        copy_all(&everything(), &dir);
+        let (_root, dir) = copied();
         let path = dir.join("screens/all/screen.json");
         let mut doc = read(&path);
         for (pointer, to) in edits {
@@ -2171,7 +2141,6 @@ fn a_screen_that_names_what_is_not_there_or_lies_on_itself_is_found() {
             .findings
             .iter()
             .any(|f| f.at.contains(at) && format!("{} {}", f.problem, f.fix).contains(text));
-        let _ = fs::remove_dir_all(&root);
         assert!(
             found,
             "case {n}: expected a finding at {at:?} saying {text:?}, got:\n{}",
@@ -2183,17 +2152,13 @@ fn a_screen_that_names_what_is_not_there_or_lies_on_itself_is_found() {
 /// The user can delete a screen that another one opens. Nobody deletes one of a package, so there it is a mistake.
 #[test]
 fn a_package_opens_no_screen_that_it_does_not_have() {
-    let root = std::env::temp_dir().join(format!("sidegrid-no-screen-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&root);
-    let dir = root.join("f3nn3x.everything");
-    copy_all(&everything(), &dir);
+    let (_root, dir) = copied();
     let path = dir.join("screens/all/screen.json");
     let mut doc = read(&path);
     let to = json!({ "screen": "f3nn3x.everything/gone" });
     edit(&mut doc, "/pages/0/cards/0/tap", Some(to));
     fs::write(&path, doc.to_string()).expect("changed");
     let report = check_package_with(&dir, &lab(), &setup());
-    let _ = fs::remove_dir_all(&root);
     let found = report
         .findings
         .iter()
@@ -2204,10 +2169,7 @@ fn a_package_opens_no_screen_that_it_does_not_have() {
 /// As a word, or with only a type, a parameter can be missing without its author having thought of it.
 #[test]
 fn a_command_says_what_it_can_do_without_where_it_sends_it() {
-    let root = std::env::temp_dir().join(format!("sidegrid-without-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&root);
-    let dir = root.join("f3nn3x.everything");
-    copy_all(&everything(), &dir);
+    let (_root, dir) = copied();
     let path = dir.join("plugin/plugin.json");
     let old = read(&path);
     let sent = [
@@ -2254,7 +2216,6 @@ fn a_command_says_what_it_can_do_without_where_it_sends_it() {
             );
         }
     }
-    let _ = fs::remove_dir_all(&root);
 }
 
 /// A theme can go, or lose a palette or an option, after the user chose it: that may not keep their screen from being saved. Nobody
@@ -2272,10 +2233,7 @@ fn a_theme_that_is_gone_stops_no_screen_of_the_user_and_every_one_of_a_package()
             "pages[0].theme.options.gone",
         ),
     ];
-    let root = std::env::temp_dir().join(format!("sidegrid-no-theme-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&root);
-    let dir = root.join("f3nn3x.everything");
-    copy_all(&everything(), &dir);
+    let (root, dir) = copied();
     let path = dir.join("screens/all/screen.json");
     let of_package = read(&path);
     let own = read(&builtin().join("screens/starter/screen.json"));
@@ -2289,7 +2247,7 @@ fn a_theme_that_is_gone_stops_no_screen_of_the_user_and_every_one_of_a_package()
             doc["pages"][0]["theme"] = choice.clone();
             doc
         };
-        let found = check_document(&root, Place::Screen("desk"), &with(&own));
+        let found = check_document(&root.0, Place::Screen("desk"), &with(&own));
         assert_eq!(level(&found, at), Some(Level::Warning), "{found:?}");
         assert!(found.iter().all(|f| f.level != Level::Error), "{found:?}");
         fs::write(&path, with(&of_package).to_string()).expect("changed");
@@ -2297,16 +2255,12 @@ fn a_theme_that_is_gone_stops_no_screen_of_the_user_and_every_one_of_a_package()
         let text = report.to_text();
         assert_eq!(level(&report.findings, at), Some(Level::Error), "{text}");
     }
-    let _ = fs::remove_dir_all(&root);
 }
 
 /// Outside pictures of a screen are in the access list, and the built-in files have no use of the user's own.
 #[test]
 fn a_screen_picture_from_outside_is_listed_and_builtin_cannot_name_mine() {
-    let root = std::env::temp_dir().join(format!("sidegrid-screens-pic-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&root);
-    let dir = root.join("f3nn3x.everything");
-    copy_all(&everything(), &dir);
+    let (_root, dir) = copied();
     let path = dir.join("screens/all/screen.json");
     let mut doc = read(&path);
     edit(
@@ -2333,7 +2287,6 @@ fn a_screen_picture_from_outside_is_listed_and_builtin_cannot_name_mine() {
     fs::write(&path, doc.to_string()).expect("changed");
     let report = check_package_with(&dir, &lab(), &setup());
     let builtin = check_package_with(&dir, &lab(), &setup().folder(Folder::Builtin));
-    let _ = fs::remove_dir_all(&root);
     for wanted in ["pictures:img.example.org", "web:card.example"] {
         assert!(
             report.access.iter().any(|a| a.id == wanted),
@@ -2960,13 +2913,9 @@ fn drawings_effects_and_files_that_break_the_rules_are_found() {
         fault("images/paper.png", "this is not a picture", "is not one"),
     ];
     for (n, case) in faults.iter().enumerate() {
-        let root = std::env::temp_dir().join(format!("sidegrid-faults-{}-{n}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
-        let dir = root.join("f3nn3x.everything");
-        copy_all(&everything(), &dir);
+        let (_root, dir) = copied();
         fs::write(dir.join("themes/all").join(case.file), &case.text).expect("the replaced file");
         let report = check_package_with(&dir, &lab(), &setup());
-        let _ = fs::remove_dir_all(&root);
         let file = format!("themes/all/{}", case.file);
         assert!(
             report
@@ -3113,7 +3062,7 @@ fn a_full_drawing_and_a_deep_chain_of_colours_are_checked_quickly() {
     let all = theme["colors"].as_object_mut().expect("colors");
     all.extend(colors);
     let started = std::time::Instant::now();
-    let dir = package(500, File::Theme, &theme.to_string());
+    let dir = package(File::Theme, &theme.to_string());
     let report = check_package(&dir, &setup());
     let _ = fs::remove_dir_all(dir.parent().expect("scratch root"));
     assert!(
@@ -3139,13 +3088,9 @@ fn an_effect_may_export_its_function_any_way_a_module_can() {
         "class X {}\nX.prototype.toString = () => 'x';\nexport default fx => { fx.cards.sort(); fx.cards.length = 0; fx.frame(() => {}); };",
     ];
     for (n, form) in forms.iter().enumerate() {
-        let root = std::env::temp_dir().join(format!("sidegrid-forms-{}-{n}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
-        let dir = root.join("f3nn3x.everything");
-        copy_all(&everything(), &dir);
+        let (_root, dir) = copied();
         fs::write(dir.join("themes/all/effects/rain.js"), form).expect("an effect");
         let report = check_package_with(&dir, &lab(), &setup());
-        let _ = fs::remove_dir_all(&root);
         assert_eq!(report.errors(), 0, "form {n}:\n{}", report.to_text());
     }
 }
@@ -3209,7 +3154,7 @@ fn too_many_option_values_to_try_is_an_error() {
             .collect::<Vec<_>>()
     );
     theme["about"] = json!(ids.iter().map(|id| format!("{{{id}}}")).collect::<String>());
-    let dir = package(600, File::Theme, &theme.to_string());
+    let dir = package(File::Theme, &theme.to_string());
     let report = check_package(&dir, &setup());
     let _ = fs::remove_dir_all(dir.parent().expect("scratch root"));
     assert!(

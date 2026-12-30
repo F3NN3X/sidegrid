@@ -1,7 +1,7 @@
 //! Settings and presets: ids that are their own, defaults that fit, and presets that only choose what can be chosen.
 use super::Check;
 use super::info::{Info, Kind};
-use crate::explain::join;
+use crate::explain::{join, kind_of};
 use crate::finding::Rule;
 use crate::foreign::is_personal;
 use serde_json::{Map, Value};
@@ -269,16 +269,14 @@ impl Check<'_> {
                     ),
                     Some(field) => {
                         self.no_picture(Some(field), value, &join(&here, key));
-                        if fits(field, value, true).is_ok() {
-                            self.content(field, value, &join(&here, key));
-                        }
-                        if let Err(why) = fits(field, value, true) {
-                            self.sink.error(
+                        match fits(field, value, true) {
+                            Ok(()) => self.content(field, value, &join(&here, key)),
+                            Err(why) => self.sink.error(
                                 Rule::Meaning,
                                 &join(&here, key),
                                 format!("\"{key}\" {why}"),
                                 "write it as the field is",
-                            );
+                            ),
                         }
                     }
                 }
@@ -346,19 +344,15 @@ impl Check<'_> {
                     Self::fix_for(id, &known),
                 );
             }
-            Some(setting) => {
-                if fits(setting, value, true).is_ok() {
-                    self.content(setting, value, here);
-                }
-                if let Err(why) = fits(setting, value, true) {
-                    self.sink.error(
-                        Rule::Meaning,
-                        here,
-                        format!("\"{id}\" {why}"),
-                        "choose what the setting can have",
-                    );
-                }
-            }
+            Some(setting) => match fits(setting, value, true) {
+                Ok(()) => self.content(setting, value, here),
+                Err(why) => self.sink.error(
+                    Rule::Meaning,
+                    here,
+                    format!("\"{id}\" {why}"),
+                    "choose what the setting can have",
+                ),
+            },
         }
     }
 
@@ -485,7 +479,7 @@ pub(super) fn fits(setting: &Value, value: &Value, shaped: bool) -> Result<(), S
         _ if !shaped => Ok(()),
         _ => Err(format!(
             "is {}, and a setting of type {kind} cannot have that",
-            what(value)
+            kind_of(value)
         )),
     }
 }
@@ -505,15 +499,4 @@ fn is_time(text: &str) -> bool {
                 c == like
             }
         })
-}
-
-fn what(value: &Value) -> &'static str {
-    match value {
-        Value::Null => "nothing",
-        Value::Bool(_) => "true or false",
-        Value::Number(_) => "a number",
-        Value::String(_) => "text",
-        Value::Array(_) => "a list",
-        Value::Object(_) => "an object",
-    }
 }

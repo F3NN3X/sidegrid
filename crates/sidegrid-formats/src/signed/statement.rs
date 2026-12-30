@@ -1,6 +1,5 @@
 //! What Themely says of one version of one package: which file it looked at, and what came out of it.
 use super::{Keys, Reviewed, What, Wrong, read, sum, time, whole};
-use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -50,7 +49,6 @@ pub struct Statement {
     /// What the folder has to be once it is unpacked, as [`digest`](crate::digest()) gives it.
     pub folder: String,
     pub reviewed: Reviewed,
-    pub issued_at: Timestamp,
 }
 
 impl Statement {
@@ -80,12 +78,12 @@ impl Statement {
         if own.source_hash != about.file {
             return Err(Wrong::File);
         }
-        let reviewed = Reviewed::deserialize(Value::from(own.review_level));
-        let issued_at = time(Value::from(own.issued_at));
+        let reviewed = Reviewed::deserialize(Value::from(own.review_level))
+            .map_err(|_| damaged("nobody knows who looked at it"))?;
+        time(Value::from(own.issued_at)).map_err(|e| damaged(&e.to_string()))?;
         Ok(Self {
             folder: own.manifest_sha256,
-            reviewed: reviewed.map_err(|_| damaged("nobody knows who looked at it"))?,
-            issued_at: issued_at.map_err(|e| damaged(&e.to_string()))?,
+            reviewed,
         })
     }
 

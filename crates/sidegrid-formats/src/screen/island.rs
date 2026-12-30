@@ -1,5 +1,5 @@
 //! The island of a screen: what it shows while idle, and the rules that open it.
-use super::{Run, items, text};
+use super::{Run, items, text, unique};
 use crate::explain::join;
 use crate::finding::Rule;
 use crate::widget;
@@ -49,7 +49,7 @@ impl Run<'_> {
             if let Some(levels) = value.get("levels") {
                 crate::levels::check(levels, &format!("island.values[{i}].levels"), self.sink);
             }
-            widget::island_value(
+            widget::value_name(
                 text(value, "value"),
                 self.scope,
                 self.scene,
@@ -113,7 +113,7 @@ impl Run<'_> {
                 }
             }
         }
-        self.unique("island rule", &ids);
+        unique("island rule", &ids, self.sink);
     }
 }
 

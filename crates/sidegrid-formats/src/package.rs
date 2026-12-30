@@ -9,6 +9,7 @@ use crate::limit;
 use crate::names::{Catalog, PLUGIN, Scope, device, is_id, reserved};
 use crate::screen::{self, Around};
 use crate::used::Used;
+use crate::worn::builtin_files;
 use crate::{changes, piece, plugin, plugin_run, source, theme, theme_files, widget};
 use serde_json::Value;
 use sidegrid_scripts::Helper;
@@ -27,8 +28,10 @@ pub(crate) const BUILTIN_THEME_FILES: &[(&str, &[u8])] = embedded::BUILTIN_THEME
 
 /// Whether this is the drawing of this name that Classic has, whichever way its lines end.
 pub(crate) fn is_classics(name: &str, text: &str) -> bool {
-    let own = embedded::CLASSIC_DRAWINGS.iter().find(|(n, _)| *n == name);
-    own.is_some_and(|(_, own)| own.lines().eq(text.lines()))
+    builtin_files("classic")
+        .find(|(file, _)| file.strip_prefix("drawings/") == Some(name))
+        .and_then(|(_, own)| std::str::from_utf8(own).ok())
+        .is_some_and(|own| own.lines().eq(text.lines()))
 }
 
 /// Files bigger than this are not read.
@@ -48,15 +51,8 @@ const TOP_FILES: [&str; 5] = [
     "preview.png",
 ];
 /// What may lie in a package's folder for whoever writes it, and is not part of the package: it is not packed.
-const WRITER_FILES: [&str; 1] = ["AGENTS.md"];
+pub(crate) const WRITER_FILES: [&str; 1] = ["AGENTS.md"];
 const TOP_FOLDERS: [&str; 4] = ["plugin", "widgets", "themes", "screens"];
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Root {
-    Builtin,
-    Mine,
-    Package,
-}
 
 /// An item of a package: where it lies, the file that defines it, what else may lie beside the file.
 struct Kind {
@@ -272,15 +268,11 @@ pub fn check_package_with(root: &Path, extra: &[(&str, Value)], setup: &Setup) -
 /// The same, with other packages given too: what a screen names in them is checked, and what it names in any other is not.
 pub fn check_with(root: &Path, extra: &[(&str, Value)], given: &[Known], setup: &Setup) -> Report {
     let name = folder_name(root);
-    let kind = match setup.folder {
-        Folder::Builtin => Root::Builtin,
-        Folder::Mine => Root::Mine,
-        Folder::Package => Root::Package,
-    };
+    let kind = setup.folder;
     let package = match kind {
-        Root::Builtin => "sidegrid".to_string(),
-        Root::Mine => "mine".to_string(),
-        Root::Package => name.clone(),
+        Folder::Builtin => "sidegrid".to_string(),
+        Folder::Mine => "mine".to_string(),
+        Folder::Package => name.clone(),
     };
     let mut run = Run {
         root,
@@ -372,6 +364,11 @@ pub(crate) fn is_link(meta: &fs::Metadata) -> bool {
     meta.file_type().is_symlink()
 }
 
+/// Whether this is a folder and not a link to one.
+pub(crate) fn real_folder(path: &Path) -> bool {
+    fs::symlink_metadata(path).is_ok_and(|m| m.is_dir() && !is_link(&m))
+}
+
 fn is_hidden(name: &str, meta: &fs::Metadata) -> bool {
     #[cfg(windows)]
     {
@@ -432,9 +429,9 @@ impl Run<'_> {
         self.findings.extend(sink.findings);
     }
 
-    fn package(&mut self, kind: Root, name: &str) {
+    fn package(&mut self, kind: Folder, name: &str) {
         let mut folder = Sink::new(".");
-        if kind == Root::Package {
+        if kind == Folder::Package {
             check_id(name, &mut folder);
         }
         let top = match entries(self.root) {
@@ -459,8 +456,8 @@ impl Run<'_> {
         let has_manifest = top.iter().any(|e| e.name == "sidegrid.json");
         let manifest_is_link = top.iter().any(|e| e.name == "sidegrid.json" && e.link);
         match (kind, has_manifest) {
-            (Root::Package, true) if manifest_is_link => {}
-            (Root::Package, false) => {
+            (Folder::Package, true) if manifest_is_link => {}
+            (Folder::Package, false) => {
                 let mut sink = Sink::new("sidegrid.json");
                 sink.error(
                     Rule::Complete,
@@ -470,7 +467,7 @@ impl Run<'_> {
                 );
                 self.take(sink);
             }
-            (Root::Package, true) => {
+            (Folder::Package, true) => {
                 let mut sink = self.sink(&manifest);
                 if let Some(doc) = read_json(&manifest, &mut sink) {
                     explain::check("Package", &doc, &mut sink);
@@ -510,12 +507,13 @@ impl Run<'_> {
             let known = if entry.folder {
                 TOP_FOLDERS.contains(&entry.name.as_str())
                     || entry.name == "dev"
-                    || (kind == Root::Builtin && matches!(entry.name.as_str(), "sources" | "icons"))
-                    || (kind == Root::Mine && matches!(entry.name.as_str(), "changes" | "pieces"))
+                    || (kind == Folder::Builtin
+                        && matches!(entry.name.as_str(), "sources" | "icons"))
+                    || (kind == Folder::Mine && matches!(entry.name.as_str(), "changes" | "pieces"))
             } else {
                 TOP_FILES.contains(&entry.name.as_str())
                     || is_notice(&entry.name)
-                    || (kind == Root::Builtin && entry.name == "levels.json")
+                    || (kind == Folder::Builtin && entry.name == "levels.json")
                     || WRITER_FILES.contains(&entry.name.as_str())
             };
             if !entry.link && !known && !entry.name.to_ascii_lowercase().ends_with(".css") {
@@ -550,14 +548,14 @@ impl Run<'_> {
         }
 
         // A plugin's values and commands are known to the widgets of its package as `this.`, and to nobody else.
-        let plugin_source = if kind == Root::Package {
+        let plugin_source = if kind == Folder::Package {
             self.plugin(&top)
         } else {
             None
         };
         // Checking builtin itself, its own sources are the catalog; anywhere else it is the ones built into the binary.
         let own;
-        let catalog = if kind == Root::Builtin {
+        let catalog = if kind == Folder::Builtin {
             let found = self.items(&top, &SOURCES, &mut |_, doc, sink| source::check(doc, sink));
             own = Catalog::from_sources(found.iter().map(|(id, doc)| (id.as_str(), doc)));
             self.sources_meet(&found, &own);
@@ -579,13 +577,13 @@ impl Run<'_> {
         let scope = Scope::new(catalog);
         // What a screen may name: the package itself, Sidegrid, and the packages given.
         let own_id = match kind {
-            Root::Builtin => "sidegrid",
-            Root::Mine => "mine",
-            Root::Package => name,
+            Folder::Builtin => "sidegrid",
+            Folder::Mine => "mine",
+            Folder::Package => name,
         };
         let itself = Known::read(self.root, own_id);
         let mut packages = vec![&itself];
-        if kind != Root::Builtin {
+        if kind != Folder::Builtin {
             packages.push(embedded_known());
         }
         let others = self
@@ -595,7 +593,7 @@ impl Run<'_> {
         packages.extend(others);
         let mut used = Used::default();
         let mut scripts = false;
-        if kind == Root::Mine {
+        if kind == Folder::Mine {
             self.items(&top, &PIECES, &mut |dir, doc, sink| {
                 piece::check(doc, sink, &mut |alone, sink| {
                     widget::check(alone, dir, &scope, false, &mut used, sink);
@@ -605,7 +603,7 @@ impl Run<'_> {
         let of_widgets = for_widgets(kind, Scope::new(catalog));
         self.items(&top, &WIDGETS, &mut |dir, doc, sink| {
             let filled = match kind {
-                Root::Mine => piece::to_check(doc, &itself.pieces, sink),
+                Folder::Mine => piece::to_check(doc, &itself.pieces, sink),
                 _ => None,
             };
             if sink.capped {
@@ -614,7 +612,7 @@ impl Run<'_> {
             let doc = filled.as_ref().unwrap_or(doc);
             scripts |= doc.get("script").is_some();
             // One that was made from a widget of another package reads the plugin of that. In a package that one is among those it needs.
-            let Some(from) = plugin_of(doc).filter(|_| kind != Root::Builtin) else {
+            let Some(from) = plugin_of(doc).filter(|_| kind != Folder::Builtin) else {
                 return widget::check(
                     doc,
                     dir,
@@ -626,7 +624,7 @@ impl Run<'_> {
             };
             // The user's own widgets have no sidegrid.json that could list it.
             let needed = needs.as_ref().is_some_and(|needs| needs.contains(from));
-            if kind == Root::Package && !needed {
+            if kind == Folder::Package && !needed {
                 return sink.error(
                     Rule::Names,
                     "source",
@@ -646,7 +644,7 @@ impl Run<'_> {
             let scope = for_widgets(kind, scope);
             widget::check(doc, dir, &scope, false, &mut used, sink);
             // Here nothing is installed or broken: the folder alone was looked at.
-            if kind == Root::Mine && given.is_none_or(|known| known.plugin.is_none()) {
+            if kind == Folder::Mine && given.is_none_or(|known| known.plugin.is_none()) {
                 let notes = sink.findings.iter_mut();
                 for note in notes.filter(|f| f.level == Level::Note && f.at == "source") {
                     note.problem =
@@ -664,31 +662,31 @@ impl Run<'_> {
         });
         for (theme, doc) in themes.iter().take_while(|_| !limit::is_over()) {
             let dir = self.root.join("themes").join(theme);
-            let classic = kind == Root::Builtin && theme == "classic";
+            let classic = kind == Folder::Builtin && theme == "classic";
             let (sinks, moves) = theme_files::check(self.root, &dir, doc, self.setup, classic);
             self.moves |= moves;
             for sink in sinks {
                 self.take(sink);
             }
         }
-        if kind == Root::Builtin {
+        if kind == Folder::Builtin {
             self.icons(&top);
         }
         self.pictures(&top);
-        if kind == Root::Mine {
+        if kind == Folder::Mine {
             self.changes(&top);
         }
         let around = Around {
             packages,
             own: own_id,
-            in_package: kind == Root::Package,
+            in_package: kind == Folder::Package,
             needs: needs.as_ref(),
             is_all: false,
         };
         self.items(&top, &SCREENS, &mut |dir, doc, sink| {
             screen::check(doc, dir, &scope, &around, &mut used, sink)
         });
-        if kind == Root::Package {
+        if kind == Folder::Package {
             self.access = crate::access::list(
                 name,
                 &self.manifest,
@@ -862,13 +860,7 @@ impl Run<'_> {
         else {
             return;
         };
-        let named: Vec<&str> = bundle::definition("IconName")
-            .and_then(|d| d.get("enum"))
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-            .filter_map(Value::as_str)
-            .collect();
+        let named = bundle::words("IconName");
         let no_colours = BTreeSet::new();
         let mut have = BTreeSet::new();
         for entry in entries(&folder.path)
@@ -1177,7 +1169,6 @@ impl Run<'_> {
     }
 }
 
-/// `LICENSE-<name>.txt`: the notice of work of others that the package holds.
 /// The `.svg` files in a folder and in the folders in it, not following links.
 fn files_pictures(dir: &Path, depth: usize, into: &mut Vec<Entry>) {
     if depth > DEEPEST {
@@ -1199,6 +1190,7 @@ fn files_pictures(dir: &Path, depth: usize, into: &mut Vec<Entry>) {
     }
 }
 
+/// `LICENSE-<name>.txt`: the notice of work of others that the package holds.
 fn is_notice(name: &str) -> bool {
     name.strip_prefix("LICENSE-")
         .and_then(|n| n.strip_suffix(".txt"))
@@ -1361,9 +1353,9 @@ pub(crate) fn embedded_catalog() -> &'static Catalog {
 }
 
 /// The names that the widgets of such a folder may use.
-fn for_widgets(kind: Root, scope: Scope<'_>) -> Scope<'_> {
+fn for_widgets(kind: Folder, scope: Scope<'_>) -> Scope<'_> {
     match kind {
-        Root::Package => scope.of_package(),
+        Folder::Package => scope.of_package(),
         _ => scope,
     }
 }

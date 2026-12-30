@@ -5,7 +5,7 @@
 import { K } from 'guard.js';
 import { Flashes, FLASH_SHARE, NUMBERS } from 'turns.js';
 import effect from 'effect.js';
-const { Arr, Floats, Prox, Err, Num, Str, create, freeze, isArray, hasOwn, indexOf, slice, charCodeAt, fromCharCode, floor, ceil, max, min, abs, hypot, cos, sin, PI, Inf } = K;
+const { Floats, Prox, Err, Num, Str, create, isArray, hasOwn, indexOf, slice, charCodeAt, fromCharCode, floor, ceil, max, min, abs, hypot, cos, sin, PI, Inf } = K;
 const WIDE = 24, HIGH = 14, CELLS = WIDE * HIGH, DT = 1000 / 30, MOST = 50;
 const SIZE = { w: 1280, h: 720 };
 const clamp = (v, low, high) => max(low, min(high, v));

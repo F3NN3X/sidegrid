@@ -6,6 +6,12 @@ use std::collections::BTreeMap;
 /// A word longer than this is nothing anyone meant to be a typo of.
 const LONGEST_WORD: usize = 64;
 
+/// Whether a name fits one in which `*` stands for one part.
+pub fn fits(pattern: &str, name: &str) -> bool {
+    let (p, n) = (pattern.split('.'), name.split('.'));
+    p.clone().count() == n.clone().count() && p.zip(n).all(|(p, n)| p == "*" || p == n)
+}
+
 /// How far apart two words may be and still be taken for a typo.
 pub fn nearest<'a>(word: &str, candidates: impl IntoIterator<Item = &'a str>) -> Option<&'a str> {
     closest(word, candidates).map(|(_, c)| c)
@@ -161,13 +167,8 @@ impl Catalog {
             found.filter(|(_, e)| owner.is_none_or(|o| e.source == o))
         };
         owned(name).or_else(|| {
-            let parts: Vec<&str> = name.split('.').collect();
-            open.iter().find_map(|pattern| {
-                let p: Vec<&str> = pattern.split('.').collect();
-                let fits = p.len() == parts.len()
-                    && p.iter().zip(&parts).all(|(a, b)| *a == "*" || a == b);
-                fits.then(|| owned(pattern)).flatten()
-            })
+            let mut fitting = open.iter().filter(|pattern| fits(pattern, name));
+            fitting.find_map(|pattern| owned(pattern))
         })
     }
 
@@ -358,11 +359,6 @@ impl<'a> Scope<'a> {
         }
     }
 
-    /// Whether a declared name fits one with `*` in it, as in `this.games.*` or `games.*.score`.
-    pub fn declared(&self, pattern: &str) -> bool {
-        !self.matching(pattern).is_empty()
-    }
-
     /// Every declared value that fits a name with `*` in it.
     pub fn matching(&self, pattern: &str) -> Vec<Found<'a>> {
         let (owner, rest) = match pattern.split_once('.') {
@@ -446,10 +442,6 @@ impl<'a> Scope<'a> {
             }
         };
         found.map(one).collect()
-    }
-
-    pub fn nearest(&self, name: &str) -> Option<&'a str> {
-        nearest(name, self.catalog.names())
     }
 
     pub fn names(&self) -> impl Iterator<Item = &'a str> {

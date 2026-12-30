@@ -28,30 +28,22 @@ impl Check<'_> {
             },
         );
         self.typed_or_chosen(text, at);
-        let whole_setting = slots(text).ok().is_some_and(|found| {
-            matches!(found.as_slice(), [Slot::Value { name, format: None }]
-                if text == format!("{{{name}}}")
-                    && name.strip_prefix("set.").is_some_and(|id| self.empty_text.contains(id)))
-        });
-        if whole_setting {
-            self.reach.web(
-                "web:yours".into(),
-                "Web pages you choose".into(),
-                PAGES.into(),
-            );
-            self.web_set(text, at);
-            return;
-        }
         // A setting that has a page by default or by a preset shows that page, or one that can't be told.
-        if slots(text).ok().is_some_and(|found| {
-            matches!(found.as_slice(), [Slot::Value { name, format: None }]
-                if text == format!("{{{name}}}") && name.starts_with("set."))
-        }) {
+        if let Ok(found) = slots(text)
+            && let [Slot::Value { name, format: None }] = found.as_slice()
+            && text == format!("{{{name}}}")
+            && let Some(id) = name.strip_prefix("set.")
+        {
+            let is_empty = self.empty_text.contains(id);
+            if is_empty {
+                self.reach.web(
+                    "web:yours".into(),
+                    "Web pages you choose".into(),
+                    PAGES.into(),
+                );
+            }
             self.web_set(text, at);
-            if !self
-                .set_values
-                .contains_key(text.trim_matches(['{', '}']).trim_start_matches("set."))
-            {
+            if !is_empty && !self.set_values.contains_key(id) {
                 self.reach_any();
             }
             return;

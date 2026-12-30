@@ -3,16 +3,13 @@ use super::Check;
 use super::Scene;
 use super::info::Kind;
 use super::resolve::Frame;
-use crate::explain::join;
+use crate::explain::{join, kind_of};
 use crate::finding::{Level, Rule};
-use crate::foreign::{BACK_SCENE, START_GAME, is_gone};
+use crate::foreign::{BACK_SCENE, RUN_SCENE, START_GAME, is_gone};
 use crate::names::{Slot, list, nearest, slots};
 use crate::used::{Follow, Given, Next, Sent, Typed};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
-
-/// The command that runs a scene.
-pub(crate) const RUN: &str = "scenes.run";
 
 impl<'a> Check<'a> {
     pub(super) fn action(&mut self, action: &Value, at: &str) {
@@ -53,7 +50,7 @@ impl<'a> Check<'a> {
                         Next::Screen(_) => true,
                         Next::Sent(sent) => sent
                             .iter()
-                            .any(|sent| [RUN, BACK_SCENE].contains(&sent.command.as_str())),
+                            .any(|sent| [RUN_SCENE, BACK_SCENE].contains(&sent.command.as_str())),
                     };
                     if can && i + 1 < done.len() {
                         self.reach.follows.push(Follow {
@@ -550,7 +547,7 @@ impl<'a> Check<'a> {
                     &here,
                     format!(
                         "\"{key}\" is {}, and \"{name}\" wants it as {}",
-                        what(value),
+                        kind_of(value),
                         wanted.unwrap_or_default()
                     ),
                     "write it as the command wants it",
@@ -569,13 +566,4 @@ fn names_what_runs(text: &str) -> bool {
         Slot::Value { name, .. } => runs(&name),
         Slot::Of(a, b) => runs(&a) || runs(&b),
     })
-}
-
-fn what(value: &Value) -> &'static str {
-    match value {
-        Value::String(_) => "text",
-        Value::Number(_) => "a number",
-        Value::Bool(_) => "true or false",
-        _ => "something else",
-    }
 }

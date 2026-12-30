@@ -3,7 +3,8 @@ use crate::bundle;
 use crate::explain::{join, suggest};
 use crate::finding::{Level, Rule, Sink};
 use crate::names::{list, nearest};
-use crate::package::{entries, is_link};
+use crate::package::{entries, real_folder};
+use crate::plugin::braces;
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
@@ -43,13 +44,6 @@ fn run(
     sink: &mut Sink,
     variants: bool,
 ) {
-    let words = |title: &str| -> Vec<&'static str> {
-        bundle::definition(title)
-            .and_then(|d| d.get("enum"))
-            .and_then(Value::as_array)
-            .map(|a| a.iter().filter_map(Value::as_str).collect())
-            .unwrap_or_default()
-    };
     let named = |key: &str, field: &str| -> Vec<String> {
         doc.get(key)
             .and_then(Value::as_array)
@@ -66,7 +60,7 @@ fn run(
         .and_then(Value::as_array)
         .map_or(&[], Vec::as_slice);
 
-    let roles = words("ColorRole");
+    let roles = bundle::words("ColorRole");
     let in_palettes: BTreeSet<String> = palettes
         .iter()
         .flat_map(|p| own_names(p.get("colors")))
@@ -88,8 +82,8 @@ fn run(
             .map(|b| b.keys().cloned().collect())
             .unwrap_or_default(),
         fonts: named("fonts", "name"),
-        parts: words("Part"),
-        states: words("PartState"),
+        parts: bundle::words("Part"),
+        states: bundle::words("PartState"),
         pictures: false,
         is_worn: dir.as_os_str() == WORN,
     };
@@ -234,16 +228,7 @@ pub(crate) fn option_values(doc: &Value) -> BTreeMap<String, Candidates> {
 fn slots_used(doc: &Value) -> BTreeSet<String> {
     fn walk(value: &Value, found: &mut BTreeSet<String>) {
         match value {
-            Value::String(text) => {
-                let mut rest = text.as_str();
-                while let Some((_, after)) = rest.split_once('{') {
-                    let Some((name, next)) = after.split_once('}') else {
-                        break;
-                    };
-                    found.insert(name.to_string());
-                    rest = next;
-                }
-            }
+            Value::String(text) => found.extend(braces(text).into_iter().map(str::to_string)),
             Value::Array(items) => items.iter().for_each(|i| walk(i, found)),
             Value::Object(map) => map.values().for_each(|v| walk(v, found)),
             _ => {}
@@ -255,7 +240,7 @@ fn slots_used(doc: &Value) -> BTreeSet<String> {
             walk(value, &mut found);
         }
     }
-    // A palette's colors and values may not hold slots either, but its own texts are looked at too.
+    // A palette's colors may not hold slots either, but one that is there still counts as used.
     for palette in doc
         .get("palettes")
         .and_then(Value::as_array)
@@ -271,15 +256,7 @@ fn slots_used(doc: &Value) -> BTreeSet<String> {
 
 /// Every name a text can be once its slots are filled, one slot at a time. `Err` when a slot's option has no choices to try.
 fn expand(values: &BTreeMap<String, Candidates>, name: &str) -> Result<Vec<String>, String> {
-    let mut slots = Vec::new();
-    let mut rest = name;
-    while let Some((_, after)) = rest.split_once('{') {
-        let Some((id, next)) = after.split_once('}') else {
-            break;
-        };
-        slots.push(id);
-        rest = next;
-    }
+    let slots = braces(name);
     if slots.is_empty() {
         return Ok(vec![name.to_string()]);
     }
@@ -294,23 +271,8 @@ fn expand(values: &BTreeMap<String, Candidates>, name: &str) -> Result<Vec<Strin
             ));
         }
         for value in candidates.all() {
-            names.push(
-                name.replace(&format!("{{{id}}}"), &as_text(value))
-                    .split('{')
-                    .enumerate()
-                    .map(|(i, part)| match (i, part.split_once('}')) {
-                        (0, _) => part.to_string(),
-                        (_, Some((other, tail))) => {
-                            let text = values
-                                .get(other)
-                                .and_then(|c| c.default.as_ref())
-                                .map_or(format!("{{{other}}}"), as_text);
-                            format!("{text}{tail}")
-                        }
-                        (_, None) => format!("{{{part}"),
-                    })
-                    .collect::<String>(),
-            );
+            let text = Value::String(name.to_string());
+            names.push(as_text(&filled(&text, id, value, values)));
         }
     }
     Ok(names)
@@ -393,13 +355,7 @@ fn own_names(colors: Option<&Value>) -> BTreeSet<String> {
 
 /// What a style, a drawing or an effect may use as a colour: the roles and the names the theme's own colors give.
 pub(crate) fn usable(doc: &Value) -> BTreeSet<String> {
-    let roles = bundle::definition("ColorRole")
-        .and_then(|d| d.get("enum"))
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .filter_map(Value::as_str)
-        .map(str::to_string);
+    let roles = bundle::words("ColorRole").into_iter().map(str::to_string);
     roles.chain(own_names(doc.get("colors"))).collect()
 }
 
@@ -835,9 +791,7 @@ impl Theme<'_> {
                             let missing = all.iter().find(|n| {
                                 *n != "mono" && !n.contains('{') && !self.fonts.contains(n)
                             });
-                            if !name.contains('{') && name != "mono" && !self.fonts.contains(name)
-                                || missing.is_some()
-                            {
+                            if missing.is_some() {
                                 let fix = suggest_or(
                                     name,
                                     &self.fonts,
@@ -951,15 +905,10 @@ impl Theme<'_> {
 
     /// Every `{name}` in a string is an option of the theme. In an ornament's words `{widget}` is the card's name and `{n}` its number.
     fn tokens(&mut self, text: &str, at: &str, widget: bool) {
-        let mut rest = text;
-        while let Some((_, after)) = rest.split_once('{') {
-            let Some((name, next)) = after.split_once('}') else {
-                break;
-            };
+        for name in braces(text) {
             if !(widget && matches!(name, "widget" | "n")) {
                 self.option(name, at);
             }
-            rest = next;
         }
     }
 
@@ -1056,11 +1005,6 @@ fn uses(value: &Value, found: &mut Vec<String>) {
         Value::Array(items) => items.iter().for_each(|i| uses(i, found)),
         _ => {}
     }
-}
-
-/// Whether this is a folder and not a link to one.
-pub(crate) fn real_folder(path: &Path) -> bool {
-    fs::symlink_metadata(path).is_ok_and(|m| m.is_dir() && !is_link(&m))
 }
 
 /// The way round a circle, short enough to read.

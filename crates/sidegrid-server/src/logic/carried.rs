@@ -1,6 +1,7 @@
 //! The alerts that were there when the logic broke. It begins again without knowing them, and one that still holds is not to come a
 //! second time: it goes on, and one that somebody has seen stays away until it was over once.
 use sidegrid_formats::types::{Alert, Alerts};
+use sidegrid_logic::alerts::UNKNOWN;
 use sidegrid_logic::{Values, holds, names_in, reads_changes};
 use std::collections::BTreeMap;
 
@@ -9,9 +10,6 @@ pub enum Was {
     Open,
     Seen,
 }
-
-/// As long as the logic itself waits for a value that isn't known any more.
-const UNKNOWN: u64 = 60_000;
 
 /// By the id of the alert.
 #[derive(Default)]

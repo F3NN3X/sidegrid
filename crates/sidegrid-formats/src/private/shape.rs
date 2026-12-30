@@ -101,7 +101,7 @@ impl Way {
     }
 
     /// What stands at this key. `is_listed`: the format names the key, and it isn't one that somebody made up.
-    fn child(&self, key: &str) -> (Shape, bool) {
+    pub fn at(&self, key: &str) -> (Shape, bool) {
         let own = |of: &str| {
             let all = self.parts.iter();
             all.filter_map(|part| part.get(of)).collect::<Vec<_>>()
@@ -132,7 +132,7 @@ impl Way {
         }
         let mut unknown = 0;
         for (key, value) in map {
-            let (shape, is_listed) = self.child(key);
+            let (shape, is_listed) = self.at(key);
             unknown += usize::from(!is_listed && shape.0.is_empty());
             let is_another = |way: &Way| {
                 let said = way.parts.iter().filter_map(|part| part.get("const"));
@@ -177,10 +177,6 @@ impl Way {
             .iter()
             .filter_map(|part| part.get("propertyNames"));
         keys.next().map(|keys| Shape(ways(keys)))
-    }
-
-    pub fn at(&self, key: &str) -> (Shape, bool) {
-        self.child(key)
     }
 
     /// Whether it can be without this one of its keys, when `left` others stay.

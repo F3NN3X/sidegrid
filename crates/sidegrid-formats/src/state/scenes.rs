@@ -3,11 +3,11 @@
 use super::{Ctx, items, text, unique};
 use crate::explain::join;
 use crate::finding::{Rule, Sink};
-use crate::foreign::{BACK_SCENE, START_GAME, STOP_SCENE, is_gone, not_by_itself};
+use crate::foreign::{BACK_SCENE, RUN_SCENE, START_GAME, STOP_SCENE, is_gone, not_by_itself};
 use crate::names::{Slot, slots};
 use crate::screen::Scene;
 use crate::used::Used;
-use crate::widget::{self, RUN};
+use crate::widget;
 use serde_json::Value;
 
 /// The command that starts a program of the user's list.
@@ -112,7 +112,7 @@ fn not_here(action: &Value) -> Option<(&'static str, &'static str)> {
             "take this step away",
         ));
     }
-    if action["do"] == RUN {
+    if action["do"] == RUN_SCENE {
         return Some((
             "a scene cannot run another scene",
             "add the steps of the other scene here",

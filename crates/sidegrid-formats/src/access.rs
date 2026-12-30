@@ -187,12 +187,7 @@ fn of_plugin(plugin: &Value, add: &mut impl FnMut(String, &str, String)) {
         .get("pictures")
         .and_then(Value::as_array)
         .is_some_and(|p| !p.is_empty());
-    for connection in plugin
-        .get("connections")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-    {
+    for &connection in &connections {
         let id = connection
             .get("id")
             .and_then(Value::as_str)
