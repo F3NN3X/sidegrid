@@ -80,7 +80,7 @@ If Zadig lists the same ID several times, check whether setup identifies a compo
 
 ## Touch on web pages
 
-You can tap, scroll and use two fingers in a [web page on a card](own-widgets.md#a-web-page-in-it), also when Sidegrid reads the touchscreen over USB. For USB touch, the display must be a window of the Sidegrid app (**Another monitor**). In a browser or Rust Panel, web pages don't get USB touch. The rest of the display works there.
+You can tap, scroll and use two fingers in a [web page on a card](own-widgets.md#a-web-page-in-it), also when Sidegrid reads the touchscreen over USB. For USB touch, the display must be a Sidegrid window (**Screens › Add a display › Monitor on this PC**). In a browser or Rust Panel, web pages don't get USB touch. The rest of the display works there.
 
 Some touches on a web page stay with Sidegrid:
 

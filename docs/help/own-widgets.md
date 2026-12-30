@@ -20,7 +20,7 @@ A widget is made of parts, such as a text, a number, a gauge or a row of parts.
 - Select a part in the widget to edit it, or drag it into place.
 - On the left, switch from **Parts** to **Values** to assign a value to the selected part.
 
-On the right you say what the part shows, how it looks, and under **When it's shown** when it is there at all.
+On the right you choose what the part shows and how it looks. Under **Visibility**, **Show when** says when it is there at all.
 
 ## Shared parts
 
@@ -63,6 +63,8 @@ Any card can do this: select it in Edit and choose **Full screen** under **Tap, 
 
 Turn on **Reload button** in the **Web page** widget's settings to put a button on the card that loads the page again. Use it when something on the page stopped by itself, such as a video that says something went wrong. In Sidegrid's own browser it loads the page that is open there, and you stay signed in. On any other card it goes back to the card's address. The button is also there in full screen.
 
+If the same thing keeps going wrong in Sidegrid's own browser, press the button right after it happens, then look in the [log](troubleshooting.md#the-log-and-the-report) for **a site, before that**. These lines say what Sidegrid stopped and which requests of the page failed, up to 30 of them. Some failed requests are usual, for example when your network blocks ads. After a second press the log says only what happened since the first.
+
 ### Zoom
 
 **Zoom** in the **Web page** widget's settings makes the page smaller or larger. Smaller shows more of it. A YouTube video always fits its card.
@@ -71,7 +73,7 @@ Turn on **Reload button** in the **Web page** widget's settings to put a button 
 
 A web page on a card usually opens in a closed frame without cookies or saved data, so that a site can't follow you or reach your displays. Many sites refuse to be shown that way, and the card then says something like "refused to connect". When a site on the internet says so itself, Edit tells you.
 
-The **Web page** widget can show such a site in Sidegrid's own browser and keep you signed in, on a display that is a window of the Sidegrid app (**Another monitor**):
+The **Web page** widget can show such a site in Sidegrid's own browser and keep you signed in, on a display that is a Sidegrid window (**Screens › Add a display › Monitor on this PC**):
 
 1. In Edit, select the card and turn on **Show in Sidegrid's own browser**.
 2. Sidegrid names the site. Select **Allow**.
