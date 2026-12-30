@@ -29,6 +29,10 @@ impl Values for World {
     fn unit(&self, name: &str) -> Option<&str> {
         (name == "cpu.temp").then_some("°C")
     }
+
+    fn top(&self, name: &str) -> Option<&str> {
+        (name == "media.position").then_some("media.length")
+    }
 }
 
 fn island(rules: Value) -> Machine {
@@ -123,6 +127,19 @@ fn a_rule_with_seconds_shows_then_is_gone_also_while_it_holds_until_it_was_false
     }
     let out = m.look(52 * S, &on, &[]);
     assert_eq!(out.next, Some(56 * S));
+}
+
+#[test]
+fn a_rule_without_an_end_that_gets_seconds_shows_for_all_of_them() {
+    let endless = json!([{ "id": "on", "title": "On", "when": "on", "show": "On" }]);
+    let on = World::with(&[("on", json!(true))]);
+    let mut m = island(endless);
+    assert_eq!(shows(&m.look(0, &on, &[])), some("rule", "on"));
+    let five = json!([{ "id": "on", "title": "On", "when": "on", "seconds": 5, "show": "On" }]);
+    m.set(serde_json::from_value(json!({ "rules": five })).unwrap());
+    // Nothing changed for a minute, so nobody looked.
+    assert_eq!(shows(&m.look(60 * S, &on, &[])), some("rule", "on"));
+    assert_eq!(shows(&m.look(65 * S, &on, &[])), None);
 }
 
 #[test]
@@ -351,4 +368,47 @@ fn disabling_an_island_rule_resets_its_hold() {
     m.look(S, &world, &[]);
     m.set(config(false));
     assert_eq!(m.look(20 * S, &world, &[]).next, Some(25 * S));
+}
+
+#[test]
+fn other_seconds_count_from_what_was_shown_already() {
+    let rule = |seconds: u64| json!([{ "id": "r", "title": "R", "when": "r", "seconds": seconds, "show": "R" }]);
+    let mut m = island(rule(5));
+    let set = |m: &mut Machine, seconds| {
+        m.set(serde_json::from_value(json!({ "rules": rule(seconds) })).unwrap());
+    };
+    let world = World::with(&[("r", json!(true))]);
+    m.look(0, &world, &[]);
+    m.look(5 * S, &world, &[]);
+    assert_eq!(shows(&m.look(6 * S, &world, &[])), None);
+    // Five of the twenty are over.
+    set(&mut m, 20);
+    assert_eq!(shows(&m.look(7 * S, &world, &[])), some("rule", "r"));
+    assert_eq!(shows(&m.look(21 * S, &world, &[])), some("rule", "r"));
+    // The rest of them doesn't come again after a shorter time.
+    for (at, seconds) in [(22, 10), (23, 3), (24, 10)] {
+        set(&mut m, seconds);
+        assert_eq!(shows(&m.look(at * S, &world, &[])), None);
+    }
+}
+
+#[test]
+fn what_is_left_goes_out_with_what_it_is_left_of() {
+    let mut m = island(json!([
+        { "id": "r", "title": "R", "when": "r", "show": "{media.position of media.length} {media.position:left}" },
+    ]));
+    let world = World::with(&[
+        ("r", json!(true)),
+        ("media.position", json!(60)),
+        ("media.length", json!(200)),
+    ]);
+    let text = m.look(0, &world, &[]).show.unwrap().text;
+    let names: Vec<_> = text.values.iter().map(|one| one.name.as_str()).collect();
+    assert_eq!(names, ["media.position", "media.length"]);
+
+    let mut m =
+        island(json!([{ "id": "r", "title": "R", "when": "r", "show": "{media.position:left}" }]));
+    let text = m.look(0, &world, &[]).show.unwrap().text;
+    assert_eq!(text.values[1].name, "media.length");
+    assert_eq!(text.values[1].value, Some(json!(200)));
 }

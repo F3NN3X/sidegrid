@@ -8,6 +8,8 @@ const isHiddenNow = () => document.hidden && !isResting();
 export const Dark = createContext(false);
 /** Something else is in the place of the card's own view. */
 export const Covered = createContext(false);
+/** Another card fills the display, over this one. */
+export const Behind = createContext(false);
 
 /**
  * Not while the display is dark, its card is covered, its page is in the background, or the node has no room on its card.

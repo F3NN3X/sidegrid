@@ -557,7 +557,10 @@ test("a clip and a camera play with a ticket while they are seen, and one that i
     view: { video, grow: 1, ...rest },
   });
   const names = ["clip", "camera", "nothing"];
-  const cards = names.map((id, x) => ({ id, widget: `mine/${id}`, at: [x, 0, 1, 1] }));
+  const cards = names.map((id, x) => ({
+    ...{ id, widget: `mine/${id}`, at: [x, 0, 1, 1] },
+    ...(id !== "camera" && { tap: { full: 0 } }),
+  }));
   const server = await madeUpDisplay({
     screen: {
       format: 1,
@@ -581,12 +584,24 @@ test("a clip and a camera play with a ticket while they are seen, and one that i
     await expect(player).toBeVisible();
     await expect.poll(() => player.evaluate((node) => node.currentTime)).toBeGreaterThan(0);
     expect(await player.evaluate((node) => node.muted)).toBe(true);
-    await page.getByRole("button", { name: "Sound" }).click();
+    await page.getByLabel("Sound").click();
     expect(await player.evaluate((node) => node.muted)).toBe(false);
+    // That was all it did.
+    await expect(page.locator("[data-wide]")).toHaveCount(0);
     await expect(page.locator('[data-card="camera"] img.plays[data-there]')).toBeVisible();
     await expect(page.locator('[data-card="nothing"]')).toContainText("No content available");
     expect(open.size).toBe(1);
     expect(asked.every(([, key]) => key === undefined)).toBe(true);
+
+    // What another card covers has no connection.
+    await page.locator('[data-card="nothing"]').click();
+    await expect(page.locator('[data-card="nothing"][data-wide]')).toHaveCount(1);
+    await expect.poll(() => open.size).toBe(0);
+    await page.keyboard.press("Escape");
+    await expect.poll(() => open.size).toBe(1);
+    await expect(player).toBeVisible();
+    expect(await player.evaluate((node) => node.muted)).toBe(true);
+    await expect(page.getByLabel("Sound")).toHaveAttribute("aria-pressed", "false");
 
     server.show("two");
     await expect.poll(() => open.size).toBe(0);

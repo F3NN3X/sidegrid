@@ -138,6 +138,7 @@ export class Bars {
     const bands = Array.isArray(value) ? value.map((one) => (typeof one === "number" ? one : 0)) : [];
     if (bands.length === this.#bands.length && bands.every((one, i) => one === this.#bands[i])) return;
     this.#bands = bands;
+    if (this.#isAway) return;
     this.#shape();
     this.#tell(performance.now());
     // What runs by comes to it by itself.
@@ -154,10 +155,12 @@ export class Bars {
     });
   }
 
-  /** The display is dark, or something covers the card: nothing runs by itself then. */
+  /** The display is dark, or something covers the card: nothing is drawn then. After it comes what it is by then. */
   away(isAway: boolean) {
     if (isAway === this.#isAway) return;
     this.#isAway = isAway;
+    if (isAway) return this.#drawing.close();
+    this.#shape();
     this.draw();
   }
 
@@ -223,7 +226,7 @@ export class Bars {
   #draw(now: number): number | undefined {
     const context = this.#canvas.getContext("2d");
     this.#runs = false;
-    if (!context || this.#size[0] < 1 || this.#size[1] < 1 || document.hidden) return undefined;
+    if (!context || this.#size[0] < 1 || this.#size[1] < 1 || document.hidden || this.#isAway) return undefined;
     const { look = {}, shape, hold, rise, fall, drops } = this.#how;
     const { space, line = this.#style.line, ends = this.#style.ends } = look;
     const style = this.#drawn;
@@ -271,7 +274,7 @@ export class Bars {
     let after = soonest([isStill ? undefined : next, isBoosting && !this.#lately.rests ? AGAIN : undefined]);
     let marks = isMarked ? this.#marks : undefined;
     if (style === "scroll") {
-      this.#runs = this.#past.on(now, this.#levels, count) && !this.#isAway;
+      this.#runs = this.#past.on(now, this.#levels, count);
       this.#past.into(this.#shown, count, least);
       [marks, after] = [undefined, this.#runs ? PASSES : undefined];
     }

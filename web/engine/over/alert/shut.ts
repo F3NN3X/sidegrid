@@ -1,5 +1,6 @@
 // A page that an alert dims, blurs or lies on: a finger does nothing there (see Behind), and neither does a keyboard or a screen reader.
 import { type RefObject, useLayoutEffect } from "react";
+import type { Fingers } from "../../actions/fingers";
 
 /** What stays: the alert itself, and the words of what was pressed. */
 const STAYS = ".over, .words-of, .behind, .alert";
@@ -11,6 +12,12 @@ function shut(over: HTMLElement, isFull: boolean): () => void {
   const had = root.activeElement;
   const all = new Set<Element>();
   const put = () => {
+    // What left, such as a page that was turned, isn't kept for as long as the alert is there.
+    for (const one of all) {
+      if (one.parentElement === stage || one.parentElement === over) continue;
+      one.removeAttribute("inert");
+      all.delete(one);
+    }
     for (const one of [...stage.children, ...over.children]) {
       const isLeft = one.matches(STAYS) || (!isFull && one.matches(".island")) || one.hasAttribute("inert");
       if (isLeft) continue;
@@ -28,10 +35,12 @@ function shut(over: HTMLElement, isFull: boolean): () => void {
   };
 }
 
-/** `isShut`: an alert is there that covers the page. */
-export function useShut(alert: RefObject<HTMLElement | null>, isShut: boolean, isFull: boolean) {
+/** `isShut`: an alert is there that covers the page. What a finger was doing on that is given up. */
+export function useShut(alert: RefObject<HTMLElement | null>, isShut: boolean, isFull: boolean, fingers: Fingers) {
   useLayoutEffect(() => {
     const over = alert.current?.parentElement;
-    return isShut && over ? shut(over, isFull) : undefined;
-  }, [alert, isShut, isFull]);
+    if (!isShut || !over) return undefined;
+    fingers.drop();
+    return shut(over, isFull);
+  }, [alert, isShut, isFull, fingers]);
 }

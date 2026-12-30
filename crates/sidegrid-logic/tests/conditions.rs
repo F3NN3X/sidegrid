@@ -52,3 +52,13 @@ fn what_was_seen_is_only_what_was_known() {
     assert_eq!(seen.get("b"), None);
     assert_eq!(seen.get("c"), None);
 }
+
+#[test]
+fn what_is_compared_with_is_read_too() {
+    let when = serde_json::from_value(serde_json::json!({ "any": [
+        { "value": "a", "is": ["x", "{b.c}"] },
+        { "value": "a", "not": "{d.e}" },
+        { "value": "a", "has": "{f.g}" },
+    ] }));
+    assert_eq!(names_in(&when.unwrap()), ["a", "b.c", "d.e", "f.g"]);
+}

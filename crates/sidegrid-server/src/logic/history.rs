@@ -6,6 +6,7 @@ use super::told;
 use crate::store::Store;
 use serde_json::{Value, json};
 use sidegrid_logic::alerts::{Row, trim};
+use sidegrid_logic::text::has_values;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -226,7 +227,8 @@ impl History {
                 shown["ended"] = row["ended"].clone();
             }
             let text = &row["text"];
-            let is_plain = text["values"].as_array().is_some_and(Vec::is_empty);
+            let template = text["template"].as_str();
+            let is_plain = template.is_some_and(|text| !has_values(text));
             if row["names"].is_string() {
                 shown["text"] = row["names"].clone();
             } else if is_plain && text["template"] != row["title"] {

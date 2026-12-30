@@ -57,8 +57,8 @@ struct Run {
     since: Option<u64>,
     /// When it began to show on the island.
     started: Option<u64>,
-    /// Milliseconds it has still to be shown: its `seconds` count only while it is the one that is shown, and what is left stays.
-    left: Option<u64>,
+    /// Milliseconds it was shown: only while it is the one that is shown do its `seconds` count, and what is left stays.
+    shown: u64,
     /// A `changes` rule: it changed, and has not shown its seconds yet.
     fired: bool,
     /// It showed for its `seconds`: not again until it was false once.
@@ -87,6 +87,12 @@ fn ms(seconds: f64) -> u64 {
     (seconds.max(0.0) * 1000.0) as u64
 }
 
+/// How long a rule shows. None: as long as it holds.
+fn lasts(rule: &IslandRule) -> Option<u64> {
+    let changes = reads_changes(&rule.when);
+    rule.seconds.or(changes.then_some(CHANGED)).map(ms)
+}
+
 impl Machine {
     pub fn new(island: Island) -> Self {
         Self {
@@ -99,7 +105,8 @@ impl Machine {
         }
     }
 
-    /// The screen's island was saved: a rule keeps the time it has held when it is still there.
+    /// The screen's island was saved: a rule keeps the time it has held when it is still there, and for
+    /// other `seconds` what it was shown counts.
     pub fn set(&mut self, island: Island) {
         let rules = &island.rules;
         self.runs.retain(|id, run| {
@@ -109,6 +116,18 @@ impl Machine {
                     && run.when.as_ref() == Some(&rule.when)
             })
         });
+        for rule in rules {
+            let mut old = self.island.rules.iter();
+            let old = old.find(|old| old.id == rule.id).map(lasts);
+            // One that had no end has all of its time from now on.
+            if let (Some(None), Some(run)) = (old, self.runs.get_mut(rule.id.as_str())) {
+                run.shown = 0;
+                // Nor does the time since the last look, which can be long, count.
+                if self.counting.as_deref() == Some(rule.id.as_str()) {
+                    self.counting = None;
+                }
+            }
+        }
         self.island = island;
     }
 
@@ -181,10 +200,8 @@ impl Machine {
         // Time goes by for the rule that was shown, and only for it: not while an alert was in front, nor another rule.
         let passed = now.saturating_sub(self.looked);
         self.looked = now;
-        if let Some(run) = self.counting.take().and_then(|id| self.runs.get_mut(&id))
-            && let Some(left) = &mut run.left
-        {
-            *left = left.saturating_sub(passed);
+        if let Some(run) = self.counting.take().and_then(|id| self.runs.get_mut(&id)) {
+            run.shown += passed;
         }
         let in_front = off || first.is_some();
 
@@ -202,12 +219,12 @@ impl Machine {
             }
             let on = holds(&rule.when, values, Some(&self.last as &dyn Values));
             let changes = reads_changes(&rule.when);
-            let seconds = rule.seconds.or(changes.then_some(CHANGED));
+            let long = lasts(rule);
             let ready = if changes {
                 if on {
                     run.fired = true;
                     run.started = None;
-                    run.left = seconds.map(ms);
+                    run.shown = 0;
                 }
                 run.fired
             } else {
@@ -221,9 +238,7 @@ impl Machine {
                 }
                 match run.since.map(|since| since + ms(rule.for_.unwrap_or(0.0))) {
                     Some(at) if now >= at => {
-                        if run.left.is_none() && !run.spent {
-                            run.left = seconds.map(ms);
-                        }
+                        run.spent = long.is_some_and(|long| run.shown >= long);
                         !run.spent
                     }
                     Some(at) => {
@@ -236,20 +251,17 @@ impl Machine {
             if !ready || eligible.is_some() {
                 continue;
             }
-            if seconds.is_some() && run.left == Some(0) {
-                if changes {
-                    run.fired = false;
-                    run.started = None;
-                } else {
-                    run.spent = true;
-                }
+            // One with `changes` is over then. Any other is spent, and not ready.
+            if long.is_some_and(|long| run.shown >= long) {
+                run.fired = false;
+                run.started = None;
                 continue;
             }
             // The one in front is the one that is shown, and only while it is shown do its seconds count.
             if !in_front {
                 counting = Some(id.clone());
-                if let (Some(left), true) = (run.left, seconds.is_some()) {
-                    soon(now + left);
+                if let Some(long) = long {
+                    soon(now + long - run.shown);
                 }
             }
             let began = if in_front {

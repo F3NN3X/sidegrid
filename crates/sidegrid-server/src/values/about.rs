@@ -36,6 +36,8 @@ pub struct Traits {
     /// The base unit of a number, and of the fields of a list.
     pub unit: Option<String>,
     pub units: HashMap<String, String>,
+    /// The value that says how high a number goes.
+    pub top: Option<String>,
     pub words: Arc<Words>,
 }
 
@@ -95,6 +97,10 @@ fn traits(def: &Value, keep: Option<Duration>) -> Traits {
         bools: bools.map(|(name, _)| name.clone()).collect(),
         private: def["private"] == true,
         unit: unit(def),
+        top: def["max"]
+            .as_str()
+            .filter(|max| *max != "auto")
+            .map(str::to_string),
         units: units.collect(),
         keep,
         fast: matches!(kind(def).as_str(), "meter" | "series")

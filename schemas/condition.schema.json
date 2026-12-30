@@ -15,7 +15,7 @@
         },
         "is": {
           "$ref": "#/$defs/one-or-more",
-          "description": "It is this, or one of these. A setting with several choices stands for all of them: \"{set.devices}\"."
+          "description": "It is this, or one of these. A name in braces stands for what that value is now, and for all of them when it is a list or a setting with several choices: \"{set.devices}\"."
         },
         "not": {
           "$ref": "#/$defs/one-or-more",

@@ -114,7 +114,11 @@ export function useTouch(node: RefObject<HTMLDivElement | null>, alert: WireAler
       const leave = fingers.add(here, { start });
       const stop = new AbortController();
       const early = (event: Event) => {
-        if (ground.isNew(event)) event.stopPropagation();
+        if (!ground.isNew(event)) return;
+        event.stopPropagation();
+        // Nor does it turn the page that is covered now.
+        if (event instanceof PointerEvent && event.type === "pointerdown" && now.current.covers)
+          fingers.spend(event.pointerId);
       };
       // A click is what a screen reader does: it has no finger.
       for (const name of ["pointerdown", "keydown", "click"])

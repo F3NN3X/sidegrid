@@ -45,7 +45,7 @@ import { own as ownOf } from "./own";
 import { useKnown, useParts, usePlaces } from "./parts";
 import type { Dress, Shared } from "./scope";
 import { Scripts } from "./scripts/scripts";
-import { Dark } from "./seen";
+import { Behind, Dark } from "./seen";
 import type { Drawn, Source } from "./source";
 import { Back, backOf } from "./theme/back";
 import { relight } from "./theme/blink";
@@ -396,7 +396,11 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
       code,
       gone: whyGone(name, own) ?? (widget?.script && code === undefined ? whyNoScript(own.scripts) : undefined),
     };
-    return <Card {...given} />;
+    return (
+      <Behind value={grown !== undefined && grown.id !== id}>
+        <Card {...given} />
+      </Behind>
+    );
   };
   const { top, right } = grown && shown && size ? besides(drawn, shown, size) : NOWHERE;
   const way = { top: top + EDGE, right: right + EDGE };
