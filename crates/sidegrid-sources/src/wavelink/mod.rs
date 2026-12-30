@@ -504,6 +504,10 @@ fn requests_of(
         .and_then(Value::as_str)
         .ok_or("it needs the channel as text")?;
     if command.name == "wavelink.solo" {
+        // After it was away they aren't there at once, and then there would be nothing to give back.
+        if known.channels.is_none() {
+            return Err("its channels aren't read yet".into());
+        }
         let channels = known.for_solo();
         // What nobody knows can't be given back as it was.
         let is_known = known.channels.iter().flatten().all(|c| c.muted.is_some());

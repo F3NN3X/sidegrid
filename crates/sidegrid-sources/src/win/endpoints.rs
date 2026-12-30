@@ -1,7 +1,7 @@
 //! Every output, microphone and app with a volume, read and written through Core Audio. Everything here lives on the one
 //! thread that owns Core Audio. What is new is registered for, so that its changes are heard.
 use super::notify::Waker;
-use crate::audio::{Act, Channel, Kind, No};
+use crate::audio::{Act, By, Channel, Kind, No};
 use std::collections::{HashMap, HashSet};
 use std::ffi::c_void;
 use std::path::Path;
@@ -103,12 +103,12 @@ fn stem_of(exe: &str) -> String {
 }
 
 /// The sessions on an output, through a manager of its own: for what is done to them and not heard from.
-fn fresh_sessions(device: &IMMDevice) -> Vec<Session> {
+/// None when it can't list them.
+fn fresh_sessions(device: &IMMDevice) -> Option<Vec<Session>> {
     // SAFETY: a COM call on this thread's interface.
     unsafe { device.Activate::<IAudioSessionManager2>(CLSCTX_ALL, None) }
         .ok()
         .and_then(|manager| sessions(&manager))
-        .unwrap_or_default()
 }
 
 /// None when the manager cannot list: it is no good any more.
@@ -168,28 +168,42 @@ fn sessions(manager: &IAudioSessionManager2) -> Option<Vec<Session>> {
     }
 }
 
-/// What the mute of each session of an app is to be, by its name, when the app is muted or not. It can be muted on one output and heard on
-/// another one: that is how it is again once it isn't muted any more. `mixed` is what is remembered of that.
+/// What the mute of each session of an app is to be, by its name. The app can be muted on one output and heard on another one, and after a
+/// solo it is so again: `kept` is how each was before that. It stays until all of it is given back.
 fn mutes_of(
     sessions: &[(String, bool)],
-    muted: bool,
-    mixed: &mut Option<HashMap<String, bool>>,
+    (muted, by): (bool, By),
+    kept: &mut Option<HashMap<String, bool>>,
 ) -> Vec<bool> {
-    let is_muted = sessions.iter().all(|(_, is)| *is);
-    let is_mixed = !is_muted && sessions.iter().any(|(_, is)| *is);
-    if muted {
-        if !is_muted {
-            *mixed = is_mixed.then(|| sessions.iter().cloned().collect());
+    let all = |muted| vec![muted; sessions.len()];
+    let as_it_is = || sessions.iter().map(|(_, is)| *is).collect();
+    let is_heard = sessions.iter().any(|(_, is)| !is);
+    match (by, kept) {
+        (By::Person, kept) => {
+            *kept = None;
+            all(muted)
         }
-        return vec![true; sessions.len()];
+        // It was never touched, and is heard already.
+        (_, None) if !muted && is_heard => as_it_is(),
+        (By::Back, None) => all(muted),
+        (By::Back, Some(kept)) => {
+            let was = |(id, _): &(String, bool)| kept.get(id).copied().unwrap_or(muted);
+            sessions.iter().map(was).collect()
+        }
+        (By::Solo, kept) => {
+            let kept = kept.get_or_insert_default();
+            for (id, is) in sessions {
+                kept.entry(id.clone()).or_insert(*is);
+            }
+            // The one that is to sound does so where it did before, or everywhere.
+            let was: Vec<_> = sessions.iter().map(|(id, _)| kept[id]).collect();
+            if muted || was.iter().all(|is| *is) {
+                all(muted)
+            } else {
+                was
+            }
+        }
     }
-    let was = mixed.take().unwrap_or_default();
-    let one = |(id, is): &(String, bool)| match is_muted {
-        true => was.get(id).copied().unwrap_or(false),
-        // It is heard already.
-        false => *is,
-    };
-    sessions.iter().map(one).collect()
 }
 
 /// Everything the thread keeps while it runs.
@@ -199,8 +213,8 @@ pub struct Sound {
     names: HashMap<String, String>,
     endpoints: HashMap<String, EndpointWatch>,
     session_watches: HashMap<String, SessionWatch>,
-    /// Of each app that was muted from here while only some of its sessions were: which.
-    mixed: HashMap<String, HashMap<String, bool>>,
+    /// Of each app that a solo muted or unmuted: the mute that each of its sessions had before.
+    kept: HashMap<String, HashMap<String, bool>>,
 }
 
 impl Sound {
@@ -211,7 +225,7 @@ impl Sound {
             names: HashMap::new(),
             endpoints: HashMap::new(),
             session_watches: HashMap::new(),
-            mixed: HashMap::new(),
+            kept: HashMap::new(),
         }
     }
 
@@ -413,8 +427,14 @@ impl Sound {
             return self.apply_to_app(key, act);
         }
         let flow = if kind == "input" { eCapture } else { eRender };
-        let mut all = self.endpoints(flow).into_iter();
-        let (_, device) = all.find(|(id, _)| id == key).ok_or(No::Gone)?;
+        let all = self.endpoints(flow);
+        // With none at all it is Windows' sound that is away, as while it starts again.
+        let no = if all.is_empty() {
+            No::Refused
+        } else {
+            No::Gone
+        };
+        let (_, device) = all.into_iter().find(|(id, _)| id == key).ok_or(no)?;
         let mut volume = || self.watch_endpoint(key, &device).ok_or(No::Refused);
         // SAFETY: COM calls on this thread's interface; a null event context is allowed.
         let went = unsafe {
@@ -430,13 +450,20 @@ impl Sound {
 
     /// The same for each session of an app, on every output.
     fn apply_to_app(&mut self, exe: &str, act: &Act) -> Result<(), No> {
-        let mut own = Vec::new();
+        let (mut own, mut is_read) = (Vec::new(), false);
         for (id, device) in self.endpoints(eRender) {
-            let all = fresh_sessions(&device).into_iter();
-            let all = all.filter(|s| s.exe == exe);
+            let Some(all) = fresh_sessions(&device) else {
+                continue;
+            };
+            is_read = true;
+            let all = all.into_iter().filter(|s| s.exe == exe);
             own.extend(all.map(|s| (format!("{id}{}", s.instance), s.volume)));
         }
+        if !is_read {
+            return Err(No::Refused);
+        }
         if own.is_empty() {
+            self.kept.remove(exe);
             return Err(No::Gone);
         }
         let mut is_done = true;
@@ -448,20 +475,21 @@ impl Sound {
                     is_done &= unsafe { volume.SetMasterVolume(level, std::ptr::null()) }.is_ok();
                 }
             }
-            Act::Mute { muted, .. } => {
+            Act::Mute { muted, by, .. } => {
                 let is = |(id, volume): &(String, ISimpleAudioVolume)| {
                     // SAFETY: a COM call on this thread's interface. One that can't say is told in any case.
                     let is = unsafe { volume.GetMute() }.map(|is| is.as_bool());
                     (id.clone(), is.unwrap_or(!*muted))
                 };
                 let sessions: Vec<_> = own.iter().map(is).collect();
-                let mut mixed = self.mixed.remove(exe);
-                let mutes = mutes_of(&sessions, *muted, &mut mixed);
-                self.mixed.extend(mixed.map(|mixed| (exe.into(), mixed)));
+                let mut kept = self.kept.remove(exe);
+                let mutes = mutes_of(&sessions, (*muted, *by), &mut kept);
                 for ((_, volume), muted) in own.iter().zip(mutes) {
                     // SAFETY: a COM call on this thread's interface; a null event context is allowed.
                     is_done &= unsafe { volume.SetMute(muted, std::ptr::null()) }.is_ok();
                 }
+                let kept = kept.filter(|_| *by != By::Back || !is_done);
+                self.kept.extend(kept.map(|kept| (exe.into(), kept)));
             }
             Act::Use { .. } => is_done = false,
         }
@@ -474,17 +502,53 @@ mod tests {
     use super::*;
 
     #[test]
-    fn an_app_that_is_muted_on_one_output_only_is_so_again_after_it() {
+    fn a_solo_gives_an_app_the_mute_of_each_output_back_and_a_person_has_all_of_them() {
         let of = |one, two| [("one".to_string(), one), ("two".to_string(), two)];
-        let mut mixed = None;
-        assert_eq!(mutes_of(&of(true, false), true, &mut mixed), [true, true]);
-        // Told so twice, and nothing is forgotten.
-        assert_eq!(mutes_of(&of(true, true), true, &mut mixed), [true, true]);
-        assert_eq!(mutes_of(&of(true, true), false, &mut mixed), [true, false]);
-        // It is heard already, as when it was the one that sounded alone.
-        assert_eq!(mutes_of(&of(true, false), false, &mut mixed), [true, false]);
-        assert_eq!(mutes_of(&of(true, true), false, &mut mixed), [false, false]);
-        assert_eq!(mutes_of(&of(false, false), true, &mut mixed), [true, true]);
-        assert_eq!(mutes_of(&of(true, true), false, &mut mixed), [false, false]);
+        let (solo, back, person) = (By::Solo, By::Back, By::Person);
+        let mut kept = None;
+        assert_eq!(
+            mutes_of(&of(true, false), (true, solo), &mut kept),
+            [true, true]
+        );
+        // Only a part of it was done, and it is told so again.
+        assert_eq!(
+            mutes_of(&of(true, true), (true, solo), &mut kept),
+            [true, true]
+        );
+        for now in [of(true, true), of(false, true)] {
+            assert_eq!(mutes_of(&now, (false, back), &mut kept), [true, false]);
+        }
+        // Somebody wants to hear it, whatever a solo knows of it.
+        assert_eq!(
+            mutes_of(&of(true, false), (false, person), &mut kept),
+            [false, false]
+        );
+        assert_eq!(kept, None);
+        assert_eq!(
+            mutes_of(&of(true, false), (true, person), &mut kept),
+            [true, true]
+        );
+        assert_eq!(
+            mutes_of(&of(true, true), (false, person), &mut kept),
+            [false, false]
+        );
+
+        // The one that sounds alone, as it was and when it was muted everywhere. Half of that is asked for again.
+        assert_eq!(
+            mutes_of(&of(true, false), (false, back), &mut kept),
+            [true, false]
+        );
+        assert_eq!(
+            mutes_of(&of(true, true), (false, solo), &mut kept),
+            [false, false]
+        );
+        assert_eq!(
+            mutes_of(&of(false, true), (false, solo), &mut kept),
+            [false, false]
+        );
+        assert_eq!(
+            mutes_of(&of(false, false), (true, back), &mut kept),
+            [true, true]
+        );
     }
 }

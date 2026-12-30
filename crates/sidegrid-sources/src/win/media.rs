@@ -434,6 +434,11 @@ fn unix_ms() -> i64 {
 
 /// Does what a person asked, on the session that is followed, and says what the player made of it.
 fn act(session: &Session, act: Act, busy: &super::Busy) -> Did {
+    let wanted = match act {
+        Act::Play => Some(true),
+        Act::Pause => Some(false),
+        _ => None,
+    };
     let asked = match act {
         Act::PlayPause => session.TryTogglePlayPauseAsync(),
         Act::Play => session.TryPlayAsync(),
@@ -450,13 +455,30 @@ fn act(session: &Session, act: Act, busy: &super::Busy) -> Did {
         // Nobody asked whose session it is.
         Act::InSpotify(..) => return Did::Not,
     };
-    if asked.is_err() {
-        return Did::Refused;
-    }
-    match wait(asked, ACT_LIMIT, Some(busy)) {
+    let did = match asked {
+        Err(_) => Some(false),
+        asked => wait(asked, ACT_LIMIT, Some(busy)),
+    };
+    let status = || session.GetPlaybackInfo().ok()?.PlaybackStatus().ok();
+    match did {
         Some(true) => Did::Done,
+        // A player that is paused can say no to being paused.
+        Some(false)
+            if wanted.is_some_and(|wanted| status().is_some_and(|s| is_so(wanted, s.0))) =>
+        {
+            Did::Done
+        }
         Some(false) => Did::Refused,
         None => Did::Unknown,
+    }
+}
+
+/// Whether a player that has this status plays, or doesn't, as it `is_to`. While it opens or changes nobody can say.
+fn is_so(is_to: bool, status: i32) -> bool {
+    match is_to {
+        true => status == 4,
+        // It has stopped, or is paused.
+        false => matches!(status, 3 | 5),
     }
 }
 
@@ -605,6 +627,12 @@ mod tests {
         ] {
             assert_eq!(of(id, artist, album), is(artist, album), "{id} {artist}");
         }
+    }
+
+    #[test]
+    fn a_player_that_is_paused_already_is_as_it_was_wanted() {
+        let is = |is_to| (0..6).filter(|s| is_so(is_to, *s)).collect::<Vec<_>>();
+        assert_eq!((is(true), is(false)), (vec![4], vec![3, 5]));
     }
 
     #[test]

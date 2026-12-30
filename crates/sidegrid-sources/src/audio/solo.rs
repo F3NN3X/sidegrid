@@ -52,11 +52,17 @@ pub fn ask(
     let is_there = channels.iter().any(|c| c.id == id);
     let (mutes, ends) = match (on, own) {
         (Some(true), Some(own)) if is_on(&own) => {
+            let is_partial = own.stand == Stand::Partial;
             let target = own.was.into_iter().map(|(other, _)| {
                 let muted = other != id;
                 (other, muted)
             });
-            (changes(channels, target.collect()), None)
+            let mut mutes = changes(channels, target.collect());
+            // An app can be heard on one output, and still wait for the other.
+            if is_partial && is_there && !mutes.iter().any(|(other, _)| other == id) {
+                mutes.push((id.to_string(), false));
+            }
+            (mutes, None)
         }
         (Some(false), None) => (Vec::new(), None),
         (Some(true), _) if !is_there => return None,
@@ -86,6 +92,12 @@ pub fn went(turn: Turn, is_done: bool, memories: &mut Memories) {
 }
 
 impl Turn {
+    /// Whether this channel is one of the solo that begins or goes on. What isn't is given back.
+    pub fn is_about(&self, id: &str, memories: &Memories) -> bool {
+        let own = memories.iter().filter(|m| m.id == self.id);
+        own.flat_map(|m| &m.was).any(|(own, _)| own == id)
+    }
+
     /// The same solo, that isn't on before all of it is done.
     pub fn waits(&self, memories: &mut Memories) {
         if let Some(own) = memories.iter_mut().find(|m| m.id == self.id) {

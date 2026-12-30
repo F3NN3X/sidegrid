@@ -532,6 +532,11 @@ async fn a_solo_that_wave_link_refuses_can_be_asked_for_and_ended_again() {
         hears.expect("it is taken").expect("it says how it went")
     };
     let soloed = || host.values()["wavelink.soloed"].clone();
+    // Nothing is read yet, as just after it was away.
+    settle(10).await;
+    for on in [true, false] {
+        assert!(press("c1", on).await.unwrap().is_err());
+    }
     // It doesn't say of the second whether it is muted: what it was couldn't come back.
     reads(&mut far, json!(false), Value::Null).await;
     assert!(press("c1", true).await.unwrap().is_err());

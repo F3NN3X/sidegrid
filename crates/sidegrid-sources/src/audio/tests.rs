@@ -46,6 +46,83 @@ fn does(acts: mpsc::Sender<Act>) -> Box<dyn Fn(Vec<Act>, Option<Hears>) + Send +
     })
 }
 
+/// What was muted for a solo stays known until Windows has given it back.
+#[tokio::test(start_paused = true)]
+async fn a_solo_is_never_lost_on_its_way_back() {
+    let app = |id: &str, muted| channel(id, Kind::App, 50, muted, false);
+    let (acts, asked) = mpsc::channel();
+    let link = |b: bool| {
+        let (channels, seen) = watch::channel(Some(vec![app("app:a", b), app("app:b", b)]));
+        let (levels, heard) = watch::channel(Levels::default());
+        let acts = acts.clone();
+        Link {
+            channels: seen,
+            levels: heard,
+            send: Box::new(move |all, hears| acts.send((all, hears)).unwrap()),
+            measure: Box::new(|_| {}),
+            hung: Box::new(|| false),
+            guard: Box::new((channels, levels)),
+        }
+    };
+    let audio = Arc::new(Audio::on(Made::of(link(false))));
+    let host = Arc::new(Recorder::new());
+    let mut running = start(audio.clone(), host.clone());
+    settle().await;
+    let press = |running: &crate::Running, id: &str, on: bool| {
+        let with = json!({ "channel": id, "on": on });
+        let name = "audio.solo".to_string();
+        let hears = running.asks().ask(Command { name, with });
+        hears.expect("it is taken").expect("it says how it went")
+    };
+    let next = async || {
+        settle().await;
+        let (acts, windows) = asked.try_recv().expect("Windows is asked");
+        let mute = |act: &Act| match act {
+            Act::Mute { id, muted, .. } => (id.clone(), *muted),
+            other => panic!("{other:?}"),
+        };
+        (
+            acts.iter().map(mute).collect::<Vec<_>>(),
+            windows.expect("somebody waits"),
+        )
+    };
+    let of = |id: &str, muted| (id.to_string(), muted);
+    let before = [of("app:a", false), of("app:b", false)];
+    let hears = press(&running, "app:a", true);
+    let (acts, windows) = next().await;
+    assert_eq!(acts, [of("app:b", true)]);
+    windows.send(vec![Ok(())]).unwrap();
+    assert_eq!(hears.await, Ok(Ok(())));
+
+    // Windows' sound is away, so nothing is found. Then the source ends before the answer.
+    let hears = press(&running, "app:a", false);
+    let (acts, windows) = next().await;
+    assert_eq!(acts, before);
+    windows.send(vec![Err(No::Gone); 2]).unwrap();
+    assert!(hears.await.unwrap().is_err());
+    let hears = press(&running, "app:a", false);
+    let (acts, _waits) = next().await;
+    assert_eq!(acts, before);
+    running.stop().await;
+    assert!(hears.await.is_err());
+    *audio.machine.0.lock().unwrap() = Some(link(true));
+    running = start(audio.clone(), host);
+    settle().await;
+
+    // It takes long, and another solo begins: what that one gives back is how it was before both.
+    let _hears = press(&running, "app:a", false);
+    let (acts, _slow) = next().await;
+    assert_eq!(acts, before);
+    tokio::time::sleep(SETTLING * 2).await;
+    let hears = press(&running, "app:b", true);
+    let (acts, windows) = next().await;
+    windows.send(vec![Ok(()); acts.len()]).unwrap();
+    assert_eq!(hears.await, Ok(Ok(())));
+    let _hears = press(&running, "app:b", false);
+    assert_eq!(next().await.0, before);
+    running.stop().await;
+}
+
 /// What a button does next must not begin before Windows has done this: it can be to record, with this microphone.
 #[tokio::test(start_paused = true)]
 async fn a_mute_is_done_only_once_windows_says_so_and_a_volume_holds_nobody_up() {
@@ -101,8 +178,8 @@ async fn a_mute_is_done_only_once_windows_says_so_and_a_volume_holds_nobody_up()
     let on = || json!({ "channel": "app:a", "on": true });
     for (went, alone) in [(Err(No::Refused), Value::Null), (Ok(()), json!("app:a"))] {
         let (hears, acts, windows) = press("audio.solo", on()).await;
-        assert!(matches!(&acts[..], [Act::Mute { id, muted: true }] if id == "app:b"));
-        windows.send(vec![went]).unwrap();
+        assert!(matches!(&acts[0], Act::Mute { id, muted: true, by: By::Solo } if id == "app:b"));
+        windows.send(vec![went; acts.len()]).unwrap();
         assert_eq!(hears.await.is_ok(), went.is_ok());
         settle().await;
         assert_eq!(host.values()["audio.soloed"], alone);
@@ -215,17 +292,20 @@ async fn a_made_up_machine_is_read_commanded_and_measured_only_while_wanted() {
             },
             Act::Mute {
                 id: "app:b.exe".into(),
-                muted: false
+                muted: false,
+                by: By::Person,
             },
             // What was asked is what b is, though Windows has not said so: the solo mutes it again.
             Act::Mute {
                 id: "app:b.exe".into(),
-                muted: true
+                muted: true,
+                by: By::Solo,
             },
             // And so again: it is told what to be, not to turn over.
             Act::Mute {
                 id: "app:b.exe".into(),
-                muted: true
+                muted: true,
+                by: By::Person,
             },
             Act::Use {
                 id: "output:one".into()
@@ -277,10 +357,13 @@ async fn a_solo_pressed_twice_at_once_gives_back_what_was_and_follows_the_apps_t
             with: json!({ "channel": "app:a" }),
         });
     };
-    let mute = |id: &str, muted| Act::Mute {
+    let of = |id: &str, muted, by| Act::Mute {
         id: id.into(),
         muted,
+        by,
     };
+    let mute = |id: &str, muted| of(id, muted, By::Back);
+    let solo_mute = |id: &str| of(id, true, By::Solo);
     // Two presses before Windows has said anything: the second finds the first and gives everything back.
     solo();
     solo();
@@ -288,7 +371,7 @@ async fn a_solo_pressed_twice_at_once_gives_back_what_was_and_follows_the_apps_t
     assert_eq!(
         asked.try_iter().collect::<Vec<_>>(),
         [
-            mute("app:c", true),
+            solo_mute("app:c"),
             mute("app:a", false),
             mute("app:b", true),
             mute("app:c", false)
@@ -305,7 +388,7 @@ async fn a_solo_pressed_twice_at_once_gives_back_what_was_and_follows_the_apps_t
         app("app:d", false),
     ]));
     settle().await;
-    assert_eq!(asked.try_iter().collect::<Vec<_>>(), [mute("app:d", true)]);
+    assert_eq!(asked.try_iter().collect::<Vec<_>>(), [solo_mute("app:d")]);
     channels.send_replace(Some(vec![
         app("app:b", true),
         app("app:c", true),
@@ -349,6 +432,7 @@ async fn told_to_mute_everything_else_it_does_so_when_only_the_apps_were_muted_f
     let mute = |id: &str| Act::Mute {
         id: id.into(),
         muted: true,
+        by: By::Solo,
     };
     assert_eq!(
         asked.try_iter().collect::<Vec<_>>(),
