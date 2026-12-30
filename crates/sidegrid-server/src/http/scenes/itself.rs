@@ -54,6 +54,8 @@ struct One {
     stand: Stand,
     /// Since when it could be another one.
     since: Option<Instant>,
+    /// Whether that held at the last look.
+    was_on: bool,
     began: Option<Instant>,
     /// The values that were known when that held last. Only one of these can be lost.
     known: BTreeSet<String>,
@@ -158,9 +160,20 @@ impl Itself {
     /// It couldn't begin, as it was just going back: it is to be tried again.
     fn didnt_begin(&mut self, id: &str, now: Instant) {
         if let Some(one) = self.all.get_mut(id) {
-            one.stand = Stand::Ready;
+            // What still waits to go back does so if it doesn't come to begin.
+            one.stand = match one.again {
+                Some(_) => Stand::Follows,
+                None => Stand::Ready,
+            };
             one.since = now.checked_sub(one.lasts);
             one.began = None;
+        }
+    }
+
+    /// It has begun, so what still waited to go back is its own again.
+    fn did_begin(&mut self, id: &str) {
+        if let Some(one) = self.all.get_mut(id) {
+            one.again = None;
         }
     }
 
@@ -200,12 +213,13 @@ impl Itself {
             }
             let is_on = holds(when, known, None);
             let is_known = |name: &String| known.get(name).is_some_and(|value| !value.is_null());
-            if is_on && one.again.is_some() {
-                // It holds anew, so it is done anew.
-                (one.stand, one.since, one.again) = (Stand::Ready, None, None);
+            if is_on != one.was_on {
+                (one.was_on, one.since) = (is_on, None);
             }
+            // It holds before all of it is back, so it is done anew. Until it is, that still waits to go back.
+            let is_anew = is_on && one.again.is_some();
             // Whether it is to stay where it is.
-            if is_on != (one.stand == Stand::Ready) {
+            if !is_anew && is_on != (one.stand == Stand::Ready) {
                 one.since = None;
                 if is_on {
                     one.known = names_in(when).into_iter().filter(is_known).collect();
@@ -349,7 +363,9 @@ fn begins(shared: &Arc<Shared>, id: &str) {
     let Some(scene) = shared.scenes.scene(id) else {
         return;
     };
-    if begin(shared, by(), scene, Job::Run).is_err() {
+    if begin(shared, by(), scene, Job::Run).is_ok() {
+        shared.scenes.itself().did_begin(id);
+    } else {
         shared.scenes.itself().didnt_begin(id, Instant::now());
         shared.scenes.news.send_replace(());
     }
@@ -421,7 +437,10 @@ mod tests {
             let (did, _) = self.itself.look(now, &known, &self.open);
             match did.as_slice() {
                 [] => "",
-                [Do::Begin(_)] => "begins",
+                [Do::Begin(_)] => {
+                    self.itself.did_begin("quiet");
+                    "begins"
+                }
                 [Do::Back(_)] if self.is_late => {
                     self.itself.went_back("quiet", false, now);
                     "in vain"
@@ -522,6 +541,29 @@ mod tests {
         // It has an end.
         desk.all(&[(104, false, ""), (107, false, "in vain")]);
         desk.all(&[(707, false, "in vain"), (800, false, "")]);
+    }
+
+    #[test]
+    fn a_moment_that_is_too_short_to_begin_ends_no_try_to_go_back() {
+        let mut desk = Desk::new(Noted::default());
+        desk.all(&[(0, true, ""), (3, true, "begins"), (4, false, "")]);
+        desk.is_late = true;
+        desk.all(&[(7, false, "in vain"), (10, true, ""), (11, false, "")]);
+        desk.all(&[(22, false, "in vain"), (36, true, "")]);
+        desk.is_late = false;
+        desk.all(&[(37, false, "back"), (38, false, "")]);
+
+        // It comes to begin, but can't.
+        desk.all(&[(40, true, ""), (43, true, "begins"), (44, false, "")]);
+        desk.is_late = true;
+        desk.all(&[(47, false, "in vain"), (71, true, "")]);
+        let known: BTreeMap<_, _> = [("on".to_string(), json!(true))].into();
+        let now = desk.from + Duration::from_secs(74);
+        let (did, _) = desk.itself.look(now, &known, &desk.open);
+        assert_eq!(did, [Do::Begin("quiet".into())]);
+        desk.itself.didnt_begin("quiet", now);
+        desk.is_late = false;
+        desk.all(&[(75, false, "back")]);
     }
 
     #[test]

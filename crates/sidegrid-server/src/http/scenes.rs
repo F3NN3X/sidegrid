@@ -112,16 +112,21 @@ impl Scenes {
 
     fn open(&self) -> itself::Open {
         let own = self.lock();
-        let can = own.kept.iter().filter(|(_, kept)| back::can(kept));
         itself::Open {
             runs: own.running.keys().cloned().collect(),
-            can: can.map(|(id, _)| id.clone()).collect(),
+            can: back::those(&own.kept),
         }
     }
 
     /// Whether something that this one changed by itself still waits to go back.
     fn waits(&self, id: &str) -> bool {
         self.lock().kept.get(id).is_some_and(back::waits)
+    }
+
+    /// Those there are.
+    fn ids(&self) -> Vec<String> {
+        let own = self.lock();
+        own.all.iter().map(|scene| scene.id.to_string()).collect()
     }
 
     fn scene(&self, id: &str) -> Option<Scene> {
@@ -249,11 +254,11 @@ impl Inside {
     }
 
     fn rows(&self) -> Vec<Value> {
+        let can = back::those(&self.kept);
         let one = |scene: &Scene| {
             let last = self.ended.get(scene.id.as_str()).map(|(_, end)| end);
             let running = self.running(&scene.id);
-            let kept = self.kept.get(scene.id.as_str());
-            let is_back = running.is_none() && kept.is_some_and(back::can);
+            let is_back = running.is_none() && can.contains(scene.id.as_str());
             let (state, text) = match (running, last) {
                 (Some(run), _) => ("running", Some(run.text.as_str())),
                 (None, None) => ("ready", None),
@@ -492,10 +497,7 @@ fn begin(
     if !own.all.iter().any(|one| one.id == scene.id) {
         return Err(missing());
     }
-    let kept = own.kept.get(scene.id.as_str()).cloned();
-    let mut kept = kept.unwrap_or_default();
-    kept.retain(|one| one.is_for(&by.caller) && (!by.itself || one.is_of_itself()));
-    if job == Job::Back && kept.is_empty() {
+    if job == Job::Back && !back::is_any(&own.kept, &scene.id, &by) {
         let say = "There is nothing to go back to here.";
         return Err(Wrong::new(StatusCode::CONFLICT, "nothing", say));
     }
@@ -513,7 +515,7 @@ fn begin(
     let shared = Arc::clone(shared);
     tokio::spawn(async move {
         let end = match job {
-            Job::Back => goes_back(&shared, &by, &scene.id, &kept).await,
+            Job::Back => goes_back(&shared, &by, &scene.id).await,
             Job::Run => steps(&shared, &by, &scene, &mut ending).await,
         };
         let passes = matches!(end, End::Done(_) | End::Stopped(_));
@@ -530,14 +532,20 @@ fn begin(
 }
 
 /// Puts back what it changed. What can't be now stays for the next time.
-async fn goes_back(shared: &Arc<Shared>, by: &By, id: &str, kept: &back::Kept) -> End {
+async fn goes_back(shared: &Arc<Shared>, by: &By, id: &str) -> End {
     let text = "Going back…".to_string();
     shared.scenes.is_at(&shared.values, id, text);
-    let (went, left) = back::go(shared, by, id, kept).await;
-    match (went, left.join(", ")) {
-        (_, left) if left.is_empty() => End::Done("Back."),
-        (0, left) => End::Failed(format!("Not put back: {left}.")),
-        (_, left) => End::Partly(format!("Back, but not: {left}.")),
+    let (went, with, left) = back::go(shared, by, id).await;
+    match (went, with, left.join(", ")) {
+        (_, 0, left) if left.is_empty() => End::Done("Back."),
+        (0, _, left) if left.is_empty() => {
+            End::Done("It goes back with the scene that ran after it.")
+        }
+        (_, _, left) if left.is_empty() => {
+            End::Done("Back. The rest goes back with the scene that ran after it.")
+        }
+        (0, 0, left) => End::Failed(format!("Not put back: {left}.")),
+        (_, _, left) => End::Partly(format!("Back, but not: {left}.")),
     }
 }
 

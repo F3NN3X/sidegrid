@@ -147,7 +147,7 @@ impl Desk<'_> {
             all.push(match one.can() {
                 false => Some("no".into()),
                 true => match sent(self.values, one, (command, of), || true).await {
-                    Went::Back => None,
+                    Went::Back | Went::With => None,
                     Went::Never(why) | Went::NotNow(why) => Some(why),
                 },
             });
@@ -310,11 +310,36 @@ fn a_scene_by_itself_goes_back_to_what_somebodys_own_scene_left() {
         desk.steps("live", "audio.level", level(30), true).await;
         let mut others = desk.all.clone();
         only(&mut others, |id| id != "live");
-        assert_eq!(others["night"][0].before, 80);
+        let with_live = std::mem::replace(&mut desk.all, others);
+        assert_eq!(desk.back("night").await, [None], "it goes back from 30");
+        assert_eq!(desk.now()[0].0, 80);
+        desk.by_hand("audio.level", level(30), json!(30)).await;
+        desk.all = with_live;
         desk.by_hand("audio.level", level(55), json!(55)).await;
         assert_eq!(desk.back("live").await, [Some("no".into())]);
         assert!(!can(&desk.all["night"]));
         assert_eq!(desk.now()[0].0, 55);
+    });
+}
+
+#[test]
+fn back_on_somebodys_own_scene_reaches_what_one_by_itself_has_now() {
+    with_sound("under", &[(80, false)], async |mut desk, _| {
+        desk.step("night", "audio.level", level(10)).await;
+        desk.steps("live", "audio.level", level(30), true).await;
+        assert!(those(&desk.all).contains("night"), "its button stays");
+        assert_eq!(withdraw(&mut desk.all, "night", |_| true), (1, 0, vec![]));
+        assert_eq!(desk.now()[0].0, 30, "that one still wants it so");
+        assert!(!those(&desk.all).contains("night"));
+        assert_eq!(desk.back("live").await, [None]);
+        assert_eq!(desk.now()[0].0, 80);
+        assert!(!those(&desk.all).contains("night"));
+
+        // The other one made it what it was at first.
+        desk.step("night", "audio.level", level(10)).await;
+        desk.steps("live", "audio.level", level(80), true).await;
+        assert_eq!(withdraw(&mut desk.all, "night", |_| true), (0, 1, vec![]));
+        assert!(those(&desk.all).is_empty());
     });
 }
 

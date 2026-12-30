@@ -52,7 +52,7 @@ Nobody may be there when it runs, so such a scene can change only sound, lights 
 - If Sidegrid restarts while the condition is true, the scene isn't run again, but it still goes back afterwards. Lights are the exception, as with **Back**.
 - When a value is no longer known, for example because you closed OBS, the scene waits a minute before *Streaming is on* counts as over. The opposite, *Streaming is off*, is also true while OBS is closed.
 - What can't go back yet, for example because Wave Link is closed, is tried again for ten minutes. After that, press **Back**.
-- If you ran another scene before, this one goes back to what that scene left. Your scene can still go back after it.
+- If you ran another scene before, this one goes back to what that scene left. Your scene can still go back after it. If you press **Back** on yours while the other one runs, what they both changed stays until the other one goes back, and then it is as it was before both.
 - Don't choose a value that the scene changes itself, such as the volume it sets. It would turn itself on and off.
 
 ## Arrange the monitors

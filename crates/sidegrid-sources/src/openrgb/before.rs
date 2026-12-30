@@ -128,9 +128,57 @@ impl Pictures {
         }
     }
 
-    /// The scenes that have something to give back.
+    /// The scenes that have something to give back, also when another one that began by itself has it now.
     pub fn scenes(&self) -> impl Iterator<Item = &String> {
-        self.all.keys()
+        let under = self.all.values().flat_map(HashMap::values);
+        let under = under.flat_map(|own| &own.under).map(|(id, _)| id);
+        self.all.keys().chain(under)
+    }
+
+    /// Only these scenes are left. What was under one that is gone goes back from what that one left, as nobody else does that now.
+    pub fn only(&mut self, is_there: impl Fn(&str) -> bool) {
+        let gone = self.all.extract_if(|id, _| !is_there(id));
+        let gone: Vec<_> = gone.flat_map(|(_, own)| own).collect();
+        for (key, picture) in gone {
+            for (scene, mut own) in picture.under {
+                if own.over(&picture.before.device).is_some() {
+                    (own.left, own.since) = (picture.left.clone(), picture.since);
+                }
+                if !own.before.device.is_lit_as(&own.left) {
+                    self.restore(&key, vec![(scene, own)]);
+                }
+            }
+        }
+        self.all.retain(|id, _| is_there(id));
+        let all = self.all.values_mut().flat_map(HashMap::values_mut);
+        all.for_each(|own| own.under.retain(|(id, _)| is_there(id)));
+    }
+
+    /// Takes what this scene made out from under the ones that began by themselves: those go back to what was before both. Whether there
+    /// was any.
+    pub fn withdraw(&mut self, scene: &str) -> bool {
+        let (mut is_any, mut free) = (false, Vec::new());
+        for all in self.all.values_mut() {
+            all.retain(|key, picture| {
+                let mine = picture.under.extract_if(.., |(id, _)| id == scene);
+                for (_, own) in mine.collect::<Vec<_>>() {
+                    if own.over(&picture.before.device).is_some() {
+                        picture.before = own.before;
+                        is_any = true;
+                    }
+                }
+                let is_over = picture.before.device.is_lit_as(&picture.left);
+                if is_over {
+                    free.push((key.clone(), std::mem::take(&mut picture.under)));
+                }
+                !is_over
+            });
+        }
+        for (key, under) in free {
+            self.restore(&key, under);
+        }
+        self.all.retain(|_, own| !own.is_empty());
+        is_any
     }
 
     pub fn keys(&self, scene: &str) -> Vec<Key> {

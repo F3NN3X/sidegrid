@@ -351,7 +351,7 @@ async fn a_scene_by_itself_gives_back_what_somebodys_own_scene_made() {
     desk.find("color", of("night", "#ff0000", false)).await;
     let night = desk.server.room().devices.clone();
     let found = desk.find("color", of("live", "#0000ff", true)).await;
-    assert_eq!(found["scenes"], json!(["live"]));
+    assert_eq!(found["scenes"], json!(["live", "night"]));
     assert_eq!(
         desk.give_back("live").await,
         (Value::Null, json!(["night"]))
@@ -365,6 +365,32 @@ async fn a_scene_by_itself_gives_back_what_somebodys_own_scene_made() {
     desk.find("color", of("live", "#0000ff", true)).await;
     desk.find("color", of("film", "#00ff00", false)).await;
     assert_eq!(desk.give_back("film").await, (Value::Null, json!([])));
+    assert!(desk.server.room().devices[0].is_lit_as(&before[0]));
+
+    // Whoever has their own go back meanwhile finds it so once the other one ends.
+    desk.find("color", of("night", "#ff0000", false)).await;
+    desk.find("color", of("live", "#0000ff", true)).await;
+    let live = desk.server.room().devices.clone();
+    let found = desk.find("return", json!({ "scene": "night" })).await;
+    assert_eq!(
+        (&found["left"], &found["under"]),
+        (&Value::Null, &json!(true))
+    );
+    assert_eq!(found["scenes"], json!(["live"]));
+    assert!(desk.server.room().devices[0].is_lit_as(&live[0]));
+    let itself = json!({ "scene": "live", "itself": true });
+    assert_eq!(desk.find("return", itself).await["left"], Value::Null);
+    assert!(desk.server.room().devices[0].is_lit_as(&before[0]));
+
+    // The other one was deleted, and left its color.
+    desk.find("color", of("night", "#ff0000", false)).await;
+    desk.find("color", of("live", "#0000ff", true)).await;
+    let there = json!({ "scene": "night", "there": ["night", "film"] });
+    let found = desk.find("return", there).await;
+    assert_eq!(
+        (&found["left"], &found["scenes"]),
+        (&Value::Null, &json!([]))
+    );
     assert!(desk.server.room().devices[0].is_lit_as(&before[0]));
     desk.running.stop().await;
 }
