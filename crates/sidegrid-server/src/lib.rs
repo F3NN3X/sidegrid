@@ -28,3 +28,4 @@ pub mod stop;
 pub mod store;
 pub mod themes;
 pub mod values;
+pub mod wallpaper;

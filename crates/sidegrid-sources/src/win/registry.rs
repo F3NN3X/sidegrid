@@ -2,28 +2,34 @@
 use windows::Win32::System::Registry::{
     HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RRF_RT_REG_SZ, RegGetValueW,
 };
-use windows::core::w;
+use windows::core::{PCWSTR, w};
 
-/// Where the Stream Deck app says that it listens, while it runs.
-pub fn stream_deck_port() -> Option<u16> {
+/// A number of the user's own settings.
+pub fn number(folder: PCWSTR, name: PCWSTR) -> Option<u32> {
     let mut value = 0u32;
     let mut size = size_of::<u32>() as u32;
-    // SAFETY: only a DWORD is taken, which is what `value` has room for, and `size` says so.
+    // SAFETY: only a DWORD is taken, which is what `value` has room for, and `size` says so. Both names end with a zero.
     let done = unsafe {
         RegGetValueW(
             HKEY_CURRENT_USER,
-            w!(r"Software\Elgato Systems GmbH\StreamDeck"),
-            w!("vsd2_current_port"),
+            folder,
+            name,
             RRF_RT_REG_DWORD,
             None,
             Some(std::ptr::from_mut(&mut value).cast()),
             Some(&mut size),
         )
     };
-    done.is_ok()
-        .then_some(value)
-        .and_then(|port| u16::try_from(port).ok())
-        .filter(|port| *port != 0)
+    done.is_ok().then_some(value)
+}
+
+/// Where the Stream Deck app says that it listens, while it runs.
+pub fn stream_deck_port() -> Option<u16> {
+    let port = number(
+        w!(r"Software\Elgato Systems GmbH\StreamDeck"),
+        w!("vsd2_current_port"),
+    )?;
+    u16::try_from(port).ok().filter(|port| *port != 0)
 }
 
 /// Where Steam is, as it wrote it down itself.

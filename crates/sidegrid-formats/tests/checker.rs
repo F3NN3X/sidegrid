@@ -2494,6 +2494,24 @@ fn the_state_files_are_clean_and_what_they_get_wrong_is_found() {
             "scenes",
             vec![(
                 "/scenes/0/steps/4/do",
+                Some(json!({ "do": "wallpaper.set", "with": { "picture": "{games.now.cover}" } })),
+            )],
+            "scenes[0].steps[4].do",
+            "a picture of your library",
+        ),
+        (
+            "displays",
+            vec![(
+                "/displays/0/gestures/three/tap",
+                Some(json!({ "do": "wallpaper.set", "with": { "picture": "mine/harbour.jpg" } })),
+            )],
+            "displays[0].gestures.three.tap.do",
+            "only a scene can",
+        ),
+        (
+            "scenes",
+            vec![(
+                "/scenes/0/steps/4/do",
                 Some(json!({ "do": "scenes.back", "with": { "scene": "empty" } })),
             )],
             "scenes[0].steps[4].do",

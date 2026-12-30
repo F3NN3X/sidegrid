@@ -876,6 +876,14 @@ Twitch live status and viewer count.
 | `twitch.ad` | Run an ad on Twitch | seconds (number) |
 | `twitch.shoutout` | Give a shout-out | channel (text) |
 
+### Wallpaper
+
+The picture behind your windows. Only a scene can change it.
+
+| Command | What it does | Needs |
+| --- | --- | --- |
+| `wallpaper.set` | Set the wallpaper | picture (text) |
+
 ### Wave Link
 
 The channels and mixes of Elgato Wave Link.

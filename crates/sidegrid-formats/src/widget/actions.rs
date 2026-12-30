@@ -5,7 +5,7 @@ use super::info::Kind;
 use super::resolve::Frame;
 use crate::explain::join;
 use crate::finding::{Level, Rule};
-use crate::foreign::{BACK_SCENE, START_GAME};
+use crate::foreign::{BACK_SCENE, START_GAME, is_of_scene};
 use crate::names::{Slot, list, nearest, slots};
 use crate::used::{Follow, Given, Next, Sent, Typed};
 use serde_json::{Map, Value};
@@ -393,6 +393,15 @@ impl<'a> Check<'a> {
             return;
         }
         let Some(def) = self.scope.command(name) else {
+            if is_of_scene(name) {
+                self.sink.error(
+                    Rule::Meaning,
+                    &here,
+                    format!("only a scene can do \"{name}\""),
+                    "make it a step of a scene, and run that with scenes.run",
+                );
+                return;
+            }
             let mut names: Vec<String> = self.scope.command_names().map(str::to_string).collect();
             if name.starts_with("this.") {
                 names = self
