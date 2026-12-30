@@ -1,11 +1,12 @@
 // What is done with what is pinned. Each finds its items by id, is one step to undo, and is done whole or not at all.
-import type { Card, Pinned, RailItem, Screen } from "../../../formats/types.ts";
+import type { Card, Pinned, Screen } from "../../../formats/types.ts";
 import { onPage } from "../../draw/cards.ts";
 import { idsOf, newId } from "../../draw/ids.ts";
 import type { Change } from "../../files/document.ts";
 import { put } from "../../files/fields.ts";
 import { same } from "../../files/parts.ts";
 import { onPage as withPage } from "../card/changes.ts";
+import { itemWithout } from "../pages/changes.ts";
 import type { Lying } from "../place/rules.ts";
 import { type Edge, floats, isWorse, settled } from "./items.ts";
 import { newKey, ownKeys } from "./rail/ready.ts";
@@ -104,8 +105,12 @@ export const bare = (item: Pinned): Pinned => {
   return rest as Pinned;
 };
 
-/** What is pinned waits for nothing: that is only for a card of a page. */
-export const unwaiting = (card: Card): Card => put(put(card, "when", undefined), "closes", undefined);
+/** What is pinned waits for nothing and has no swipe: that is only for a card of a page, and the server refuses it here. */
+export const unwaiting = (card: Card): Card => {
+  let own = card;
+  for (const key of ["when", "closes", "swipe"] as const) own = put(own, key, undefined);
+  return own;
+};
 
 /** They are seen again: where they were, or where there is room now. */
 export const showItems = (ids: readonly string[]): Change<Screen> =>
@@ -232,26 +237,6 @@ export function secondRail(first: Pinned | undefined, page: string, begins: Begi
   };
 }
 
-/** What opens a page that isn't on that screen would have it refused. A key of a rail with nothing to do isn't one: see `railOn`. */
-function withoutLost<T extends object>(one: T, pages: ReadonlySet<string>): T {
-  let next = one;
-  for (const key of ["tap", "hold"] as const) {
-    const does: unknown = (one as Record<string, unknown>)[key];
-    if (does !== undefined && opensOf(does).some((page) => !pages.has(page))) next = put(next, key as never, undefined);
-  }
-  return next;
-}
-function opensOf(node: unknown): string[] {
-  if (typeof node !== "object" || node === null) return [];
-  return Object.entries(node).flatMap(([key, one]) =>
-    key === "page" && typeof one === "string" ? [one] : opensOf(one),
-  );
-}
-
-/** What of a rail works on a screen with these pages. */
-const railOn = (rail: NonNullable<Pinned["rail"]>, pages: ReadonlySet<string>): RailItem[] =>
-  rail.map((one) => withoutLost(one, pages)).filter((one) => !("title" in one) || one.tap !== undefined);
-
 /** Whether it is on any page that this screen has. */
 export const hasPage = ({ pages: on }: Pinned, { pages }: Screen): boolean =>
   !on || on.some((page) => pages.some(({ id }) => id === page));
@@ -260,20 +245,24 @@ export const hasPage = ({ pages: on }: Pinned, { pages }: Screen): boolean =>
  * What is pinned on another screen of this size, instead of what is pinned here. Of what is only on some pages, only what has one here.
  * `left`: what has no room here. Without `next` there would be nothing of it.
  */
-export function layerOn({ pinned = [], grid }: Screen, doc: Screen): { next?: Screen; left: Pinned[] } {
+export function layerOn({ pinned = [], grid, pages: from }: Screen, doc: Screen): { next?: Screen; left: Pinned[] } {
   const pages = new Set(doc.pages.map(({ id }) => id));
+  const lost = from.filter(({ id }) => !pages.has(id));
   const left: Pinned[] = [];
   let next = withPinned(doc, []);
   for (const item of pinned.filter((one) => hasPage(one, doc))) {
     const on = item.pages?.filter((page) => pages.has(page));
-    const own = withoutLost(on ? put(item, "pages", on as Pinned["pages"]) : item, pages);
-    const rail = own.rail && (railOn(own.rail, pages) as Pinned["rail"]);
-    if (rail?.length === 0) {
+    // What opens a page that isn't on that screen would have it refused.
+    const own = lost.reduce<Pinned | undefined>(
+      (one, { id }) => one && itemWithout(one, id),
+      on ? put(item, "pages", on as Pinned["pages"]) : item,
+    );
+    if (!own) {
       left.push(item);
       continue;
     }
     const at = own.at && inGrid(own.at, grid, doc.grid);
-    const more = addItems([{ ...own, ...(rail && { rail }), ...(at && { at }) }])(next);
+    const more = addItems([{ ...own, ...(at && { at }) }])(next);
     if (more) next = more;
     else left.push(item);
   }

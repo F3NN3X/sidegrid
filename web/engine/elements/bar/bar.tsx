@@ -50,6 +50,7 @@ export function BarElement({ spec, scope }: { spec: Bar; scope: Scope }) {
   const blocks = useBlocks(spec, scope);
   const isWave = spec.wave === true && !blocks && !spec.upright;
   let moved: ReturnType<typeof dragged> | undefined;
+  let cells: Cells | undefined;
   const start = (node: HTMLDivElement) => {
     const fills = node.querySelectorAll('[data-part="bar-fill"]');
     const given = command && {
@@ -63,7 +64,6 @@ export function BarElement({ spec, scope }: { spec: Bar; scope: Scope }) {
     const own = moved;
     const [read, readState] = [scope.value(spec.bar, spec, own?.mine), scope.states(spec.state)];
     const name = own && scope.text(scope.given(spec.bar) ?? lastWord(spec.bar));
-    let cells: Cells | undefined;
     const move = isWave ? waving(node) : undefined;
     return (look: Look) => {
       // A wave is a line, so nothing is made of cells there.
@@ -86,7 +86,8 @@ export function BarElement({ spec, scope }: { spec: Bar; scope: Scope }) {
   };
   const ends = () => () => {
     moved?.end();
-    moved = undefined;
+    cells?.close();
+    [moved, cells] = [undefined, undefined];
   };
   return (
     <div
@@ -100,7 +101,7 @@ export function BarElement({ spec, scope }: { spec: Bar; scope: Scope }) {
       data-upright={spec.upright ? "" : undefined}
       data-wave={isWave ? "" : undefined}
       style={blocks ? ({ "--n": blocks } as CSSProperties) : undefined}
-      ref={both(scope.write(start), command ? ends : undefined)}
+      ref={both(scope.write(start), ends)}
     >
       {blocks ? (
         // Each is a small bar as the theme draws one, with its own part of what the whole is filled.

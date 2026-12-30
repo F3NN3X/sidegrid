@@ -1,7 +1,6 @@
 import { createServer as createSite } from "node:http";
-import { createServer } from "node:net";
 import { expect, test } from "@playwright/test";
-import { giveToken, listen, ownServer } from "./server.mjs";
+import { freePort, giveToken, listen, ownServer } from "./server.mjs";
 
 let server;
 let token;
@@ -15,13 +14,7 @@ test.beforeAll(async () => {
 test.afterAll(() => server?.remove());
 
 /** An address on this PC where nothing answers: never the owner's OBS. */
-async function nowhere() {
-  const listener = createServer();
-  await new Promise((done) => listener.listen(0, "127.0.0.1", done));
-  const { port } = listener.address();
-  await new Promise((done) => listener.close(done));
-  return `http://127.0.0.1:${port}`;
-}
+const nowhere = async () => `http://127.0.0.1:${await freePort()}`;
 
 test("a connection is added, asks for its key again at another address, and goes", async ({ page }) => {
   // The address from before leads to the same page.

@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { madeUpDisplay } from "./made-up-display.mjs";
 
 const text = (words) => ({ format: 1, title: words, icon: "home", view: { text: words } });
+const blocks = (words) => ({ ...text(words), view: { col: [{ text: words }, { blocks: "made.on", count: 5 }] } });
 const when = { value: "made.on", is: true };
 
 test("a card is only there while its value says so", async ({ page }) => {
@@ -68,9 +69,9 @@ test("a screen that couldn't be read is read again while the connection goes on"
       theme: "sidegrid/classic",
       pages: [{ id: "one", title: "One", cards: [{ id: "a", widget: "mine/a", at: [0, 0, 1, 1] }] }],
     },
-    widgets: { "mine/a": text("There") },
-    known: {},
-    values: {},
+    widgets: { "mine/a": blocks("There") },
+    known: { "made.on": { type: "bool" } },
+    values: { "made.on": true },
     serves: ({ url }, answer) => {
       if (url !== "/api/screen" || no-- <= 0) return false;
       answer.writeHead(503).end();
@@ -82,8 +83,10 @@ test("a screen that couldn't be read is read again while the connection goes on"
     await expect(page.locator('[data-card="a"]')).toBeVisible({ timeout: 10_000 });
     // The same for one that takes the place of what is shown.
     no = 1;
-    display.put({ widgets: { "mine/a": text("Another") } });
+    display.put({ widgets: { "mine/a": blocks("Another") } });
     await expect(page.getByText("Another")).toBeVisible({ timeout: 10_000 });
+    // It is the same card, and has no more boxes than before.
+    await expect(page.locator(".blocks > i")).toHaveCount(5);
   } finally {
     await display.remove();
   }

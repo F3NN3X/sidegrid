@@ -57,7 +57,7 @@ export function CommonConnection({ edit, cards }: { edit: Editing; cards: readon
   /** Of two lines with the same name, each says which widgets it is for. */
   const hintOf = (source: string, own: Card[]) => {
     const isAlone = lines.filter((one) => one.source === source).length === 1;
-    const titles = new Set(own.map(({ title, widget }) => title ?? around.widgets.get(widget)?.doc?.title ?? widget));
+    const titles = new Set(own.map(({ title, widget }) => title || (around.widgets.get(widget)?.doc?.title ?? widget)));
     return isAlone ? `For ${own.length} widgets` : `For ${[...titles].join(", ")}`;
   };
   if (lines.length === 0) return null;
