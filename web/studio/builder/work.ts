@@ -35,6 +35,8 @@ export interface Work {
   redo: () => void;
   canUndo: boolean;
   canRedo: boolean;
+  /** It has changes that are nowhere but here, also when they can't be undone any more. Never one of the user's own. */
+  isOnlyHere: boolean;
 }
 
 export const IS_GONE = "The item was removed or changed somewhere else, so your change to it was lost.";
@@ -100,6 +102,7 @@ function useKept<T extends object>(
         ...{ name, widget, change, canUndo, canRedo },
         now: () => readIf(file.state().doc),
         isMine: true,
+        isOnlyHere: false,
         wouldBe: (way: "undo" | "redo") => readIf(file.wouldBe(way)),
         undo: () => file.undo(),
         redo: () => file.redo(),
@@ -115,7 +118,7 @@ export function useOther(name: string, from: Widget): { work: Work; draft: Draft
   const [draft] = useState(() => new Draft(from));
   const isKept = useRef(false);
   const widget = useSyncExternalStore(draft.listen, draft.now);
-  useUnsaved("widget", () => draft.canUndo() && !isKept.current);
+  useUnsaved("widget", () => draft.isChanged() && !isKept.current);
   const change = useCallback<Work["change"]>(
     (to, how, more) => {
       draft.change(to, how);
@@ -124,17 +127,17 @@ export function useOther(name: string, from: Widget): { work: Work; draft: Draft
     },
     [draft],
   );
-  const [canUndo, canRedo] = [draft.canUndo(), draft.canRedo()];
+  const [canUndo, canRedo, isOnlyHere] = [draft.canUndo(), draft.canRedo(), draft.isChanged()];
   const work = useMemo(
     () => ({
-      ...{ name, widget, change, canUndo, canRedo },
+      ...{ name, widget, change, canUndo, canRedo, isOnlyHere },
       now: draft.now,
       isMine: false,
       wouldBe: () => undefined,
       undo: () => draft.undo(),
       redo: () => draft.redo(),
     }),
-    [name, widget, change, canUndo, canRedo, draft],
+    [name, widget, change, canUndo, canRedo, isOnlyHere, draft],
   );
   return { work, draft, isKept };
 }

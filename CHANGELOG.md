@@ -4,6 +4,9 @@
 
 - A scene can run by itself while something is true, such as while you stream, and go back when it is over. Choose it under **Run by itself when** in the scene. It changes only sound, lights and the wallpaper, and never turns a microphone on.
 - Sidegrid remembers how your monitors are arranged: which are on, where each one is, its size, refresh rate and rotation. Put an arrangement back in Screens, or with a step of a scene. Every monitor then asks **Keep this?**, and without an answer all is as before after 15 seconds. Turn on **Let scenes change monitors and wallpaper** in Settings › Safety first: it is the switch for the wallpaper, under a new name.
+- When you reload Studio in a browser, or close its tab, with something that isn't saved, such as changes to a widget that isn't yours, the browser asks first. It was gone without a word.
+- After more than 100 changes to a widget that isn't yours, **Undo** goes back 100 of them and no further. Studio then said **Nothing changed** though the first ones were still there, and **Save a copy** was off. Now it says **Only here**, and you can save them.
+- **Add a display** now says that a device you haven't paired sees the name of this PC beside the code.
 - When Sidegrid can't read one of your files during an update, the backup it makes then no longer takes the place of an older one that has the file.
 - When the time zone of the PC changes, countdowns go to the date and time you set, by the clock as it is now. Before, that took a change to the screen or a restart.
 - A calendar event that repeats until a date no longer shows one day too long when that date is the day the clock goes forward. When the clock goes back, a late event on the last day is no longer left out.

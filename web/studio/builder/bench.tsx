@@ -338,7 +338,7 @@ export function Bench(props: BenchProps) {
     return from.screen ? go("edit", from.screen) : go("widgets");
   };
   // One that isn't the user's is made theirs from its file too, also when nothing of it was changed.
-  const save = () => (isMine || !(work.canUndo || isFile) ? undefined : onSave());
+  const save = () => (isMine || !(work.isOnlyHere || isFile) ? undefined : onSave());
   const toFile = () => {
     flushSync(() => onFile(true));
     document.querySelector<HTMLElement>(FILE)?.focus();
@@ -447,7 +447,7 @@ export function Bench(props: BenchProps) {
       {!isMine && (
         <Button
           kind="main"
-          disabled={!work.canUndo && !isFile}
+          disabled={!work.isOnlyHere && !isFile}
           tip={`Save a copy with your changes (${keysOf("save")})`}
           onClick={save}
         >

@@ -33,6 +33,8 @@ export class Draft {
   };
   canUndo = () => this.#done.length > 0;
   canRedo = () => this.#undone.length > 0;
+  /** Whether it has changes, also when none of them can be undone any more. */
+  isChanged = () => this.#first.length > 0 || this.canUndo();
 
   change(change: Change<Widget>, { as = "" }: How = {}) {
     const [before, at] = [this.#now, Date.now()];

@@ -100,8 +100,13 @@ it("does all that was done again on the copy, in which the server said something
   // What was typed is one step.
   draft.undo();
   expect(draft.now()).toEqual(widget);
-  expect(draft.canUndo()).toBe(false);
+  expect(draft.isChanged()).toBe(false);
   for (let i = 0; i < 150; i++) draft.change((now) => ({ ...now, about: `${i}`, title: `${now.title}.` }));
+  expect(draft.whole()(widget)).toEqual(draft.now());
+  // The first ones can't be undone any more, and are still changes that aren't saved.
+  while (draft.canUndo()) draft.undo();
+  expect(draft.now().about).toBe("49");
+  expect(draft.isChanged()).toBe(true);
   expect(draft.whole()(widget)).toEqual(draft.now());
 });
 
