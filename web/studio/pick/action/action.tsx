@@ -31,6 +31,8 @@ import {
   kindOf,
   MOST,
   NONE,
+  PICTURE,
+  SET_WALLPAPER,
   startOf,
   stepsOf,
   typeOf,
@@ -38,6 +40,7 @@ import {
   type Words,
   withWord,
 } from "./steps.ts";
+import { WallpaperLine } from "./wallpaper.tsx";
 import { WordLine } from "./word.tsx";
 
 type Say<T> = (next: T, how?: How) => void;
@@ -102,6 +105,12 @@ function CommandStep({ step, onValue }: { step: { do: string; with?: Words }; on
       {givenTo(about, words).map(({ key, needs, isFixed }) =>
         name === START && key === PROGRAM ? (
           <ProgramStep key={key} id={String(words[key] ?? "")} onChoose={(id) => onValue(withWord(step, key, id))} />
+        ) : name === SET_WALLPAPER && key === PICTURE ? (
+          <WallpaperLine
+            key={key}
+            value={String(words[key] ?? "")}
+            onValue={(picture) => onValue(withWord(step, key, picture))}
+          />
         ) : (
           <WordLine
             key={key}

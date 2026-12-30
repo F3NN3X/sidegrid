@@ -800,6 +800,8 @@ function exampleText(spec, level = 2) {
 
 /** What is there three times is listed once: a card can show OBS, Meld Studio, or whichever is on air. */
 const TWICE = /^onair\.(obs|meld)\./;
+/** Only a scene can do these (foreign.rs), so a guide doesn't offer them. */
+const OF_SCENE = new Set(["wallpaper.set"]);
 const ONCE = "Each is there as `onair.obs.…` and `onair.meld.…` too, for one of the two.";
 
 function valuesText(level, compact = false) {
@@ -814,7 +816,8 @@ function valuesText(level, compact = false) {
     const values = every.filter(([k]) => !TWICE.test(k));
     const once = values.length < every.length;
     if (compact) {
-      const commands = Object.keys(s.commands ?? {}).map((k) => `\`${k}\``);
+      const commands = Object.keys(s.commands ?? {}).flatMap((k) => (OF_SCENE.has(k) ? [] : [`\`${k}\``]));
+      if (values.length + commands.length === 0) continue;
       out.push(
         `- **${s.title}**: ${values.map(([k]) => `\`${k}\``).join(", ")}.${once ? ` ${ONCE}` : ""}${commands.length ? ` Commands: ${commands.join(", ")}.` : ""}`,
       );

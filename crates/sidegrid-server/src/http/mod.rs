@@ -83,6 +83,7 @@ use crate::stop::Stop;
 use crate::store::{Refused, Store};
 use crate::themes::Themes;
 use crate::values::Values;
+use crate::wallpaper::Wallpaper;
 use answer::Wrong;
 pub use answer::words;
 use axum::extract::{ConnectInfo, Request, State};
@@ -127,6 +128,7 @@ pub struct Shared {
     pub agents: Arc<Agents>,
     pub programs: Arc<Programs>,
     pub scenes: Arc<Scenes>,
+    pub wallpaper: Arc<Wallpaper>,
     pub themes: Arc<Themes>,
     pub outside: Outside,
     pub tickets: Tickets,

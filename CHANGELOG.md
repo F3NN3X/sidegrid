@@ -2,7 +2,8 @@
 
 ## Next
 
-- Scenes can go back: **Back**, in the widget **Scenes** and in Studio, puts volume, mute, output, page, screen and lights as they were before the scene. What you changed since stays as it is, and the scene says what didn't go back. Each step of a scene now says whether it can. Any button can do it with **Go back from a scene**.
+- A scene can set Windows' wallpaper to a picture of your library, and **Back** brings the old one. Turn on **Let scenes change the wallpaper** in Settings › Safety first. While a slideshow, Windows Spotlight, a plain color or a wallpaper app is on, nothing changes and the scene says why.
+- Scenes can go back: **Back**, in the widget **Scenes** and in Studio, puts volume, mute, output, microphone, page, screen and lights as they were before the scene. What you changed since stays as it is, and the scene says what didn't go back. Each step of a scene now says whether it can. Any button can do it with **Go back from a scene**.
 - You can choose the microphone from a display, as you could the output: in Single volume control, set **View** to **Button** and **Button action** to **Select microphone**. It shows which one Windows uses, and which one it keeps for calls if that is another. Any other button can do it too, with **Use this output or microphone**.
 - New values: **Data to the graphics card (PCIe)** and **Data from the graphics card (PCIe)**, when your sensor app reads them.
 - A plugin can say in which steps one of its values goes, such as half degrees for a thermostat (`step`, beside `min` and `max`). Faders, dials and bars, the keys and the mouse wheel then go in those steps.

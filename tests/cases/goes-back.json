@@ -15,6 +15,7 @@
     "openrgb.profile",
     "screen.back",
     "screen.next",
+    "wallpaper.set",
     "wavelink.input.gain",
     "wavelink.input.mute",
     "wavelink.level",
