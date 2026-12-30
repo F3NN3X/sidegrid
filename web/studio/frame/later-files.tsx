@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { WireLater, WireStatus } from "../../formats/types.ts";
 import { Button } from "../../ui/button.tsx";
 import { Dialog } from "../../ui/dialog.tsx";
+import list from "../../ui/list.module.css";
 import { ask, onServer } from "../server.ts";
 import { openSettings } from "./app.ts";
 
@@ -42,7 +43,7 @@ export function LaterFiles() {
       }
     >
       <p>These files are hidden because this version can't read them.</p>
-      <ul>
+      <ul className={list.told}>
         {files.map(({ file, by }) => (
           <li key={file}>
             <code data-copy>{file}</code>

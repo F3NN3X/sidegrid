@@ -41,3 +41,10 @@
   color: var(--dim);
   font-variant-numeric: tabular-nums;
 }
+
+/* One in the middle of a text, as the browser has them: with dots or numbers. */
+.told {
+  margin: revert;
+  padding: revert;
+  list-style: revert;
+}

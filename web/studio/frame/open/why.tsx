@@ -1,3 +1,4 @@
+import list from "../../../ui/list.module.css";
 import { Note } from "../../../ui/note.tsx";
 import type { Said } from "./offer.ts";
 
@@ -9,7 +10,7 @@ export function Why({ said }: { said: Said }) {
       {said.problems.length > 0 && (
         <details>
           <summary>Problem details</summary>
-          <ul>
+          <ul className={list.told}>
             {[...new Set(said.problems)].map((problem) => (
               <li key={problem}>{problem}</li>
             ))}

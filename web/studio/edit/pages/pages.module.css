@@ -33,10 +33,7 @@
   display: flex;
   gap: 2px;
   min-width: 48px;
-  margin: 0;
-  padding: 0;
   overflow: auto hidden;
-  border: 0;
   scrollbar-width: none;
   --before: #000000;
   --after: #000000;

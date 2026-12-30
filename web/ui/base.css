@@ -64,6 +64,21 @@ p {
   margin: 0;
 }
 
+/* Only ways to group. A list whose dots or numbers are to be seen says so. */
+:where(ul, ol, fieldset) {
+  margin: 0;
+  padding: 0;
+}
+
+:where(ul, ol) {
+  list-style: none;
+}
+
+:where(fieldset) {
+  min-width: 0;
+  border: 0;
+}
+
 h1,
 h2,
 h3 {

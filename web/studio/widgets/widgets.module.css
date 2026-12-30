@@ -40,9 +40,6 @@
   display: grid;
   gap: 8px;
   width: 100%;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .broken > li,
@@ -119,9 +116,6 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .pages button {

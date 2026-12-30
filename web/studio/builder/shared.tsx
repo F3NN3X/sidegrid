@@ -6,6 +6,7 @@ import { Button } from "../../ui/button.tsx";
 import { Group } from "../../ui/details.tsx";
 import { Dialog } from "../../ui/dialog.tsx";
 import { Field, Text } from "../../ui/field.tsx";
+import list from "../../ui/list.module.css";
 import { Note } from "../../ui/note.tsx";
 import { Tick } from "../../ui/switch.tsx";
 import { type Around, useAround } from "../draw/around.ts";
@@ -247,7 +248,7 @@ export function NoLongerFits({ id, around }: { id: string; around: Around }) {
   return (
     <Note kind="alert">
       <p>It no longer fits everywhere. Undo the change, or correct it in these widgets:</p>
-      <ul>
+      <ul className={list.told}>
         {unfit.map(({ title, problem }) => (
           <li key={title}>{`${title}: ${problem}`}</li>
         ))}

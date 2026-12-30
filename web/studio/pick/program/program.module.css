@@ -20,6 +20,7 @@
   gap: 4px;
   margin: 0;
   padding: 0 0 0 22px;
+  list-style: revert;
   color: var(--dim);
 }
 
@@ -64,12 +65,6 @@
   background: var(--field);
   resize: vertical;
   white-space: pre;
-}
-
-.list ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .list button {

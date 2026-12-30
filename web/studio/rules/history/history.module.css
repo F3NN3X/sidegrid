@@ -25,10 +25,7 @@
 .list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  margin: 0;
-  padding: 0;
   overflow: hidden;
-  list-style: none;
   border: 1px solid var(--hair);
   border-radius: 12px;
   background: var(--tray);

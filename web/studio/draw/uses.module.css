@@ -1,9 +1,6 @@
 .uses {
   display: grid;
   gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .uses > li {

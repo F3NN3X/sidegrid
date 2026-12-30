@@ -3,9 +3,6 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, min(100%, 160px));
   gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .wide {
