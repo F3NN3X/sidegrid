@@ -386,7 +386,7 @@ impl Store {
         have_documents: impl FnOnce(),
     ) -> Result<Made, Refused> {
         let made = self.pack(why, None, have_documents)?;
-        if why.is_automatic() {
+        if why.is_automatic() && made.has_all_read() {
             backup::prune(&self.root, keep);
         }
         Ok(made)
@@ -1171,7 +1171,9 @@ impl Store {
             undo();
             stopped.why
         })?;
-        backup::prune(&self.root, Some(name));
+        if made.has_all_read() {
+            backup::prune(&self.root, Some(name));
+        }
         self.look_through();
         self.has_restored();
         Ok(Restored {

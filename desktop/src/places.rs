@@ -93,15 +93,14 @@ pub fn put(
     if let Some((x, y, width, height)) = place {
         // First to its monitor: on one with another scale Windows changes the size on the way.
         window.set_position(PhysicalPosition::new(x, y))?;
+        // Windows only holds the user's hand to the least size, and here it counts as the monitor has it.
+        let least: PhysicalSize<u32> = least.to_physical(window.scale_factor()?);
+        let least = (least.width, least.height);
+        let (x, y, width, height) = at_least((x, y, width, height), least, &areas);
         let (seen, all) = (window.inner_position()?, window.outer_position()?);
         let (x, y) = (x + all.x - seen.x, y + all.y - seen.y);
         window.set_position(PhysicalPosition::new(x, y))?;
-        // Windows only holds the user's hand to the least size, and here it counts as the monitor has it.
-        let least: PhysicalSize<u32> = least.to_physical(window.scale_factor()?);
-        window.set_size(PhysicalSize::new(
-            width.max(least.width),
-            height.max(least.height),
-        ))?;
+        window.set_size(PhysicalSize::new(width, height))?;
     }
     places.remember(window);
     if before.is_some_and(|(_, full)| full) {
@@ -123,6 +122,20 @@ fn below(place: Rect, full: Rect) -> Rect {
     } else {
         (full.0, full.1, place.2.min(full.2), place.3.min(full.3))
     }
+}
+
+/// The same place, no smaller than this, and still whole on its monitor: one with less room than that has all of it.
+fn at_least(place: Rect, least: (u32, u32), areas: &[Rect]) -> Rect {
+    let (x, y, width, height) = place;
+    let is_in = |at: i32, from: i32, long: u32| {
+        (0..i64::from(long)).contains(&(i64::from(at) - i64::from(from)))
+    };
+    let own = areas
+        .iter()
+        .find(|area| is_in(x, area.0, area.2) && is_in(y, area.1, area.3));
+    let larger = (x, y, width.max(least.0), height.max(least.1));
+    own.and_then(|own| fitted(Some(larger), least, &[*own]))
+        .unwrap_or(larger)
 }
 
 /// Where a window goes: where it was, whole on the monitor that had most of it. When it had no place, or its monitor is gone, it goes to
@@ -184,6 +197,13 @@ fn a_window_opens_where_it_can_be_seen() {
     assert_eq!(below((100, 80, 1200, 700), LEFT), (-2560, -400, 1200, 700));
     let large = below((1400, 100, 2200, 1200), small);
     assert_eq!(large, small, "as large as the smaller one at most");
+    // Its least size has more pixels at a higher scale: it stays on the monitor it is on, also beside another.
+    let right = (1920, 0, 1920, 1040);
+    let grown = |place| at_least(place, (1440, 900), &[MAIN, right]);
+    assert_eq!(grown((900, 300, 1000, 700)), (480, 140, 1440, 900));
+    assert_eq!(grown((100, 80, 1600, 950)), (100, 80, 1600, 950));
+    let all = at_least((900, 300, 1000, 700), (1920, 1200), &[MAIN, right]);
+    assert_eq!(all, MAIN);
     // A file that somebody wrote anything into.
     let far = (i32::MAX, i32::MIN, u32::MAX, 0);
     assert_eq!(both(far), Some((0, 520, 1920, 0)));

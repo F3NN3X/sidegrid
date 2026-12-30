@@ -435,6 +435,40 @@ test("a pointer that goes up outside the page leaves the swipes after it", async
   }
 });
 
+test("a swipe ends with the page it began on, unless a swipe turned it", async ({ page }) => {
+  const plain = (id) => ({ id, title: id, cards: [card(`on-${id}`, "many", [0, 0, 2, 2])] });
+  const { display, touch, turned } = await opened(page, {
+    screen: { ...screen, pages: ["one", "two", "three", "four"].map(plain) },
+  });
+  const at = (x) => ({ x, y: 480 });
+  const isOn = (id) => expect(page.locator(`[data-page="${id}"]`)).toHaveCount(1);
+  try {
+    // A rule shows another page while the finger is down.
+    await touch("touchStart", at(700));
+    await touch("touchMove", at(600));
+    display.show("two");
+    await isOn("two");
+    await touch("touchMove", at(400));
+    await touch("touchEnd");
+    await pause(100);
+    expect(turned()).toEqual([]);
+
+    // Two quick swipes: the page of the first one comes when the second one is on its way.
+    await touch("touchStart", at(700));
+    await touch("touchMove", at(500));
+    await touch("touchEnd");
+    await expect.poll(turned).toEqual(["three"]);
+    await touch("touchStart", at(700));
+    display.show("three");
+    await isOn("three");
+    await touch("touchMove", at(500));
+    await touch("touchEnd");
+    await expect.poll(turned).toEqual(["three", "four"]);
+  } finally {
+    await display.remove();
+  }
+});
+
 test("what a press asks names all it does, and its beginning is on the page", async ({ page }) => {
   const all = [{ do: "made.live" }, { do: "made.twice" }];
   const both = widget({ row: [key("Both", all), key("Scene", { do: "scenes.run", with: { scene: "x" } })] });

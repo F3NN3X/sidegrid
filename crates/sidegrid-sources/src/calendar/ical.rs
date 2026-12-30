@@ -136,7 +136,7 @@ impl Event {
     /// Nothing of it can come again after `now` (ms): it has ended, or its rule has run to its UNTIL.
     pub fn over(&self, now: i64, local: LocalZone) -> bool {
         let ended = match self.rule.as_ref().and_then(|r| r.until.as_ref()) {
-            Some(Some(until)) => instant(until, local) + if until.all_day { DAY_MS } else { 0 },
+            Some(Some(until)) => last_of(until, local),
             _ if self.rule.is_some() => i64::MAX,
             _ => instant(&self.end, local),
         };
@@ -365,6 +365,15 @@ pub fn to_instant(wall: i64, zone: Option<&Zone>, local: LocalZone) -> i64 {
 
 fn instant(t: &Time, local: LocalZone) -> i64 {
     instant_at(t, t.wall, local)
+}
+
+/// The last instant of an UNTIL: a date is that whole day, which is 23 or 25 hours long when the clock changes.
+fn last_of(until: &Time, local: LocalZone) -> i64 {
+    if until.all_day {
+        instant_at(until, until.wall + DAY_MS, local) - 1
+    } else {
+        instant(until, local)
+    }
 }
 
 /// The instant of `t`'s zone for another wall time.
@@ -1031,7 +1040,7 @@ fn expand(
 ) -> (Vec<i64>, bool) {
     // A date-only UNTIL includes that whole day.
     let until = match &rule.until {
-        Some(Some(u)) => instant(u, local) + if u.all_day { DAY_MS - 1 } else { 0 },
+        Some(Some(u)) => last_of(u, local),
         _ => i64::MAX,
     };
     let start = ev.start.wall;
@@ -1256,9 +1265,16 @@ fn each(
         }
         // RDATEs are times of their own, besides the rule.
         if ev.recurrence_id.is_none() {
-            for start in ev.rdates.iter().map(|t| instant(t, local)) {
+            for t in &ev.rdates {
+                let start = instant(t, local);
+                // Whole days are as long as they are there.
+                let end = if t.all_day && ev.start.all_day {
+                    instant_at(t, t.wall + (ev.end.wall - ev.start.wall), local)
+                } else {
+                    start + (last - first)
+                };
                 if !skip.contains(&start) && !overrides.contains(&(ev.uid.as_str(), start)) {
-                    push(ev, start, start + (last - first));
+                    push(ev, start, end);
                 }
             }
         }
@@ -1488,5 +1504,28 @@ END:VEVENT",
         );
         assert_eq!(events.len(), 1);
         assert_eq!(events[0].title, "Kept");
+    }
+
+    #[test]
+    fn a_day_the_clock_changes_on_is_as_long_as_it_is() {
+        let oslo = LocalZone::Pinned("Europe/Oslo");
+        let of = |ics: &str| {
+            let events = parse_ics(&format!("BEGIN:VEVENT\nUID:a\n{ics}\nEND:VEVENT"));
+            let (from, to) = (at("2026-03-01T00:00:00Z"), at("2026-12-01T00:00:00Z"));
+            let list = occurrences(&events, from, to, oslo).list;
+            (events, list)
+        };
+        // The last day of a repeat is the one of 23 hours, and the one of 25.
+        let (events, days) = of("DTSTART;VALUE=DATE:20260327\nRRULE:FREQ=DAILY;UNTIL=20260329");
+        assert_eq!(days.len(), 3);
+        assert_eq!(days[2].end, at("2026-03-29T22:00:00Z"));
+        assert!(events[0].over(days[2].end + 1, oslo));
+        let (events, late) =
+            of("DTSTART;TZID=Europe/Oslo:20261024T233000\nRRULE:FREQ=DAILY;UNTIL=20261025");
+        assert_eq!(late.len(), 2);
+        assert!(!events[0].over(late[1].start - 1, oslo));
+        // One of the days that are listed.
+        let (_, listed) = of("DTSTART;VALUE=DATE:20260302\nRDATE;VALUE=DATE:20260329");
+        assert_eq!(listed[1].end, at("2026-03-29T22:00:00Z"));
     }
 }

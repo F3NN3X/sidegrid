@@ -81,7 +81,8 @@ impl Desk {
         let saved = self.screen.as_ref().and_then(|screen| screen.saved_at());
         let wall = time.wall(time.now);
         let countdowns = self.screen.as_ref().map(|screen| &screen.countdowns[..]);
-        let (counted, other) = countdowns::now(countdowns.unwrap_or_default(), wall);
+        let (counted, other) =
+            countdowns::now(countdowns.unwrap_or_default(), wall, crate::clock::of_here);
         let mut own = BTreeMap::from([
             ("screen.page", json!(page)),
             ("screen.saved", json!(saved)),

@@ -14,8 +14,8 @@ pub const FRONT: &str = "countdown.";
 #[derive(Debug, PartialEq)]
 pub struct Countdown {
     pub name: String,
-    /// In milliseconds since 1970.
-    pub at: u64,
+    /// The date and the time as they are written: which moment that is, is another one when this PC's time zone changes.
+    pub at: String,
 }
 
 /// All of a screen: every setting that is a date and a time, on any widget. So those a user made from the one of Sidegrid count too.
@@ -40,8 +40,9 @@ pub fn of(shown: &Shown) -> Vec<Countdown> {
             let at = own.as_str().or(setting["default"].as_str())?;
             let names = [&card["settings"]["name"], &card["title"], &widget?["title"]];
             let mut names = names.into_iter().filter_map(Value::as_str).map(str::trim);
+            clock::of_here(at)?;
             Some(Countdown {
-                at: clock::of_here(at)? * 1000,
+                at: at.to_string(),
                 name: names.find(|name| !name.is_empty())?.to_string(),
             })
         })
@@ -56,19 +57,42 @@ pub fn of_file(store: &Store, doc: &Value) -> BTreeMap<&'static str, Value> {
         return BTreeMap::new();
     }
     let shown = store.within(|root| screen::shown(root, doc.clone()));
-    now(&of(&shown), clock::millis()).0.into()
+    now(&of(&shown), clock::millis(), clock::of_here).0.into()
 }
 
-/// Its values at this moment of the PC's clock, and when they are others.
-pub fn now(all: &[Countdown], wall: u64) -> ([(&'static str, Value); 3], Option<u64>) {
-    let next = all.iter().filter(|one| one.at > wall).min_by_key(|c| c.at);
-    let over = all.iter().filter(|one| one.at <= wall);
-    let over = over.filter(|one| wall < one.at + SAID).max_by_key(|c| c.at);
+/// Its values at this moment of the PC's clock, and when they are others. `here` gives the seconds that a date and a time stand for now.
+pub fn now(
+    all: &[Countdown],
+    wall: u64,
+    here: impl Fn(&str) -> Option<u64>,
+) -> ([(&'static str, Value); 3], Option<u64>) {
+    let all = all.iter();
+    let all: Vec<_> = all
+        .filter_map(|one| Some((here(&one.at)? * 1000, &one.name)))
+        .collect();
+    let next = all.iter().filter(|(at, _)| *at > wall);
+    let next = next.min_by_key(|(at, _)| *at);
+    let over = all.iter().filter(|(at, _)| *at <= wall && wall < at + SAID);
+    let over = over.max_by_key(|(at, _)| *at);
     let values = [
-        ("countdown.next", json!(next.map(|one| &one.name))),
-        ("countdown.next.at", json!(next.map(|one| one.at))),
-        ("countdown.over", json!(over.map(|one| &one.name))),
+        ("countdown.next", json!(next.map(|(_, name)| name))),
+        ("countdown.next.at", json!(next.map(|(at, _)| at))),
+        ("countdown.over", json!(over.map(|(_, name)| name))),
     ];
-    let ends = next.map(|one| one.at).into_iter();
-    (values, ends.chain(over.map(|one| one.at + SAID)).min())
+    let ends = next.map(|(at, _)| *at).into_iter();
+    (values, ends.chain(over.map(|(at, _)| at + SAID)).min())
+}
+
+#[test]
+fn a_countdown_goes_to_the_same_time_of_day_when_the_zone_changes() {
+    let at = "2027-01-01T00:00".to_string();
+    let all = [Countdown {
+        name: "New Year".into(),
+        at,
+    }];
+    let utc = |text: &str| (text == "2027-01-01T00:00").then_some(1_798_761_600);
+    let wall = 1_798_700_000_000;
+    let ends = |west: u64| now(&all, wall, |text| Some(utc(text)? + west * 3600)).1;
+    assert_eq!(ends(0), Some(1_798_761_600_000));
+    assert_eq!(ends(5), Some(1_798_779_600_000));
 }

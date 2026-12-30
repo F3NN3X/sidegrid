@@ -169,7 +169,7 @@ interface All {
   options: Map<string, readonly SettingOption[]>;
   /** Of the list settings with a number in the unit of a value: the field of that value, by the number's. */
   typed: Map<string, Record<string, string>>;
-  /** The settings that are a moment. */
+  /** The settings that are a moment: a text here, as it is written, in the time of whoever reads it. */
   times: Set<string>;
   my: Map<string, unknown>;
   stats?: Stats;
@@ -231,10 +231,8 @@ export class Names {
     for (const setting of widget.settings ?? []) {
       if (setting.type === "choice" && setting.options) options.set(setting.id, setting.options);
       const value = whole(setting, own(given, setting.id) ?? ("default" in setting ? setting.default : undefined));
-      // A time is written as text in the file, in the time of whoever reads it.
-      const isTime = setting.type === "time" && typeof value === "string";
       if (setting.type === "time") times.add(setting.id);
-      set.set(setting.id, isTime ? Date.parse(value) || undefined : value);
+      set.set(setting.id, value);
       if (setting.type === "list" && setting.key) {
         keys.set(setting.id, setting.key);
         const measured = setting.fields.flatMap((one) =>
@@ -300,7 +298,14 @@ export class Names {
       (one) => one.live === live || one.many?.some(({ found }) => found.live === live),
     );
   /** What each setting is, by its id. */
-  settings = (): Record<string, unknown> => Object.fromEntries(this.#all.set);
+  settings = (): Record<string, unknown> =>
+    Object.fromEntries([...this.#all.set.keys()].map((id) => [id, this.#set(id)]));
+
+  /** A moment is read anew each time: it is another one when the time zone changes. */
+  #set(id: string): unknown {
+    const value = this.#all.set.get(id);
+    return this.#all.times.has(id) && typeof value === "string" ? Date.parse(value) || undefined : value;
+  }
 
   /** What a setting can be, with what people read for each. Undefined: it is no setting with options written out. */
   options = (raw: string): readonly SettingOption[] | undefined =>
@@ -469,8 +474,8 @@ export class Names {
 
   /** A setting; how many seconds ago it was, when it is a moment; or a field of one of its rows, by the row's key: set.icons.main.icon. */
   #setting([id, ...path]: string[], look: Look): unknown {
-    const { set, autos, keys, times } = this.#all;
-    const [value, auto, key] = [set.get(id), autos.get(id), keys.get(id)];
+    const { autos, keys, times } = this.#all;
+    const [value, auto, key] = [this.#set(id), autos.get(id), keys.get(id)];
     if (times.has(id) && path[0] === "ago") {
       const now = this.get("now", look);
       return typeof value === "number" && typeof now === "number" ? Math.floor((now - value) / 1000) : undefined;
