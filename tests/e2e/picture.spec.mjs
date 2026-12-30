@@ -1,63 +1,9 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { extname, join } from "node:path";
+import { readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { buildPicture } from "../../tools/picture.mjs";
+import { drawn, onPictures, widgets, wrong } from "./pictures.mjs";
 
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
-const widgets = readdirSync("builtin/widgets");
-/** Set to a folder to have the pictures too. */
-const { PICTURES } = process.env;
-const FROM = "http://pictures.test";
+onPictures();
 
-// Each takes minutes on GitHub, where the browser run is shared out over several machines.
-test.describe.configure({ mode: "parallel" });
-
-let built;
-test.beforeAll(async () => {
-  // It asks cargo for the themes, which waits for as long as the Rust steps of the check build something.
-  test.setTimeout(300_000);
-  built = mkdtempSync(join(tmpdir(), "sidegrid-pictures-"));
-  await buildPicture(built);
-});
-test.afterAll(() => rmSync(built, { recursive: true, force: true }));
-
-/** Draws what the query says, and gives what the page says of it. */
-async function drawn(page, name, query) {
-  await page.goto(`${FROM}/picture/index.html?${query}`);
-  const said = await page.evaluate(() => window.pictures);
-  if (PICTURES) await page.locator("#app").screenshot({ path: join(PICTURES, `${name}.png`) });
-  return said;
-}
-
-/** What is wrong with it. What is dropped had no room, and only a name that nobody could have foreseen may be cut. */
-const isWrong = ({ what, sample }) => !["dropped", "later"].includes(what) && !(what === "cut" && sample === "long");
-const wrong = async (...asked) => (await drawn(...asked)).filter(isWrong);
-
-test.beforeEach(async ({ page }) => {
-  // It asks nobody for anything: what isn't in the folder isn't there.
-  await page.route("**/*", (route) => {
-    const { origin, pathname } = new URL(route.request().url());
-    if (origin !== FROM) return route.abort();
-    return route.fulfill({ body: readFileSync(join(built, pathname)), contentType: TYPES[extname(pathname)] });
-  });
-});
-
-test("every widget has room for what it shows, from its least size on", async ({ page }) => {
-  test.setTimeout(300_000);
-  const failed = [];
-  page.on("pageerror", (error) => failed.push(error.message));
-  page.on("console", (message) => message.type() === "error" && failed.push(message.text()));
-  expect(widgets.length).toBeGreaterThan(20);
-  for (const name of widgets) {
-    failed.push(...(await wrong(page, name, `widget=sidegrid/${name}`)));
-    failed.push(...(await wrong(page, `${name}-light`, `widget=sidegrid/${name}&palette=light&samples=usual,trouble`)));
-  }
-  expect(failed).toEqual([]);
-});
-
-/** The themes the checker is tried on, as their packages have them. */
-const THEMES = ["f3nn3x.cyberspec/cyberspec", "f3nn3x.anime/anime"];
 /** The screens that a new one can be made from. */
 const screens = readdirSync("builtin/screens").map((name) => {
   const text = readFileSync(`builtin/screens/${name}/screen.json`, "utf8");
@@ -94,46 +40,6 @@ test("every preset of a widget is drawn, and every layout has one", async ({ pag
   }
   expect(failed).toEqual([]);
   expect({ wrong: [...found].sort(), layouts: unseen }).toEqual(PRESETS);
-});
-
-/**
- * What a theme that writes wider has no room for: the theme, the widget, its size and what, and with which values. It is held to exactly
- * these, so one more is a fault, and one that is gone is taken off the list.
- */
-const NO_ROOM = JSON.parse(readFileSync("tests/e2e/picture.no-room.json", "utf8"));
-/** What of these themes is still drawn in a plain way, or not at all, held to exactly this as well. */
-const PLAIN = JSON.parse(readFileSync("tests/e2e/picture.plain.json", "utf8"));
-const ROOMY = new Set(["dropped", "cut", "too small"]);
-
-test("every widget is drawn in the other themes, with all the theme says that the page knows", async ({ page }) => {
-  test.setTimeout(300_000);
-  const [failed, noRoom, plain] = [[], new Map(), new Set()];
-  const sort = (theme, widget, said) => {
-    for (const one of said) {
-      if (one.what === "plain") plain.add(`${theme} ${one.of}`);
-      else if (one.what === "later") plain.add(`${widget} ${one.of}`);
-      else if (!ROOMY.has(one.what)) failed.push(one);
-      else {
-        const key = `${theme} ${widget} ${one.size} ${one.what}`;
-        noRoom.set(key, (noRoom.get(key) ?? new Set()).add(one.sample));
-      }
-    }
-  };
-  page.on("pageerror", (error) => failed.push(error.message));
-  page.on("console", (message) => message.type() === "error" && failed.push(message.text()));
-  for (const theme of THEMES) {
-    const name = theme.split("/")[1];
-    for (const widget of widgets) {
-      const said = await drawn(page, `${widget}-${name}`, `widget=sidegrid/${widget}&theme=${theme}`);
-      sort(name, widget, said);
-    }
-    const said = await drawn(page, `desk-${name}`, `desk=1&samples=usual&theme=${theme}`);
-    sort(name, "desk", said);
-  }
-  expect(failed).toEqual([]);
-  expect([...noRoom].map(([key, samples]) => `${key}: ${[...samples].sort().join(", ")}`).sort()).toEqual(NO_ROOM);
-  expect([...plain].sort()).toEqual(PLAIN);
-  expect(await wrong(page, "desk-classic", "desk=1&samples=usual")).toEqual([]);
 });
 
 test("only what makes room is dropped, and never a graph for a long name", async ({ page }) => {

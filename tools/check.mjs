@@ -81,7 +81,7 @@ function partsOfRust() {
  */
 // biome-ignore format: a table
 const SECONDS = {
-  "picture": 214, "touch-setup": 132, "effects": 121, "touch": 75, "panel": 62, "themes": 47,
+  "picture-themes": 200, "picture": 130, "touch-setup": 132, "effects": 121, "touch": 75, "panel": 62, "themes": 47,
   "sources": 37, "moves": 30, "outside": 29, "sites": 28, "around": 27, "studio": 27,
   "displays": 25, "builder": 24, "picture-command": 23, "engine": 22, "taken": 21, "frame-touch": 19,
   "rows": 19, "packages": 17, "settings": 17, "connections": 15, "shared": 14, "scripts": 14,
