@@ -172,6 +172,23 @@ async fn a_mute_is_what_discord_says_and_is_held() {
     assert!(!desk.holds.load(Ordering::SeqCst));
 }
 
+/// What was said before the answer is older than it, and is read after it.
+#[tokio::test]
+async fn what_discord_said_before_a_mute_doesnt_undo_it() {
+    let desk = Desk::open(world());
+    desk.says("muted", false.into()).await;
+    desk.discord.world().is_behind = true;
+    assert_eq!(desk.ask("mute", json!({ "on": true })).await, Ok(()));
+    // Long enough for all that waits to be read and told.
+    sleep(TOLD * 3).await;
+    desk.discord
+        .world()
+        .say("VOICE_SETTINGS_UPDATE", None, json!({ "mute": true }));
+    sleep(TOLD * 2).await;
+    desk.says("muted", true.into()).await;
+    assert!(desk.holds.load(Ordering::SeqCst));
+}
+
 #[tokio::test]
 async fn a_sign_in_goes_first_and_a_wrong_client_stops_it() {
     let desk = Desk::open(world());

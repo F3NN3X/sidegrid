@@ -36,6 +36,7 @@
 - After a quick restart, the graphs of an hour and longer keep a peak from just after it.
 - **Undo** after deleting brings back exactly what you deleted, also when you deleted another copy of it since and its name is taken.
 - If another window changes a widget or a theme while Studio asks whether to delete it, Studio asks again about the new one.
+- When you muted yourself in a Discord call from Sidegrid, closing Sidegrid could leave out the warning that Discord will probably unmute you.
 
 ## 2026.1230.2, 30 December 2026
 
