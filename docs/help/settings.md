@@ -76,7 +76,6 @@ Most settings apply immediately. Press `Ctrl+Z` to undo. **Let other devices con
 - **Program launch history.** Shows the last 200 attempts and their displays, newest first. History stays on this PC and isn't backed up.
 - **Twitch buttons.** Anyone at a display can make clips and markers, change your title and category, run ads and give shout-outs. Afterwards, sign in to Twitch again in Data sources: it asks for these rights.
 - **Streamer.bot actions.** Anyone at a display can run the actions that you put on its buttons. An action can do anything that you made it do in Streamer.bot.
-- **Let scenes change monitors and wallpaper.** Anyone at a display can run a scene of yours that arranges your monitors as you remembered them, or sets a picture of your library as Windows' wallpaper. Changed monitors go back after 15 seconds unless you choose Keep.
 - **Start and stop the stream in OBS or Meld Studio.** Anyone at a display can start or stop your live stream by holding a button.
 - **Answer coding agents from a display.** Anyone at an enabled display can approve file changes or run programs on this PC. Enable individual displays in Screens.
 

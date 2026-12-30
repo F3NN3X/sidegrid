@@ -23,7 +23,7 @@ After a scene has run, **Back** puts things as they were before it. You find it 
 
 Each step says whether it can go back.
 
-- **Can go back**: volume, mute, output and microphone of Windows, volume, gain and mute in Wave Link, your microphone in OBS, Meld Studio and Discord, the page and the screen of the display that ran the scene, lights in OpenRGB, the wallpaper, and how your monitors are arranged.
+- **Can go back**: volume, mute, output and microphone of Windows, volume, gain and mute in Wave Link, your microphone in OBS, Meld Studio and Discord, the page and the screen of the display that ran the scene, and lights in OpenRGB.
 - **Can't go back**: programs and games it started, OBS and Meld Studio scenes, recordings and streams, music, Twitch, Streamer.bot and Stream Deck keys. The same goes for everything from packages, such as lamps in Home Assistant: a package can't tell Sidegrid how things were.
 
 Only what is still as the scene left it goes back. If you turned the volume up since, it stays there, and the scene says so. If you run a scene twice, Back still goes to how it was before the first time.
@@ -45,7 +45,7 @@ A scene can run without a button: the sound goes down while you stream, or the l
 
 You have the last word. If you press **Stop** or **Back**, the scene leaves everything alone until its condition was over once. What you ran yourself doesn't go back by itself either.
 
-Nobody may be there when it runs, so such a scene can change only sound, lights and the wallpaper. Programs, streams, pages, monitors and everything from packages still need a press. It can mute a microphone, but never turn one on or up, nor choose another one, so those aren't offered: after it muted yours, press **Back** to turn it on again. In Wave Link any channel can be a microphone, so a channel that is at 0 stays there too.
+Nobody may be there when it runs, so such a scene can change only sound and lights. Programs, streams, pages and everything from packages still need a press. It can mute a microphone, but never turn one on or up, nor choose another one, so those aren't offered: after it muted yours, press **Back** to turn it on again. In Wave Link any channel can be a microphone, so a channel that is at 0 stays there too.
 
 - After you change its steps or its condition, the scene waits until the condition becomes true the next time.
 - It runs once in 30 seconds at most.
@@ -54,33 +54,6 @@ Nobody may be there when it runs, so such a scene can change only sound, lights 
 - What can't go back yet, for example because Wave Link is closed, is tried again for ten minutes. After that, press **Back**.
 - If you ran another scene before, this one goes back to what that scene left. Your scene can still go back after it. If you press **Back** on yours while the other one runs, what they both changed stays until the other one goes back, and then it is as it was before both.
 - Don't choose a value that the scene changes itself, such as the volume it sets. It would turn itself on and off.
-
-## Arrange the monitors
-
-In [Screens](studio:screens), **Monitors of this PC** remembers which monitors are on, where each one is, and its size, refresh rate and rotation. Arrange them in Windows first, then choose **Remember this arrangement**. The step **Arrange the monitors** puts one back. Turn on **Let scenes change monitors and wallpaper** in [Settings › Safety](settings:safety) first.
-
-Monitors that aren't in the arrangement go off, as in Windows' own settings.
-
-After each change every monitor asks **Keep this?** for 15 seconds. Without an answer the monitors go back to how they were, so just wait if you see nothing. `Esc` and `Enter` go back at once. Windows lets nobody arrange monitors while the PC is locked or used over Remote Desktop: then they go back within a few seconds after you unlock it. The next step of the scene waits for your answer.
-
-- When a monitor isn't connected, nothing changes and the scene says so. **Put back** in Screens says which one.
-- The Sidegrid app has to run on this PC, as it asks the question. Nothing changes over Remote Desktop either.
-- If a monitor stays dark after you chose **Keep**, press **Back** on the scene, or `Windows`+`P` on the keyboard and choose **Extend**.
-- Text size and HDR stay as Windows has them for each monitor.
-
-## Change the wallpaper
-
-The step **Set the wallpaper** has Windows show a picture of your library on all monitors. Turn on **Let scenes change monitors and wallpaper** in [Settings › Safety](settings:safety) first. Only a scene can do it: it remembers the old one for **Back**, with a copy of the picture. When you delete the scene, that is gone.
-
-Sidegrid leaves the wallpaper alone, and the scene says why, when the old one couldn't come back:
-
-- a slideshow, Windows Spotlight or a plain colour is on
-- Wallpaper Engine or Lively Wallpaper is running. Sidegrid doesn't recognize other wallpaper apps
-- the file of the wallpaper on one of your monitors is gone, or your organization has set it.
-
-**Back** goes by each monitor. One that shows another picture by then keeps it. One that is off gets its old picture when you press **Back** again once it is on.
-
-With several desktops in Task View, the picture changes on the one you see. Press **Back** on the same desktop. If a second scene sets the wallpaper on another desktop, **Back** is only for that one.
 
 ## Run it from a display
 

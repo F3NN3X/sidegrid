@@ -2,7 +2,7 @@
 import type { Action } from "../../../formats/types.ts";
 
 const COMMANDS =
-  /^(audio\.(level|mute|use)|wavelink\.(level|mute|input\.gain|input\.mute|send\.level|send\.mute)|(obs|meld)\.mic|discord\.(mute|deafen)|screen\.(next|back)|openrgb\.\w+|wallpaper\.set|monitors\.arrange)$/;
+  /^(audio\.(level|mute|use)|wavelink\.(level|mute|input\.gain|input\.mute|send\.level|send\.mute)|(obs|meld)\.mic|discord\.(mute|deafen)|screen\.(next|back)|openrgb\.\w+)$/;
 
 /** Whether what this does is put back when the scene goes back. A package can't say how something was, so nothing of one is. */
 export const goesBack = (action: Action) =>

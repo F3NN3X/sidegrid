@@ -3,11 +3,10 @@ use std::mem::size_of;
 use std::ptr::null_mut;
 use windows_sys::Win32::Devices::Display::{
     DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME, DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME,
-    DISPLAYCONFIG_MODE_INFO, DISPLAYCONFIG_PATH_INFO, DISPLAYCONFIG_SOURCE_DEVICE_NAME,
-    DISPLAYCONFIG_TARGET_DEVICE_NAME, DisplayConfigGetDeviceInfo, GetDisplayConfigBufferSizes,
-    QDC_ONLY_ACTIVE_PATHS, QUERY_DISPLAY_CONFIG_FLAGS, QueryDisplayConfig,
+    DISPLAYCONFIG_PATH_INFO, DISPLAYCONFIG_SOURCE_DEVICE_NAME, DISPLAYCONFIG_TARGET_DEVICE_NAME,
+    DisplayConfigGetDeviceInfo, GetDisplayConfigBufferSizes, QDC_ONLY_ACTIVE_PATHS,
+    QueryDisplayConfig,
 };
-use windows_sys::Win32::Foundation::LUID;
 use windows_sys::Win32::Graphics::Gdi::{DEVMODEW, ENUM_CURRENT_SETTINGS, EnumDisplaySettingsW};
 use windows_sys::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_REMOTESESSION};
 
@@ -52,11 +51,7 @@ pub fn all() -> Vec<Monitor> {
     if let Some(made_up) = made_up() {
         return made_up;
     }
-    query(QDC_ONLY_ACTIVE_PATHS)
-        .0
-        .iter()
-        .filter_map(one)
-        .collect()
+    paths().iter().filter_map(one).collect()
 }
 
 /// Whether they are those of somebody who is at this PC over Remote Desktop. Its own are away then, and come back.
@@ -65,46 +60,22 @@ pub fn are_remote() -> bool {
     unsafe { GetSystemMetrics(SM_REMOTESESSION) != 0 }
 }
 
-/// The ways to the monitors, and their modes. Both are empty when Windows doesn't say.
-pub fn query(
-    flags: QUERY_DISPLAY_CONFIG_FLAGS,
-) -> (Vec<DISPLAYCONFIG_PATH_INFO>, Vec<DISPLAYCONFIG_MODE_INFO>) {
+fn paths() -> Vec<DISPLAYCONFIG_PATH_INFO> {
     let (mut paths, mut modes) = (0, 0);
     // SAFETY: the lists are as long as the counts that Windows gave, and live through the call. All zeros are such an entry.
     unsafe {
-        if GetDisplayConfigBufferSizes(flags, &mut paths, &mut modes) != 0 {
-            return Default::default();
+        if GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, &mut paths, &mut modes) != 0 {
+            return Vec::new();
         }
         let mut all = vec![std::mem::zeroed(); paths as usize];
         let mut more = vec![std::mem::zeroed(); modes as usize];
         let (to, with) = (all.as_mut_ptr(), more.as_mut_ptr());
+        let flags = QDC_ONLY_ACTIVE_PATHS;
         if QueryDisplayConfig(flags, &mut paths, to, &mut modes, with, null_mut()) != 0 {
-            return Default::default();
+            return Vec::new();
         }
         all.truncate(paths as usize);
-        more.truncate(modes as usize);
-        (all, more)
-    }
-}
-
-/// What its maker called this monitor, and Windows' own path of it. Both are empty when Windows doesn't say.
-pub fn name_of(card: LUID, id: u32) -> (String, String) {
-    // SAFETY: the struct says its own size and what it is for, and outlives the call. The names Windows gives end with a zero.
-    unsafe {
-        let mut target: DISPLAYCONFIG_TARGET_DEVICE_NAME = std::mem::zeroed();
-        target.header.r#type = DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME;
-        target.header.size = size_of::<DISPLAYCONFIG_TARGET_DEVICE_NAME>() as u32;
-        target.header.adapterId = card;
-        target.header.id = id;
-        if DisplayConfigGetDeviceInfo(&mut target.header) != 0 {
-            return Default::default();
-        }
-        let text = |name: &[u16]| {
-            let end = name.iter().position(|c| *c == 0);
-            String::from_utf16_lossy(&name[..end.unwrap_or(0)])
-        };
-        let title = text(&target.monitorFriendlyDeviceName);
-        (title, text(&target.monitorDevicePath))
+        all
     }
 }
 
@@ -125,12 +96,21 @@ fn one(path: &DISPLAYCONFIG_PATH_INFO) -> Option<Monitor> {
         if EnumDisplaySettingsW(name, ENUM_CURRENT_SETTINGS, &mut mode) == 0 {
             return None;
         }
+        let mut target: DISPLAYCONFIG_TARGET_DEVICE_NAME = std::mem::zeroed();
+        target.header.r#type = DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME;
+        target.header.size = size_of::<DISPLAYCONFIG_TARGET_DEVICE_NAME>() as u32;
+        target.header.adapterId = path.targetInfo.adapterId;
+        target.header.id = path.targetInfo.id;
         // Without a name it is still a monitor.
-        let (title, own) = name_of(path.targetInfo.adapterId, path.targetInfo.id);
+        let is_named = DisplayConfigGetDeviceInfo(&mut target.header) == 0;
+        let text = |name: &[u16]| {
+            let end = name.iter().position(|c| *c == 0).filter(|_| is_named);
+            String::from_utf16_lossy(&name[..end.unwrap_or(0)])
+        };
         let at = mode.Anonymous1.Anonymous2.dmPosition;
         Some(Monitor {
-            title,
-            path: own,
+            title: text(&target.monitorFriendlyDeviceName),
+            path: text(&target.monitorDevicePath),
             x: at.x,
             y: at.y,
             width: mode.dmPelsWidth,

@@ -452,7 +452,15 @@ fn a_restart_keeps_what_goes_back_but_opens_no_microphone() {
         film.extend(mics.clone());
         film.push(sounds);
         lights(&mut desk.all, &json!(["film", "night"]));
-        write(store, &desk.all);
+        // What a version before this one could change too. It takes nothing else with it.
+        let mut file = json!({ "format": 1, "scenes": desk.all });
+        for thing in ["wallpaper", "monitors"] {
+            let gone = json!({ "thing": thing, "name": "Gone", "before": [], "left": null });
+            let kept = file["scenes"]["film"].as_array_mut();
+            kept.expect("a list").insert(0, gone);
+        }
+        let done = store.write_own_file(FILE, file.to_string().as_bytes());
+        assert!(done.is_ok());
 
         let mut read = read(store);
         assert!(read["night"].is_empty(), "the lights began anew too");
@@ -520,59 +528,6 @@ fn on_another_screen_a_swipe_is_no_way_out_of_it() {
     };
     assert!(one.is_for(&caller("desk")) && one.is_for(&Caller::App));
     assert!(!one.is_for(&caller("tablet")), "that one turns no other");
-}
-
-#[tokio::test]
-async fn the_wallpaper_is_of_the_last_scene_and_stays_kept_until_it_is_back() {
-    use crate::wallpaper::tests::Desk;
-    let desk = Desk::new("scenes", &[("one", "a"), ("two", "b")]);
-    let mut all = All::new();
-    let mut runs = |desk: &Desk, scene: &str, picture: &str| {
-        let kept = files(all.values());
-        let record = desk.paper.look(picture, &kept).expect("a picture");
-        take(&mut all, scene, One::wallpaper(&record));
-        assert_eq!(desk.paper.put(&record), Ok(()));
-        all.clone()
-    };
-    runs(&desk, "break", &desk.first);
-    let two = desk.unplugs("two");
-    let all = runs(&desk, "night", &desk.second);
-    assert_eq!(all["break"], []);
-    let still = || all["night"].first().cloned();
-    let went = super::paper(&desk.paper, still).await;
-    assert!(matches!(went, Went::NotNow(why) if why.contains("off")));
-    // It still has the picture of the first scene.
-    desk.plugs(two);
-    assert!(matches!(super::paper(&desk.paper, still).await, Went::Back));
-    assert_eq!(desk.shows(), [desk.file("a"), desk.file("b")]);
-    let went = super::paper(&desk.paper, || None).await;
-    assert!(matches!(went, Went::Never(why) if why == SINCE));
-}
-
-#[tokio::test]
-async fn the_wallpaper_of_somebodys_own_scene_is_there_again_after_one_by_itself() {
-    use crate::wallpaper::tests::Desk;
-    let desk = Desk::new("itself", &[("one", "a"), ("two", "b")]);
-    let mut all = All::new();
-    for (scene, picture, itself) in [("night", &desk.first, false), ("live", &desk.second, true)] {
-        let kept = files(all.values());
-        let record = desk.paper.look(picture, &kept).expect("a picture");
-        let mut one = One::wallpaper(&record);
-        one.itself = itself;
-        take(&mut all, scene, one);
-        assert_eq!(desk.paper.put(&record), Ok(()));
-    }
-    // What is under it needs its files too.
-    let first = files(all.values()).contains(&desk.file("a"));
-    assert!(first && all["night"].is_empty());
-    let live = all["live"][0].clone();
-    let went = super::paper(&desk.paper, || Some(live.clone())).await;
-    assert!(matches!(went, Went::Back));
-    end(&mut all, "live", &Thing::Wallpaper);
-    let night = all["night"][0].clone();
-    let went = super::paper(&desk.paper, || Some(night.clone())).await;
-    assert!(matches!(went, Went::Back));
-    assert_eq!(desk.shows(), [desk.file("a"), desk.file("b")]);
 }
 
 /// `web/studio/rules/scenes/changes.test.ts` holds the studio to the same list.

@@ -8522,10 +8522,6 @@ export interface SafetySettings {
    */
   twitch?: boolean;
   /**
-   * Scenes may change Windows' wallpaper, and arrange the monitors as the user remembered them. Left out: false.
-   */
-  desktop?: boolean;
-  /**
    * Keys may start and stop the stream in OBS or Meld Studio. Left out: false.
    */
   stream?: boolean;
@@ -11311,18 +11307,6 @@ export interface WireInstall {
   delete?: boolean;
 }
 /**
- * The body of POST /api/monitors/kept: remembers how the monitors are now.
- *
- * This interface was referenced by `Formats`'s JSON-Schema
- * via the `definition` "WireKeepMonitors".
- */
-export interface WireKeepMonitors {
-  /**
-   * What the user calls it.
-   */
-  title: string;
-}
-/**
  * The answer to a code that was right.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -12450,86 +12434,6 @@ export interface WireMonitor {
    */
   width: number;
   height: number;
-}
-/**
- * The body of PUT /api/monitors/question: what the app has to say of it.
- *
- * This interface was referenced by `Formats`'s JSON-Schema
- * via the `definition` "WireMonitorsAnswer".
- */
-export interface WireMonitorsAnswer {
-  /**
-   * Which question.
-   */
-  id: number;
-  /**
-   * What somebody chose. Left out: the question can be seen now, and the time begins.
-   */
-  keep?: boolean;
-}
-/**
- * GET /api/monitors/kept: the arrangements of this PC's monitors that the user remembered.
- *
- * This interface was referenced by `Formats`'s JSON-Schema
- * via the `definition` "WireMonitorsKept".
- */
-export interface WireMonitorsKept {
-  kept: WireArrangement[];
-  /**
-   * Why nobody knows how the monitors are now. Then nothing can be remembered.
-   */
-  say?: string;
-}
-export interface WireArrangement {
-  id: string;
-  title: string;
-  /**
-   * The monitors are like this now.
-   */
-  now: boolean;
-  /**
-   * The names of those in it that aren't connected now. It can't be put back as long as there are any.
-   */
-  missing: string[];
-  /**
-   * Those that are on in it.
-   */
-  monitors: WireArranged[];
-}
-export interface WireArranged {
-  /**
-   * The name its maker gave it. Empty: Windows knows none.
-   */
-  title: string;
-  /**
-   * Where it begins, in px. The main one is at 0, 0.
-   */
-  x: number;
-  y: number;
-  /**
-   * In px, as it stands: one that is turned is higher than it is wide.
-   */
-  width: number;
-  height: number;
-}
-/**
- * GET /api/monitors/question: whether the app is to ask on all monitors if they are to stay like this. It waits a while for one. `?known=` is the one that is shown, and then it waits until that is over.
- *
- * This interface was referenced by `Formats`'s JSON-Schema
- * via the `definition` "WireMonitorsQuestion".
- */
-export interface WireMonitorsQuestion {
-  question?: WireKeepQuestion;
-}
-/**
- * Left out: there is none.
- */
-export interface WireKeepQuestion {
-  id: number;
-  /**
-   * Without an answer they go back after so many.
-   */
-  seconds: number;
 }
 /**
  * Where the server is to listen, and for whom: the body of POST /api/network. It is in the settings after that.

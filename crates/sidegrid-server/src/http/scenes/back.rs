@@ -1,7 +1,6 @@
 //! What a scene changed, how it was before and what the scene left, so that it can go back. Only what can be read goes back, and only what is
 //! still as the scene left it: what somebody changed since is theirs. A package can't say how something was, so nothing of one is here.
 use super::{By, Scenes, one_of};
-use crate::arrange::{self, Change};
 use crate::displays::Caller;
 use crate::http::Shared;
 use crate::http::answer::Wrong;
@@ -11,17 +10,13 @@ use crate::store::Store;
 use crate::values::Values;
 use crate::values::commands::check;
 use crate::values::known::Known;
-use crate::wallpaper::{Gone, Record, Wallpaper};
 use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
-#[cfg(test)]
-use sidegrid_formats::foreign::is_of_scene;
-use sidegrid_formats::foreign::{ARRANGE_MONITORS, SET_WALLPAPER, is_sound};
+use sidegrid_formats::foreign::is_sound;
 use sidegrid_sources::Found;
 use sidegrid_sources::openrgb::{ITSELF, RETURN, SCENE, THERE, UNDER};
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -49,10 +44,6 @@ enum Thing {
     Shown(String),
     /// The lights know themselves how they were, as long as Sidegrid runs.
     Lights,
-    /// The picture behind the windows, on each monitor.
-    Wallpaper,
-    /// Which monitors are on, and how each is.
-    Monitors,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -139,10 +130,7 @@ pub fn turns(command: &str) -> bool {
 /// Whether what a command changes can go back. The studio says the same (goes-back.ts).
 #[cfg(test)]
 fn goes_back(command: &str) -> bool {
-    place(command).is_some()
-        || turns(command)
-        || command.starts_with(LIGHTS)
-        || is_of_scene(command)
+    place(command).is_some() || turns(command) || command.starts_with(LIGHTS)
 }
 
 /// How it is now, and what the row is called that it is in. Null: nobody can say.
@@ -227,26 +215,6 @@ impl One {
         Self::new(Thing::Shown(display.into()), name.into(), before, left)
     }
 
-    /// Another wallpaper.
-    pub fn wallpaper(record: &Record) -> Self {
-        let (name, before) = ("Wallpaper".to_string(), json!(record));
-        // All of it is in the record.
-        let left = record.is_nothing().then(|| before.clone());
-        Self::new(Thing::Wallpaper, name, before, left.unwrap_or_default())
-    }
-
-    /// Another arrangement of the monitors.
-    pub fn monitors(change: &Change) -> Self {
-        let (before, left) = (json!(change.before), json!(change.left));
-        Self::new(Thing::Monitors, "Monitors".into(), before, left)
-    }
-
-    fn record(&self) -> Option<Record> {
-        let is_one = self.thing == Thing::Wallpaper;
-        let record = is_one.then(|| serde_json::from_value(self.before.clone()));
-        record?.ok()
-    }
-
     fn new(thing: Thing, name: String, before: Value, left: Value) -> Self {
         let at = Some(Instant::now());
         Self {
@@ -266,10 +234,6 @@ impl One {
         match self.thing {
             Thing::Shown(_) if self.before["screen"] != self.left["screen"] => {
                 now["screen"] == self.left["screen"]
-            }
-            Thing::Monitors => {
-                let both = monitors_of(now).zip(monitors_of(&self.left));
-                both.is_some_and(|(now, left)| arrange::is_same(&now, &left))
             }
             _ => is_same(now, &self.left),
         }
@@ -316,11 +280,6 @@ impl One {
 
     /// It takes over what this one left: it goes back to what was before both. Whether it could.
     fn take_over(&mut self, own: &Self) -> bool {
-        if let Some((record, theirs)) = self.record().zip(own.record()) {
-            let next = Self::wallpaper(&record.after(&theirs));
-            (self.before, self.left) = (next.before, next.left);
-            return true;
-        }
         let is_so = own.can() && own.is_left(&self.before);
         if is_so {
             self.before.clone_from(&own.before);
@@ -619,8 +578,6 @@ pub async fn go(shared: &Arc<Shared>, by: &By, scene: &str) -> (usize, usize, Ve
         for one in all.into_iter().filter(|one| one.is_for(&by.caller)) {
             let may = match &one.thing {
                 Thing::Sent(command, _) => may(command),
-                Thing::Wallpaper => may(SET_WALLPAPER),
-                Thing::Monitors => may(ARRANGE_MONITORS),
                 Thing::Shown(_) | Thing::Lights => Ok(()),
             };
             match may {
@@ -651,14 +608,6 @@ pub async fn go(shared: &Arc<Shared>, by: &By, scene: &str) -> (usize, usize, Ve
             }
             Thing::Sent(command, of) => match may(command) {
                 Ok(()) => sent(&shared.values, one, (command, of), is_still).await,
-                Err(why) => Went::NotNow(why),
-            },
-            Thing::Wallpaper => match may(SET_WALLPAPER) {
-                Ok(()) => paper(&shared.wallpaper, || shared.scenes.still(scene, one)).await,
-                Err(why) => Went::NotNow(why),
-            },
-            Thing::Monitors => match may(ARRANGE_MONITORS) {
-                Ok(()) => monitors(shared, one, is_still).await,
                 Err(why) => Went::NotNow(why),
             },
             Thing::Shown(display) => show(shared, one, display).await,
@@ -768,59 +717,6 @@ async fn settled(
     }
 }
 
-/// `still`: it as it is once nobody else changes the wallpaper.
-async fn paper(wallpaper: &Arc<Wallpaper>, still: impl Fn() -> Option<One>) -> Went {
-    let _turn = wallpaper.turn.lock().await;
-    let Some(one) = still() else {
-        return Went::Never(SINCE.into());
-    };
-    let Some(record) = one.record() else {
-        return Went::Never("nobody could say how it was".into());
-    };
-    let wallpaper = Arc::clone(wallpaper);
-    let went = tokio::task::spawn_blocking(move || wallpaper.go_back(&record)).await;
-    match went {
-        Ok(Gone::Back) => Went::Back,
-        Ok(Gone::Already) => Went::NotNow(
-            "it is as before here. If the scene ran on another desktop, press Back there".into(),
-        ),
-        Ok(Gone::Mostly(why)) => Went::Never(why),
-        Ok(Gone::NotNow(why)) => Went::NotNow(why),
-        Err(_) => Went::NotNow("it didn't work".into()),
-    }
-}
-
-fn monitors_of(value: &Value) -> Option<Vec<arrange::One>> {
-    serde_json::from_value(value.clone()).ok()
-}
-
-/// Somebody has to say that these are to stay too: a monitor can be another one by now, or show nothing.
-async fn monitors(shared: &Shared, one: &One, is_still: impl Fn() -> bool) -> Went {
-    let Some(before) = monitors_of(&one.before) else {
-        return Went::Never("nobody could say how it was".into());
-    };
-    let now = match shared.arranging.find().await {
-        Ok(found) => found.on,
-        Err(why) => return Went::NotNow(why),
-    };
-    if arrange::is_same(&now, &before) {
-        return Went::Back;
-    }
-    if !one.is_left(&json!(now)) || !is_still() {
-        return Went::Never(SINCE.into());
-    }
-    let went = shared.arranging.arrange(before, shared.stop.wait()).await;
-    went.map_or_else(|no| Went::NotNow(no.say), |_| Went::Back)
-}
-
-/// The pictures that something can go back to, and those that are shown because of a scene.
-pub fn files<'a>(all: impl Iterator<Item = &'a Kept>) -> Vec<PathBuf> {
-    let with_under = |one: &'a One| one.under.iter().map(|(_, own)| own).chain([one]);
-    let records = all.flatten().flat_map(with_under).filter_map(One::record);
-    let files = records.flat_map(|record| record.files().cloned().collect::<Vec<_>>());
-    files.collect()
-}
-
 async fn show(shared: &Shared, one: &One, display: &str) -> Went {
     let Some(now) = shown(shared, display) else {
         return Went::Never("the display was removed".into());
@@ -885,17 +781,21 @@ pub fn is_of_lights(command: &str) -> bool {
     command.starts_with(LIGHTS)
 }
 
-/// What was kept before this start, by the scenes. A file that can't be read has nothing.
+/// What was kept before this start, by the scenes. A file that can't be read has nothing, and
+/// what Sidegrid doesn't change any more is left out.
 pub fn read(store: &Store) -> HashMap<String, Kept> {
     let found = store.own_file(FILE).ok().flatten().unwrap_or_default();
     let mut found: Value = serde_json::from_slice(&found).unwrap_or_default();
     let found = serde_json::from_value(found["scenes"].take());
-    let mut found: HashMap<String, Kept> = found.unwrap_or_default();
-    // Their source has started anew too.
-    for kept in found.values_mut() {
-        kept.retain(|one| one.thing != Thing::Lights);
-    }
-    found
+    let found: HashMap<String, Vec<Value>> = found.unwrap_or_default();
+    let known = |all: Vec<Value>| {
+        let all = all.into_iter();
+        let all = all.filter_map(|one| serde_json::from_value::<One>(one).ok());
+        // Their source has started anew too.
+        all.filter(|one| one.thing != Thing::Lights).collect()
+    };
+    let found = found.into_iter();
+    found.map(|(id, all)| (id, known(all))).collect()
 }
 
 pub fn write(store: &Store, all: &HashMap<String, Kept>) {

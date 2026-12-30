@@ -250,35 +250,6 @@ fn a_scene_goes_back_to_the_page_and_the_screen_there_were_unless_somebody_went_
 }
 
 #[test]
-fn the_wallpaper_is_only_for_a_scene_and_only_once_the_user_allows_it() {
-    let server = Server::start("scenes-wallpaper");
-    let set = json!({ "do": "wallpaper.set", "with": { "picture": "mine/harbour.jpg" } });
-    let scenes = json!({ "format": 1, "scenes": [{ "id": "film", "title": "Film", "steps": [{ "do": set }] }] });
-    put(&server, "/api/files/scenes", &scenes);
-    put(
-        &server,
-        "/api/files/screens/desk",
-        &screen("Desk", &["film"]),
-    );
-    let press = desk(&server);
-    let as_app = server.as_app("POST", "/api/do", &[], set.to_string().as_bytes());
-    assert_eq!(
-        code(&as_app),
-        "not-on-it",
-        "not even the app does it by itself"
-    );
-    assert_eq!(press(&set), (403, "not-on-it".into()));
-    assert_eq!(press(&from(0, "film")).0, 502);
-    let (_, text) = stands(&server, "film");
-    assert!(text.contains("Settings › Safety"), "{text}");
-    let settings = json!({ "format": 1, "safety": { "desktop": true } });
-    put(&server, "/api/files/settings", &settings);
-    assert_eq!(press(&from(0, "film")).0, 502);
-    let (_, text) = stands(&server, "film");
-    assert!(text.contains("leaves Windows alone"), "a test: {text}");
-}
-
-#[test]
 fn a_display_puts_back_its_own_page_and_studio_that_of_all() {
     let server = Server::start("scenes-back-two");
     let scenes = json!({ "format": 1, "scenes": [
@@ -568,14 +539,14 @@ fn a_long_scene_that_fails_says_so_on_the_display() {
     assert!(said.contains("event: failed"), "{said}");
 }
 
-/// Nothing of this PC is touched: a copy for trying out has no wallpaper to set. So the step fails, and that it was tried is what counts.
+/// Nothing of this PC is touched: the server has no source for lights. So the step fails, and that it was tried is what counts.
 #[test]
 fn a_scene_begins_by_itself_and_then_does_only_what_needs_nobody() {
     let server = Server::start("scenes-itself");
     let wait = json!({ "id": "long", "title": "Long", "steps": [{ "do": { "page": "two" }, "wait": 60 }] });
-    let paper = json!({ "do": "wallpaper.set", "with": { "picture": "mine/none.jpg" } });
+    let lights = json!({ "do": "openrgb.color", "with": { "color": "#ff0000" } });
     let runs = json!({ "value": "scenes.list.long.state", "is": "running" });
-    let itself = json!({ "id": "itself", "title": "Itself", "when": runs, "for": 0, "steps": [{ "do": paper }] });
+    let itself = json!({ "id": "itself", "title": "Itself", "when": runs, "for": 0, "steps": [{ "do": lights }] });
     let mut bad = itself.clone();
     bad["steps"][0]["do"] = json!({ "do": "programs.start", "with": { "program": "stranger" } });
     let file = |own: &Value| json!({ "format": 1, "scenes": [wait, own] });
@@ -610,4 +581,79 @@ fn a_scene_begins_by_itself_and_then_does_only_what_needs_nobody() {
     assert_eq!(press, 502, "it was stopped");
     let (_, text) = stands(&server, "itself");
     assert!(text.starts_with("Step 1 of 1: "), "{text}");
+}
+
+/// 2026.1230.3 had steps for the wallpaper and the monitors, and a switch for them. Neither an update nor an old backup says anything of it.
+#[test]
+fn steps_that_are_gone_are_left_out_at_an_update_a_restore_and_an_import() {
+    let root = std::env::temp_dir().join(format!("sidegrid-scenes-gone-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("state")).expect("made");
+    let paper = json!({ "do": { "do": "wallpaper.set", "with": { "picture": "mine/none.jpg" } } });
+    let monitors = json!({ "do": { "do": "monitors.arrange", "with": { "arrangement": "m1" } }, "wait": 5, "else": "go-on" });
+    let next = json!({ "do": { "do": "screen.next" }, "wait": 2 });
+    let when = json!({ "value": "clock.day", "is": "never" });
+    let scenes = |all: [Value; 2]| {
+        let [first, second] = all;
+        json!([{ "id": "film", "title": "Film", "steps": first },
+            { "id": "work", "title": "Work", "when": when, "back": true, "steps": second }])
+    };
+    let old = scenes([json!([paper, next, monitors]), json!([monitors, paper])]);
+    let now = scenes([json!([next]), json!([])]);
+    let write = |name: &str, doc: Value| {
+        std::fs::write(root.join("state").join(name), doc.to_string()).expect("written");
+    };
+    write(
+        "scenes.json",
+        json!({ "format": 1, "savedBy": "2026.1230.3", "scenes": old }),
+    );
+    write(
+        "settings.json",
+        json!({ "format": 1, "savedBy": "2026.1230.3", "safety": { "desktop": true, "stream": true } }),
+    );
+    write(
+        "monitors.json",
+        json!({ "format": 1, "kept": [{ "id": "m1", "title": "Desk", "monitors": [] }] }),
+    );
+    write("program.json", json!({ "version": "2026.1230.3" }));
+
+    let server = Server::on(root);
+    let read = |path: &str| told(&server.as_app("GET", path, &[], b""));
+    let is_now = |when: &str| {
+        assert_eq!(read("/api/files/scenes")["scenes"], now, "{when}");
+        let safety = &read("/api/files/settings")["safety"];
+        assert_eq!(*safety, json!({ "stream": true }), "{when}");
+        assert_eq!(stands(&server, "work").0, "ready", "{when}");
+    };
+    is_now("after the update");
+    // A page that still has it from before the update.
+    put(
+        &server,
+        "/api/files/scenes",
+        &json!({ "format": 1, "scenes": old }),
+    );
+    is_now("saved again");
+
+    // The backup from before the update has them as they were.
+    let backups = read("/api/backups");
+    let name = backups["backups"][0]["name"]
+        .as_str()
+        .expect("one")
+        .to_string();
+    let empty = json!({ "format": 1, "scenes": [] });
+    let restore = |name: &str| {
+        put(&server, "/api/files/scenes", &empty);
+        // Without `accept`, so anything it had to say would stop it.
+        let done = server.as_app("POST", &format!("/api/backups/{name}/restore"), &[], b"");
+        assert_eq!(done.status, 200, "{}", told(&done));
+    };
+    restore(&name);
+    is_now("restored");
+    let file = server
+        .as_app("GET", &format!("/api/backups/{name}"), &[], b"")
+        .body;
+    let taken = server.as_app("POST", "/api/backup-file", &[], &file);
+    assert_eq!(taken.status, 201, "{}", told(&taken));
+    restore(told(&taken)["name"].as_str().expect("a name"));
+    is_now("imported");
 }

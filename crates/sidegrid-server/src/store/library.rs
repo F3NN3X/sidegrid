@@ -564,15 +564,6 @@ impl Store {
         Ok((sort.ending(), bytes))
     }
 
-    /// A picture of the library for Windows itself: how its file ends, and its bytes.
-    pub fn for_windows(&self, name: &str) -> Result<(&'static str, Vec<u8>), Refused> {
-        let (_, bytes) = self.library_file(name)?;
-        match Sort::of(&bytes) {
-            Some(Sort::Picture(ending)) => made::for_windows(bytes, ending),
-            _ => Err(Refused::Missing),
-        }
-    }
-
     /// A picture that a source found, this wide: one of [`WIDTHS`]. Never larger than it is.
     pub fn picture_in_size(
         &self,

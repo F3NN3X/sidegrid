@@ -161,7 +161,6 @@ export const WAYS: Record<RowId, Way> = {
   starts: { Whole: Started },
   twitch: { control: onOff(false) },
   streamerbot: { control: onOff(false) },
-  desktop: { control: onOff(false) },
   stream: { control: onOff(false) },
   agents: { control: onOff(false) },
   log: { Whole: Log },

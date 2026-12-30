@@ -60,7 +60,7 @@ function ByItselfFields({ scene, onChange }: { scene: Scene; onChange: (change: 
       <div className={styles.part}>
         <Line isTall label="Run by itself when">
           <p className={styles.dim}>
-            {"Only a scene that changes nothing but sound, lights and the wallpaper can. "}
+            {"Only a scene that changes nothing but sound and lights can. "}
             {others.length > 2
               ? `${others.length} steps here do something else.`
               : `In the way: ${others.map((step) => stepInWords(step.do, around)).join(", ")}.`}

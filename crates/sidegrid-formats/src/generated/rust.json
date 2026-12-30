@@ -8480,7 +8480,7 @@
         },
         "when": {
           "$ref": "#/$defs/Condition",
-          "description": "It begins by itself when this holds. Then only sound, lights and the wallpaper can be in its steps, and none that opens a microphone. Left out: only when somebody runs it."
+          "description": "It begins by itself when this holds. Then only sound and lights can be in its steps, and none that opens a microphone. Left out: only when somebody runs it."
         },
         "for": {
           "type": "number",
@@ -9414,10 +9414,6 @@
             "twitch": {
               "type": "boolean",
               "description": "Keys may make clips and markers, change the title and category, run ads and give shout-outs on the user's Twitch channel. Left out: false."
-            },
-            "desktop": {
-              "type": "boolean",
-              "description": "Scenes may change Windows' wallpaper, and arrange the monitors as the user remembered them. Left out: false."
             },
             "stream": {
               "type": "boolean",
@@ -15959,23 +15955,6 @@
       ],
       "additionalProperties": false
     },
-    "WireKeepMonitors": {
-      "title": "WireKeepMonitors",
-      "description": "The body of POST /api/monitors/kept: remembers how the monitors are now.",
-      "type": "object",
-      "properties": {
-        "title": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 60,
-          "description": "What the user calls it."
-        }
-      },
-      "required": [
-        "title"
-      ],
-      "additionalProperties": false
-    },
     "WireLetIn": {
       "title": "WireLetIn",
       "description": "The answer to a code that was right.",
@@ -17726,142 +17705,6 @@
       "required": [
         "monitors"
       ],
-      "additionalProperties": false
-    },
-    "WireMonitorsAnswer": {
-      "title": "WireMonitorsAnswer",
-      "description": "The body of PUT /api/monitors/question: what the app has to say of it.",
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "integer",
-          "minimum": 1,
-          "description": "Which question."
-        },
-        "keep": {
-          "type": "boolean",
-          "description": "What somebody chose. Left out: the question can be seen now, and the time begins."
-        }
-      },
-      "required": [
-        "id"
-      ],
-      "additionalProperties": false
-    },
-    "WireMonitorsKept": {
-      "title": "WireMonitorsKept",
-      "description": "GET /api/monitors/kept: the arrangements of this PC's monitors that the user remembered.",
-      "type": "object",
-      "properties": {
-        "kept": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "title": "WireArrangement",
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "title": {
-                "type": "string"
-              },
-              "now": {
-                "type": "boolean",
-                "description": "The monitors are like this now."
-              },
-              "missing": {
-                "type": "array",
-                "description": "The names of those in it that aren't connected now. It can't be put back as long as there are any.",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "monitors": {
-                "type": "array",
-                "description": "Those that are on in it.",
-                "items": {
-                  "type": "object",
-                  "title": "WireArranged",
-                  "properties": {
-                    "title": {
-                      "type": "string",
-                      "description": "The name its maker gave it. Empty: Windows knows none."
-                    },
-                    "x": {
-                      "type": "integer",
-                      "description": "Where it begins, in px. The main one is at 0, 0."
-                    },
-                    "y": {
-                      "type": "integer"
-                    },
-                    "width": {
-                      "type": "integer",
-                      "minimum": 1,
-                      "description": "In px, as it stands: one that is turned is higher than it is wide."
-                    },
-                    "height": {
-                      "type": "integer",
-                      "minimum": 1
-                    }
-                  },
-                  "required": [
-                    "title",
-                    "x",
-                    "y",
-                    "width",
-                    "height"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            },
-            "required": [
-              "id",
-              "title",
-              "now",
-              "missing",
-              "monitors"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "say": {
-          "type": "string",
-          "description": "Why nobody knows how the monitors are now. Then nothing can be remembered."
-        }
-      },
-      "required": [
-        "kept"
-      ],
-      "additionalProperties": false
-    },
-    "WireMonitorsQuestion": {
-      "title": "WireMonitorsQuestion",
-      "description": "GET /api/monitors/question: whether the app is to ask on all monitors if they are to stay like this. It waits a while for one. `?known=` is the one that is shown, and then it waits until that is over.",
-      "type": "object",
-      "properties": {
-        "question": {
-          "type": "object",
-          "title": "WireKeepQuestion",
-          "description": "Left out: there is none.",
-          "properties": {
-            "id": {
-              "type": "integer",
-              "minimum": 1
-            },
-            "seconds": {
-              "type": "integer",
-              "minimum": 0,
-              "description": "Without an answer they go back after so many."
-            }
-          },
-          "required": [
-            "id",
-            "seconds"
-          ],
-          "additionalProperties": false
-        }
-      },
       "additionalProperties": false
     },
     "WireMove": {

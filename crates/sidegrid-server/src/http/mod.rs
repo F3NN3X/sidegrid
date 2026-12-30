@@ -2,7 +2,6 @@
 mod agents;
 mod alerts;
 pub mod answer;
-pub(crate) mod arrange;
 mod backups;
 mod connections;
 mod control;
@@ -66,7 +65,6 @@ mod web_page;
 
 use crate::agents::Agents;
 use crate::app::App;
-use crate::arrange::Arranging;
 use crate::displays::before::Before;
 use crate::displays::may::May;
 use crate::displays::{Caller, Displays};
@@ -85,7 +83,6 @@ use crate::stop::Stop;
 use crate::store::{Refused, Store};
 use crate::themes::Themes;
 use crate::values::Values;
-use crate::wallpaper::Wallpaper;
 use answer::Wrong;
 pub use answer::words;
 use axum::extract::{ConnectInfo, Request, State};
@@ -130,8 +127,6 @@ pub struct Shared {
     pub agents: Arc<Agents>,
     pub programs: Arc<Programs>,
     pub scenes: Arc<Scenes>,
-    pub wallpaper: Arc<Wallpaper>,
-    pub arranging: Arc<Arranging>,
     pub themes: Arc<Themes>,
     pub outside: Outside,
     pub tickets: Tickets,

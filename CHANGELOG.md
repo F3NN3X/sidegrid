@@ -2,6 +2,7 @@
 
 ## Next
 
+- Sidegrid no longer sets the wallpaper or arranges your monitors, and those steps are gone from your scenes. A scene that did nothing else stays, and is empty. Use the settings of Windows or another app for that.
 - A scene that runs by itself can set the volume of an output, mute it or switch to it. Sidegrid took most outputs for a microphone, such as those of Wave Link, and didn't save the scene. Microphones are no longer offered there for a volume or as the one to use.
 - When **Try it** can't run a scene because it isn't saved, it says which step is in the way and what to do.
 

@@ -13,9 +13,7 @@ use crate::values::commands::{NotDone, check, declared};
 use crate::values::known::Known;
 use axum::http::StatusCode;
 use serde_json::{Map, Value, json};
-use sidegrid_formats::foreign::{
-    ARRANGE_MONITORS, SET_WALLPAPER, is_bound, is_for_audience, not_by_itself,
-};
+use sidegrid_formats::foreign::{is_bound, is_for_audience, not_by_itself};
 use sidegrid_formats::types::{Scene, SceneStep, SceneStepElse, Scenes as File};
 use sidegrid_sources::Found;
 use std::collections::HashMap;
@@ -663,42 +661,6 @@ async fn sends(
     }
 }
 
-/// Sets the wallpaper, or leaves it as it was.
-async fn paper(shared: &Arc<Shared>, (by, id): (&By, &str), picture: String) -> Result<(), Wrong> {
-    let _turn = shared.wallpaper.turn.lock().await;
-    let no = |say: String| Wrong::from(NotDone::Failed(say));
-    let kept = back::files(shared.scenes.lock().kept.values());
-    let wallpaper = Arc::clone(&shared.wallpaper);
-    let look = move || wallpaper.look(&picture, &kept);
-    let record = tokio::task::spawn_blocking(look).await;
-    let record = record.map_err(|_| Wrong::failed())?.map_err(no)?;
-    let mut one = back::One::wallpaper(&record);
-    one.itself = by.itself;
-    let first = one.clone();
-    let were = Scenes::change(shared, |all| back::take(all, id, first)).await;
-    let wallpaper = Arc::clone(&shared.wallpaper);
-    let done = tokio::task::spawn_blocking(move || wallpaper.put(&record)).await;
-    let Err(why) = done.map_err(|_| Wrong::failed())? else {
-        return Ok(());
-    };
-    // As long as some of it is there, what was before is all that brings it back.
-    if why.is_back {
-        Scenes::change(shared, |all| back::give(all, id, &one, were)).await;
-    }
-    Err(no(why.say))
-}
-
-/// Has the monitors as the user remembered them, when somebody says that they are to stay. As long as nobody has, they go back by themselves,
-/// so it is only kept after that.
-async fn arrange(shared: &Arc<Shared>, id: &str, arrangement: &str) -> Result<(), Wrong> {
-    let own = super::arrange::one(shared, arrangement).await?;
-    let went = shared.arranging.arrange(own.monitors, shared.stop.wait());
-    let change = went.await.map_err(|no| NotDone::Failed(no.say))?;
-    let one = back::One::monitors(&change);
-    Scenes::change(shared, |all| back::take(all, id, one)).await;
-    Ok(())
-}
-
 /// The same for the lights, whose source remembers itself how they were.
 async fn lights(
     shared: &Arc<Shared>,
@@ -751,14 +713,6 @@ async fn does(shared: &Arc<Shared>, by: &By, id: &str, action: &Value) -> Result
         display()?;
     }
     display::is_allowed(shared, &by.caller, command)?;
-    if command == SET_WALLPAPER {
-        let picture = with.get("picture").and_then(Value::as_str);
-        return paper(shared, (by, id), picture.unwrap_or_default().to_string()).await;
-    }
-    if command == ARRANGE_MONITORS {
-        let arrangement = with.get("arrangement").and_then(Value::as_str);
-        return arrange(shared, id, arrangement.unwrap_or_default()).await;
-    }
     let done = match back::One::sent(&shared.values, command, &with) {
         Some(one) => sends(shared, (by, id), (command, with), one).await,
         None if back::is_of_lights(command) => lights(shared, (by, id), (command, with)).await,
@@ -797,12 +751,6 @@ fn given(
         }
         if command == START || command == START_GAME {
             return no("A value can't choose what is started. Choose it in the scene.");
-        }
-        if command == SET_WALLPAPER {
-            return no("A value can't choose the wallpaper. Choose it in the scene.");
-        }
-        if command == ARRANGE_MONITORS {
-            return no("A value can't choose how the monitors are. Choose it in the scene.");
         }
         let known = Known::once(vec![name.to_string()], &shared.values);
         let now = known.get(name);

@@ -21,7 +21,7 @@
     },
     "when": {
       "$ref": "condition.schema.json",
-      "description": "It begins by itself when this holds. Then only sound, lights and the wallpaper can be in its steps, and none that opens a microphone. Left out: only when somebody runs it."
+      "description": "It begins by itself when this holds. Then only sound and lights can be in its steps, and none that opens a microphone. Left out: only when somebody runs it."
     },
     "for": {
       "type": "number",

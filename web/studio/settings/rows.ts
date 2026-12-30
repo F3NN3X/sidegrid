@@ -406,14 +406,6 @@ const ALL = [
     path: "safety.streamerbot",
   },
   {
-    id: "desktop",
-    group: "safety",
-    title: "Let scenes change monitors and wallpaper",
-    hint: "Anyone at a display can run a scene of yours that arranges your monitors as you remembered them, or sets a picture of your library as Windows' wallpaper. Changed monitors go back after 15 seconds unless you choose Keep.",
-    words: "wallpaper background desktop picture monitors arrange resolution",
-    path: "safety.desktop",
-  },
-  {
     id: "stream",
     group: "safety",
     title: "Start and stop the stream in OBS or Meld Studio",

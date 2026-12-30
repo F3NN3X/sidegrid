@@ -1,5 +1,4 @@
 //! `sidegrid-server`. The desktop app starts it; by hand it runs until Ctrl+C.
-use sidegrid_server::arrange::guard;
 use sidegrid_server::serve::{self, By, Failed};
 use sidegrid_server::{agents, folder, log};
 use std::ffi::OsString;
@@ -73,11 +72,6 @@ fn main() -> ExitCode {
                 ExitCode::from(serve::CANNOT)
             }
         };
-    }
-    // Started by a server while it asks whether the monitors are right.
-    if args == [guard::FLAG] {
-        guard::run();
-        return ExitCode::SUCCESS;
     }
     let Some(by) = started_by(&args) else {
         eprintln!("{USAGE}");

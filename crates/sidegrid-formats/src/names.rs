@@ -1,5 +1,5 @@
 //! Names of values: the catalog they are looked up in, how a close miss is found, and what a template holds.
-use crate::foreign::{has_bound, is_bound, is_of_scene, is_personal};
+use crate::foreign::{has_bound, is_bound, is_personal};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
@@ -239,8 +239,6 @@ pub struct Scope<'a> {
     keeps_this: bool,
     /// It is for a file of a package, which can't have what is of the user's calls.
     is_foreign: bool,
-    /// It is for the steps of a scene.
-    is_scene: bool,
 }
 
 impl<'a> Scope<'a> {
@@ -251,15 +249,6 @@ impl<'a> Scope<'a> {
             absent: None,
             keeps_this: false,
             is_foreign: false,
-            is_scene: false,
-        }
-    }
-
-    /// The same for the steps of a scene, which do more than a button.
-    pub fn of_scene(self) -> Self {
-        Self {
-            is_scene: true,
-            ..self
         }
     }
 
@@ -361,13 +350,11 @@ impl<'a> Scope<'a> {
         match name.split_once('.') {
             Some(("this", rest)) => self
                 .source
-                .and_then(|s| Self::own(self.catalog.all_commands(), rest, s))
-                .filter(|(_, declared, _)| !is_of_scene(declared)),
+                .and_then(|s| Self::own(self.catalog.all_commands(), rest, s)),
             Some(("pkg", _)) => None,
             _ => Catalog::find_entry(self.catalog.all_commands(), name, None)
                 .map(found)
-                .filter(|(_, declared, _)| !is_bound(declared))
-                .filter(|(_, declared, _)| self.is_scene || !is_of_scene(declared)),
+                .filter(|(_, declared, _)| !is_bound(declared)),
         }
     }
 

@@ -48,7 +48,6 @@ mod ticker;
 mod timer;
 mod twitch;
 pub mod wake;
-pub mod wallpaper;
 mod wavelink;
 mod weather;
 #[cfg(windows)]

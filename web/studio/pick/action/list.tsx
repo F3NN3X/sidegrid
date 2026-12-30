@@ -6,7 +6,7 @@ import { inWords } from "../../form/words.ts";
 import { type Offered, SURE, useOffered } from "./commands.ts";
 import { ByItself, isFit } from "./itself.ts";
 import styles from "./list.module.css";
-import { ARRANGE_MONITORS, BACK, RUN, SET_WALLPAPER, STOP } from "./steps.ts";
+import { BACK, RUN, STOP } from "./steps.ts";
 
 const COUNT = new Intl.ListFormat("en", { type: "conjunction" });
 
@@ -49,8 +49,8 @@ export function CommandList({ by, chosen, onChoose, onClose }: Props) {
   const { isScene } = useFormAround();
   const isItself = useContext(ByItself);
   const offered = useOffered();
-  // A scene runs and stops no other one, and does what no button can.
-  const not = isScene ? [RUN, STOP, BACK] : [SET_WALLPAPER, ARRANGE_MONITORS];
+  // A scene runs and stops no other one.
+  const not = isScene ? [RUN, STOP, BACK] : [];
   const all = offered.filter(
     ({ name }) => (name === undefined && !isItself) || (name && !not.includes(name) && (!isItself || isFit(name))),
   );

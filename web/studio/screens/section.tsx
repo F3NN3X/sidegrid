@@ -42,7 +42,6 @@ import { DisplayDetails } from "./display-details.tsx";
 import { DisplayElsewhere } from "./display-elsewhere.tsx";
 import { Editors } from "./editors.tsx";
 import { LeftNote } from "./left-note.tsx";
-import { Arrangements } from "./monitors/arrangements.tsx";
 import { NewScreen } from "./new-screen.tsx";
 import { inOrder, moved, type Order, useOrder, type View } from "./order.ts";
 import { ScreenCard } from "./screen-card.tsx";
@@ -542,7 +541,6 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
               </div>
             )}
           </section>
-          {!isEditor && <Arrangements />}
           {editors.length > 0 && (
             <Editors
               editors={editors}

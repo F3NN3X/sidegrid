@@ -20,7 +20,7 @@ use axum::extract::{Extension, Path, State};
 use axum::http::{StatusCode, Uri, header};
 use axum::response::IntoResponse;
 use serde_json::{Map, Value, json as value};
-use sidegrid_formats::foreign::{is_bound, is_of_scene};
+use sidegrid_formats::foreign::is_bound;
 use sidegrid_formats::installed::{self, Use};
 use sidegrid_formats::screen::part_folder;
 use sidegrid_formats::types::{WireDo, WireTouch};
@@ -308,7 +308,6 @@ fn is_on(shared: &Shared, caller: &Caller, command: &str) -> bool {
         Some("deck") => of_it("press"),
         Some("twitch") => has_twitch(shared),
         Some("streamerbot") => setting("safety.streamerbot"),
-        Some("wallpaper" | "monitors") => crate::wallpaper::is_on(&shared.values),
         _ => !STREAMS.contains(&command) || setting("safety.stream"),
     }
 }
@@ -323,8 +322,6 @@ pub(super) fn is_allowed(shared: &Shared, caller: &Caller, command: &str) -> Res
         "Turn on Twitch buttons in Settings › Safety."
     } else if command.starts_with("streamerbot.") {
         "Turn on Streamer.bot actions in Settings › Safety."
-    } else if is_of_scene(command) {
-        super::arrange::OFF
     } else {
         "Disabled. Check Settings and this display's permissions."
     };
@@ -380,10 +377,6 @@ pub async fn command(State(shared): App, Extension(caller): Who, uri: Uri, body:
             .act(Some(&display), Act::Lock(Some(false)))
             .await?;
         return Ok(StatusCode::ACCEPTED.into_response());
-    }
-    // Whoever asks: it could leave nothing to go back to.
-    if is_of_scene(&command) {
-        return Err(not_on_it());
     }
     // It is for a card alone, so nothing else can have sent it.
     if is_bound(&command) && card.is_none() {
