@@ -58,6 +58,8 @@ pub struct State {
     pub plays: Option<&'static str>,
     /// The profile has two friends: one with a picture at Steam, and one whose picture is said to be elsewhere.
     pub has_friends: bool,
+    /// The profile is open, nothing is played now, and one of two achievements of the last game was reached.
+    pub has_played: bool,
     /// Steam doesn't take the key any more.
     pub is_key_gone: bool,
     /// What is said in YouTube's chat.
@@ -285,6 +287,20 @@ impl State {
             "/ISteamUser/GetPlayerSummaries/v2/" if self.plays.is_some() => {
                 json!({ "response": { "players": [{ "steamid": ME, "personaname": "Me", "personastate": 1,
                     "communityvisibilitystate": 3, "gameid": "570", "gameextrainfo": self.plays }] } })
+            }
+            "/ISteamUser/GetPlayerSummaries/v2/" if self.has_played => {
+                json!({ "response": { "players": [{ "steamid": ME, "personaname": "Me", "personastate": 1,
+                    "communityvisibilitystate": 3 }] } })
+            }
+            "/IPlayerService/GetRecentlyPlayedGames/v1/" if self.has_played => {
+                json!({ "response": { "total_count": 1, "games": [{ "appid": 570, "name": "Dota 2",
+                    "playtime_2weeks": 60, "playtime_forever": 90 }] } })
+            }
+            "/ISteamUserStats/GetPlayerAchievements/v1/" if self.has_played => {
+                json!({ "playerstats": { "success": true, "achievements": [
+                    { "apiname": "A", "achieved": 1, "unlocktime": 1000, "name": "First" },
+                    { "apiname": "B", "achieved": 0, "unlocktime": 0, "name": "Second" },
+                ] } })
             }
             // A profile that is closed: Steam says 0 for its state, and nothing at all for the rest.
             "/ISteamUser/GetPlayerSummaries/v2/" => json!({ "response": { "players": [{

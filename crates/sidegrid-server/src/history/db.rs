@@ -76,6 +76,8 @@ fn write_three(to: &mut Vec<u8>, three: Three) {
 
 /// Six steps of each value. In a row that is its number and then three numbers for each step.
 type Tens = BTreeMap<u16, [Three; 6]>;
+/// New ones, each with what of it can be there already.
+type NewTens = BTreeMap<u16, [(Three, Option<Three>); 6]>;
 const TEN_SIZE: usize = 2 + 6 * THREE;
 /// One step of each value, and how many it was made of. In a row that is its number, how many, and three numbers.
 type Fives = BTreeMap<u16, (u8, Three)>;
@@ -113,13 +115,13 @@ fn put(db: &Connection, table: &str, start: u64, steps: &[u8]) -> Result<(), Err
 }
 
 /// Puts steps in a row. What it has already stays: a server that was started again adds to the minute it ended in, and a clock that
-/// was put back never says a time twice.
-fn write_tens(db: &Connection, start: u64, new: Tens) -> Result<(), Error> {
+/// was put back never says a time twice. Only the first half of a step that went on makes room for all of it.
+fn write_tens(db: &Connection, start: u64, new: NewTens) -> Result<(), Error> {
     let mut tens = read_tens(&row(db, "tens", start)?);
     for (id, steps) in new {
         let own = tens.entry(id).or_insert([EMPTY; 6]);
-        for (own, new) in own.iter_mut().zip(steps) {
-            if own[1].is_nan() {
+        for (own, (new, was)) in own.iter_mut().zip(steps) {
+            if own[1].is_nan() || was == Some(*own) {
                 *own = new;
             }
         }
@@ -223,7 +225,7 @@ impl Db {
         if self.ids.len() + steps.len() > usize::from(NAMES) {
             free_numbers(&all, &mut self.ids)?;
         }
-        let mut rows = BTreeMap::<u64, Tens>::new();
+        let mut rows = BTreeMap::<u64, NewTens>::new();
         for (name, steps) in steps {
             let Some(id) = number_of(&all, &mut self.ids, name)? else {
                 continue;
@@ -231,8 +233,8 @@ impl Db {
             for step in steps {
                 let start = step.start / TEN_ROW * TEN_ROW;
                 let own = rows.entry(start).or_default().entry(id);
-                let own = own.or_insert([EMPTY; 6]);
-                own[((step.start - start) / STEP) as usize] = [step.low, step.mean, step.high];
+                let own = own.or_insert([(EMPTY, None); 6]);
+                own[((step.start - start) / STEP) as usize] = (step.numbers(), step.was);
             }
         }
         for (start, tens) in rows {
@@ -502,6 +504,7 @@ fn step(start: u64, [low, mean, high]: Three, weight: u32) -> Option<Step> {
         mean,
         high,
         weight,
+        was: None,
     };
     (!mean.is_nan()).then_some(step)
 }

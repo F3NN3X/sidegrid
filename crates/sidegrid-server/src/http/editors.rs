@@ -222,13 +222,16 @@ pub async fn may_put_back(
     caller: &Caller,
     doc: &Doc,
     version: &str,
+    entry: Option<&str>,
 ) -> Result<(), Wrong> {
     if !is_drawn(doc.kind) || !matches!(caller, Caller::Editor { .. }) {
         return Ok(());
     }
     let (doc, version) = (doc.clone(), version.to_string());
+    let entry = entry.map(str::to_string);
     let look = move |store: &Store| {
-        let gone = serde_json::from_slice(&store.thrown_away(&doc, &version)?);
+        let gone = store.thrown_away(&doc, &version, entry.as_deref())?;
+        let gone = serde_json::from_slice(&gone);
         Ok(gone.is_ok_and(|doc| !carries_with(&doc, &store.within(shared_parts))))
     };
     match Arc::clone(shared).files(look).await? {

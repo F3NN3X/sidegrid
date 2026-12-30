@@ -10,7 +10,7 @@ import { wornOn } from "../draw/one.ts";
 import { lastOpen, ownOf } from "../draw/own.ts";
 import { asUse, placesOfWidget, unsureOf } from "../draw/used.ts";
 import { isEditor } from "../editor.ts";
-import { forget, remove, takeBack, useDeleted } from "../files/deleted.ts";
+import { askedAbout, forget, OTHER, remove, takeBack, useDeleted } from "../files/deleted.ts";
 import { removeShared } from "../files/deleted-shared.ts";
 import { idOf } from "../files/own.ts";
 import { MINE } from "../files/whole.ts";
@@ -66,7 +66,7 @@ const LACKS: Partial<Record<Around["lacks"][string], string>> = {
 /** What is asked: about a new one of the user's own, or about one that goes. `seen`: what there was when that was asked. */
 type Question =
   | { is: "copy"; name: string; title: string }
-  | { is: "delete"; name: string; title: string; seen: Around }
+  | { is: "delete"; name: string; title: string; seen: Around; version?: string }
   | { is: "delete-shared"; id: string; title: string }
   | { is: "export"; name: string }
   | { is: "put"; thing: Thing };
@@ -146,10 +146,12 @@ function All({ around, asked: address, brought, gone, goneShared }: AllProps) {
     choose(name);
     if (kind !== undefined) go("widgets");
   };
-  const deleteIt = async (name: string, title: string, seen: Around) => {
+  const deleteIt = async (name: string, title: string, seen: Around, version?: string) => {
     ask(undefined);
     setFailed(undefined);
-    const why = await remove("widgets", name, title, seen);
+    const why = await remove("widgets", name, title, seen, version);
+    // Another window saved it since: the user is asked about that one.
+    if (why === OTHER) return askDelete(name, title, true);
     // The details give the focus back to the tile, which can be far down. Only after that is what was said brought into view.
     flushSync(() => {
       setFailed(why);
@@ -159,14 +161,16 @@ function All({ around, asked: address, brought, gone, goneShared }: AllProps) {
   };
   /** `isSure`: it is asked also when nothing has it. */
   const askDelete = async (name: string, title: string, isSure = false) => {
-    const seen = await withScreensNow(around);
-    if (!seen) {
-      setFailed(`Couldn't delete ${title}. Check the server and try again.`);
+    const [seen, now] = await Promise.all([withScreensNow(around), askedAbout("widgets", name, around)]);
+    // What nobody could read isn't asked about: the answer would be for whatever is there then.
+    if (!seen || now.why) {
+      setFailed(`Couldn't delete ${title}. ${now.why ?? "Check the server and try again."}`);
       return middle.current?.closest("main")?.scrollTo(0, 0);
     }
     const isUsed = placesOfWidget(seen, name).length > 0 || unsureOf(seen).length > 0;
-    if (isUsed || isSure) ask((open) => open ?? { is: "delete", name, title, seen });
-    else void deleteIt(name, title, seen);
+    const [called, version] = [now.title ?? title, now.version];
+    if (isUsed || isSure) ask((open) => open ?? { is: "delete", name, title: called, seen, version });
+    else void deleteIt(name, called, seen, version);
   };
   const deleteAsked = useRef(askDelete);
   deleteAsked.current = askDelete;
@@ -369,7 +373,7 @@ function All({ around, asked: address, brought, gone, goneShared }: AllProps) {
           around={question.seen}
           uses={placesOfWidget(question.seen, question.name).map(asUse)}
           say="Cards on these pages will be blank until the widget is restored."
-          onYes={() => void deleteIt(question.name, question.title, question.seen)}
+          onYes={() => void deleteIt(question.name, question.title, question.seen, question.version)}
           onNo={() => ask(undefined)}
         />
       )}

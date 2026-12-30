@@ -2,6 +2,15 @@
 
 ## Next
 
+- Calendar: the first date of a series that lists its dates is gone when it was cancelled or moved, also when the series has no rule for its repeats. It was still shown, and could be the next appointment.
+- Calendar: an appointment with a length in hours, such as two hours over the night the clocks change, ends when those hours are over. It was gone an hour early in spring and stayed an hour too long in autumn.
+- Calendar: a series in another time zone that ends on a day keeps its last appointment. It could be missing, because the day ended at midnight on this PC.
+- OBS: the microphone level is empty when OBS has no input of the name you chose, for example after you renamed it. It showed 0, as if it was quiet.
+- OBS: the bitrate of the stream is empty for a moment after OBS connected to the service again. It showed the one from before.
+- Steam: the achievements of the last game you played show up on a page with nothing else from Steam on it. They stayed empty while no game ran.
+- Steam: when you start another game, the picture of the last achievement no longer stays that of the game before.
+- When a service such as Twitch asks Sidegrid to wait, it waits that long. Another request that was still under way could end the wait.
+- If Windows can't tell whether Sidegrid runs already, it says so and doesn't start. It could run twice on the same data.
 - A scene can run by itself while something is true, such as while you stream, and go back when it is over. Choose it under **Run by itself when** in the scene. It changes only sound, lights and the wallpaper, and never turns a microphone on.
 - Sidegrid remembers how your monitors are arranged: which are on, where each one is, its size, refresh rate and rotation. Put an arrangement back in Screens, or with a step of a scene. Every monitor then asks **Keep this?**, and without an answer all is as before after 15 seconds. Turn on **Let scenes change monitors and wallpaper** in Settings › Safety first: it is the switch for the wallpaper, under a new name.
 - When you reload Studio in a browser, or close its tab, with something that isn't saved, such as changes to a widget that isn't yours, the browser asks first. It was gone without a word.
@@ -20,6 +29,13 @@
 - When another player starts and Windows can't read what it plays, the track of the one before goes away.
 - The playback position keeps up with podcasts and videos that you play faster or slower.
 - Wave Link sends no levels of its mixes any more once no page shows them.
+- A backup made at the moment a screen is saved always has that screen. A scheduled backup could leave it out without saying so.
+- When a package can't be removed because one of its files is in use, its connections and saved keys stay too. They are deleted once the package is gone, also if Sidegrid stops in between.
+- Before you restore a backup, Studio says what really happens to your displays: those that aren't in the backup are removed and have to be paired again. It also says when editing from other PCs is turned off.
+- A backup file from a PC without any connections no longer unpairs Rust Panel on this PC.
+- After a quick restart, the graphs of an hour and longer keep a peak from just after it.
+- **Undo** after deleting brings back exactly what you deleted, also when you deleted another copy of it since and its name is taken.
+- If another window changes a widget or a theme while Studio asks whether to delete it, Studio asks again about the new one.
 
 ## 2026.1230.2, 30 December 2026
 

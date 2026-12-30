@@ -169,15 +169,18 @@ impl Spot {
         (!time.is_zero()).then_some(Left { time, asked: true })
     }
 
+    /// A wait that the host said the time of and that is still on is made no shorter by this.
     fn failed(&mut self, asked: Option<Duration>, longest: Duration) {
+        let now = Instant::now();
         self.failures = self.failures.saturating_add(1);
         let wait = FIRST_WAIT
             .saturating_mul(1u32 << self.failures.min(8).saturating_sub(1))
             .max(asked.unwrap_or_default())
             .min(longest);
-        self.not_before = Some(Instant::now() + wait);
-        self.named = asked.map(|asked| Instant::now() + asked.min(longest));
-        self.asked = false;
+        let before = self.named.filter(|at| *at > now);
+        self.named = before.max(asked.map(|asked| now + asked.min(longest)));
+        self.not_before = self.named.max(Some(now + wait));
+        self.asked = before.is_some();
     }
 }
 
@@ -440,7 +443,9 @@ impl Net {
             Err((Fail::Wait(_) | Fail::Refused(_) | Fail::Certificate(_), _)) => {}
             Ok(_) => {
                 spots.remove(&address);
-                if let Some(origin) = hosts.get_mut(&host) {
+                // One that was sent before the host asked to wait says nothing of that.
+                let origin = hosts.get_mut(&host);
+                if let Some(origin) = origin.filter(|origin| origin.held.named().is_none()) {
                     origin.held = Spot::default();
                 }
             }
@@ -452,7 +457,7 @@ impl Net {
                 };
                 let spot = &mut hosts.entry(host).or_default().held;
                 spot.failed(held.asked, longest);
-                spot.asked = !held.no_connection;
+                spot.asked |= !held.no_connection;
             }
             // Who asks at its own pace waits for no address, so none is kept: a plugin can make up any number of them.
             Err((Fail::Error(_), _)) if pace == Pace::Own => {}

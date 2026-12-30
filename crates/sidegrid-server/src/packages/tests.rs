@@ -163,6 +163,7 @@ fn a_stop_at_any_moment_leaves_the_old_one_or_the_new_one() {
                 word: offer
                     .as_ref()
                     .and_then(|o| Some(said(&o.change.new.as_ref()?.file))),
+                connections: false,
             };
             let (is_leaving, new_record) = (mark.data.is_some(), mark.new.clone());
             let marks = Marks::from([(ID.to_string(), mark)]);
