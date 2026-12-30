@@ -9227,6 +9227,17 @@
     "max": {
      "$ref": "#/$defs/Bound"
     },
+    "step": {
+     "anyOf": [
+      {
+       "type": "number",
+       "minimum": 0.001
+      },
+      {
+       "$ref": "#/$defs/ValueName"
+      }
+     ]
+    },
     "levels": {
      "$ref": "#/$defs/Levels"
     },
@@ -9539,6 +9550,16 @@
      ]
     },
     "full": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "$ref": "#/$defs/ValueName"
+      }
+     ]
+    },
+    "reload": {
      "anyOf": [
       {
        "type": "boolean"
