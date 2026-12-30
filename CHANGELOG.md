@@ -93,7 +93,7 @@
 
 New in Sidegrid
 
-This is the first version of Sidegrid that is no beta. It replaces InfoPanel Studio and was written from scratch. It can't open what you made in InfoPanel Studio. Your old files stay on your PC, and you can go back. Read "Coming from InfoPanel Studio" in Help before you install, and don't uninstall the old app first: https://sidegrid.themely.dev/docs/coming-from-infopanel-studio
+This is the first stable release of Sidegrid. It replaces InfoPanel Studio and was written from scratch. It can't open what you made in InfoPanel Studio. Your old files stay on your PC, and you can go back. Read "Coming from InfoPanel Studio" in Help before you install, and don't uninstall the old app first: https://sidegrid.themely.dev/docs/coming-from-infopanel-studio
 
 What you get:
 

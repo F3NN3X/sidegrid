@@ -9,7 +9,7 @@ It has a few words of its own:
 - A **value** is one piece of data, such as CPU temperature or the current track. See [Values and where they come from](values.md).
 - A **widget** shows information or provides controls. Each copy you add to a page appears on a card. See [Widgets](widgets.md).
 - A **page** is one view of a screen. Arrange its cards on a grid.
-- A **screen** is a saved design with one or more pages that share a size and theme.
+- A **screen** is a saved design with one or more pages of the same size. Each page uses the screen's theme or one of its own.
 - A **display** shows a screen in a Sidegrid window, Rust Panel or a browser. See [Displays](displays.md).
 
 To begin, make [your first screen](first-screen.md).
