@@ -367,6 +367,9 @@ pub fn set(
                 } else if trip.is_to_sign_in(trip::SERVICES, rules.as_ref(), &way) {
                     why = Refused::SignIn;
                 }
+                if !is_allowed {
+                    trip.refused(&way);
+                }
                 kind = match (way.is_sent, way.is_pressed) {
                     (true, _) => "page (sent on)",
                     (false, true) => "page (pressed)",

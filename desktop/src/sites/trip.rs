@@ -13,7 +13,7 @@ pub const SERVICES: &[Service] = &[("https://accounts.google.com", &["youtube.co
 
 /// How long it may take. It is silent, so it needs no more than a few pages.
 const LASTS: Duration = Duration::from_secs(10);
-/// So many in a row, until there was none for so long: a page and a service that send each other for ever are stopped.
+/// So many in a row, each sooner than this after the one before: a page and a service that send each other for ever are stopped.
 const MOST: u32 = 5;
 const REST: Duration = Duration::from_secs(60);
 
@@ -48,7 +48,7 @@ pub struct Trip {
     back: RefCell<String>,
     /// The way that was allowed last, and to where.
     last: RefCell<(u64, String)>,
-    /// The service wanted the user, so there is no other trip until they did something.
+    /// The service wanted the user or never came to an end, so there is no other trip until they did something.
     has_stayed: Cell<bool>,
     many: Cell<(u32, Option<Instant>)>,
     covers: RefCell<Option<Covers>>,
@@ -119,11 +119,19 @@ impl Trip {
         rules.is_some_and(|rules| is_service(all, rules, &self.from(way), &way.to))
     }
 
-    /// Who sends it there: the address before on the same way, or else the page that is open.
+    /// The page was told no. Whoever is there can still send it on, and that is nobody the user allowed.
+    pub fn refused(&self, way: &Way) {
+        *self.last.borrow_mut() = (way.id, String::new());
+    }
+
+    /// Who sends it there: the address before on the same way, or else the page that is open. Empty: one that was refused, or nobody knows.
     fn from(&self, way: &Way) -> String {
         let last = self.last.borrow();
-        let is_last = way.is_sent && last.0 == way.id;
-        if is_last { &last.1 } else { &way.open }.clone()
+        match way.is_sent {
+            true if last.0 == way.id => last.1.clone(),
+            true => String::new(),
+            false => way.open.clone(),
+        }
     }
 
     fn takes(&self, way: &Way) {
@@ -135,21 +143,21 @@ impl Trip {
 
     fn is_one_more(&self) -> bool {
         let (many, last) = self.many.get();
-        let many = if last.is_some_and(|last| last.elapsed() < REST) {
-            many
-        } else {
-            0
-        };
-        if many < MOST {
-            self.many.set((many + 1, Some(Instant::now())));
+        let is_in_a_row = last.is_some_and(|last| last.elapsed() < REST);
+        let many = if is_in_a_row { many } else { 0 };
+        if many >= MOST {
+            // For good, or it would go on with so many a minute.
+            self.has_stayed.set(true);
+            return false;
         }
-        many < MOST
+        self.many.set((many + 1, Some(Instant::now())));
+        true
     }
 
     /// A page is there, or this way ended without one. `is_home`: the page that is open now is one of the card's own. Whether that was the
     /// end of a trip.
     pub fn ends(&self, id: u64, is_home: bool) -> bool {
-        let is_over = is_home && self.away.get().is_some_and(|away| away.id == id);
+        let is_over = is_home && self.is_on_way(id);
         if is_over {
             self.away.set(None);
             if let Some(covers) = &*self.covers.borrow() {
@@ -167,6 +175,11 @@ impl Trip {
         }
         self.has_stayed.set(true);
         Some(self.back.borrow().clone())
+    }
+
+    /// Whether it is this way that it took last.
+    pub fn is_on_way(&self, id: u64) -> bool {
+        self.away.get().is_some_and(|away| away.id == id)
     }
 
     /// Whether this is the page that was open before the trip.
@@ -290,6 +303,19 @@ mod tests {
         assert!(!trip.may(SERVICES, Some(&own), &way(2, music, RENEWS)));
         assert!(!trip.may(SERVICES, Some(&own), &sent(2, music, RENEWS)));
 
+        // One that was refused sends it on all the same, before or after the page is told so.
+        let evil = "https://evil.example/";
+        let pressed = Way {
+            is_pressed: true,
+            ..way(5, VIDEO, evil)
+        };
+        trip.refused(&pressed);
+        assert!(!trip.may(SERVICES, Some(&own), &sent(5, VIDEO, RENEWS)));
+        assert!(!trip.may(SERVICES, Some(&own), &sent(6, VIDEO, RENEWS)));
+        trip.goes(&way(7, VIDEO, "https://www.youtube.com/redirect"));
+        trip.refused(&sent(7, VIDEO, evil));
+        assert!(!trip.may(SERVICES, Some(&own), &sent(7, VIDEO, RENEWS)));
+
         // On its way it goes to no stranger either.
         assert!(trip.may(SERVICES, Some(&own), &way(3, VIDEO, RENEWS)));
         let away = way(4, RENEWS, "https://evil.example/");
@@ -327,6 +353,10 @@ mod tests {
         assert!((0..u64::from(MOST)).all(goes) && !goes(9));
         let before = Instant::now().checked_sub(REST).expect("a while ago");
         trip.many.set((MOST, Some(before)));
-        assert!(goes(10));
+        assert!(!goes(10), "also after a rest");
+        trip.anew();
+        assert!(goes(11));
+        trip.many.set((MOST, Some(before)));
+        assert!(goes(12), "those were long ago, and it wasn't stopped");
     }
 }
