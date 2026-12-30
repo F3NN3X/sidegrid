@@ -302,6 +302,11 @@ export class Doc<T extends object> {
     return !hasOthers && !hasGone;
   }
 
+  /** The version of the file that is known here, as its ETag has it. None: there is no file, or nobody knows. */
+  version(): string | undefined {
+    return this.#saved?.version;
+  }
+
   /** Saves what waits, without waiting for more. Whether everything is saved then. */
   async flush(): Promise<boolean> {
     this.#due = 0;

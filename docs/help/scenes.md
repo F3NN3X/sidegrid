@@ -7,7 +7,7 @@ A scene is several actions with one name, such as **Start streaming**: unmute th
 1. Select **New scene**, and give it a name. An icon is optional.
 2. Select **Choose action**, and then **Next action** for each further step.
 3. Open a step to change it. **Wait first** waits so many seconds before it, up to 60.
-4. Select **Try it**. It lists the steps and asks first, because it does everything for real. **Stop** ends a scene that is running.
+4. Select **Try it**. It lists the steps and asks first, because it does everything for real. If the scene changes before it starts, you see the new steps and are asked again. **Stop** ends a scene that is running.
 
 Mute, record and the like have **Set to**. Choose **On** or **Off** in a scene, so that it always ends the same way, whatever was on before.
 

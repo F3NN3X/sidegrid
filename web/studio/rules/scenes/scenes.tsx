@@ -9,6 +9,7 @@ import { useAround } from "../../draw/around.ts";
 import { type AsDisplay, useDrawn } from "../../draw/drawn.ts";
 import { Old } from "../../draw/where.tsx";
 import type { Doc } from "../../files/document.ts";
+import { same } from "../../files/parts.ts";
 import { troubleOf } from "../../files/trouble.ts";
 import { useFile } from "../../files/use.ts";
 import { FormProvider, useFormAround } from "../../form/around.tsx";
@@ -27,7 +28,7 @@ import { Tabs } from "../tabs.tsx";
 import { UndoButtons, useUndo } from "../undo.tsx";
 import { addScene, idOf, MOST, NONE, needsDisplay, pagesOf, removeScene } from "./changes.ts";
 import { aboutOf, SceneEditor } from "./editor.tsx";
-import { back, run, type Stand, stop, useStands } from "./now.ts";
+import { back, CHANGED, run, type Stand, stop, useStands } from "./now.ts";
 
 const USUAL: AsDisplay = {};
 /** What runs one. */
@@ -193,7 +194,7 @@ function One({ scene, file, stand }: { scene: Scene; file: Doc<Scenes>; stand: S
 function Try({ scene, file, stand }: { scene: Scene; file: Doc<Scenes>; stand: Stand }) {
   const displays = useDisplays();
   const [why, setWhy] = useState<string>();
-  const [asked, setAsked] = useState<{ on?: { id: string; title: string } }>();
+  const [asked, setAsked] = useState<{ on?: { id: string; title: string }; isAgain?: boolean }>();
   const all = Array.isArray(displays) ? displays.filter(({ connections }) => connections > 0) : [];
   const isShown = needsDisplay(scene);
   const ask = (on = all.at(0)) => {
@@ -201,11 +202,20 @@ function Try({ scene, file, stand }: { scene: Scene; file: Doc<Scenes>; stand: S
     setAsked({ on });
   };
   const begin = async () => {
-    const on = asked?.on?.id;
+    const on = asked?.on;
     setAsked(undefined);
-    // The server runs the one that is saved.
-    if (await file.flush()) setWhy(await run(scene.id, on));
-    else setWhy("The scene isn't saved, so it wasn't run.");
+    // The server runs the one that is saved. That has to be the one that was seen here.
+    if (!(await file.flush())) return setWhy("The scene isn't saved, so it wasn't run.");
+    const isSame = same(
+      file.state().doc?.scenes.find(({ id }) => id === scene.id),
+      scene,
+    );
+    const why = isSame ? await run(scene.id, on?.id, file.version()) : CHANGED;
+    if (why !== CHANGED) return setWhy(why);
+    // No file has this version, so it is read again.
+    file.told("?");
+    await file.flush();
+    setAsked({ on, isAgain: true });
   };
   const isOff = scene.steps.length === 0 || (isShown && all.length === 0);
   const tip = isShown && all.length === 0 ? "Connect a display first" : "Runs all steps now";
@@ -240,6 +250,7 @@ function Try({ scene, file, stand }: { scene: Scene; file: Doc<Scenes>; stand: S
         <Ask
           scene={scene}
           on={isShown ? asked.on?.title : undefined}
+          isAgain={asked.isAgain}
           onRun={begin}
           onClose={() => setAsked(undefined)}
         />
@@ -248,7 +259,16 @@ function Try({ scene, file, stand }: { scene: Scene; file: Doc<Scenes>; stand: S
   );
 }
 
-function Ask({ scene, on, onRun, onClose }: { scene: Scene; on?: string; onRun: () => void; onClose: () => void }) {
+interface AskProps {
+  scene: Scene;
+  on?: string;
+  /** Its steps are others than those that were said yes to. */
+  isAgain?: boolean;
+  onRun: () => void;
+  onClose: () => void;
+}
+
+function Ask({ scene, on, isAgain, onRun, onClose }: AskProps) {
   const around = useFormAround();
   const foot = (
     <>
@@ -260,6 +280,7 @@ function Ask({ scene, on, onRun, onClose }: { scene: Scene; on?: string; onRun: 
   );
   return (
     <Dialog title={`Run ${scene.title} now?`} foot={foot} onClose={onClose}>
+      {isAgain && <Note kind="alert">The scene changed, so it wasn't run. Check the steps again.</Note>}
       <p>{on === undefined ? "These steps are done for real:" : `These steps are done for real, on ${on}:`}</p>
       <ol>
         {scene.steps.map((step, at) => {

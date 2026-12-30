@@ -31,6 +31,12 @@
       "type": "boolean",
       "description": "It was held, or touched twice, as the command asks."
     },
+    "seen": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "description": "For scenes.run: the version of the scenes, as their ETag has it, whose steps the user saw and confirmed. When they are another one by now, nothing is run and the answer is `changed`."
+    },
     "finger": {
       "type": "string",
       "enum": [

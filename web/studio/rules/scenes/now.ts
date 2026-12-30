@@ -48,19 +48,24 @@ export function useStands(): (id: string) => Stand {
   return (id) => stands.get(id) ?? (all ? UNSAVED : UNKNOWN);
 }
 
+/** It wasn't run: its steps are others than those that were confirmed. */
+export const CHANGED = "changed";
+
 async function ask(display: string | undefined, body: object): Promise<string | undefined> {
   const query = display === undefined ? "" : `?display=${encodeURIComponent(display)}`;
   try {
     const answer = await send("POST", `/api/do${query}`, body);
-    return answer.ok ? undefined : ((await answer.json()) as WireError).error.say;
+    if (answer.ok) return undefined;
+    const { error } = (await answer.json()) as WireError;
+    return error.code === CHANGED ? CHANGED : error.say;
   } catch {
     return "Server not responding. Check that Sidegrid is running.";
   }
 }
 
-/** Runs it for somebody who saw its steps and said yes to them. Gives why it came to nothing. */
-export const run = (id: string, display: string | undefined) =>
-  ask(display, { do: RUN, with: { [SCENE]: id }, confirmed: true });
+/** Runs it for somebody who saw its steps, as they are in that version, and said yes to them. Gives why it came to nothing. */
+export const run = (id: string, display: string | undefined, seen: string | undefined) =>
+  ask(display, { do: RUN, with: { [SCENE]: id }, confirmed: true, seen });
 
 /** Puts back what it changed. */
 export const back = (id: string) => ask(undefined, { do: BACK, with: { [SCENE]: id } });

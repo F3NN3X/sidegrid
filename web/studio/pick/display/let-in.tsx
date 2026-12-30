@@ -23,6 +23,9 @@ const WAYS = {
   [REMOTE]: { path: "/api/remotes/pair", word: "The remote", usual: "Stream Deck" },
   [EDITOR]: { path: "/api/editors/pair", word: "The PC", usual: "Laptop" },
 };
+/** One that is there comes back. Its id can be the name of another way, as of a display that was called Remote. */
+const AGAIN = "display:";
+export const again = (id: string) => AGAIN + id;
 const isWay = (kind: string): kind is keyof typeof WAYS => Object.hasOwn(WAYS, kind);
 /** Where the page of a display is, on this PC. */
 export const PAGE = `http://localhost:${location.port}/`;
@@ -35,7 +38,7 @@ export const READS = {
 
 interface Props {
   displays: WireDisplays["displays"];
-  /** The display that is to come back, or REMOTE. Left out: a new display. */
+  /** The display that is to come back, as `again` says it, or REMOTE. Left out: a new display. */
   which?: string;
   /** What a new display can show. The first one is chosen already. Left out: it isn't asked. */
   screens?: readonly { value: string; title: string }[];
@@ -71,7 +74,7 @@ export function LetIn({ displays, which, screens = [], others, editors, onClose,
     const body = {
       code: typed.get("code"),
       ...(title && { title }),
-      ...(!isNew && { display: kind }),
+      ...(!isNew && { display: kind.slice(AGAIN.length) }),
       ...(kind === NEW && screen && { screen }),
       ...(kind === REMOTE && { reads: typed.has("reads") }),
     };
@@ -155,7 +158,7 @@ export function LetIn({ displays, which, screens = [], others, editors, onClose,
             onChange={(event) => setKind(event.target.value)}
             options={[
               { value: NEW, title: "A new display" },
-              ...displays.map((display) => ({ value: display.id, title: `${display.title}, again` })),
+              ...displays.map((display) => ({ value: again(display.id), title: `${display.title}, again` })),
               { value: REMOTE, title: "A remote, such as a Stream Deck" },
               ...(editors ? [{ value: EDITOR, title: "PC with editing access" }] : []),
             ]}

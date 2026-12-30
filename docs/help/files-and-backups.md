@@ -43,6 +43,8 @@ Scheduled backups are on the same drive as Sidegrid. Now and then, use **Downloa
 1. In Settings › Backups, select **Restore…** beside the backup. For a file from another PC, select **Browse…** first.
 2. Review the data that will be replaced, then select **Restore**.
 
+When your latest changes aren't saved yet, **Restore** and **Back up now** stop and say so. Try again in a moment, or go on without those changes.
+
 Sidegrid first makes a backup of how it is now, so you can go back. **Safety** and the backup schedule stay as they are now.
 
 An older backup from this PC can turn on **Let other devices connect** again. The review says so before you restore it.

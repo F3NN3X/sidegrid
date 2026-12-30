@@ -125,7 +125,10 @@ function File({ id, label, now, isReadOnly, isWhole, check, over, give, line, he
     setWhy(undefined);
     try {
       for (;;) {
-        const { text = "", base = "" } = typing.typedIn(id) ?? {};
+        const typed = typing.typedIn(id);
+        // Undone meanwhile: nothing is left to save.
+        if (!typed || !typing.isTyped(id)) return;
+        const { text, base } = typed;
         const found = await check(text);
         if (!isOpen.current) return;
         // Typed on meanwhile.

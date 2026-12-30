@@ -13,6 +13,12 @@
 - The window of Studio opens whole on its monitor after you choose a larger display scale in Windows.
 - A display that couldn't load its screen tries again every 3 seconds. It could stay empty until the screen changed or the page was loaded again.
 - When another page comes while your finger is down, the swipe you began no longer turns that page too.
+- **Back up now** and **Restore** stop when your latest changes couldn't be saved, and say so. You can still go on without them. A restore dropped such a change to a setting without a word.
+- **Pair again** works for a display that is called Remote or Editor. It let the device in as a remote, or gave it editing access.
+- When you close **Save as theme** while it is still saving, the new theme is kept and nothing wears it. It could end up on the page you went to.
+- Undoing what you typed in a widget's **Text view** while it is being saved no longer keeps Studio checking the file without end.
+- What you type in a connection while you sign in to it in the browser stays there when the sign-in is over. While it is being saved, its fields wait.
+- **Try it** runs only the steps you saw. When the scene changed in the meantime, Studio shows the new steps and asks again.
 
 ## 2026.1230.2, 30 December 2026
 

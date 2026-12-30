@@ -107,8 +107,8 @@ export function ConnectionDetails({ open, known, list, onOpen, onOther, onGone, 
   return (
     <>
       <ConnectionForm
-        // Another form when signing in begins or ends: what is saved is another one then too.
-        key={`${open.id ?? "new"} ${kind.for} ${open.begun} ${saved?.signIn}`}
+        // Another form when signing in begins: all that was typed is saved by then. When it ends it stays, with what was typed since.
+        key={`${open.id ?? "new"} ${kind.for} ${open.begun}`}
         kind={kind}
         saved={saved}
         onDone={() => {

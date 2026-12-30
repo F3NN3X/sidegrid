@@ -123,13 +123,13 @@ function Opened({ id, page: asked, brought, around, screens }: Props) {
   const [asksBack, setKeepsBack] = useState<boolean>();
   const [part, setPart] = useState<PartName>();
   const [asks, setAsks] = useState<Asks>();
-  /** A theme that was just made, and is worn or tried as soon as it is listed. */
-  const [coming, setComing] = useState<{ name: string; isTried: boolean; said?: string }>();
+  /** A theme that was just made, and is worn or tried as soon as it is listed. `on`: what wears it, whatever is open by then. */
+  const [coming, setComing] = useState<{ name: string; said?: string; on?: { where: Where; page: string } }>();
   /** The details have the focus next: what was pressed in them is gone. */
   const takesFocus = useRef(false);
   useEffect(() => {
     if (brought === undefined) return;
-    setComing({ name: brought, isTried: true });
+    setComing({ name: brought });
     replace("theme", id, asked ?? "");
   }, [brought, id, asked]);
 
@@ -202,13 +202,13 @@ function Opened({ id, page: asked, brought, around, screens }: Props) {
   useEffect(() => {
     if (!coming || !page || !around.themes.get(coming.name)?.doc) return;
     setComing(undefined);
-    if (coming.isTried) {
+    if (!coming.on) {
       setPart(undefined);
       return setTried({ use: coming.name });
     }
     steps.change(
       file,
-      change(where, page.id, (now) => ({ ...now, use: coming.name })),
+      change(coming.on.where, coming.on.page, (now) => ({ ...now, use: coming.name })),
     );
     redraw();
     if (coming.said) say(coming.said);
@@ -365,7 +365,7 @@ function Opened({ id, page: asked, brought, around, screens }: Props) {
           onMade={({ name, lacks }, title) => {
             setAsks(undefined);
             if (lacks) say(`Saved ${title} without these changes. ${lacks}`);
-            else setComing({ name, isTried: false, said: `Saved and applied ${title}.` });
+            else setComing({ name, said: `Saved and applied ${title}.`, on: { where, page: page.id } });
           }}
         />
       )}
@@ -393,7 +393,7 @@ function Opened({ id, page: asked, brought, around, screens }: Props) {
         <Agent
           own={asks === "agent" ? { name: choice.use, title: theming.title } : undefined}
           around={around}
-          onMade={(name) => setComing({ name, isTried: true })}
+          onMade={(name) => setComing({ name })}
           onClose={() => setAsks(undefined)}
         />
       )}

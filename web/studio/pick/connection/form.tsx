@@ -384,29 +384,32 @@ export function ConnectionForm(props: {
           </Group>
         )}
         <Group>
-          {kind.place ? (
-            <Search now={place?.place} onChoose={setPlace} />
-          ) : (
-            <Field label="Name">
-              <Text name="title" defaultValue={saved?.title} placeholder={kind.title} maxLength={60} />
-            </Field>
-          )}
-          {kind.address && (
-            <Field label={isLink ? "Link" : "Address"} hint={isLink && KEPT}>
-              <Text
-                name="address"
-                type={isLink ? "password" : "text"}
-                defaultValue={isLink ? undefined : (shortened(saved?.address) ?? kind.default)}
-                placeholder={isLink && saved && !isLost(saved, "address") ? "Kept" : kind.example}
-                maxLength={2000}
-                autoComplete={isLink ? "new-password" : "off"}
-              />
-            </Field>
-          )}
-          {askedOf(kind, (id) => chosen[id] ?? before(kind, saved, id)).map((field) =>
-            kind.place && field.id === "place" ? null : <Filled key={field.id} field={field} saved={saved} />,
-          )}
-          {shown && <Certificate key={shown} shown={shown} before={saved?.certificate} />}
+          {/* What is on its way was read already: what would be typed now goes nowhere. */}
+          <fieldset className={styles.fields} disabled={doing === "other"}>
+            {kind.place ? (
+              <Search now={place?.place} onChoose={setPlace} />
+            ) : (
+              <Field label="Name">
+                <Text name="title" defaultValue={saved?.title} placeholder={kind.title} maxLength={60} />
+              </Field>
+            )}
+            {kind.address && (
+              <Field label={isLink ? "Link" : "Address"} hint={isLink && KEPT}>
+                <Text
+                  name="address"
+                  type={isLink ? "password" : "text"}
+                  defaultValue={isLink ? undefined : (shortened(saved?.address) ?? kind.default)}
+                  placeholder={isLink && saved && !isLost(saved, "address") ? "Kept" : kind.example}
+                  maxLength={2000}
+                  autoComplete={isLink ? "new-password" : "off"}
+                />
+              </Field>
+            )}
+            {askedOf(kind, (id) => chosen[id] ?? before(kind, saved, id)).map((field) =>
+              kind.place && field.id === "place" ? null : <Filled key={field.id} field={field} saved={saved} />,
+            )}
+            {shown && <Certificate key={shown} shown={shown} before={saved?.certificate} />}
+          </fieldset>
           {kind.to && <p className={styles.about}>What you fill in is sent to {kind.to}, and nowhere else.</p>}
         </Group>
         <Group>

@@ -63,10 +63,13 @@ const isNew = async (answer: Response) => {
   return undefined;
 };
 
-/** What this window hasn't saved goes in it too. */
-export const make = () =>
+/** Why neither is done: what this window has isn't saved. Whoever asks can go on without it. */
+export const NOT_SAVED = "Your latest changes aren't saved yet.";
+
+/** What this window hasn't saved goes in it too. `without`: the user said that it needn't. */
+export const make = (without = false) =>
   during("make", async () => {
-    await files.flush();
+    if (!(await files.flush()) && !without) return NOT_SAVED;
     return isNew(await ask("/api/backups", { method: "POST" }));
   });
 
@@ -96,10 +99,10 @@ export const saveElsewhere = (backup: WireBackupFile) =>
 
 const UNKNOWN = "Server disconnected during restore. Check your screens and backups before retrying.";
 
-/** The user has seen what is in it and what isn't. */
-export const restore = (backup: WireBackupFile) =>
+/** The user has seen what is in it and what isn't. `without`: also that what isn't saved is lost. */
+export const restore = (backup: WireBackupFile, without = false) =>
   during("restore", async () => {
-    await files.flush();
+    if (!(await files.flush()) && !without) return NOT_SAVED;
     const answer = await send("POST", `${pathOf(backup)}/restore`, { accept: true }).catch(() => undefined);
     if (!answer) return UNKNOWN;
     if (!answer.ok) {

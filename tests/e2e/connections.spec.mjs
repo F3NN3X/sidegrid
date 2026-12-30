@@ -140,6 +140,9 @@ test("signing in shows where to go, and waits for it", async ({ page }) => {
   await row.getByRole("button", { name: "YouTube" }).click();
   await expect(link).toHaveAttribute("href", href);
 
+  // What is typed while it waits is there when it is over.
+  await form.getByLabel("Name").fill("Mine");
+
   const state = new URL(await link.getAttribute("href")).searchParams.get("state");
   const back = new URL("/sign-in/back", server.display());
   expect((await page.request.get(back.href)).status()).toBe(400);
@@ -152,6 +155,8 @@ test("signing in shows where to go, and waits for it", async ({ page }) => {
   expect(said.url()).toBe(new URL("/sign-in/done", server.display()).href);
   await expect(row).toContainText("Google sign-in cancelled. Sign in again to connect.");
   await expect(link).toBeHidden();
+  await expect(form.getByLabel("Name")).toHaveValue("Mine");
+  await form.getByLabel("Name").fill("YouTube");
 
   // Again: what was typed is kept, though nobody is signed in.
   await form.getByRole("button", { name: "Sign in" }).click();

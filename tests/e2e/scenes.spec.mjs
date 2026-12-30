@@ -92,6 +92,22 @@ test("a scene made in the studio is on the widget of a display, and its button r
   await press();
   await expect(display.locator('.stage[data-page="film"]')).toBeVisible();
 
+  // What was confirmed is what is run: changed by another window in between, it is asked again.
+  const [other] = structuredClone(scenes.scenes);
+  other.steps[0].do.page = "main";
+  const changesFirst = async (route) => {
+    await change("/api/files/scenes", { ...scenes, scenes: [other] });
+    await route.continue();
+  };
+  await page.route("**/api/do*", changesFirst, { times: 1 });
+  await page.getByRole("button", { name: "Try it" }).click();
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText("The scene changed");
+  await expect(page.getByRole("dialog").getByRole("listitem")).toHaveText(["Opens Main (Desk)"]);
+  await expect(display.locator('.stage[data-page="film"]')).toBeVisible();
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await expect(display.locator('.stage[data-page="main"]')).toBeVisible();
+
   // One that runs is stopped where it was begun.
   scenes.scenes[0].steps = [{ do: { do: "screen.next" }, wait: 60 }];
   await change("/api/files/scenes", scenes);

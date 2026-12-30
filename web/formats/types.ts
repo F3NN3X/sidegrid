@@ -10999,6 +10999,10 @@ export interface WireDo {
    */
   confirmed?: boolean;
   /**
+   * For scenes.run: the version of the scenes, as their ETag has it, whose steps the user saw and confirmed. When they are another one by now, nothing is run and the answer is `changed`.
+   */
+  seen?: string;
+  /**
    * For deck.press, when a key is to stay down as long as a finger is on it. down, then still at least every 2 seconds, then up. After 6 seconds without a word, or when the page's live connection ends, the key goes up. Left out: down and up at once.
    */
   finger?: "down" | "still" | "up";
