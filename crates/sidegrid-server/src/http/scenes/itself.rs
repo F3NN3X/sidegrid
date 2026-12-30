@@ -52,6 +52,8 @@ struct One {
     lasts: Duration,
     goes_back: bool,
     stand: Stand,
+    /// It was made or changed since it was last ready, and hasn't run: it is ready once that is seen not to hold.
+    is_new: bool,
     /// Since when it could be another one.
     since: Option<Instant>,
     /// Whether that held at the last look.
@@ -127,6 +129,7 @@ impl Itself {
             let mut one = old.remove(&id).unwrap_or_default();
             if one.of != of {
                 let noted = self.noted.stands.get(&id).copied();
+                one.is_new |= self.is_read && one.stand == Stand::Ready;
                 one.stand = match (self.is_read, one.stand) {
                     (false, _) => noted.unwrap_or_default(),
                     (true, Stand::Follows) => Stand::Follows,
@@ -152,7 +155,7 @@ impl Itself {
             Touch::Stop => {}
         }
         if let Some(one) = self.all.get_mut(id) {
-            (one.stand, one.since) = (Stand::Spent, None);
+            (one.stand, one.since, one.is_new) = (Stand::Spent, None, false);
             (one.goes, one.again) = (false, None);
         }
     }
@@ -216,6 +219,9 @@ impl Itself {
             if is_on != one.was_on {
                 (one.was_on, one.since) = (is_on, None);
             }
+            if one.is_new && !is_on && names_in(when).iter().all(is_known) {
+                (one.stand, one.since, one.is_new) = (Stand::Ready, None, false);
+            }
             // It holds before all of it is back, so it is done anew. Until it is, that still waits to go back.
             let is_anew = is_on && one.again.is_some();
             // Whether it is to stay where it is.
@@ -264,7 +270,7 @@ impl Itself {
                 one.goes = true;
                 all.push(Do::Back(id.clone()));
             } else {
-                (one.stand, one.again) = (Stand::Ready, None);
+                (one.stand, one.again, one.is_new) = (Stand::Ready, None, false);
             }
         }
         (all, next.into_iter().min())
@@ -516,6 +522,28 @@ mod tests {
         other.title = scene("Silence").title;
         desk.itself.set(&[other]);
         desk.all(&[(58, true, "begins")]);
+    }
+
+    #[test]
+    fn one_that_was_just_saved_is_ready_as_soon_as_its_condition_is_over() {
+        let mut desk = Desk::new(Noted::default());
+        let mut other = scene("Quiet");
+        let mut change = |desk: &mut Desk| {
+            other.steps.push(other.steps[0].clone());
+            desk.itself.set(&[other.clone()]);
+        };
+        // It holds already: not now. It is over for a second only, and then it is the next time.
+        change(&mut desk);
+        desk.all(&[(0, true, ""), (9, true, ""), (10, false, "")]);
+        desk.all(&[(11, true, ""), (14, true, "begins")]);
+        // One that ran is no new one when it is changed, nor does a value that nobody knows say that it is over.
+        desk.itself.touched("quiet", Touch::Stop);
+        change(&mut desk);
+        desk.all(&[(50, false, ""), (51, true, ""), (60, true, "")]);
+        let mut desk = Desk::new(Noted::default());
+        change(&mut desk);
+        assert_eq!(desk.at(0, None), "");
+        desk.all(&[(1, true, ""), (9, true, "")]);
     }
 
     #[test]

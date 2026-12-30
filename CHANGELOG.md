@@ -22,6 +22,7 @@
 - The window of Studio opens whole on its monitor after you choose a larger display scale in Windows.
 - A display that couldn't load its screen tries again every 3 seconds. It could stay empty until the screen changed or the page was loaded again.
 - When another page comes while your finger is down, the swipe you began no longer turns that page too.
+- A scene that runs by itself is ready as soon as you saved it, when its condition isn't true just then. It could miss the first time when that came within a few seconds.
 
 ## 2026.1230.2, 30 December 2026
 
