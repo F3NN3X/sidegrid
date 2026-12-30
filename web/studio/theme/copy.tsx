@@ -12,6 +12,9 @@ import { type Made, saveAs } from "./make.ts";
 /** As long as the name of a theme can be. */
 export const LONGEST = 60;
 
+/** It was made, and not with all that was changed. */
+export const withoutThese = (title: string, lacks: string) => `Saved ${title} without these changes. ${lacks}`;
+
 interface Props {
   theming: Theming;
   onMade: (made: Exclude<Made, { why: string }>, title: string) => void;
@@ -32,7 +35,10 @@ export function Copy({ theming: { choice, title: from, changes, around, where },
     setBusy(true);
     const made = await saveAs(choice.use, name, changes, around);
     // Closed meanwhile: it is there, and nothing wears it.
-    if (!isOpen.current) return say("why" in made ? `Couldn't save ${name}. ${made.why}` : `Saved ${name}.`);
+    if (!isOpen.current) {
+      if ("why" in made) return say(`Couldn't save ${name}. ${made.why}`);
+      return say(made.lacks ? withoutThese(name, made.lacks) : `Saved ${name}.`);
+    }
     setBusy(false);
     if ("why" in made) return setWhy(made.why);
     isMade();

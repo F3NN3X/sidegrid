@@ -1,4 +1,4 @@
-import { type FormEvent, type KeyboardEvent, useRef, useState } from "react";
+import { type FormEvent, type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
 import type {
   ConnectionField,
   WireConnection,
@@ -17,6 +17,7 @@ import { Field, Text } from "../../../ui/field.tsx";
 import { Note } from "../../../ui/note.tsx";
 import { Switch, Tick } from "../../../ui/switch.tsx";
 import { useIsOpen } from "../../files/on-its-way.ts";
+import { same } from "../../files/parts.ts";
 import { isTyped, leave, useUnsaved } from "../../frame/unsaved.tsx";
 import { useBeforeQuit } from "../../frame/update/before-quit.ts";
 import { ask, send, whyNot } from "../../server.ts";
@@ -24,6 +25,16 @@ import { Copied } from "./copied.tsx";
 import styles from "./form.module.css";
 import { RemoveQuestion } from "./remove-question.tsx";
 import { type Begun, signIn, ToDo, useToDo } from "./sign-in.tsx";
+
+/** The field that a sign-in on Steam's page fills in. */
+const ACCOUNT = "account";
+/** Whether a sign-in can have made the one of the other: nothing else is different. */
+const isSignedIn = (one: WireConnection, other: WireConnection) => {
+  const rest = ({ title, address, certificate, fields: { [ACCOUNT]: _, ...fields }, secrets }: WireConnection) => ({
+    ...{ title, address, certificate, fields, secrets },
+  });
+  return same(rest(one), rest(other));
+};
 
 /** What sealing does, and what it doesn't. */
 const KEPT = "Encrypted for your Windows account. Other apps running as you may still read it.";
@@ -248,8 +259,8 @@ export function ConnectionForm(props: {
   onChange: () => void;
   /** It was removed. `say`: what is left to do at the service. */
   onGone: (say: string) => void;
-  /** Signing in was started: it is saved, and the form is to be another one. */
-  onSignIn: (begun: Begun) => void;
+  /** Signing in was started: it is saved, and the form is to be another one, if this one is still open by then. */
+  onSignIn: (begun: Begun, isOpen: () => boolean) => Promise<void> | void;
   /** What the user has to do on the service's page now. */
   toDo?: WireSignIn;
   /** Why signing in couldn't be started. */
@@ -271,14 +282,27 @@ export function ConnectionForm(props: {
   /** What it does now. */
   const [doing, setDoing] = useState<"trying" | "other">();
   const busy = doing !== undefined;
-  /** The one the form was opened with. */
-  const [version] = useState(saved?.version);
+  /** The one that what is typed is a change to: the one the form was opened with, or what a sign-in made of that. */
+  const [from, setFrom] = useState(saved);
+  const version = from?.version;
+  /** Somebody was asked to sign in since then. */
+  const waited = useRef(false);
   const isOpen = useIsOpen();
   const [was] = useState(kind.place && saved ? (saved.fields as unknown as Place) : undefined);
   const [place, setPlace] = useState(was);
   /** The choices that were changed, as other fields can depend on them. */
   const [chosen, setChosen] = useState<Record<string, string>>({});
   const form = useRef<HTMLFormElement>(null);
+  useLayoutEffect(() => {
+    if (saved?.signIn) waited.current = true;
+    if (!saved || !from || saved.version === from.version || !waited.current || !isSignedIn(from, saved)) return;
+    waited.current = false;
+    const field = form.current?.elements.namedItem(`field:${ACCOUNT}`);
+    // What was typed there stays.
+    if (field instanceof HTMLInputElement && field.value === String(from.fields[ACCOUNT] ?? ""))
+      field.value = String(saved.fields[ACCOUNT] ?? "");
+    setFrom(saved);
+  }, [saved, from]);
   useUnsaved(FORM, () => place !== was || isTyped(form.current));
   const [removing, setRemoving] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
@@ -338,9 +362,11 @@ export function ConnectionForm(props: {
     setSaid("");
     const begun = await signIn(saved?.id, body).catch(() => GONE);
     if (!isOpen.current) return;
-    if (typeof begun !== "string") return onSignIn(begun);
+    const isBegun = typeof begun !== "string";
+    if (isBegun) await onSignIn(begun, () => isOpen.current);
+    if (!isOpen.current) return;
     setDoing(undefined);
-    setSaid(begun);
+    setSaid(isBegun ? (begun.said ?? "") : begun);
     setGood(false);
   };
   const attempt = (form: HTMLFormElement | null) => {

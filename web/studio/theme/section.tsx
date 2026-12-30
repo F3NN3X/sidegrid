@@ -36,7 +36,7 @@ import {
   wear,
   wornOn,
 } from "./choice.ts";
-import { Copy } from "./copy.tsx";
+import { Copy, withoutThese } from "./copy.tsx";
 import type { Theming } from "./editing.ts";
 import { Line } from "./line.tsx";
 import { Look } from "./look.tsx";
@@ -364,7 +364,7 @@ function Opened({ id, page: asked, brought, around, screens }: Props) {
           onClose={() => setAsks(undefined)}
           onMade={({ name, lacks }, title) => {
             setAsks(undefined);
-            if (lacks) say(`Saved ${title} without these changes. ${lacks}`);
+            if (lacks) say(withoutThese(title, lacks));
             else setComing({ name, said: `Saved and applied ${title}.`, on: { where, page: page.id } });
           }}
         />

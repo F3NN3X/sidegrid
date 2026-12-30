@@ -364,6 +364,6 @@ export const COLOURS = [
 
 /** The words for the colour of a line or a ring. */
 export const ROLES = [
-  { value: "lit", title: "Bar and gauge fill" },
+  { value: "lit", title: "Theme default" },
   ...[1, 2, 3, 4, 5, 6].map((n) => ({ value: `series-${n}`, title: `Colour ${n}` })),
 ];

@@ -341,6 +341,7 @@ function Log() {
     };
   }, [which]);
   const choose = (next: typeof which) => {
+    if (next === which) return;
     setWhich(next);
     setLines(undefined);
   };

@@ -1,6 +1,7 @@
+import { createServer as createSite } from "node:http";
 import { createServer } from "node:net";
 import { expect, test } from "@playwright/test";
-import { giveToken, ownServer } from "./server.mjs";
+import { giveToken, listen, ownServer } from "./server.mjs";
 
 let server;
 let token;
@@ -161,6 +162,72 @@ test("signing in shows where to go, and waits for it", async ({ page }) => {
   // Again: what was typed is kept, though nobody is signed in.
   await form.getByRole("button", { name: "Sign in" }).click();
   await expect(link).toBeVisible();
+});
+
+test.describe(() => {
+  let own;
+  // It says to everything that it is Steam's own answer.
+  const steam = createSite((_, answer) => answer.end("ns:x\nis_valid:true\n"));
+  // Cargo builds the server with a stand-in in it, and that can take longer than a test may.
+  test.beforeAll(async () => {
+    test.setTimeout(600_000);
+    await listen(steam);
+    own = ownServer("obs", {}, `127.0.0.1:${steam.address().port}`);
+  });
+  test.afterAll(async () => {
+    await own?.remove();
+    steam.close();
+  });
+
+  test("what is typed while somebody signs in to Steam can be saved once they did", async ({ page }) => {
+    const token = await own.start();
+    await page.goto(own.studio("sources/connections/add/steam"));
+    await giveToken(page, token);
+    const form = page.getByRole("form", { name: "Steam" });
+    await form.getByLabel("API key").fill("made-up-key");
+    // Chosen again while it is on its way, it is the same form.
+    let go;
+    const isLetGo = new Promise((done) => {
+      go = done;
+    });
+    await page.route("**/sign-in", async (route) => {
+      await isLetGo;
+      await route.continue();
+    });
+    await form.getByRole("button", { name: "Sign in" }).click();
+    await expect(form.getByLabel("Name")).toBeDisabled();
+    await page.evaluate(() => location.assign("#sources/connections/add/steam"));
+    await page.getByRole("button", { name: "Leave without saving" }).click();
+    await expect(page).toHaveURL(/#sources$/);
+    go();
+    const link = form.getByRole("link", { name: "Open the page" });
+    const asked = new URL(await link.getAttribute("href")).searchParams;
+    await form.getByLabel("Name").fill("Mine");
+
+    const me = "https://steamcommunity.com/openid/id/76561197960287930";
+    const back = new URL(asked.get("openid.return_to"));
+    for (const [name, value] of Object.entries({
+      ns: "http://specs.openid.net/auth/2.0",
+      mode: "id_res",
+      op_endpoint: "https://steamcommunity.com/openid/login",
+      claimed_id: me,
+      identity: me,
+      return_to: back.href,
+      response_nonce: "2026-01-01T00:00:00Zx",
+      assoc_handle: "1",
+      signed: "signed,op_endpoint,claimed_id,identity,return_to,response_nonce,assoc_handle",
+      sig: "c2ln",
+    }))
+      back.searchParams.set(`openid.${name}`, value);
+    expect((await page.request.get(back.href)).status()).toBe(200);
+    await expect(link).toBeHidden();
+    await expect(form.locator('[name="field:account"]')).toHaveValue("76561197960287930");
+    await expect(form.getByLabel("Name")).toHaveValue("Mine");
+    await expect(form.getByText("Changed elsewhere")).toBeHidden();
+    await form.getByRole("button", { name: "Save" }).click();
+    await expect(form).toBeHidden();
+    await expect(page.getByRole("listitem", { name: "Mine" })).toBeVisible();
+  });
 });
 
 test("a server's own certificate is only accepted by hand", async ({ page }) => {

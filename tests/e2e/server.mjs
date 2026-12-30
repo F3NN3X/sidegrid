@@ -28,10 +28,10 @@ export async function freePort() {
 
 /**
  * The server itself, on a folder of its own and with only these sources: nothing is read of the PC that runs this. `more` goes in its
- * environment.
+ * environment. `at`: where a made-up site is that stands in for every service on the internet.
  */
-export function ownServer(sources, more = {}) {
-  const program = programOf("sidegrid-server");
+export function ownServer(sources, more = {}, at = undefined) {
+  const program = programOf(at ? "examples/stand-in" : "sidegrid-server");
   const scratch = mkdtempSync(join(tmpdir(), "sidegrid-e2e-"));
   const [folder, temp] = [join(scratch, "data"), join(scratch, "temp")];
   mkdirSync(join(folder, "state"), { recursive: true });
@@ -48,6 +48,7 @@ export function ownServer(sources, more = {}) {
         SIDEGRID_TOUCH: undefined,
         SIDEGRID_RUST_PANEL_FILE: undefined,
         ...more,
+        SIDEGRID_TEST_STAND_IN: at,
         SIDEGRID_DATA_DIR: folder,
         SIDEGRID_PORT: String(port),
         SIDEGRID_SOURCES: sources,

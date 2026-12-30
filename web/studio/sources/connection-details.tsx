@@ -123,11 +123,11 @@ export function ConnectionDetails({ open, known, list, onOpen, onOther, onGone, 
         }}
         onChange={look}
         onGone={gone}
-        onSignIn={async ({ id, toDo, said }) => {
+        onSignIn={async ({ id, toDo, said }, isOpen) => {
           // First what is saved now: the form begins with that.
           await look();
           // By now another one can be open, or this one again.
-          onOpen((now) => (now === open ? { id, for: open.for, toDo, said, begun: (open.begun ?? 0) + 1 } : now));
+          if (isOpen()) onOpen((now) => now && { id, for: now.for, toDo, said, begun: (now.begun ?? 0) + 1 });
         }}
         toDo={open.toDo}
         wasSaid={open.said}

@@ -280,7 +280,7 @@ function Ask({ scene, on, isAgain, onRun, onClose }: AskProps) {
   );
   return (
     <Dialog title={`Run ${scene.title} now?`} foot={foot} onClose={onClose}>
-      {isAgain && <Note kind="alert">The scene changed, so it wasn't run. Check the steps again.</Note>}
+      {isAgain && <Note kind="alert">Your scenes changed, so it wasn't run. Check the steps again.</Note>}
       <p>{on === undefined ? "These steps are done for real:" : `These steps are done for real, on ${on}:`}</p>
       <ol>
         {scene.steps.map((step, at) => {
