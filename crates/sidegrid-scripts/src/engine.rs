@@ -28,10 +28,10 @@ const FILE: &str = "plugin.js";
 pub const LARGEST_SOURCE: usize = 256 * 1024;
 /// At most this many asks wait for an answer at once.
 const MOST_WAITING: usize = 64;
-const MOST_LINES: usize = 200;
-const LONGEST_LINE: usize = 500;
-const MOST_NAMES: usize = 50;
-const MOST_READINGS: usize = 10_000;
+pub(crate) const MOST_LINES: usize = 200;
+pub(crate) const LONGEST_LINE: usize = 500;
+pub(crate) const MOST_NAMES: usize = 50;
+pub(crate) const MOST_READINGS: usize = 10_000;
 
 /// A script that has been read and found to be a module.
 #[derive(Debug)]

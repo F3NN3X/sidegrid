@@ -65,7 +65,6 @@ pub fn tried(what: &Json) -> Json {
         "program": std::fs::read(program).is_ok(),
         "folder": std::env::current_dir().unwrap_or_default(),
         "folderWrite": std::fs::write("written", b"x").is_ok(),
-        "environment": std::env::vars_os().count(),
         "args": args,
         "process": std::process::id(),
     });
@@ -116,7 +115,6 @@ fn on_windows(what: &Json, found: &mut Json) {
         "memory" => {
             found["tried"] = json!(Vec::<u8>::new().try_reserve_exact(200 << 20).is_ok());
         }
-        "section" => found["tried"] = json!(probe::section(2 << 30)),
         // Whether it ran, and the error if there was one to begin with.
         "child" => {
             // With this one's own pipes: not every Windows lets it open NUL for others, and that would be the error then.
