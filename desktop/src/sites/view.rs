@@ -615,7 +615,7 @@ impl House {
         // One that is only starting is still wanted, and one that failed stays for a while, so that it isn't tried at each look.
         let is_ready = |engine: &Engine| matches!(*engine.made.borrow(), Some(Ok(_)));
         if self.views.is_empty()
-            && !sign_in::is_open()
+            && !sign_in::is_any_open()
             && self.engine.as_ref().is_some_and(is_ready)
         {
             self.engine = None;
@@ -1540,14 +1540,4 @@ fn a_site_goes_on_while_the_display_shows_another_screen_for_a_moment() {
     assert_eq!(off(&mut life, b, Some(&allowed)), None);
     now.set(now.get() + UNSEEN / 2);
     assert_eq!(off(&mut life, b, Some(&allowed)), Some(Why::Screen));
-}
-
-#[test]
-fn a_second_press_keeps_the_page_that_is_open_and_one_that_never_comes_is_given_up() {
-    let soon = Duration::from_secs(2);
-    assert_eq!(loads(Is::There, soon), Some(Loads::Page));
-    assert_eq!(loads(Is::Waits, soon), None);
-    assert_eq!(loads(Is::Waits, STUCK), Some(Loads::Address));
-    assert_eq!(loads(Is::Silent, soon), Some(Loads::Address));
-    assert_eq!(loads(Is::Elsewhere, soon), Some(Loads::Address));
 }

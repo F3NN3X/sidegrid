@@ -6,7 +6,7 @@ use sidegrid_server::folder::{self, Taken};
 use sidegrid_server::http::own::Me;
 use sidegrid_server::pc::{port, process::Process};
 use sidegrid_server::run_file::{self, Run};
-use sidegrid_server::{client, log};
+use sidegrid_server::{client, client::Reply, log};
 use std::collections::HashMap;
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
@@ -69,17 +69,19 @@ fn is_silence(e: &io::Error) -> bool {
     matches!(e.kind(), ErrorKind::TimedOut | ErrorKind::WouldBlock)
 }
 
-fn ask(run: &Run, path: &str, body: &[u8]) -> io::Result<u16> {
+fn asked(run: &Run, method: &str, path: &str, body: &[u8], wait: Duration) -> io::Result<Reply> {
     let token = format!("Bearer {}", run.token);
     let headers = [("Authorization", token.as_str())];
-    client::ask(run.port, "POST", path, &headers, body, ANSWER).map(|reply| reply.status)
+    client::ask(run.port, method, path, &headers, body, wait)
+}
+
+fn ask(run: &Run, path: &str, body: &[u8]) -> io::Result<u16> {
+    asked(run, "POST", path, body, ANSWER).map(|reply| reply.status)
 }
 
 /// What changes outside the app when it closes, and what to do first. None: nothing, or the server doesn't say.
 pub fn before_quit(run: &Run) -> Option<String> {
-    let token = format!("Bearer {}", run.token);
-    let headers = [("Authorization", token.as_str())];
-    let reply = client::ask(run.port, "GET", "/api/before-quit", &headers, b"", SAYS);
+    let reply = asked(run, "GET", "/api/before-quit", b"", SAYS);
     let reply = reply.ok().filter(|reply| reply.status == 200)?;
     let said: Value = serde_json::from_slice(&reply.body).ok()?;
     said["say"].as_str().map(str::to_string)
@@ -87,10 +89,8 @@ pub fn before_quit(run: &Run) -> Option<String> {
 
 /// Has the server make the backup before an update. When it can't, it says why.
 pub fn back_up(run: &Run) -> Result<(), String> {
-    let token = format!("Bearer {}", run.token);
-    let headers = [("Authorization", token.as_str())];
-    let (path, body) = ("/api/backups", br#"{"update":true}"#);
-    let reply = client::ask(run.port, "POST", path, &headers, body, BACKUP);
+    let body = br#"{"update":true}"#;
+    let reply = asked(run, "POST", "/api/backups", body, BACKUP);
     let reply = reply.map_err(|e| format!("the server doesn't answer: {e}."))?;
     if reply.status == 201 {
         return Ok(());
@@ -102,10 +102,8 @@ pub fn back_up(run: &Run) -> Result<(), String> {
 
 /// Another key for the window of this display. What went wrong is said without anything of the answer.
 pub fn window_key(run: &Run, id: &str) -> Result<String, String> {
-    let token = format!("Bearer {}", run.token);
-    let headers = [("Authorization", token.as_str())];
     let path = format!("/api/displays/{id}/window");
-    let reply = client::ask(run.port, "POST", &path, &headers, b"", ANSWER);
+    let reply = asked(run, "POST", &path, b"", ANSWER);
     let reply = reply.map_err(|e| format!("the server doesn't answer: {e}"))?;
     let said: Option<serde_json::Value> = serde_json::from_slice(&reply.body).ok();
     let key = said.as_ref().and_then(|said| said["key"].as_str());
@@ -150,10 +148,8 @@ pub fn sites(run: &Run, id: &str) -> Option<Told> {
         pages: Vec<String>,
         allowed: Vec<String>,
     }
-    let token = format!("Bearer {}", run.token);
-    let headers = [("Authorization", token.as_str())];
     let path = format!("/api/displays/{id}/sites");
-    let reply = client::ask(run.port, "GET", &path, &headers, b"", SAYS).ok()?;
+    let reply = asked(run, "GET", &path, b"", SAYS).ok()?;
     if reply.status == 404 {
         // It shows no screen any more.
         return Some(Default::default());
@@ -177,14 +173,11 @@ pub fn sites(run: &Run, id: &str) -> Option<Told> {
 /// Says which displays have a window, and whether each is on its monitor. Which of them may have none now. None when the server doesn't say,
 /// and then it gives no key either.
 pub fn windows(run: &Run, windows: &[(String, bool)]) -> Option<Vec<String>> {
-    let token = format!("Bearer {}", run.token);
-    let headers = [("Authorization", token.as_str())];
     let one = |(display, seen): &(String, bool)| json!({ "display": display, "seen": seen });
     let all: Vec<_> = windows.iter().map(one).collect();
     let number = SAID.fetch_add(1, Ordering::Relaxed);
     let body = json!({ "app": std::process::id(), "number": number, "windows": all }).to_string();
-    let path = "/api/windows";
-    let reply = client::ask(run.port, "PUT", path, &headers, body.as_bytes(), SAYS);
+    let reply = asked(run, "PUT", "/api/windows", body.as_bytes(), SAYS);
     let reply = reply.ok().filter(|reply| reply.status == 200)?;
     let said: Value = serde_json::from_slice(&reply.body).ok()?;
     let away = said["away"].as_array()?.iter().filter_map(Value::as_str);

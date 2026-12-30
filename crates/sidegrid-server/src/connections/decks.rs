@@ -8,7 +8,6 @@ use serde_json::{Value, json};
 use sidegrid_sources::Secret;
 use sidegrid_sources::deck::{DECKS, Deck, FORGOTTEN, Gone, KEY, LARGEST, MOST};
 use sidegrid_sources::deck::{decks_of, gone_of, is_free, is_same};
-use std::time::{SystemTime, UNIX_EPOCH};
 
 const LONGEST: usize = 40;
 /// So many decks that were forgotten are kept for the source, which hears of each within a moment.
@@ -78,8 +77,7 @@ fn named(name: &str, others: &[&Deck]) -> Result<String, Not> {
 
 /// Those that were forgotten or got another name by this, after the ones before. Only these go in the app.
 fn forgotten(mut gone: Vec<Gone>, before: &[Deck], decks: &[Deck]) -> Vec<Gone> {
-    let now = SystemTime::now().duration_since(UNIX_EPOCH);
-    let now = now.map_or(0, |now| now.as_millis() as u64);
+    let now = crate::clock::millis();
     let at = gone
         .last()
         .map_or(now, |last| now.max(last.at.saturating_add(1)));
