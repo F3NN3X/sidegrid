@@ -27,7 +27,7 @@ In [Settings › Troubleshoot](settings:trouble):
 - **Log** records what Sidegrid does. To find a fault, turn on **Enable detailed logging**, repeat the steps and check the log.
 - Select **Create report**. Review it before choosing **Copy** or **Save**. Sidegrid doesn't send the report automatically.
 
-The log can contain names and addresses: check it before sharing. When you reload a page in Sidegrid's own browser with its [button](own-widgets.md#reload-button), or the page crashes, the log also names the servers that page asked, such as `accounts.example.com`. It leaves out the rest of the address and your account, and none of these lines are in the report.
+The log can contain names and addresses: check it before sharing. When you reload a page in Sidegrid's own browser with its [button](own-widgets.md#reload-button), or the page crashes, the log also names the servers that a request failed at or that Sidegrid stopped, such as `accounts.google.com`. Of most names it has only the part that somebody owns, such as `*.example.com`, and a server at home is only "(own network)". If you have a domain of your own, its name can be there. None of these lines are in the report.
 
 ## Report a fault
 
