@@ -395,12 +395,12 @@ fn a_display_sees_and_does_only_what_its_connection_has() {
     let studio = Studio::start("plugin-display", server.at, "clock");
     let mut brings = plugin(
         json!({ "now": { "every": 60, "get": { "now": "api/now" } } }),
-        json!({ "load": { "max": "this.most" }, "most": {}, "other": {}, "cam": { "type": "picture" }, "live": { "type": "video" }, "clip": { "type": "video" }, "whole": { "type": "video" } }),
+        json!({ "load": { "max": "this.most", "step": "this.steps" }, "most": {}, "steps": {}, "other": {}, "cam": { "type": "picture" }, "live": { "type": "video" }, "clip": { "type": "video" }, "whole": { "type": "video" } }),
     );
     brings["pictures"] = json!(["api/cam.png", "api/live", "api/clip.mp4", "api/whole.mp4"]);
     brings["commands"] = json!({ "set": { "title": "Set", "with": { "level": "number" }, "confirm": "hold", "refresh": "now",
         "send": { "method": "PUT", "path": "api/{folder}/{level}", "body": { "level": "{level}" } } } });
-    let script = "export const now = ({ now }) => ({ load: now.n, most: 9, other: 1, cam: 'api/cam.png', live: 'api/live', clip: 'api/clip.mp4', whole: 'api/whole.mp4' });";
+    let script = "export const now = ({ now }) => ({ load: now.n, most: 9, steps: 0.5, other: 1, cam: 'api/cam.png', live: 'api/live', clip: 'api/clip.mp4', whole: 'api/whole.mp4' });";
     made.package("acme.box", "acme", "1.0.0", (&brings, script));
     let folder = made.folder.join("acme.box");
     let widget = json!({ "format": 1, "title": "N", "icon": "cpu", "view": { "col": [
@@ -478,9 +478,10 @@ fn a_display_sees_and_does_only_what_its_connection_has() {
     assert_eq!(
         (
             value(&format!("{home}.load")),
-            value(&format!("{home}.most"))
+            value(&format!("{home}.most")),
+            value(&format!("{home}.steps"))
         ),
-        (json!(7), json!(9))
+        (json!(7), json!(9), json!(0.5))
     );
     for other in [format!("{home}.other"), format!("{id}.load")] {
         assert_eq!(now(&other).status, 403, "{other}");

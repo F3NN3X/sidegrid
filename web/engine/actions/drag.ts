@@ -75,6 +75,10 @@ export interface Scale {
   low: number;
   high: number;
   step: number;
+  /** The source says itself what it goes in: where that is counted from, and its own ends, which may be no whole step. */
+  own?: { from: number; ends: number[] };
+  /** So near to what was set, it is that. */
+  near: number;
   times: number;
 }
 
@@ -85,7 +89,29 @@ export function stepOf(low: number, high: number, format: string | undefined): n
   return high - low >= 20 ? 1 : 10 ** Math.floor(Math.log10((high - low) / 100 || 1));
 }
 
-export function stepped(value: number, { low, high, step }: Scale): number {
+/** So little of a step beside a whole one is how a computer or a device counts: 20.999999 is 21. */
+const NOTHING = 0.01;
+
+/** So many of the source's own steps up or down. From between two of them, the first goes to the next one. */
+export function onward(value: number, by: number, { low, step, own }: Scale): number {
+  const first = own?.from ?? low;
+  const at = (value - first) / step;
+  const from = by > 0 ? Math.floor(at + NOTHING) : Math.ceil(at - NOTHING);
+  return first + (from + by) * step;
+}
+
+/** On a step of the source's own, or on one of its own ends: whichever is nearest of those on the scale. */
+function onOwn(value: number, { low, high, step }: Scale, { from, ends }: { from: number; ends: number[] }): number {
+  const within = Math.min(Math.max(value, low), high);
+  const at = Math.round((within - from) / step);
+  const all = [...ends, ...[at - 1, at, at + 1].map((steps) => Number((from + steps * step).toFixed(6)))];
+  const fit = all.filter((one) => one >= low && one <= high);
+  return fit.reduce((a, b) => (Math.abs(b - within) < Math.abs(a - within) ? b : a), fit[0] ?? within);
+}
+
+export function stepped(value: number, scale: Scale): number {
+  const { low, high, step, own } = scale;
+  if (own) return Number(onOwn(value, scale, own).toFixed(6));
   const at = low + Math.round((value - low) / step) * step;
   // Not 0.30000000000000004.
   return Number(Math.min(Math.max(at, low), high).toFixed(6));
@@ -136,8 +162,8 @@ export class Drag implements Touched {
   /** The server says this now. Once it is what was set, there is nothing to wait for. */
   hears(value: unknown) {
     if (this.#mine === undefined || this.#isHeld || !this.#isSent || typeof value !== "number") return;
-    const { step, times } = this.#given.scale() ?? { step: 0, times: 1 };
-    if (Math.abs(value - this.#mine) * Math.abs(times) <= step / 2) this.#settle();
+    const { near, times } = this.#given.scale() ?? { near: 0, times: 1 };
+    if (Math.abs(value - this.#mine) * Math.abs(times) <= near) this.#settle();
   }
 
   /** It goes. Where a finger let it go is still sent. One that is held was dropped with its press. */

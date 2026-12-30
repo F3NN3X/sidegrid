@@ -1316,6 +1316,18 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
         ),
         mistake(
             Source,
+            vec![("/values/cpu.load/step", Some(json!("cpu.stp")))],
+            "values.cpu.load.step",
+            "not a value of this source",
+        ),
+        mistake(
+            Source,
+            vec![("/values/cpu.name/step", Some(json!(1)))],
+            "values.cpu.name.step",
+            "only for numbers",
+        ),
+        mistake(
+            Source,
             vec![("/values/cpu.name/history", Some(json!(true)))],
             "values.cpu.name.history",
             "only for numbers",

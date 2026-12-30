@@ -310,7 +310,7 @@ It starts with the word `bar`.
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `bar` | [ValueName](README.md#valuename) | The value that fills it. | yes |
-| `step` | number (at least 0.001) or [ValueName](README.md#valuename) | With do. How far one press of an arrow key moves it, in the unit that is shown. With it the mouse wheel over it moves it by as much too, except in a list that scrolls. Left out: the finest step it is written in, and the wheel does nothing. | no |
+| `step` | number (at least 0.001) or [ValueName](README.md#valuename) | With do. How far one press of an arrow key moves it, in the unit that is shown. With it the mouse wheel over it moves it by as much too, except in a list that scrolls. Left out: the steps the value itself says, or else the finest it is written in, and then the wheel does nothing. | no |
 | `upright` | `true` or `false` | Stands instead of lies. | no |
 | `blocks` | whole number (2 to 20) or [ValueName](README.md#valuename) | Made of so many blocks, up to 20. The last one that is filled can be so in part. A value below 2 stands for none. | no |
 | `wave` | `true` or `false` | Drawn as a wave of sound, for the place in a track. | no |
@@ -697,7 +697,7 @@ It starts with the word `fader`.
 | `fader` | [ValueName](README.md#valuename) | The value it shows and changes. | yes |
 | `label` | [Template](README.md#template) | Left out, the value's own name. | no |
 | `look` | [FaderLook](widget.md#faderlook) | How it is drawn, where the widget says so instead of the theme. | no |
-| `step` | number (at least 0.001) or [ValueName](README.md#valuename) | How far one press of an arrow key moves it, in the unit that is shown. With it the mouse wheel over it moves it by as much too, except in a list that scrolls. Left out: the finest step it is written in, and the wheel does nothing. | no |
+| `step` | number (at least 0.001) or [ValueName](README.md#valuename) | How far one press of an arrow key moves it, in the unit that is shown. With it the mouse wheel over it moves it by as much too, except in a list that scrolls. Left out: the steps the value itself says, or else the finest it is written in, and then the wheel does nothing. | no |
 | `axis` | [SwitchOrName](README.md#switchorname) | Shows the numbers of its scale beside it, from its lowest to its highest. | no |
 
 It also takes everything in [ElementCommon](#elementcommon), [ElementState](#elementstate), [ElementReading](#elementreading), [ElementFormat](#elementformat) and [ElementCommand](#elementcommand).

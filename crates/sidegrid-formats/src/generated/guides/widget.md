@@ -853,7 +853,7 @@ How full something is. The value needs a top.
 It starts with the word `bar`.
 
 - `bar` (ValueName, needed): The value that fills it.
-- `step` (number (at least 0.001) or ValueName): With do. How far one press of an arrow key moves it, in the unit that is shown. With it the mouse wheel over it moves it by as much too, except in a list that scrolls. Left out: the finest step it is written in, and the wheel does nothing.
+- `step` (number (at least 0.001) or ValueName): With do. How far one press of an arrow key moves it, in the unit that is shown. With it the mouse wheel over it moves it by as much too, except in a list that scrolls. Left out: the steps the value itself says, or else the finest it is written in, and then the wheel does nothing.
 - `upright` (`true` or `false`): Stands instead of lies.
 - `blocks` (whole number (2 to 20) or ValueName): Made of so many blocks, up to 20. The last one that is filled can be so in part. A value below 2 stands for none.
 - `wave` (`true` or `false`): Drawn as a wave of sound, for the place in a track.
@@ -1255,7 +1255,7 @@ It starts with the word `fader`.
 - `fader` (ValueName, needed): The value it shows and changes.
 - `label` (Template): Left out, the value's own name.
 - `look` (FaderLook): How it is drawn, where the widget says so instead of the theme.
-- `step` (number (at least 0.001) or ValueName): How far one press of an arrow key moves it, in the unit that is shown. With it the mouse wheel over it moves it by as much too, except in a list that scrolls. Left out: the finest step it is written in, and the wheel does nothing.
+- `step` (number (at least 0.001) or ValueName): How far one press of an arrow key moves it, in the unit that is shown. With it the mouse wheel over it moves it by as much too, except in a list that scrolls. Left out: the steps the value itself says, or else the finest it is written in, and then the wheel does nothing.
 - `axis` (SwitchOrName): Shows the numbers of its scale beside it, from its lowest to its highest.
 
 It also takes everything in ElementCommon, ElementState, ElementReading, ElementFormat and ElementCommand.

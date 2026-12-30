@@ -102,6 +102,17 @@
           "max": {
             "$ref": "../bound.schema.json"
           },
+          "step": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.001
+              },
+              {
+                "$ref": "../value-name.schema.json"
+              }
+            ]
+          },
           "levels": {
             "$ref": "../levels.schema.json"
           },
