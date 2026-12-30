@@ -7,6 +7,8 @@ mod icon;
 mod pitch;
 pub(crate) mod solo;
 pub(crate) mod spectrum;
+#[cfg(feature = "stand-in")]
+mod stand_in;
 
 use crate::host::{Context, Run, Source};
 use crate::reading::{Asked, Command, Reading, State, Stop, finite};
@@ -179,6 +181,15 @@ impl Machine for System {
     }
 
     fn settings(&self) {}
+}
+
+/// This PC's sound. In the program for the browser tests a made-up one, when it is asked for.
+pub fn source() -> std::sync::Arc<dyn Source> {
+    #[cfg(feature = "stand-in")]
+    if std::env::var_os("SIDEGRID_TEST_SOUND").is_some() {
+        return std::sync::Arc::new(Audio::on(stand_in::MadeUp));
+    }
+    std::sync::Arc::new(Audio::default())
 }
 
 pub struct Audio<M: Machine = System> {

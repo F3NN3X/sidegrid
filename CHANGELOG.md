@@ -1,5 +1,10 @@
 # What's new in Sidegrid
 
+## Next
+
+- A scene that runs by itself can set the volume of an output, mute it or switch to it. Sidegrid took most outputs for a microphone, such as those of Wave Link, and didn't save the scene. Microphones are no longer offered there for a volume or as the one to use.
+- When **Try it** can't run a scene because it isn't saved, it says which step is in the way and what to do.
+
 ## 2026.1230.3, 30 December 2026
 
 - A scene can run by itself while something is true, such as while you stream, and go back when it is over. Choose it under **Run by itself when** in the scene. It changes only sound, lights and the wallpaper, and never turns a microphone on.
