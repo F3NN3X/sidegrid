@@ -67,12 +67,16 @@ pub fn unpack(root: &Path, file: &Path) -> Result<About, Refused> {
     forget(root);
     let into = root.join(UNPACKED);
     let done = make(root, &into).and_then(|()| {
-        sidegrid_formats::unpack(file, &into, &LIMITS).map_err(|why| {
+        sidegrid_formats::unpack(file, &into, &LIMITS).map_err(|not| {
             log::say(&format!(
                 "a backup can't be unpacked: {}",
-                backup::told(why)
+                backup::told(not.why)
             ));
-            Refused::Unusable(backup::DAMAGED.into())
+            // A full disk says nothing of the backup.
+            not.error.map_or_else(
+                || Refused::Unusable(backup::DAMAGED.into()),
+                |e| disk::refused(&e),
+            )
         })
     });
     done.and_then(|top| {
@@ -533,6 +537,26 @@ mod tests {
             assert_eq!(text(&before, "mine-2/theirs.txt"), theirs_now);
             let _ = fs::remove_dir_all(&root);
         }
+    }
+
+    #[test]
+    fn a_backup_is_not_called_damaged_when_it_is_this_pc_that_cannot() {
+        let (root, file) = folder("cannot");
+        let old = all(&root);
+        // Something here is in the way of what is written. A disk that is full stops it at the same place.
+        let held = new(&root, FILES[0]);
+        fs::create_dir_all(held.parent().expect("a folder")).expect("made");
+        let holder = File::options()
+            .write(true)
+            .create_new(true)
+            .share_mode(0)
+            .open(&held);
+        let refused = unpack(&root, &file).map(|_| ()).expect_err("it is held");
+        assert!(!matches!(refused, Refused::Unusable(_)), "{refused:?}");
+        drop(holder);
+        assert_eq!(all(&root), old);
+        unpack(&root, &file).expect("nothing is in the way any more");
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
