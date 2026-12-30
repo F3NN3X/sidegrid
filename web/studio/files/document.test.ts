@@ -541,6 +541,29 @@ it("leaves alone what another window that is open hasn't saved", async () => {
   expect(titles(server.doc)).toEqual(["Mine", "Second"]);
 });
 
+it("takes nothing of another window where the browser can't say which are open", async () => {
+  const channels: BroadcastChannel[] = [];
+  const open = async (is = "saved") => {
+    const channel = new BroadcastChannel("unsaved-test");
+    channels.push(channel);
+    const doc = new Files(server, new Unsaved(storage, undefined, channel)).open("screens", "desk");
+    await stands(doc, is);
+    return { doc, close: () => channel.close() };
+  };
+  const other = await open();
+  server.refuses = () => true;
+  other.doc.change(named("one", "Mine"));
+  await stands(other.doc, "refused");
+  server.refuses = () => false;
+  expect((await open()).doc.state()).toMatchObject({ canUndo: false, hasOld: false });
+  // It says nothing: perhaps it is closed. What it had is for the user to take.
+  other.close();
+  expect((await open()).doc.state()).toMatchObject({ canUndo: false, hasOld: true });
+  expect(titles(server.doc)).toEqual(["First", "Second"]);
+  expect(Object.keys(storage)).toHaveLength(1);
+  for (const channel of channels) channel.close();
+});
+
 it("sends what was refused once, says why also after the server was gone, and forgets it when it is undone", async () => {
   const doc = await opened();
   server.refuses = (now) => now.pages[0].title === "Bad";

@@ -87,11 +87,11 @@ function One({ backup, onPutBack }: { backup: WireBackupFile; onPutBack: () => v
   useEffect(() => {
     if (isLast) own.current?.scrollIntoView({ block: "nearest" });
   }, [isLast]);
-  const during = async (work: Promise<string | undefined>, done: string) => {
+  const during = async (work: Promise<string | undefined>, done?: string) => {
     setWhy(undefined);
     const wrong = await work;
     if (wrong) setWhy(wrong);
-    else say(done);
+    else if (done) say(done);
   };
   const facts = [WHY[backup.why], inWords(backup.bytes), ...(inside ? [insideOf(inside)] : [])];
   return (
@@ -111,7 +111,7 @@ function One({ backup, onPutBack }: { backup: WireBackupFile; onPutBack: () => v
             icon="download"
             tip="Download copy"
             disabled={isBusy}
-            onClick={() => during(saveElsewhere(backup), "Backup saved to Downloads.")}
+            onClick={() => during(saveElsewhere(backup))}
           />
           <Button
             ref={byDelete}

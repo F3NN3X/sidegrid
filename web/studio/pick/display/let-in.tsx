@@ -6,6 +6,7 @@ import { Dialog } from "../../../ui/dialog.tsx";
 import { Field, Text } from "../../../ui/field.tsx";
 import { Note } from "../../../ui/note.tsx";
 import { Switch } from "../../../ui/switch.tsx";
+import { useIsOpen } from "../../files/on-its-way.ts";
 import { useNetwork } from "../../frame/network.ts";
 import { isTyped, useUnsaved } from "../../frame/unsaved.tsx";
 import { send, whyNot } from "../../server.ts";
@@ -47,8 +48,8 @@ interface Props {
   /** Other PCs may edit, so one can be let in for that. */
   editors?: boolean;
   onClose: () => void;
-  /** It is in: what to say about it, and its id. */
-  onDone: (what: string, id: string) => void;
+  /** It is in: what to say about it, and its id. Not `isOpen`: this was closed before that, and another one can be open. */
+  onDone: (what: string, id: string, isOpen: boolean) => void;
 }
 
 /** Lets a display or a remote in by the code it shows. */
@@ -57,6 +58,7 @@ export function LetIn({ displays, which, screens = [], others, editors, onClose,
   const [screen, setScreen] = useState(screens[0]?.value);
   const [said, setSaid] = useState("");
   const [busy, setBusy] = useState(false);
+  const isOpen = useIsOpen();
   const form = useId();
   const fields = useRef<HTMLFormElement>(null);
   const isIn = useUnsaved("let in", () => isTyped(fields.current));
@@ -84,7 +86,7 @@ export function LetIn({ displays, which, screens = [], others, editors, onClose,
       if (answer.ok) {
         const { id } = (await answer.json()) as WireLetIn;
         isIn();
-        return onDone(`Paired ${title || way.word}${isEditor ? " with editing access" : ""}.`, id);
+        return onDone(`Paired ${title || way.word}${isEditor ? " with editing access" : ""}.`, id, isOpen.current);
       }
       setSaid(await whyNot(answer));
     } catch {

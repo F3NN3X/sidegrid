@@ -11,7 +11,7 @@ Drag a file into Studio or choose **File** in Edit to open it. Review the conten
 1. Use **File** in Edit to export a page or screen. To export a theme, open **File** in Theme. For a custom widget, select it in [Widgets](studio:widgets) or open **File** in the widget editor.
 2. Type a **Name**. **Author** can be left blank.
 3. For a page or a screen, choose under **Include alerts** which alerts go along: **None**, **This page only** or **This screen only** (those that reference it), or **All**.
-4. Review **In the file** and **Left out**, then select **Save file**. Find it in Downloads.
+4. Review **In the file** and **Left out**, then select **Save file**. Your browser puts it in Downloads, unless you chose another folder there.
 
 An alert that shows notifications goes without the programs it is for. What you allowed on this PC never goes along.
 

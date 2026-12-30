@@ -33,6 +33,8 @@ interface Said {
 export async function pair({ code, trouble }: Said, stop: AbortSignal): Promise<string | undefined> {
   const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
   let waits = kept();
+  /** What stays to be said when the server answers again. */
+  let advice = "";
   const over = () => {
     waits = undefined;
     sessionStorage.removeItem(WAITS);
@@ -52,13 +54,14 @@ export async function pair({ code, trouble }: Said, stop: AbortSignal): Promise<
       }
       code(waits.code, waits.pc);
       const answer = await fetch("/api/pair", as(waits.secret));
+      if (answer.status < 500) trouble(advice);
       if (answer.status === 200) {
         const paired = (await answer.json()) as WirePaired;
         // The key is given once: it is kept before anything else happens.
         if (paired.as === "editor") localStorage.setItem(KEY, paired.key);
         over();
         if (paired.as === "editor") return paired.key;
-        trouble("Code used for a different device type. Select PC with editing access and enter the new code.");
+        advice = "Code used for a different device type. Select PC with editing access and enter the new code.";
       } else if (answer.status === 404) over();
       else await pause(LOOK);
     } catch {

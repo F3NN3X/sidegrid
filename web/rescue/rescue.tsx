@@ -322,24 +322,33 @@ function Log() {
   const [which, setWhich] = useState<"server" | "app">("server");
   const [lines, setLines] = useState<string[]>();
   const box = useRef<HTMLElement>(null);
-  const look = useCallback(async () => {
-    const read = await log(which).catch(() => ["Can't read the log. Check access to the data folder."]);
-    setLines(read ?? []);
-  }, [which]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the newest is seen each time there are others.
   useLayoutEffect(() => {
     box.current?.scrollTo(0, box.current.scrollHeight);
   }, [lines]);
   useEffect(() => {
-    look();
+    let isOver = false;
+    const look = async () => {
+      const read = await log(which).catch(() => ["Can't read the log. Check access to the data folder."]);
+      // The other one can have been chosen meanwhile.
+      if (!isOver) setLines(read ?? []);
+    };
+    void look();
     window.addEventListener("sidegrid-rescue", look);
-    return () => window.removeEventListener("sidegrid-rescue", look);
-  }, [look]);
+    return () => {
+      isOver = true;
+      window.removeEventListener("sidegrid-rescue", look);
+    };
+  }, [which]);
+  const choose = (next: typeof which) => {
+    setWhich(next);
+    setLines(undefined);
+  };
   return (
     <section className={styles.part}>
       <h3>Log</h3>
       <Buttons>
-        <Segments label="Log source" options={LOGS} value={which} onValue={setWhich} />
+        <Segments label="Log source" options={LOGS} value={which} onValue={choose} />
         <Button onClick={() => openFolder("logs")}>Open folder</Button>
       </Buttons>
       {lines && (

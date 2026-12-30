@@ -8,7 +8,6 @@ import { Note } from "../../../ui/note.tsx";
 import { Segments } from "../../../ui/segments.tsx";
 import { files, useFile } from "../../files/use.ts";
 import { ask, send } from "../../server.ts";
-import { say } from "../messages.tsx";
 import { type Said, whyNot } from "../open/offer.ts";
 import { Why } from "../open/why.tsx";
 import { inWords, saveAs } from "../save-as.ts";
@@ -100,7 +99,6 @@ export default function Export({ what, onClose }: { what: What; onClose: () => v
       return setWhy(await whyNot(answer));
     }
     saveAs(now.file, await answer.blob());
-    say(`Saved ${now.file} to Downloads.`);
     isSaved();
     onClose();
   };

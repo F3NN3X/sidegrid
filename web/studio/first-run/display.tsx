@@ -26,6 +26,8 @@ const WHERE = [
 interface Props {
   chosen: Chosen;
   put: (more: Partial<Chosen>) => void;
+  /** To be asked before one is opened: takes its id once it is there, or once it is known that it is still to come. */
+  awaits: () => (id: string, isThere?: boolean) => void;
   monitors: (Monitor & Sized)[];
   /** In the app, the chosen monitor when Sidegrid can open a window on it. */
   target: (Monitor & Sized) | undefined;
@@ -46,7 +48,8 @@ interface Props {
 }
 
 export function Display(props: Props) {
-  const { chosen, put, monitors, target, holder, file, displays, display, isOurs, sizeOn, others, made } = props;
+  const { chosen, put, awaits, monitors, target, holder, file, displays, display, isOurs, sizeOn, others, made } =
+    props;
   const [isLetting, setLetting] = useState(false);
   const [isBusy, setBusy] = useState(false);
   const [said, setSaid] = useState<string>();
@@ -63,8 +66,8 @@ export function Display(props: Props) {
   const isToCome =
     target !== undefined && (!display || (isOurs && !!kept && !holderOf(target, all, monitors) && (isWindow || !isOn)));
 
-  const come = (id: string, more?: Partial<Chosen>) => {
-    put({ display: id, ...more });
+  const come = (id: string) => {
+    put({ display: id });
     void look();
   };
   const open = async () => {
@@ -72,10 +75,12 @@ export function Display(props: Props) {
     setSaid(undefined);
     const again = display && isOurs ? { display: display.id } : {};
     const screen = made && { screen: MINE + made };
+    const comes = awaits();
     setSaid(
-      await openHere({ title: isMonitor ? size.title : THIS_PC, ...again, ...screen }, (id) =>
-        come(id, { ours: [...ours, id] }),
-      ),
+      await openHere({ title: isMonitor ? size.title : THIS_PC, ...again, ...screen }, (id) => {
+        comes(id);
+        void look();
+      }),
     );
     setBusy(false);
   };
@@ -87,10 +92,13 @@ export function Display(props: Props) {
     const waiting = all.find((one) => one.kind === "window" && ours.includes(one.id))?.id;
     const id = display && isOurs ? display.id : waiting;
     const screen = made && { screen: MINE + made };
+    const comes = awaits();
     const done = await save(file, id, { ...windowOn(target), title: target.title, ...screen });
-    if ("id" in done) come(done.id, { ours: [...ours, done.id] });
-    else {
-      put({ ours: [...ours, done.waits] });
+    if ("id" in done) {
+      comes(done.id);
+      void look();
+    } else {
+      comes(done.waits, false);
       setSaid(done.why);
     }
     setBusy(false);
@@ -229,7 +237,8 @@ export function Display(props: Props) {
           displays={[...displays]}
           others={others}
           onClose={() => setLetting(false)}
-          onDone={(_, id) => {
+          onDone={(_, id, isOpen) => {
+            if (!isOpen) return void look();
             setLetting(false);
             come(id);
           }}

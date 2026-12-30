@@ -47,6 +47,18 @@ test("steps in two files go back in the order they were made, and come again in 
   expect(steps.can("redo")).toBe(false);
 });
 
+test("the same change goes on in another step once something else was done in between", () => {
+  const [steps, screen, changes] = [new Steps(), made(), made()];
+  steps.change(screen, more, { as: "tone" });
+  steps.change(changes, more);
+  steps.change(screen, more, { as: "tone" });
+  steps.turn("undo");
+  expect(counts(screen, changes)).toEqual([1, 1]);
+  steps.turn("undo");
+  steps.turn("undo");
+  expect(counts(screen, changes)).toEqual([0, 0]);
+});
+
 test("what was put on several screens is one step", () => {
   const [steps, a, b, c] = [new Steps(), made(), made(), made()];
   expect(steps.changeAll([a, b], more)).toEqual([a, b]);

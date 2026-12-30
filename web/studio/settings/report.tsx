@@ -62,7 +62,6 @@ export function Report({ row }: { row: Row }) {
   };
   const save = (text: string) => {
     saveAs("sidegrid-report.txt", new Blob([text], { type: "text/plain" }));
-    say("Saved sidegrid-report.txt to Downloads.");
   };
   return (
     <Part row={row}>

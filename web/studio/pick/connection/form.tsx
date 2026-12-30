@@ -1,4 +1,4 @@
-import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, type KeyboardEvent, useRef, useState } from "react";
 import type {
   ConnectionField,
   WireConnection,
@@ -16,6 +16,7 @@ import { Details, Group } from "../../../ui/details.tsx";
 import { Field, Text } from "../../../ui/field.tsx";
 import { Note } from "../../../ui/note.tsx";
 import { Switch, Tick } from "../../../ui/switch.tsx";
+import { useIsOpen } from "../../files/on-its-way.ts";
 import { isTyped, leave, useUnsaved } from "../../frame/unsaved.tsx";
 import { useBeforeQuit } from "../../frame/update/before-quit.ts";
 import { ask, send, whyNot } from "../../server.ts";
@@ -259,21 +260,20 @@ export function ConnectionForm(props: {
   const [said, setSaid] = useState(wasSaid ?? "");
   /** What is said is that the test went well. */
   const [isGood, setGood] = useState(false);
-  /** The certificate that the server showed when it was tried. It stays asked about: the answer goes along when this is saved. */
-  const [tried, setTried] = useState<string>();
-  const shown = tried ?? saved?.shows;
+  /**
+   * The certificate that the server showed when it was tried. It stays asked about: the answer goes along when this is saved. Null: another
+   * address is typed, and nobody knows what is there.
+   */
+  const [tried, setTried] = useState<string | null>();
+  const shown = tried === undefined ? saved?.shows : (tried ?? undefined);
+  /** How often something was typed or chosen: a test says nothing of what came after it. */
+  const changes = useRef(0);
   /** What it does now. */
   const [doing, setDoing] = useState<"trying" | "other">();
   const busy = doing !== undefined;
   /** The one the form was opened with. */
   const [version] = useState(saved?.version);
-  const isOpen = useRef(false);
-  useEffect(() => {
-    isOpen.current = true;
-    return () => {
-      isOpen.current = false;
-    };
-  }, []);
+  const isOpen = useIsOpen();
   const [was] = useState(kind.place && saved ? (saved.fields as unknown as Place) : undefined);
   const [place, setPlace] = useState(was);
   /** The choices that were changed, as other fields can depend on them. */
@@ -294,6 +294,7 @@ export function ConnectionForm(props: {
   const act = async (what: "trying" | "other", asked: Promise<Response>, then?: (left: string) => void) => {
     setDoing(what);
     setSaid("");
+    const before = changes.current;
     let say = "";
     let works = false;
     let left = "";
@@ -306,7 +307,8 @@ export function ConnectionForm(props: {
         const came = (await answer.json()) as WireTried;
         say = came.say;
         works = came.ok;
-        if (came.certificate && isOpen.current) setTried(came.certificate);
+        if (before !== changes.current) [say, works] = ["You changed something during the test. Test again.", false];
+        else if (came.certificate && isOpen.current) setTried(came.certificate);
       } else if (answer.status === 200) left = ((await answer.json()) as WireRemovedConnection).say;
     } catch {
       say = GONE;
@@ -346,16 +348,24 @@ export function ConnectionForm(props: {
     void act("trying", send("POST", "/api/connection-try", read(form, kind, place, saved)));
   };
 
+  /** What went well was tried with what stood there before. */
+  const changed = () => {
+    changes.current += 1;
+    if (isGood) setSaid("");
+  };
+
   const about = kind.title === (saved?.title ?? kind.title) ? undefined : kind.title;
   return (
     <form
       ref={form}
       onSubmit={save}
       onChange={({ target }) => {
-        // What went well was tried with what stood here before.
-        if (isGood) setSaid("");
-        if (!(target instanceof HTMLSelectElement)) return;
+        if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement)) return;
         const { name, value } = target;
+        // A location that is looked for has none, and counts once it is chosen.
+        if (name) changed();
+        if (name === "address") setTried(null);
+        if (!(target instanceof HTMLSelectElement)) return;
         setChosen((now) => choose(kind, now, name.replace("field:", ""), value));
       }}
       aria-label={saved?.title ?? kind.title}
@@ -387,7 +397,13 @@ export function ConnectionForm(props: {
           {/* What is on its way was read already: what would be typed now goes nowhere. */}
           <fieldset className={styles.fields} disabled={doing === "other"}>
             {kind.place ? (
-              <Search now={place?.place} onChoose={setPlace} />
+              <Search
+                now={place?.place}
+                onChoose={(place) => {
+                  changed();
+                  setPlace(place);
+                }}
+              />
             ) : (
               <Field label="Name">
                 <Text name="title" defaultValue={saved?.title} placeholder={kind.title} maxLength={60} />

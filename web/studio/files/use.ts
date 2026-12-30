@@ -7,7 +7,8 @@ import { Files, type Kinds } from "./files.ts";
 import { Unsaved } from "./unsaved.ts";
 
 /** The documents of this window. */
-const unsaved = new Unsaved(localStorage, navigator.locks);
+const others = navigator.locks ? undefined : new BroadcastChannel("sidegrid-unsaved");
+const unsaved = new Unsaved(localStorage, navigator.locks, others);
 export const files = new Files(server, unsaved);
 
 theLive().on("files", ({ files: changed }) => {

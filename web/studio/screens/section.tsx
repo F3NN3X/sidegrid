@@ -619,8 +619,8 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
           editors={hasEditors}
           which={letting === true ? undefined : letting}
           onClose={() => setLetting(undefined)}
-          onDone={(what) => {
-            setLetting(undefined);
+          onDone={(what, _, isOpen) => {
+            if (isOpen) setLetting(undefined);
             say(what);
             void look();
             void readRemotes();
