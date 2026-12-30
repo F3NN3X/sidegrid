@@ -3,8 +3,20 @@
 use super::{Channel, Kind};
 use std::collections::HashSet;
 
+/// How far a solo came.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Stand {
+    On,
+    /// Not all of it was done, or not yet.
+    Partial,
+    /// It was to end, and not all was given back.
+    Stuck,
+}
+
 /// What a solo found, so that it can give it back.
+#[derive(Clone)]
 pub struct Memory {
+    stand: Stand,
     id: String,
     /// It is about everything, and not only about its own kind.
     everything: bool,
@@ -18,6 +30,69 @@ pub struct Memory {
 
 /// The newest last. No two are about the same channel.
 pub type Memories = Vec<Memory>;
+
+/// A solo that is just begun or ended, for once it is known how that went.
+pub struct Turn {
+    id: String,
+    /// The one that ends.
+    ends: Option<Memory>,
+}
+
+/// The mutes to set when a solo is asked for: `on` begins or ends it, and None turns it over. One that is on already is asked only for what
+/// is still missing. None: there is no such channel.
+pub fn ask(
+    channels: &[Channel],
+    id: &str,
+    everything: bool,
+    on: Option<bool>,
+    memories: &mut Memories,
+) -> Option<(Vec<(String, bool)>, Turn)> {
+    let own = memories.iter().find(|m| m.id == id).cloned();
+    let is_on = |m: &Memory| m.everything == everything && m.stand != Stand::Stuck;
+    let is_there = channels.iter().any(|c| c.id == id);
+    let (mutes, ends) = match (on, own) {
+        (Some(true), Some(own)) if is_on(&own) => {
+            let target = own.was.into_iter().map(|(other, _)| {
+                let muted = other != id;
+                (other, muted)
+            });
+            (changes(channels, target.collect()), None)
+        }
+        (Some(false), None) => (Vec::new(), None),
+        (Some(true), _) if !is_there => return None,
+        (Some(true), _) => (begin(channels, id, everything, memories), None),
+        (None, None) if !is_there => return None,
+        (_, own) => (press(channels, id, everything, memories), own),
+    };
+    let id = id.to_string();
+    Some((mutes, Turn { id, ends }))
+}
+
+/// How that went. What wasn't given back is remembered, so that it can be asked for again.
+pub fn went(turn: Turn, is_done: bool, memories: &mut Memories) {
+    let Some(mut own) = turn.ends else {
+        if let Some(own) = memories.iter_mut().find(|m| m.id == turn.id) {
+            own.stand = if is_done { Stand::On } else { Stand::Partial };
+        }
+        return;
+    };
+    // One that began since then knows what there was before both.
+    let is_of_it = |(id, _): &(String, bool)| own.was.iter().any(|(own, _)| own == id);
+    let is_over = memories.iter().any(|m| m.was.iter().any(is_of_it));
+    if !is_done && !is_over {
+        own.stand = Stand::Stuck;
+        memories.push(own);
+    }
+}
+
+impl Turn {
+    /// The same solo, that isn't on before all of it is done.
+    pub fn waits(&self, memories: &mut Memories) {
+        if let Some(own) = memories.iter_mut().find(|m| m.id == self.id) {
+            own.stand = Stand::Partial;
+        }
+    }
+}
 
 /// The mutes to set (channel id, muted) when `id` is pressed. Pressed again, everything is given back as it was, whether or not
 /// it differs from what the channels are now (what they are now may not be what Windows will say in a moment).
@@ -70,6 +145,7 @@ pub fn begin(
     }
     let is_own = |(id, _): &&(String, bool)| own.contains(id.as_str());
     memories.push(Memory {
+        stand: Stand::On,
         id: id.to_string(),
         everything,
         kinds,
@@ -84,14 +160,15 @@ pub fn begin(
     changes(channels, target)
 }
 
-/// Whether a solo of this channel is on, and then whether it is one of everything.
-pub fn is_on(id: &str, memories: &Memories) -> Option<bool> {
-    memories.iter().find(|m| m.id == id).map(|m| m.everything)
+/// Whether there is a solo of this channel, also one that came only halfway.
+pub fn is_on(id: &str, memories: &Memories) -> bool {
+    memories.iter().any(|m| m.id == id)
 }
 
 /// The channel that sounds alone now, by the newest solo there is, and how many others are muted by it.
 pub fn alone<'a>(channels: &[Channel], memories: &'a Memories) -> Option<(&'a str, usize)> {
-    let memory = memories.last()?;
+    let mut all = memories.iter().rev();
+    let memory = all.find(|m| m.stand == Stand::On)?;
     let is_silent = |id: &str| channels.iter().any(|c| c.id == id && c.muted);
     let others = memory.was.iter().filter(|(id, _)| *id != memory.id);
     Some((&memory.id, others.filter(|(id, _)| is_silent(id)).count()))
@@ -100,7 +177,7 @@ pub fn alone<'a>(channels: &[Channel], memories: &'a Memories) -> Option<(&'a st
 /// What a solo that is on does to channels that came after it began: they are muted, and remembered as they were.
 pub fn joined(channels: &[Channel], memories: &mut Memories) -> Vec<(String, bool)> {
     let mut mutes = Vec::new();
-    for memory in memories.iter_mut() {
+    for memory in memories.iter_mut().filter(|m| m.stand != Stand::Stuck) {
         let there = |id: &str| channels.iter().any(|c| c.id == id);
         let left: Vec<String> = memory
             .was
@@ -242,6 +319,34 @@ mod tests {
     }
 
     #[test]
+    fn a_solo_that_came_only_halfway_can_be_asked_for_and_ended_again() {
+        let mut channels = apps([false, true, false]);
+        let before = channels.clone();
+        let mut memories = Memories::new();
+        let mut ask = |channels: &[Channel], on, is_done| {
+            let (mutes, turn) = ask(channels, "app:b", false, Some(on), &mut memories).unwrap();
+            went(turn, is_done, &mut memories);
+            let alone = alone(channels, &memories).is_some();
+            (mutes, alone)
+        };
+        let of = |id: &str, muted| (format!("app:{id}"), muted);
+        let (mut mutes, alone) = ask(&channels, true, false);
+        assert!(!alone);
+        // The one that is to sound was refused.
+        assert_eq!(mutes.remove(1), of("b", false));
+        apply(&mut channels, mutes);
+        let (mutes, alone) = ask(&channels, true, true);
+        assert_eq!((mutes.clone(), alone), (vec![of("b", false)], true));
+        apply(&mut channels, mutes);
+        // Nothing of it was given back, and then all.
+        assert!(!ask(&channels, false, false).1);
+        let (mutes, _) = ask(&channels, false, true);
+        apply(&mut channels, mutes);
+        assert_eq!(channels, before);
+        assert!(ask(&channels, false, true).0.is_empty());
+    }
+
+    #[test]
     fn a_solo_of_everything_mutes_apps_and_microphones_and_never_an_output() {
         let mut channels = apps([false, true, false]);
         let mut mic = channels[3].clone();
@@ -264,7 +369,7 @@ mod tests {
         // Told to be one of everything while its own kind alone is muted for it: the microphone too, and all of it comes back.
         let changes = begin(&channels, "app:a", false, &mut memories);
         apply(&mut channels, changes);
-        assert_eq!(is_on("app:a", &memories), Some(false));
+        assert!(is_on("app:a", &memories) && !memories[0].everything);
         let changes = begin(&channels, "app:a", true, &mut memories);
         apply(&mut channels, changes);
         assert_eq!(muted(&channels), [false, true, true, false, true]);

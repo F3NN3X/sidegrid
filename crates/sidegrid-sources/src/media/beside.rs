@@ -10,9 +10,25 @@ pub fn is_spotify(id: &str) -> bool {
     id == "spotify.exe" || id.starts_with("spotifyab.spotifymusic_")
 }
 
-/// Whoever waits to hear whether it was done. Gone without a word: it wasn't.
+/// Whoever waits to hear how it went. Gone without a word: it wasn't done.
 #[derive(Debug, Clone)]
-pub struct Hears(mpsc::UnboundedSender<()>);
+pub struct Hears(mpsc::UnboundedSender<Did>);
+
+impl Hears {
+    pub fn new() -> (Self, mpsc::UnboundedReceiver<Did>) {
+        let (hears, heard) = mpsc::unbounded_channel();
+        (Self(hears), heard)
+    }
+
+    /// Whoever has given up was told that it wasn't done.
+    pub fn is_gone(&self) -> bool {
+        self.0.is_closed()
+    }
+
+    pub fn tell(&self, did: Did) {
+        let _ = self.0.send(did);
+    }
+}
 
 impl PartialEq for Hears {
     fn eq(&self, other: &Self) -> bool {
@@ -21,14 +37,15 @@ impl PartialEq for Hears {
 }
 
 /// Has an act done on the session of the program with this id, if it is for that one. Asked where the act is done, right before it.
-pub fn for_program(act: Act, id: &str, done: impl FnOnce(Act)) {
+pub fn for_program(act: Act, id: &str, done: impl FnOnce(Act) -> Did) -> Did {
     match act {
         Act::InSpotify(act, hears) => {
-            // Whoever has given up was told that it wasn't done.
-            if is_spotify(id) && !hears.0.is_closed() {
-                done(*act);
-                let _ = hears.0.send(());
+            if !is_spotify(id) || hears.is_gone() {
+                return Did::Not;
             }
+            let did = done(*act);
+            hears.tell(did);
+            did
         }
         act => done(act),
     }
@@ -38,8 +55,10 @@ pub fn for_program(act: Act, id: &str, done: impl FnOnce(Act)) {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Did {
     Done,
-    /// Spotify isn't the current one, or doesn't do what whoever asked believes.
+    /// No player is open. Of Spotify: it isn't the current one, or doesn't do what whoever asked believes.
     Not,
+    /// The player says that it doesn't do this.
+    Refused,
     /// Windows took too long to say.
     Unknown,
 }
@@ -77,16 +96,16 @@ impl Beside {
         if seen.is_none_or(|seen| playing.is_some_and(|playing| playing != seen)) {
             return Did::Not;
         }
-        let (hears, mut heard) = mpsc::unbounded_channel();
+        let (hears, mut heard) = Hears::new();
         if self
             .asks
-            .send(Act::InSpotify(Box::new(act), Hears(hears)))
+            .send(Act::InSpotify(Box::new(act), hears))
             .is_err()
         {
             return Did::Not;
         }
         match timeout_at(by, heard.recv()).await {
-            Ok(Some(())) => Did::Done,
+            Ok(Some(did)) => did,
             Ok(None) => Did::Not,
             Err(_) => Did::Unknown,
         }
@@ -116,11 +135,14 @@ mod tests {
 
     /// What is done of an act on the session of this program, and whether whoever asked hears so.
     fn on(id: &str) -> (Option<Act>, bool) {
-        let (hears, mut heard) = mpsc::unbounded_channel();
+        let (hears, mut heard) = Hears::new();
         let mut done = None;
-        let act = Act::InSpotify(Box::new(Act::Next), Hears(hears));
-        for_program(act, id, |act| done = Some(act));
-        (done, heard.try_recv().is_ok())
+        let act = Act::InSpotify(Box::new(Act::Next), hears);
+        for_program(act, id, |act| {
+            done = Some(act);
+            Did::Done
+        });
+        (done, heard.try_recv() == Ok(Did::Done))
     }
 
     #[test]
@@ -139,7 +161,10 @@ mod tests {
         ] {
             assert_eq!(on(id), (None, false), "{id}");
             let mut done = None;
-            for_program(Act::Next, id, |act| done = Some(act));
+            for_program(Act::Next, id, |act| {
+                done = Some(act);
+                Did::Done
+            });
             assert_eq!(done, Some(Act::Next));
         }
     }
@@ -162,9 +187,16 @@ mod tests {
         show(true, false);
         assert_eq!(beside.ask(Act::Pause, Some(true), by()).await, Did::Not);
         show(true, true);
-        for (id, went) in [("Spotify.exe", Did::Done), ("chrome.exe", Did::Not)] {
+        for (id, went) in [
+            ("Spotify.exe", Did::Done),
+            ("Spotify.exe", Did::Refused),
+            ("chrome.exe", Did::Not),
+        ] {
             let does = async {
-                for_program(beside.asked().await, id, |act| assert_eq!(act, Act::Pause));
+                for_program(beside.asked().await, id, |act| {
+                    assert_eq!(act, Act::Pause);
+                    went
+                });
             };
             let (did, ()) = tokio::join!(beside.ask(Act::Pause, Some(true), by()), does);
             assert_eq!(did, went, "{id}");

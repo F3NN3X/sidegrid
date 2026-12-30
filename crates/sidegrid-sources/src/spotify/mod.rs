@@ -691,6 +691,7 @@ impl<'a> Card<'a> {
         let is_other = matches!(act, Act::Next | Act::Back);
         match self.source.beside.ask(act, playing, by).await {
             Did::Not => return Err(self.at_rest()),
+            Did::Refused => return Err("Spotify didn't do this.".into()),
             Did::Unknown => return Err("Windows didn't say whether this was done.".into()),
             Did::Done => {}
         }

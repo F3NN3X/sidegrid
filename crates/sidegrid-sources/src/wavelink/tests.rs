@@ -200,6 +200,11 @@ async fn channels_and_mixes_are_read_leveled_and_metered_only_while_wanted() {
     host.set_wanted(false);
     settle(2500).await;
     assert_eq!(host.values()["wavelink.channels"][0]["meter"], Value::Null);
+    let off = far.next().await["params"]["levelMeterChanged"].clone();
+    assert_eq!(
+        off,
+        json!({ "type": "mix", "id": "m1", "isEnabled": false })
+    );
     host.set_wanted(true);
     settle(400).await;
     assert_eq!(
@@ -481,6 +486,91 @@ async fn an_input_and_a_solo_are_what_wave_link_is_asked_for_and_given_back() {
     far.answer_reads().await;
     settle(100).await;
     assert_eq!(host.values()["wavelink.soloed"], Value::Null);
+    running.stop().await;
+}
+
+/// A solo that came only halfway isn't on, and neither it nor the way back is lost.
+#[tokio::test(start_paused = true)]
+async fn a_solo_that_wave_link_refuses_can_be_asked_for_and_ended_again() {
+    let (to_source, incoming) = mpsc::channel(64);
+    let (outgoing, from_source) = mpsc::channel(64);
+    let mut far = Far {
+        to_source,
+        from_source,
+    };
+    let connection = Connection {
+        incoming,
+        outgoing,
+        guard: Box::new(()),
+    };
+    let host = Arc::new(Recorder::new());
+    host.set_wanted(false);
+    let running = start(
+        Arc::new(WaveLink::on(Made(Mutex::new(vec![connection])))),
+        host.clone(),
+    );
+    // How the two channels are now.
+    let reads = async |far: &mut Far, one: Value, two: Value| {
+        for _ in 0..3 {
+            let frame = far.next().await;
+            let channel = |id: &str, muted: &Value| match muted {
+                Value::Null => json!({ "id": id, "level": 1 }),
+                muted => json!({ "id": id, "level": 1, "isMuted": muted }),
+            };
+            let result = json!({ "channels": [channel("c1", &one), channel("c2", &two)], "mixes": [], "inputDevices": [] });
+            let answer = json!({ "jsonrpc": "2.0", "id": frame["id"], "result": result });
+            far.to_source.send(answer.to_string()).await.unwrap();
+        }
+        settle(100).await;
+    };
+    let press = |channel: &str, on: bool| {
+        let command = Command {
+            name: "wavelink.solo".into(),
+            with: json!({ "channel": channel, "on": on }),
+        };
+        let hears = running.asks().ask(command);
+        hears.expect("it is taken").expect("it says how it went")
+    };
+    let soloed = || host.values()["wavelink.soloed"].clone();
+    // It doesn't say of the second whether it is muted: what it was couldn't come back.
+    reads(&mut far, json!(false), Value::Null).await;
+    assert!(press("c1", true).await.unwrap().is_err());
+    reads(&mut far, json!(false), json!(true)).await;
+
+    let set = |id: &str, muted: bool| json!({ "id": id, "isMuted": muted });
+    let hears = press("c2", true);
+    let (first, second) = (far.next().await, far.next().await);
+    assert_eq!(
+        (&first["params"], &second["params"]),
+        (&set("c1", true), &set("c2", false))
+    );
+    far.answer(&first, None).await;
+    far.answer(&second, Some("no")).await;
+    assert!(hears.await.unwrap().is_err());
+    reads(&mut far, json!(true), json!(true)).await;
+    assert_eq!(soloed(), Value::Null);
+    let hears = press("c2", true);
+    let asked = far.next().await;
+    assert_eq!(asked["params"], set("c2", false), "only what is missing");
+    far.answer(&asked, None).await;
+    assert_eq!(hears.await, Ok(Ok(())));
+    reads(&mut far, json!(true), json!(false)).await;
+    assert_eq!(soloed(), json!("c2"));
+
+    // The way back is refused, and then done.
+    let hears = press("c2", false);
+    for error in [Some("no"), None] {
+        let asked = far.next().await;
+        far.answer(&asked, error).await;
+    }
+    assert!(hears.await.unwrap().is_err());
+    reads(&mut far, json!(true), json!(true)).await;
+    assert_eq!(soloed(), Value::Null);
+    let hears = press("c2", false);
+    let asked = far.next().await;
+    assert_eq!(asked["params"], set("c1", false));
+    far.answer(&asked, None).await;
+    assert_eq!(hears.await, Ok(Ok(())));
     running.stop().await;
 }
 

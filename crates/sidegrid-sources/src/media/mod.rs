@@ -6,16 +6,20 @@ mod length;
 pub(crate) mod tint;
 
 use crate::host::{Context, Run, Source};
-use crate::reading::{Command, Reading, State, Stop, finite};
-use beside::Beside;
+use crate::reading::{Asked, Command, Reading, State, Stop, finite};
+use beside::{Beside, Did, Hears};
 use serde_json::Value;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::watch;
-use tokio::time::Instant;
+use tokio::task::JoinSet;
+use tokio::time::{Instant, timeout};
 
 /// A position that is this far from where the last one leads is a jump, and is published at once.
 const JUMP: f64 = 1.5;
+
+/// How long a player has to do what was asked. After that it isn't asked any more, and whoever waits hears so.
+const ANSWERS: Duration = Duration::from_secs(4);
 
 /// The current session at one moment.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -29,6 +33,8 @@ pub struct Track {
     /// Whether that app is Spotify, by its id and not by its name.
     pub in_spotify: bool,
     pub playing: bool,
+    /// How fast it plays, when its player says so: 2 is twice as fast.
+    pub rate: Option<f64>,
     /// Seconds, as its player says it: what of it counts is said in `length.rs`.
     pub length: Option<f64>,
     /// Seconds, as of when it was read.
@@ -56,7 +62,7 @@ pub enum Act {
 pub struct Link {
     /// None is no session at all.
     pub tracks: watch::Receiver<Option<Track>>,
-    pub send: Box<dyn Fn(Act) + Send + Sync>,
+    pub send: Box<dyn Fn(Act, Option<Hears>) + Send + Sync>,
     /// Whether a call into Windows has hung for a while.
     pub hung: Box<dyn Fn() -> bool + Send + Sync>,
     /// Kept for as long as the link is, and stops what runs behind it when it goes.
@@ -120,6 +126,7 @@ impl<M: Machine> Source for Media<M> {
             context.state(State::Ok { note: None });
             let mut alive = crate::ticker::every(Duration::from_secs(1));
             let mut waiting = false;
+            let mut waits = JoinSet::new();
             loop {
                 let tick = shown.next_tick();
                 tokio::select! {
@@ -131,7 +138,14 @@ impl<M: Machine> Source for Media<M> {
                         self.1.show(track.as_ref());
                         shown.publish(context, track);
                     }
-                    act = self.1.asked() => (link.send)(act),
+                    act = self.1.asked() => (link.send)(act, None),
+                    Some(Ok((asked, went))) = waits.join_next(), if !waits.is_empty() => {
+                        let asked: Asked = asked;
+                        if let Err(why) = &went {
+                            context.log(&format!("{}: {why}", asked.command.name));
+                        }
+                        asked.answer(went);
+                    }
                     _ = alive.tick() => {
                         // A call that hangs makes the source say so, and ok when it is back.
                         let hung = (link.hung)();
@@ -143,8 +157,13 @@ impl<M: Machine> Source for Media<M> {
                     asked = context.asked() => match asked {
                         Some(asked) => match act_of(&asked.command, shown.track.as_ref()) {
                             Ok(act) => {
-                                act.into_iter().for_each(&link.send);
-                                asked.answer(Ok(()));
+                                let is_pause = act == Act::Pause;
+                                let (hears, mut heard) = Hears::new();
+                                (link.send)(act, Some(hears));
+                                waits.spawn(async move {
+                                    let did = timeout(ANSWERS, heard.recv()).await;
+                                    (asked, went_of(did.ok().flatten(), is_pause))
+                                });
                             }
                             Err(why) => {
                                 context.log(&format!("{}: {why}", asked.command.name));
@@ -173,28 +192,38 @@ impl Drop for Gone<'_> {
     }
 }
 
-/// A command as an act. None: there is nothing to pause. One with something wrong in it is why it is not.
-fn act_of(command: &Command, track: Option<&Track>) -> Result<Option<Act>, String> {
+/// What is said of how it went. With no player open there is nothing to pause, and that is fine.
+fn went_of(did: Option<Did>, is_pause: bool) -> Result<(), String> {
+    Err(match did {
+        Some(Did::Done) => return Ok(()),
+        Some(Did::Not) if is_pause => return Ok(()),
+        Some(Did::Not) => "No player is open.".into(),
+        Some(Did::Refused) => "The player didn't do this.".into(),
+        Some(Did::Unknown) | None => "Windows didn't say whether this was done.".into(),
+    })
+}
+
+/// A command as an act. One with something wrong in it is why it is not.
+fn act_of(command: &Command, track: Option<&Track>) -> Result<Act, String> {
     let with = &command.with;
     match command.name.as_str() {
         // What it was last seen doing can be old, so it is told also when it seems to be so already.
-        "media.play" => match (command.on(), track.is_some()) {
-            (None, _) => Ok(Some(Act::PlayPause)),
-            (Some(true), true) => Ok(Some(Act::Play)),
-            (Some(true), false) => Err("no player is open".into()),
-            (Some(false), true) => Ok(Some(Act::Pause)),
-            (Some(false), false) => Ok(None),
-        },
-        "media.next" => Ok(Some(Act::Next)),
-        "media.back" => Ok(Some(Act::Back)),
+        "media.play" => Ok(match command.on() {
+            None => Act::PlayPause,
+            Some(true) => Act::Play,
+            Some(false) => Act::Pause,
+        }),
+        "media.next" => Ok(Act::Next),
+        "media.back" => Ok(Act::Back),
         "media.seek" => {
             let to = with
                 .get("value")
                 .and_then(Value::as_f64)
                 .filter(|v| v.is_finite())
                 .ok_or("it needs a number of seconds as value")?;
-            let top = track.and_then(|t| t.length).unwrap_or(f64::MAX);
-            Ok(Some(Act::Seek(to.clamp(0.0, top))))
+            let track = track.ok_or("nobody knows what it plays")?;
+            let top = track.length.unwrap_or(f64::MAX);
+            Ok(Act::Seek(to.clamp(0.0, top)))
         }
         _ => Err("it is not a command of the media source".into()),
     }
@@ -219,7 +248,8 @@ impl Shown {
         let top = self.track.as_ref().and_then(|t| t.length);
         let now = position
             + if moving {
-                at.elapsed().as_secs_f64()
+                let rate = self.track.as_ref().and_then(|t| t.rate);
+                at.elapsed().as_secs_f64() * rate.unwrap_or(1.0)
             } else {
                 0.0
             };
@@ -255,7 +285,7 @@ impl Shown {
             .track
             .as_ref()
             .zip(next.as_ref())
-            .is_some_and(|(a, b)| a.key == b.key && a.playing == b.playing);
+            .is_some_and(|(a, b)| a.key == b.key && a.playing == b.playing && a.rate == b.rate);
         let t = next.clone().unwrap_or_default();
         readings.push(Reading::new("media.playing", t.playing));
         for (name, text) in [

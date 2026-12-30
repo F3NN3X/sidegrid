@@ -8,7 +8,7 @@ use super::{Busy, HUNG};
 use crate::audio::average::Average;
 use crate::audio::follow::Follow;
 use crate::audio::spectrum::{self, WINDOW};
-use crate::audio::{Act, Channel, Kind, Level, Levels, Link, Machine, Measure};
+use crate::audio::{Act, Channel, Hears, Kind, Level, Levels, Link, Machine, Measure};
 use crate::reading::Stop;
 use crate::scale;
 use std::collections::{HashMap, HashSet};
@@ -32,7 +32,7 @@ const SAFETY: Duration = Duration::from_secs(10);
 const RETRY: Duration = Duration::from_secs(2);
 /// The same for a microphone that Windows' privacy settings keep shut. The user has to go there first.
 const RETRY_REFUSED: Duration = Duration::from_secs(30);
-/// A command that waited longer than this is stale, and is not carried out.
+/// A volume that waited longer than this is stale, and is not set.
 const STALE: Duration = Duration::from_secs(2);
 
 #[derive(Default)]
@@ -69,10 +69,10 @@ impl Machine for System {
         Ok(Link {
             channels: seen,
             levels: heard,
-            send: Box::new(move |act| {
+            send: Box::new(move |acts, hears| {
                 let _ = send_to
                     .lock()
-                    .map(|w| w.send(Msg::Act(act, Instant::now())));
+                    .map(|w| w.send(Msg::Acts(acts, Instant::now(), hears)));
             }),
             measure: Box::new(move |on| {
                 let _ = measure_to.lock().map(|w| w.send(Msg::Measure(on)));
@@ -367,6 +367,15 @@ fn run(
     unsafe { CoUninitialize() };
 }
 
+/// Whether these are still to be done. A volume that waited too long isn't, nor anything else once whoever asked was told that it wasn't
+/// done: a microphone would open after that.
+fn is_wanted(acts: &[Act], at: Instant, hears: Option<&Hears>) -> bool {
+    match acts {
+        [Act::Level { .. }] => at.elapsed() <= STALE,
+        _ => hears.is_none_or(|hears| !hears.is_closed()),
+    }
+}
+
 fn listen(
     sound: &mut Sound,
     channels: &watch::Sender<Option<Vec<Channel>>>,
@@ -400,14 +409,15 @@ fn listen(
                 for message in messages {
                     match message {
                         Msg::Changed => dirty = true,
-                        // A level that waited too long is dropped; a mute has an exact value, and is always given.
-                        Msg::Act(act, at)
-                            if at.elapsed() <= STALE || matches!(act, Act::Mute { .. }) =>
-                        {
-                            busy.call(|| sound.apply(&act));
+                        Msg::Acts(acts, at, hears) if is_wanted(&acts, at, hears.as_ref()) => {
+                            let went = acts.iter().map(|act| busy.call(|| sound.apply(act)));
+                            let went = went.collect();
+                            if let Some(hears) = hears {
+                                let _ = hears.send(went);
+                            }
                             dirty = true;
                         }
-                        Msg::Act(..) => {}
+                        Msg::Acts(..) => {}
                         Msg::Measure(on) => {
                             first_levels |= on != measuring.on && on != Measure::default();
                             busy.call(|| measuring.want(on, &now));
@@ -451,6 +461,24 @@ fn listen(
 mod tests {
     use super::*;
     use std::rc::Rc;
+
+    #[test]
+    fn what_was_given_up_is_not_done_later() {
+        let mute = [Act::Mute {
+            id: "input:m".into(),
+            muted: false,
+        }];
+        let level = [Act::Level {
+            id: "input:m".into(),
+            level: 5,
+        }];
+        let now = Instant::now();
+        let (hears, heard) = tokio::sync::oneshot::channel();
+        assert!(is_wanted(&mute, now, Some(&hears)) && is_wanted(&mute, now, None));
+        drop(heard);
+        assert!(!is_wanted(&mute, now, Some(&hears)));
+        assert!(is_wanted(&level, now, Some(&hears)), "nobody waits for it");
+    }
 
     /// Made-up meters and loopbacks: what is dropped is closed, and no device is opened.
     #[test]

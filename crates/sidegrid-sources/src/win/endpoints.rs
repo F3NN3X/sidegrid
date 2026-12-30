@@ -1,7 +1,7 @@
 //! Every output, microphone and app with a volume, read and written through Core Audio. Everything here lives on the one
 //! thread that owns Core Audio. What is new is registered for, so that its changes are heard.
 use super::notify::Waker;
-use crate::audio::{Act, Channel, Kind};
+use crate::audio::{Act, Channel, Kind, No};
 use std::collections::{HashMap, HashSet};
 use std::ffi::c_void;
 use std::path::Path;
@@ -168,6 +168,30 @@ fn sessions(manager: &IAudioSessionManager2) -> Option<Vec<Session>> {
     }
 }
 
+/// What the mute of each session of an app is to be, by its name, when the app is muted or not. It can be muted on one output and heard on
+/// another one: that is how it is again once it isn't muted any more. `mixed` is what is remembered of that.
+fn mutes_of(
+    sessions: &[(String, bool)],
+    muted: bool,
+    mixed: &mut Option<HashMap<String, bool>>,
+) -> Vec<bool> {
+    let is_muted = sessions.iter().all(|(_, is)| *is);
+    let is_mixed = !is_muted && sessions.iter().any(|(_, is)| *is);
+    if muted {
+        if !is_muted {
+            *mixed = is_mixed.then(|| sessions.iter().cloned().collect());
+        }
+        return vec![true; sessions.len()];
+    }
+    let was = mixed.take().unwrap_or_default();
+    let one = |(id, is): &(String, bool)| match is_muted {
+        true => was.get(id).copied().unwrap_or(false),
+        // It is heard already.
+        false => *is,
+    };
+    sessions.iter().map(one).collect()
+}
+
 /// Everything the thread keeps while it runs.
 pub struct Sound {
     pub enumerator: IMMDeviceEnumerator,
@@ -175,6 +199,8 @@ pub struct Sound {
     names: HashMap<String, String>,
     endpoints: HashMap<String, EndpointWatch>,
     session_watches: HashMap<String, SessionWatch>,
+    /// Of each app that was muted from here while only some of its sessions were: which.
+    mixed: HashMap<String, HashMap<String, bool>>,
 }
 
 impl Sound {
@@ -185,6 +211,7 @@ impl Sound {
             names: HashMap::new(),
             endpoints: HashMap::new(),
             session_watches: HashMap::new(),
+            mixed: HashMap::new(),
         }
     }
 
@@ -293,15 +320,17 @@ impl Sound {
                 }
                 seen_sessions.insert(format!("{id}{}", s.instance));
                 let app = format!("app:{}", s.exe);
-                if apps.iter().any(|a| a.id == app) {
-                    continue;
-                }
                 // SAFETY: COM calls on this thread's interface.
                 let Some((level, muted)) =
                     (unsafe { s.volume.GetMasterVolume().ok().zip(s.volume.GetMute().ok()) })
                 else {
                     continue;
                 };
+                // One that is heard on any output isn't muted.
+                if let Some(own) = apps.iter_mut().find(|a| a.id == app) {
+                    own.muted &= muted.as_bool();
+                    continue;
+                }
                 apps.push(Channel {
                     id: app,
                     name: s.name,
@@ -377,55 +406,85 @@ impl Sound {
         }
     }
 
-    pub fn apply(&mut self, act: &Act) {
-        let id = match act {
-            Act::Level { id, .. } | Act::Mute { id, .. } | Act::Use { id } => id,
-        };
-        let Some((kind, key)) = id.split_once(':') else {
-            return;
-        };
+    pub fn apply(&mut self, act: &Act) -> Result<(), No> {
+        let (Act::Level { id, .. } | Act::Mute { id, .. } | Act::Use { id }) = act;
+        let (kind, key) = id.split_once(':').ok_or(No::Gone)?;
         if kind == "app" {
-            for s in self
-                .endpoints(eRender)
-                .iter()
-                .flat_map(|(_, d)| fresh_sessions(d))
-                .filter(|s| s.exe == key)
-            {
-                // SAFETY: COM calls on this thread's interface; a null event context is allowed.
-                let _ = unsafe {
-                    match act {
-                        Act::Level { level, .. } => s
-                            .volume
-                            .SetMasterVolume(f32::from(*level) / 100.0, std::ptr::null()),
-                        Act::Mute { muted, .. } => s.volume.SetMute(*muted, std::ptr::null()),
-                        Act::Use { .. } => Ok(()),
-                    }
-                };
-            }
-            return;
+            return self.apply_to_app(key, act);
         }
         let flow = if kind == "input" { eCapture } else { eRender };
-        let Some((_, device)) = self.endpoints(flow).into_iter().find(|(i, _)| i == key) else {
-            return;
-        };
-        match act {
-            Act::Use { .. } => super::policy::set_default(key),
-            _ => {
-                let Some(volume) = self.watch_endpoint(key, &device) else {
-                    return;
-                };
-                // SAFETY: COM calls on this thread's interface; a null event context is allowed.
-                let _ = unsafe {
-                    match act {
-                        Act::Level { level, .. } => volume.SetMasterVolumeLevelScalar(
-                            f32::from(*level) / 100.0,
-                            std::ptr::null(),
-                        ),
-                        Act::Mute { muted, .. } => volume.SetMute(*muted, std::ptr::null()),
-                        Act::Use { .. } => Ok(()),
-                    }
-                };
+        let mut all = self.endpoints(flow).into_iter();
+        let (_, device) = all.find(|(id, _)| id == key).ok_or(No::Gone)?;
+        let mut volume = || self.watch_endpoint(key, &device).ok_or(No::Refused);
+        // SAFETY: COM calls on this thread's interface; a null event context is allowed.
+        let went = unsafe {
+            match act {
+                Act::Use { .. } => super::policy::set_default(key),
+                Act::Level { level, .. } => volume()?
+                    .SetMasterVolumeLevelScalar(f32::from(*level) / 100.0, std::ptr::null()),
+                Act::Mute { muted, .. } => volume()?.SetMute(*muted, std::ptr::null()),
             }
+        };
+        went.map_err(|_| No::Refused)
+    }
+
+    /// The same for each session of an app, on every output.
+    fn apply_to_app(&mut self, exe: &str, act: &Act) -> Result<(), No> {
+        let mut own = Vec::new();
+        for (id, device) in self.endpoints(eRender) {
+            let all = fresh_sessions(&device).into_iter();
+            let all = all.filter(|s| s.exe == exe);
+            own.extend(all.map(|s| (format!("{id}{}", s.instance), s.volume)));
         }
+        if own.is_empty() {
+            return Err(No::Gone);
+        }
+        let mut is_done = true;
+        match act {
+            Act::Level { level, .. } => {
+                for (_, volume) in &own {
+                    let level = f32::from(*level) / 100.0;
+                    // SAFETY: a COM call on this thread's interface; a null event context is allowed.
+                    is_done &= unsafe { volume.SetMasterVolume(level, std::ptr::null()) }.is_ok();
+                }
+            }
+            Act::Mute { muted, .. } => {
+                let is = |(id, volume): &(String, ISimpleAudioVolume)| {
+                    // SAFETY: a COM call on this thread's interface. One that can't say is told in any case.
+                    let is = unsafe { volume.GetMute() }.map(|is| is.as_bool());
+                    (id.clone(), is.unwrap_or(!*muted))
+                };
+                let sessions: Vec<_> = own.iter().map(is).collect();
+                let mut mixed = self.mixed.remove(exe);
+                let mutes = mutes_of(&sessions, *muted, &mut mixed);
+                self.mixed.extend(mixed.map(|mixed| (exe.into(), mixed)));
+                for ((_, volume), muted) in own.iter().zip(mutes) {
+                    // SAFETY: a COM call on this thread's interface; a null event context is allowed.
+                    is_done &= unsafe { volume.SetMute(muted, std::ptr::null()) }.is_ok();
+                }
+            }
+            Act::Use { .. } => is_done = false,
+        }
+        is_done.then_some(()).ok_or(No::Refused)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_app_that_is_muted_on_one_output_only_is_so_again_after_it() {
+        let of = |one, two| [("one".to_string(), one), ("two".to_string(), two)];
+        let mut mixed = None;
+        assert_eq!(mutes_of(&of(true, false), true, &mut mixed), [true, true]);
+        // Told so twice, and nothing is forgotten.
+        assert_eq!(mutes_of(&of(true, true), true, &mut mixed), [true, true]);
+        assert_eq!(mutes_of(&of(true, true), false, &mut mixed), [true, false]);
+        // It is heard already, as when it was the one that sounded alone.
+        assert_eq!(mutes_of(&of(true, false), false, &mut mixed), [true, false]);
+        assert_eq!(mutes_of(&of(true, true), false, &mut mixed), [false, false]);
+        assert_eq!(mutes_of(&of(false, false), true, &mut mixed), [true, true]);
+        assert_eq!(mutes_of(&of(true, true), false, &mut mixed), [false, false]);
     }
 }

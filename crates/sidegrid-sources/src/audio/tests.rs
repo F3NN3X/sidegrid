@@ -36,6 +36,80 @@ fn channel(id: &str, kind: Kind, level: u8, muted: bool, in_use: bool) -> Channe
     }
 }
 
+/// A Windows that does all it is asked.
+fn does(acts: mpsc::Sender<Act>) -> Box<dyn Fn(Vec<Act>, Option<Hears>) + Send + Sync> {
+    Box::new(move |all, hears| {
+        if let Some(hears) = hears {
+            let _ = hears.send(vec![Ok(()); all.len()]);
+        }
+        all.into_iter().for_each(|act| acts.send(act).unwrap());
+    })
+}
+
+/// What a button does next must not begin before Windows has done this: it can be to record, with this microphone.
+#[tokio::test(start_paused = true)]
+async fn a_mute_is_done_only_once_windows_says_so_and_a_volume_holds_nobody_up() {
+    let (_channels, seen) = watch::channel(Some(vec![
+        channel("input:mic", Kind::Input, 70, false, true),
+        channel("app:a", Kind::App, 70, false, false),
+        channel("app:b", Kind::App, 70, false, false),
+    ]));
+    let (_levels, heard) = watch::channel(Levels::default());
+    let (acts, asked) = mpsc::channel();
+    let link = Link {
+        channels: seen,
+        levels: heard,
+        send: Box::new(move |all, hears| acts.send((all, hears)).unwrap()),
+        measure: Box::new(|_| {}),
+        hung: Box::new(|| false),
+        guard: Box::new(()),
+    };
+    let host = Arc::new(Recorder::new());
+    let running = start(Arc::new(Audio::on(Made::of(link))), host.clone());
+    settle().await;
+    let press = async |name: &str, with: Value| {
+        let name = name.to_string();
+        let hears = running.asks().ask(Command { name, with });
+        let hears = tokio::spawn(hears.expect("it is taken").expect("it says how it went"));
+        settle().await;
+        let (acts, windows) = asked.try_recv().expect("Windows is asked");
+        assert!(!hears.is_finished(), "it isn't done yet");
+        let hears = async { hears.await.unwrap().expect("an answer") };
+        (hears, acts, windows.expect("somebody waits"))
+    };
+    let mic = || json!({ "channel": "input:mic" });
+    let (hears, _, windows) = press("audio.mute", mic()).await;
+    windows.send(vec![Err(No::Refused)]).unwrap();
+    let why = "Windows didn't mute Name of input:mic.";
+    assert_eq!(hears.await, Err(why.into()));
+    // It isn't muted, so the next press asks for the same.
+    let (hears, acts, windows) = press("audio.mute", mic()).await;
+    assert!(matches!(acts[..], [Act::Mute { muted: true, .. }]));
+    windows.send(vec![Ok(())]).unwrap();
+    assert_eq!(hears.await, Ok(()));
+    let (hears, _, windows) = press("audio.mute", mic()).await;
+    assert!(hears.await.is_err_and(|why| why.contains("didn't answer")));
+    assert!(windows.is_closed(), "it isn't done later");
+
+    let with = json!({ "channel": "input:mic", "value": 3 });
+    let (hears, _, _windows) = press("audio.level", with).await;
+    let began = Instant::now();
+    assert_eq!(hears.await, Ok(()));
+    assert!(began.elapsed() < Duration::from_millis(100));
+
+    // A solo that Windows refuses isn't on, and is asked for again.
+    let on = || json!({ "channel": "app:a", "on": true });
+    for (went, alone) in [(Err(No::Refused), Value::Null), (Ok(()), json!("app:a"))] {
+        let (hears, acts, windows) = press("audio.solo", on()).await;
+        assert!(matches!(&acts[..], [Act::Mute { id, muted: true }] if id == "app:b"));
+        windows.send(vec![went]).unwrap();
+        assert_eq!(hears.await.is_ok(), went.is_ok());
+        settle().await;
+        assert_eq!(host.values()["audio.soloed"], alone);
+    }
+    running.stop().await;
+}
+
 async fn settle() {
     tokio::time::sleep(Duration::from_millis(5)).await;
 }
@@ -54,7 +128,7 @@ async fn a_made_up_machine_is_read_commanded_and_measured_only_while_wanted() {
     let link = Link {
         channels: seen,
         levels: heard,
-        send: Box::new(move |act| acts.send(act).unwrap()),
+        send: does(acts),
         measure: Box::new(move |on| measures.send(on).unwrap()),
         hung: Box::new(|| false),
         guard: Box::new(()),
@@ -189,7 +263,7 @@ async fn a_solo_pressed_twice_at_once_gives_back_what_was_and_follows_the_apps_t
     let link = Link {
         channels: seen,
         levels: heard,
-        send: Box::new(move |act| acts.send(act).unwrap()),
+        send: does(acts),
         measure: Box::new(|_| {}),
         hung: Box::new(|| false),
         guard: Box::new(()),
@@ -257,7 +331,7 @@ async fn told_to_mute_everything_else_it_does_so_when_only_the_apps_were_muted_f
     let link = Link {
         channels: seen,
         levels: heard,
-        send: Box::new(move |act| acts.send(act).unwrap()),
+        send: does(acts),
         measure: Box::new(|_| {}),
         hung: Box::new(|| false),
         guard: Box::new(()),
@@ -296,7 +370,7 @@ async fn a_chosen_output_is_heard_only_while_it_is_shown_and_comes_back_by_itsel
     let link = Link {
         channels: seen,
         levels: heard,
-        send: Box::new(|_| {}),
+        send: Box::new(|_, _| {}),
         measure: Box::new(move |on: Measure| measures.send(on).unwrap()),
         hung: Box::new(|| false),
         guard: Box::new(()),
@@ -351,7 +425,7 @@ async fn a_microphone_is_open_only_while_a_page_names_it_and_never_while_it_is_m
     let link = Link {
         channels: seen,
         levels: heard,
-        send: Box::new(|_| {}),
+        send: Box::new(|_, _| {}),
         measure: Box::new(move |on: Measure| measures.send(on).unwrap()),
         hung: Box::new(|| false),
         guard: Box::new(()),
@@ -453,7 +527,7 @@ async fn a_microphone_is_chosen_as_an_output_is_and_the_one_for_calls_is_told_ap
     let link = Link {
         channels: seen,
         levels: heard,
-        send: Box::new(move |act| acts.send(act).unwrap()),
+        send: does(acts),
         measure: Box::new(|_| {}),
         hung: Box::new(|| false),
         guard: Box::new(()),
