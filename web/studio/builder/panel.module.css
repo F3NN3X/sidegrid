@@ -41,10 +41,6 @@
   min-width: 0;
 }
 
-.space {
-  flex: 1;
-}
-
 .saved {
   display: flex;
   flex: none;

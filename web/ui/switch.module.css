@@ -25,7 +25,6 @@
 
 .switch:checked {
   background: var(--solid);
-  forced-color-adjust: none;
 }
 
 .switch:checked::after {

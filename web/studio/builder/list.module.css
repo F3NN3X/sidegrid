@@ -7,11 +7,6 @@
   margin: -4px 0;
 }
 
-.side > [role="radiogroup"] {
-  flex: none;
-  align-self: start;
-}
-
 .goes {
   flex: none;
   color: var(--dim);

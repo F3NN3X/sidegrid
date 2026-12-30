@@ -57,8 +57,3 @@
     animation: round var(--round, 2s) linear infinite var(--play, running);
   }
 }
-@keyframes round {
-  to {
-    rotate: 360deg;
-  }
-}

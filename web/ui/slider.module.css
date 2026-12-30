@@ -33,7 +33,6 @@
   margin-top: -5px;
   border-radius: 50%;
   background: var(--solid);
-  forced-color-adjust: none;
   box-shadow: 0 0 0 3px var(--tray);
 }
 

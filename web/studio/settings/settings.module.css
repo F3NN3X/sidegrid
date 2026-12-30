@@ -109,8 +109,7 @@
   border-top: 1px solid var(--hair);
 }
 
-.row > small,
-.row label {
+.row > small {
   color: var(--dim);
 }
 
