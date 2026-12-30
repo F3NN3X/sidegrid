@@ -1,9 +1,9 @@
 //! Every route there is, with who may call it. The router is made from this list, so there is no route that is not in it.
 use super::answer::Wrong;
 use super::{
-    Shared, agents, alerts, backups, connections, control, control_values, copies, copy, decks,
-    display, displays, drafts, export, files, first_start, fonts, history, library, live, logs,
-    market, monitors, network, outside_picture, own, packages, pages, pair, panel, parts,
+    Shared, agents, alerts, arrange, backups, connections, control, control_values, copies, copy,
+    decks, display, displays, drafts, export, files, first_start, fonts, history, library, live,
+    logs, market, monitors, network, outside_picture, own, packages, pages, pair, panel, parts,
     plugin_picture, programs, report, reset, rules, rust_panel, secure, send, sensors, setup,
     shown_by, shown_twice, sites, starts, status, ticket, uses, values, web_page,
 };
@@ -127,6 +127,9 @@ const SHOW_HERE: &str = "/api/shown-by/sidegrid";
 const DISPLAY_SETUP: &str = "/api/displays/{id}/setup";
 const DISPLAY_SCREEN: &str = "/api/displays/{id}/screen";
 const DISPLAY_SITES: &str = "/api/displays/{id}/sites";
+const MONITORS_KEPT: &str = "/api/monitors/kept";
+const ARRANGEMENT: &str = "/api/monitors/kept/{id}";
+const MONITORS_QUESTION: &str = "/api/monitors/question";
 const REMOTE: &str = "/api/remotes/{id}";
 const CONNECTIONS: &str = "/api/connections";
 const CONNECTION: &str = "/api/connections/{id}";
@@ -235,6 +238,12 @@ pub fn table() -> Vec<Route> {
         route(Method::GET, "/api/pair", Anyone, pair::fetch),
         route(Method::GET, "/api/displays", ThisPc, displays::all).and_editors(),
         route(Method::GET, "/api/monitors", ThisPc, monitors::all),
+        route(Method::GET, MONITORS_KEPT, ThisPc, arrange::all),
+        route(Method::POST, MONITORS_KEPT, ThisPc, arrange::keep),
+        route(Method::POST, ARRANGEMENT, ThisPc, arrange::show),
+        route(Method::DELETE, ARRANGEMENT, ThisPc, arrange::forget),
+        route(Method::GET, MONITORS_QUESTION, ThisPc, arrange::question),
+        route(Method::PUT, MONITORS_QUESTION, ThisPc, arrange::answer),
         route(Method::GET, "/api/touchscreens", ThisPc, panel::all),
         route(Method::GET, "/api/shown-twice", ThisPc, shown_twice::all),
         route(Method::GET, "/api/shown-by", ThisPc, shown_by::all),

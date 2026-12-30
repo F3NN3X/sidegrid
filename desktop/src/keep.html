@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Keep this?</title>
+<style>
+  html { height: 100%; background: #09090b; color: #fafafa; font: 400 clamp(14px, 6vh, 26px) / 1.35 "Segoe UI", system-ui; color-scheme: dark; }
+  body { box-sizing: border-box; min-height: 100%; margin: 0; padding: 5vh 6vw; display: grid; gap: 3vh; place-content: center; text-align: center; border: 1px solid #52525b; }
+  h1 { margin: 0; font-size: 1.7em; font-weight: 600; }
+  p { margin: 0; color: #d4d4d8; }
+  nav { display: flex; flex-wrap: wrap; gap: 0.8em; justify-content: center; }
+  a { min-width: 6em; padding: 0.6em 1.1em; border: 1px solid #71717a; border-radius: 0.4em; color: #fafafa; text-decoration: none; font-weight: 600; }
+  a:focus-visible { outline: 3px solid #60a5fa; outline-offset: 3px; }
+  .yes { background: #fafafa; border-color: #fafafa; color: #09090b; }
+</style>
+<h1>Keep this?</h1>
+<p>Your monitors go back in <b id="left">{seconds}</b> s.</p>
+<nav><a id="no" href="/no">Go back</a><a class="yes" href="/yes">Keep</a></nav>
+<script>
+  const ends = Date.now() + {seconds} * 1000;
+  const left = document.getElementById("left");
+  const no = document.getElementById("no");
+  no.focus();
+  addEventListener("focus", () => no.focus());
+  setInterval(() => { left.textContent = Math.max(0, Math.ceil((ends - Date.now()) / 1000)); }, 200);
+  addEventListener("keydown", (event) => { if (event.key === "Escape") location.href = "/no"; });
+</script>

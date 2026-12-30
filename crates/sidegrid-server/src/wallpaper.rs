@@ -45,7 +45,7 @@ pub struct Wallpaper {
     pub turn: tokio::sync::Mutex<()>,
 }
 
-/// Whether the user lets scenes change it.
+/// Whether the user lets scenes change it, and the monitors.
 pub fn is_on(values: &Values) -> bool {
     values.setting("safety.desktop") == Some(Value::Bool(true))
 }

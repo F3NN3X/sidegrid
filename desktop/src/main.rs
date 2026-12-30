@@ -12,6 +12,7 @@ mod fault;
 mod fingers;
 mod install;
 mod installed;
+mod keep;
 mod login;
 mod numbers;
 mod one;
@@ -138,6 +139,7 @@ fn main() -> ExitCode {
         .register_uri_scheme_protocol(numbers::SCHEME, |_, asked| {
             numbers::number(asked.uri().path())
         })
+        .register_uri_scheme_protocol(keep::SCHEME, |_, asked| keep::page(asked.uri().path()))
         .invoke_handler(tauri::generate_handler![
             windows::open_settings,
             windows::open_help,
@@ -190,6 +192,8 @@ fn main() -> ExitCode {
             std::thread::spawn(move || displays::keep(&own));
             let own = handle.clone();
             std::thread::spawn(move || engine::keep(&own));
+            let own = handle.clone();
+            std::thread::spawn(move || keep::keep(&own));
             std::thread::spawn(move || handle.state::<Keeper>().keep(&handle));
             Ok(())
         })

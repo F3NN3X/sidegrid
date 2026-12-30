@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "title": "Monitors",
+  "about": "How the monitors of this PC are arranged. Only a scene can change it.",
+  "commands": {
+    "monitors.arrange": {
+      "title": "Arrange the monitors",
+      "about": "As you remembered them in Screens. Every monitor then asks whether to keep it. Turn on Let scenes change monitors and wallpaper in Settings › Safety first.",
+      "with": {
+        "arrangement": {
+          "type": "text",
+          "required": true,
+          "about": "One of the arrangements in Screens › Monitors of this PC."
+        }
+      }
+    }
+  }
+}
