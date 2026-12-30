@@ -4,7 +4,7 @@
 // When it is ready it prints one line: { port, address, root }.
 import { createServer } from "node:http";
 import { parseArgs } from "node:util";
-import { listen } from "../../tests/e2e/server.mjs";
+import { listen } from "../../tests/e2e/listen.mjs";
 import { answer, json, missing, page } from "./answers.mjs";
 import { buildProgram, MadeUp } from "./made-up.mjs";
 import { device, home, product } from "./page.mjs";
