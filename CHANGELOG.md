@@ -1,6 +1,6 @@
 # What's new in Sidegrid
 
-## Next
+## 2026.1230.3, 30 December 2026
 
 - Calendar: the first date of a series that lists its dates is gone when it was cancelled or moved, also when the series has no rule for its repeats. It was still shown, and could be the next appointment.
 - Calendar: an appointment with a length in hours, such as two hours over the night the clocks change, ends when those hours are over. It was gone an hour early in spring and stayed an hour too long in autumn.
