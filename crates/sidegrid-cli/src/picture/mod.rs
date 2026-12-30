@@ -102,9 +102,14 @@ impl Made {
             match drawn {
                 Drawn::Done(told) => {
                     self.files.push(job.file.clone());
-                    self.counts
-                        .push((job.file.clone(), report::counts(job, &told)));
-                    self.findings.extend(report::findings(job, &told));
+                    match report::said(&told) {
+                        Ok(all) => {
+                            self.counts
+                                .push((job.file.clone(), report::counts(job, &all)));
+                            self.findings.extend(report::findings(job, &all));
+                        }
+                        Err(why) => self.findings.push(report::without(job, &why, "")),
+                    }
                 }
                 Drawn::Hung(at) => {
                     let problem = format!("Preview timed out at {at}.");
@@ -258,7 +263,10 @@ impl Drawings {
         let job = &self.jobs[i];
         match told["failed"].as_str() {
             Some(why) => vec![report::without(job, &format!("it isn't drawn: {why}"), "")],
-            None => report::findings(job, told),
+            None => match report::said(told) {
+                Ok(all) => report::findings(job, &all),
+                Err(why) => vec![report::without(job, &why, "")],
+            },
         }
     }
 }

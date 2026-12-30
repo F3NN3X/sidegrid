@@ -75,6 +75,11 @@ pub async fn end_trying(State(shared): App, Path(id): Path<String>) -> Answer {
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
+pub async fn end_tried(State(shared): App, Path(key): Path<String>) -> Answer {
+    shared.market.end_tried(&key);
+    Ok(StatusCode::NO_CONTENT.into_response())
+}
+
 async fn tried(shared: &Shared, key: &str) -> Result<Arc<Tried>, Wrong> {
     let tried = shared.market.tried(key).await;
     tried.ok_or_else(Wrong::missing)

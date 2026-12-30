@@ -5,7 +5,8 @@ use super::pace::Pace;
 use super::{Doc, Kind, Refused, disk, secrets, text};
 use crate::clock;
 use crate::packages::{for_backup, sent};
-use serde_json::json;
+use serde_json::{Value, json};
+use sidegrid_formats::installed::INSTALLED;
 use sidegrid_formats::{Limits, belongs, check_archive, name_problem};
 use std::fs::File;
 use std::io::{self, Write};
@@ -466,13 +467,25 @@ fn pack(
         io::copy(&mut pace.of(file), &mut zip).map_err(refused)?;
     }
     pace.over();
+    let mut lacks_list = |name: &str| {
+        left.push(name.to_string());
+        lacks.push((LackWhy::Unreadable, name.to_string()));
+    };
+    let packages = for_backup(root).unwrap_or_else(|_| {
+        lacks_list(INSTALLED);
+        Vec::new()
+    });
+    let sent = sent::for_backup(root).unwrap_or_else(|_| {
+        lacks_list(sent::FILE);
+        Value::Null
+    });
     let about = json!({
         "format": FORMAT,
         "program": env!("CARGO_PKG_VERSION"),
         "made": clock::iso(clock::now()),
         "left": left,
-        "packages": for_backup(root),
-        "sent": sent::for_backup(root),
+        "packages": packages,
+        "sent": sent,
     });
     zip.start_file(format!("{TOP}/{ABOUT}"), options)
         .map_err(zipped)?;

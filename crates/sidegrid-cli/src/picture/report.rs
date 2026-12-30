@@ -13,12 +13,18 @@ const LONGEST: usize = 60;
 
 /// One thing the page saw, as web/picture has it.
 #[derive(Deserialize)]
-struct Said {
+pub struct Said {
     what: String,
     of: String,
     seen: Option<f64>,
     picture: Option<usize>,
     card: Option<String>,
+}
+
+/// All that the page saw. What can't be read is never nothing.
+pub fn said(told: &Value) -> Result<Vec<Said>, String> {
+    let all = Vec::deserialize(&told["problems"]);
+    all.map_err(|why| format!("what the page said of it can't be read: {why}"))
 }
 
 fn short(text: &str) -> String {
@@ -131,8 +137,7 @@ fn noted(said: &Said, usual: bool) -> Option<&'static str> {
 const LAYOUT: &str = "layout";
 
 /// On how many cards of a picture there is something of each kind. What is left out counts too, at the usual values.
-pub fn counts(job: &Job, told: &Value) -> BTreeMap<String, usize> {
-    let all: Vec<Said> = Vec::deserialize(&told["problems"]).unwrap_or_default();
+pub fn counts(job: &Job, all: &[Said]) -> BTreeMap<String, usize> {
     let frames: Vec<_> = job.rows.iter().flatten().collect();
     let is_counted = |said: &&Said| {
         let frame = said.picture.and_then(|i| frames.get(i));
@@ -191,12 +196,11 @@ struct Group {
 }
 
 /// The findings of one picture. The worst come first.
-pub fn findings(job: &Job, told: &Value) -> Vec<Finding> {
-    let all: Vec<Said> = Vec::deserialize(&told["problems"]).unwrap_or_default();
+pub fn findings(job: &Job, all: &[Said]) -> Vec<Finding> {
     let frames: Vec<_> = job.rows.iter().flatten().collect();
     let mut groups: Vec<Group> = Vec::new();
     let mut notes: Vec<(&str, String, Vec<&str>)> = Vec::new();
-    for said in &all {
+    for said in all {
         let frame = said.picture.and_then(|i| frames.get(i));
         let usual = frame.is_none_or(|frame| frame.sample == "usual");
         let card = said.card.as_ref().filter(|_| job.kind != Kind::Widget);

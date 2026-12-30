@@ -1190,9 +1190,9 @@ fn files_pictures(dir: &Path, depth: usize, into: &mut Vec<Entry>) {
     {
         if entry.folder {
             files_pictures(&entry.path, depth + 1, into);
-        } else if [".svg", ".png", ".webp"]
+        } else if [".svg", ".png", ".webp", ".jpg", ".jpeg"]
             .iter()
-            .any(|end| entry.name.ends_with(end))
+            .any(|end| entry.name.to_ascii_lowercase().ends_with(end))
         {
             into.push(entry);
         }

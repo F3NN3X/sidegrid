@@ -9,6 +9,8 @@ const AGAIN: Duration = Duration::from_secs(1);
 /// No more often than this in a minute.
 const MOST: usize = 5;
 const MINUTE: Duration = Duration::from_secs(60);
+/// What the log says of it, with how it ended in the gap. The report knows the line by it.
+pub const BEGINS_AGAIN: &str = "the logic of the displays *, and begins again: waits after a touch and what a remote set are forgotten";
 
 /// Runs what `begin` makes in a task of its own, and has it make another one when that ends, until the server is to stop. It says
 /// whether it could begin at all.
@@ -28,9 +30,7 @@ where
             return;
         }
         // What it broke on can be what an alert said, so none of it is told here.
-        log::say(&format!(
-            "the logic of the displays {how}, and begins again: waits after a touch and what a remote set are forgotten"
-        ));
+        log::say(&BEGINS_AGAIN.replace('*', how));
         let now = Instant::now();
         ends.retain(|end| now.duration_since(*end) < MINUTE);
         ends.push(now);

@@ -202,6 +202,16 @@ fn ten_are_tried_and_nothing_of_them_stays() {
     shop.has_left(0);
     assert_eq!(kept(&root), files_before);
 
+    // Who has only its key ends that one, and no other.
+    let (_, told) = shop.tries(&theme(0));
+    let at = format!("/api/market-try/{}", told["key"].as_str().expect("a key"));
+    let ends = |at: &str| shop.studio.ask("DELETE", at, &Value::Null).0;
+    assert_eq!(ends(&last), 204);
+    assert_eq!(shop.status(&at), 200);
+    assert_eq!(ends(&at), 204);
+    assert_eq!(shop.status(&at), 404);
+    shop.has_left(0);
+
     // The script of a widget is there as long as scripts may run.
     let script_of = |told: &Value| {
         let key = told["key"].as_str().expect("a key");

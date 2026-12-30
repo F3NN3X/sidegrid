@@ -603,3 +603,40 @@ fn a_widget_by_itself_goes_and_is_somebody_elses_own_then() {
     let doc = parsed(&root.join("mine/widgets/own-box-2/widget.json"));
     assert_eq!(doc["source"], "pkg.acme.nas");
 }
+
+/// A theme that was given before, and copied, has the names that its pictures got then.
+#[test]
+fn pictures_with_the_names_of_an_earlier_time_stay_two() {
+    let scratch = Scratch::new("given-pictures");
+    let packages = scratch.open();
+    let names = ["picture-1.jpg", "picture-2.jpg"];
+    scratch.says("mine/themes/neon/theme.json", &json!({
+        "format": 1, "title": "Neon",
+        "colors": { "screen": "#101418", "card": "#1a2027", "text": "#f1f4f7", "accent": "#4fb3a5" },
+        "background": { "fill": [{ "image": names[0] }, { "image": names[1] }, "screen"] }
+    }));
+    for name in names {
+        scratch.has(&format!("mine/themes/neon/images/{name}"), &photo());
+    }
+    let id = |name| format!("picture themes mine/neon images/{name}");
+    let wanted = Wanted {
+        name: "mine/neon".into(),
+        kind: Of::Themes,
+        chosen: Some(names.map(|name| (id(name), String::new())).into()),
+        ..screen(None)
+    };
+    let (_, bytes) = give(&packages, &wanted);
+    let files = unpacked(&bytes);
+    let theme = files.iter().find(|(name, _)| name.ends_with("/theme.json"));
+    let (at, theme) = theme.expect("a theme");
+    let theme: Value = serde_json::from_slice(theme).expect("JSON");
+    let new = [0, 1].map(|n| {
+        let name = theme["background"]["fill"][n]["image"].as_str();
+        name.expect("a picture").to_string()
+    });
+    assert_ne!(new[0], new[1]);
+    for name in new {
+        let file = at.replace("theme.json", &format!("images/{name}"));
+        assert!(files.contains_key(&file), "{file}");
+    }
+}

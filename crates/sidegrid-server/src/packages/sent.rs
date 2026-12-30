@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 /// From the data folder down.
-const FILE: &str = "state/sent.json";
+pub const FILE: &str = "state/sent.json";
 const FORMAT: u32 = 1;
 
 /// By what each is called here: its name in the package. One that is gone here stays, so its name isn't given again.
@@ -200,20 +200,21 @@ pub fn put_back(store: &Store, thing: &str, version: &str) -> Result<(), Refused
 }
 
 /// For a backup, which says it of itself: an earlier Sidegrid would refuse a file that it doesn't know. Null: there is nothing.
-pub fn for_backup(root: &Path) -> Value {
-    let list = read(root).unwrap_or_default();
-    match list.packages.is_empty() {
+pub fn for_backup(root: &Path) -> Result<Value, Refused> {
+    let list = read(root)?;
+    Ok(match list.packages.is_empty() {
         true => Value::Null,
         false => json!(list),
-    }
+    })
 }
 
-/// A backup was put back that had these. What is known here stays, and names that are only in the backup are added.
+/// A backup was put back that had these. What is known here stays, and names that are only in the backup are added. A
+/// list here that can't be used is put aside for the one of the backup.
 pub fn from_backup(store: &Store, sent: &Value) -> Result<(), Refused> {
     let Some(backup) = List::parse(sent.to_string().as_bytes()) else {
         return Ok(());
     };
-    change(store, |list| {
+    let add = |list: &mut List| {
         for (id, mut own) in backup.packages {
             own.is_replaced();
             let Some(here) = list.packages.get_mut(&id) else {
@@ -233,6 +234,13 @@ pub fn from_backup(store: &Store, sent: &Value) -> Result<(), Refused> {
                 }
             }
         }
+    };
+    store.alone(|root| {
+        if let Err(Refused::Unusable(_)) = read(root) {
+            let aside = store.put_aside(&root.join(FILE), "It can't be read.", 3);
+            aside.map_err(|e| disk::refused(&e))?;
+        }
+        rewrite(root, add)
     })
 }
 

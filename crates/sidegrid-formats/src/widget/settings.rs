@@ -214,19 +214,21 @@ impl Check<'_> {
             .get("fields")
             .and_then(Value::as_array)
             .map_or(&[], Vec::as_slice);
-        let mut ids: Vec<&str> = Vec::new();
+        fn id_of(field: &Value) -> Option<&str> {
+            field.get("id")?.as_str()
+        }
+        let ids: Vec<&str> = fields.iter().filter_map(id_of).collect();
         for (i, field) in fields.iter().enumerate() {
             let here = format!("{}[{i}]", join(at, "fields"));
-            if let Some(id) = field.get("id").and_then(Value::as_str) {
-                if ids.contains(&id) {
-                    self.sink.error(
-                        Rule::Names,
-                        &join(&here, "id"),
-                        format!("\"{id}\" is used twice in this list"),
-                        "give each field its own id",
-                    );
-                }
-                ids.push(id);
+            if let Some(id) = id_of(field)
+                && fields[..i].iter().any(|before| id_of(before) == Some(id))
+            {
+                self.sink.error(
+                    Rule::Names,
+                    &join(&here, "id"),
+                    format!("\"{id}\" is used twice in this list"),
+                    "give each field its own id",
+                );
             }
             self.setting(field, &here);
             self.number_of(field, fields, &ids, &here);

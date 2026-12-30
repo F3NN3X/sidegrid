@@ -689,7 +689,7 @@ fn run(
     (run.errors == 0).then(|| run.write())
 }
 
-/// Where an element with too many attributes starts: quoted values are counted, and comments are skipped.
+/// Where an element with too many attributes starts: quoted values are counted, and comments and instructions are skipped.
 fn crowded(text: &str) -> Option<usize> {
     let bytes = text.as_bytes();
     let (mut i, mut start, mut count) = (0, 0, 0);
@@ -698,11 +698,16 @@ fn crowded(text: &str) -> Option<usize> {
     while i < bytes.len() {
         let b = bytes[i];
         if !inside {
-            if bytes[i..].starts_with(b"<!--") {
+            let skipped = [("<!--", "-->"), ("<?", "?>")];
+            let skipped = skipped
+                .iter()
+                .find(|(begin, _)| bytes[i..].starts_with(begin.as_bytes()));
+            if let Some((begin, end)) = skipped {
+                i += begin.len();
                 i += bytes[i..]
-                    .windows(3)
-                    .position(|w| w == b"-->")
-                    .map_or(bytes.len() - i, |p| p + 3);
+                    .windows(end.len())
+                    .position(|w| w == end.as_bytes())
+                    .map_or(bytes.len() - i, |p| p + end.len());
                 continue;
             }
             if b == b'<' {
