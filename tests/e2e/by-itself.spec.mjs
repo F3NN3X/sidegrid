@@ -28,7 +28,8 @@ test("a scene that runs by itself has outputs with Windows' names chosen, and go
     return said && JSON.parse(said);
   };
   const when = { value: "timer.state", is: "running" };
-  const scenes = { format: 1, scenes: [{ id: "quiet", title: "Quiet", when, for: 0, back: true, steps: [] }] };
+  const other = { id: "other", title: "Other", steps: [{ do: { do: "timer.stop" } }] };
+  const scenes = { format: 1, scenes: [{ id: "quiet", title: "Quiet", when, for: 0, back: true, steps: [] }, other] };
   await api("PUT", "/api/files/scenes", scenes, { "If-None-Match": "*" });
 
   await page.goto(server.studio("rules/scenes/quiet"));
@@ -54,6 +55,18 @@ test("a scene that runs by itself has outputs with Windows' names chosen, and go
   const why =
     "The scene isn't saved, so it wasn't run. Quiet, step 1: A scene that runs by itself leaves microphones alone";
   await expect(page.getByRole("alert").filter({ hasText: why })).toBeVisible();
+
+  // It is in the way of another scene too, and once it is put right there, nothing is said any more.
+  const open = (id) => page.evaluate((to) => location.assign(to), `#rules/scenes/${id}`);
+  await open("other");
+  await page.getByRole("button", { name: "Try it" }).click();
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await expect(page.getByRole("alert").filter({ hasText: why })).toBeVisible();
+  await page.keyboard.press("Control+z");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await open("quiet");
+  await add("Set a volume");
+  await expect(options()).toHaveCount(4);
 
   await channel.selectOption({ label: "Music (Virtual)" });
   await level("20");
