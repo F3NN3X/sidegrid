@@ -1,7 +1,6 @@
 //! The server behind every display and the studio: its files, its routes, and how it and the desktop app keep each other running.
 pub mod agents;
 pub mod app;
-pub mod arrange;
 pub mod came;
 pub mod client;
 pub mod clock;
@@ -29,4 +28,3 @@ pub mod stop;
 pub mod store;
 pub mod themes;
 pub mod values;
-pub mod wallpaper;

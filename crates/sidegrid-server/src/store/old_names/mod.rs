@@ -1,5 +1,4 @@
-//! The user's own documents from an earlier beta or before the first, by the names the formats have now, and without the fields that did
-//! nothing. It goes out when no beta is left that has the old ones, with the line in `mod.rs` that says it is here and those that call it,
+//! The user's own documents from an earlier version, by the names the formats have now, and without what did nothing or is gone. It goes out when no beta is left that has the old ones, with the line in `mod.rs` that says it is here and those that call it,
 //! one of them in `settings.rs`, one in `backup.rs` and one in `copy.rs`.
 //!
 //! At a start, and after a backup is put back, each document is read once. One that has a name from before is written again with only
@@ -13,6 +12,7 @@ use super::tree::{Node, read, written};
 use super::{Doc, Kind, MadeFrom, Refused, disk, drafts, replaced, text};
 use crate::log;
 use serde_json::Value;
+use sidegrid_formats::foreign::is_gone;
 use sidegrid_formats::{Known, names, saved_by_later};
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -79,7 +79,7 @@ pub fn any(root: &Path, docs: &[Doc]) -> bool {
 pub fn rename_all(root: &Path, docs: &[Doc]) -> Vec<Doc> {
     let (mut many, mut left) = (0, Vec::new());
     // The others have every name they had.
-    let same = [Kind::Displays, Kind::Alerts, Kind::Scenes, Kind::Library];
+    let same = [Kind::Displays, Kind::Alerts, Kind::Library];
     for doc in docs.iter().filter(|doc| !same.contains(&doc.kind)) {
         match rename_one(root, doc) {
             Ok(is_old) => many += usize::from(is_old),
@@ -261,8 +261,8 @@ fn rename(root: &Path, kind: Kind, doc: &mut Node) -> bool {
         Kind::Themes | Kind::Changes => theme(doc),
         Kind::Connections => doc.drop(&["values"]),
         Kind::Settings => {
-            // What nothing ever read.
-            let gone: [&[&str]; 7] = [
+            // What nothing ever read, and the switch for what scenes did to the wallpaper and the monitors.
+            let gone: [&[&str]; 8] = [
                 &["start", "server"],
                 &["start", "studio"],
                 &["look", "language"],
@@ -270,13 +270,26 @@ fn rename(root: &Path, kind: Kind, doc: &mut Node) -> bool {
                 &["look", "free"],
                 &["look", "refresh"],
                 &["network", "data", "source"],
+                &["safety", "desktop"],
             ];
             let units = doc.field("units");
             let is_old = units.is_some_and(|units| units.call("seconds", "showSeconds"));
             gone.iter().fold(is_old, |old, path| doc.drop(path) | old)
         }
+        // A scene that has nothing left stays, and is empty.
+        Kind::Scenes => doc.each("scenes").into_iter().fold(false, |old, scene| {
+            let Some(Node::List(steps)) = scene.field("steps") else {
+                return old;
+            };
+            let many = steps.len();
+            steps.retain(|step| {
+                let command = step.get("do").and_then(|action| action.text("do"));
+                !command.is_some_and(|command| is_gone(&command))
+            });
+            old | (many != steps.len())
+        }),
         // There were none before the names of now.
-        Kind::Displays | Kind::Alerts | Kind::Scenes | Kind::Library | Kind::Pieces => false,
+        Kind::Displays | Kind::Alerts | Kind::Library | Kind::Pieces => false,
     }
 }
 
@@ -522,6 +535,11 @@ mod tests {
                 Kind::Settings,
                 r#"{"format":1,"start":{"studio":"window"},"look":{"quiet":true,"zoom":90},"units":{"seconds":false},"network":{"port":4000,"data":{"address":"http://a","source":"other"}}}"#,
                 r#"{"format":1,"look":{"zoom":90},"units":{"showSeconds":false},"network":{"port":4000,"data":{"address":"http://a"}}}"#,
+            ),
+            (
+                Kind::Settings,
+                r#"{"format":1,"safety":{"desktop":true}}"#,
+                r#"{"format":1}"#,
             ),
             (
                 Kind::Connections,

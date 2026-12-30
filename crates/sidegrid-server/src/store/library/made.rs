@@ -73,33 +73,6 @@ pub fn made(
     written_as(bytes, ending, size, false)
 }
 
-/// A picture as Windows reads it for sure, in the size it has: a WebP is written anew, and all others stay as they are.
-pub fn for_windows(
-    bytes: Vec<u8>,
-    ending: &'static str,
-) -> Result<(&'static str, Vec<u8>), Refused> {
-    if ending != "webp" {
-        return Ok((ending, bytes));
-    }
-    let broken = || unusable(BROKEN);
-    let done = catch_unwind(|| {
-        let parts = parts::of(&bytes, ending).ok_or_else(broken)?;
-        let image = read(&parts, ending, Size::Within(LARGEST_SIDE))?.image;
-        let mut made = Vec::new();
-        // Of one that is clear in places the rest is Windows' own color, so nothing of it is lost here.
-        let ending = match is_clear(&image) {
-            true => image
-                .write_to(&mut Cursor::new(&mut made), image::ImageFormat::Png)
-                .map(|()| "png"),
-            false => JpegEncoder::new_with_quality(&mut made, 95)
-                .encode_image(&image.to_rgb8())
-                .map(|()| "jpg"),
-        };
-        Ok((ending.map_err(|_| broken())?, made))
-    });
-    done.unwrap_or_else(|_| Err(broken()))
-}
-
 /// `is_new`: nothing is taken over as it is, also when it has the right size.
 fn written_as(
     bytes: &[u8],

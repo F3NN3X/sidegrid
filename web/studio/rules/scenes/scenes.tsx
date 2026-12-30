@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { Scene, SceneStep, Scenes } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Dialog } from "../../../ui/dialog.tsx";
@@ -208,6 +208,11 @@ function Try({ scene, file, stand }: { scene: Scene; file: Doc<Scenes>; stand: S
   const [why, setWhy] = useState<string>();
   /** Why it couldn't be saved, as the scene was then: once that is put right, it is no longer so. */
   const [lack, setLack] = useState<{ scene: Scene; why: string }>();
+  // It can be saved later without a change to this scene: the server is back, or another scene was in the way.
+  const isSaved = useSyncExternalStore(file.listen, file.state).is === "saved";
+  useEffect(() => {
+    if (isSaved) setLack(undefined);
+  }, [isSaved]);
   const [asked, setAsked] = useState<{ on?: { id: string; title: string }; isAgain?: boolean }>();
   const all = Array.isArray(displays) ? displays.filter(({ connections }) => connections > 0) : [];
   const isShown = needsDisplay(scene);
@@ -240,7 +245,7 @@ function Try({ scene, file, stand }: { scene: Scene; file: Doc<Scenes>; stand: S
   return (
     <>
       {why && <Note kind="alert">{why}</Note>}
-      {lack?.scene === scene && <Note kind="alert">{lack.why}</Note>}
+      {!isSaved && lack?.scene === scene && <Note kind="alert">{lack.why}</Note>}
       {stand.canBack && (
         <span data-tip="Puts back what the scene changed. What was changed since stays as it is.">
           <Button onClick={async () => setWhy(await back(scene.id))}>Back</Button>

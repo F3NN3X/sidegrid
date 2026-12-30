@@ -2233,6 +2233,25 @@ fn a_package_opens_no_screen_that_it_does_not_have() {
     assert_eq!(found.map(|f| f.level), Some(Level::Error));
 }
 
+#[test]
+fn a_package_that_changes_the_wallpaper_or_the_monitors_is_told_that_it_is_gone() {
+    let root = std::env::temp_dir().join(format!("sidegrid-gone-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    let dir = root.join("f3nn3x.everything");
+    copy_all(&everything(), &dir);
+    let path = dir.join("screens/all/screen.json");
+    let mut doc = read(&path);
+    let to = json!({ "do": "monitors.arrange", "with": { "arrangement": "m1" } });
+    edit(&mut doc, "/pages/0/cards/0/tap", Some(to));
+    fs::write(&path, doc.to_string()).expect("changed");
+    let report = check_package_with(&dir, &lab(), &setup());
+    let _ = fs::remove_dir_all(&root);
+    let found = report.findings.iter().find(|f| f.at.ends_with("tap.do"));
+    let found = found.expect("it is said");
+    assert_eq!(found.level, Level::Error);
+    assert!(found.problem.contains("is gone"), "{}", found.problem);
+}
+
 /// As a word, or with only a type, a parameter can be missing without its author having thought of it.
 #[test]
 fn a_command_says_what_it_can_do_without_where_it_sends_it() {
@@ -2551,42 +2570,6 @@ fn the_state_files_are_clean_and_what_they_get_wrong_is_found() {
             "scenes",
             vec![(
                 "/scenes/0/steps/4/do",
-                Some(json!({ "do": "wallpaper.set", "with": { "picture": "{games.now.cover}" } })),
-            )],
-            "scenes[0].steps[4].do",
-            "a picture of your library",
-        ),
-        (
-            "scenes",
-            vec![(
-                "/scenes/0/steps/4/do",
-                Some(json!({ "do": "monitors.arrange", "with": { "arrangement": "{obs.scene}" } })),
-            )],
-            "scenes[0].steps[4].do",
-            "names the arrangement",
-        ),
-        (
-            "displays",
-            vec![(
-                "/displays/0/gestures/three/tap",
-                Some(json!({ "do": "wallpaper.set", "with": { "picture": "mine/harbour.jpg" } })),
-            )],
-            "displays[0].gestures.three.tap.do",
-            "only a scene can",
-        ),
-        (
-            "displays",
-            vec![(
-                "/displays/0/gestures/three/tap",
-                Some(json!({ "do": "monitors.arrange", "with": { "arrangement": "m1" } })),
-            )],
-            "displays[0].gestures.three.tap.do",
-            "only a scene can",
-        ),
-        (
-            "scenes",
-            vec![(
-                "/scenes/0/steps/4/do",
                 Some(json!({ "do": "scenes.back", "with": { "scene": "empty" } })),
             )],
             "scenes[0].steps[4].do",
@@ -2670,6 +2653,16 @@ fn the_state_files_are_clean_and_what_they_get_wrong_is_found() {
             )],
             "displays[0].gestures.three.tap.remember.open",
             "remembers nothing",
+        ),
+        // Said, and no error: the step is left out when the file is read.
+        (
+            "scenes",
+            vec![(
+                "/scenes/0/steps/4/do",
+                Some(json!({ "do": "wallpaper.set", "with": { "picture": "mine/harbour.jpg" } })),
+            )],
+            "scenes[0].steps[4].do",
+            "this step is left out",
         ),
         (
             "settings",

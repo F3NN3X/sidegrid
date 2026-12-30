@@ -862,10 +862,8 @@ impl Store {
             return Err(Refused::NoTheme);
         }
         // What a page kept in its browser since before an update is saved too.
-        let renamed = doc
-            .kind
-            .many()
-            .then(|| old_names::renamed(&self.root, doc.kind, json));
+        let is_kept = doc.kind.many() || matches!(doc.kind, Kind::Scenes | Kind::Settings);
+        let renamed = is_kept.then(|| old_names::renamed(&self.root, doc.kind, json));
         let renamed = renamed.flatten();
         let json = renamed.as_deref().unwrap_or(json);
         let known = if doc.kind == Kind::Displays && old_doc.is_none() {

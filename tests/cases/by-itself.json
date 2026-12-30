@@ -1,5 +1,5 @@
 {
-  "about": "What a scene that begins by itself may have in its steps, and what not: only sound, lights and the wallpaper, and nothing that can open a microphone. The server refuses it (foreign.rs), and the studio says so (itself.ts).",
+  "about": "What a scene that begins by itself may have in its steps, and what not: only sound and lights, and nothing that can open a microphone. The server refuses it (foreign.rs), and the studio says so (itself.ts).",
   "may": [
     { "do": "audio.level", "with": { "channel": "output:0", "value": 20 } },
     { "do": "audio.mute", "with": { "channel": "output:0" } },
@@ -27,7 +27,6 @@
     },
     { "do": "audio.level", "with": { "channel": "{audio.apps.app-c-games-a-1-game-exe.id}", "value": 20 } },
     { "do": "openrgb.color", "with": { "color": "#ff0000" } },
-    { "do": "wallpaper.set", "with": { "picture": "mine/harbour.jpg" } },
     { "do": "wavelink.level", "with": { "channel": "a", "value": 20 } },
     { "do": "wavelink.input.mute", "with": { "channel": "a", "on": true } }
   ],
@@ -72,7 +71,6 @@
     { "do": "audio.use", "with": { "channel": "{audio.channels.app-c-games-a-1-game-exe.id}" } },
     { "do": "wavelink.input.gain", "with": { "channel": "a", "value": 20 } },
     { "do": "audio.solo", "with": { "channel": "app:game" } },
-    { "do": "monitors.arrange", "with": { "arrangement": "m1" } },
     { "do": "obs.mic", "with": { "on": true } },
     { "do": "obs.stream", "with": { "on": true } },
     { "do": "pkg.acme.house.light", "with": { "on": true } },

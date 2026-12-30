@@ -3,10 +3,9 @@
 import { createContext } from "react";
 import type { Action } from "../../../formats/types.ts";
 
-const COMMANDS =
-  /^(audio\.(level|mute|use)|wavelink\.(level|mute|input\.mute|send\.level|send\.mute)|openrgb\..+|wallpaper\.set)$/;
+const COMMANDS = /^(audio\.(level|mute|use)|wavelink\.(level|mute|input\.mute|send\.level|send\.mute)|openrgb\..+)$/;
 
-/** Whether it is of the right kind: sound, lights or the wallpaper. */
+/** Whether it is of the right kind: sound or lights. */
 export const isFit = (command: string) => COMMANDS.test(command);
 
 /** The row of a list that `calledIn` (word.tsx) names, where the id has braces in it. Its key begins with its kind, as the id does. */

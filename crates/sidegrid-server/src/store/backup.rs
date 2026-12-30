@@ -56,10 +56,10 @@ const OWN: [&str; 29] = [
     // How this PC was before a scene.
     "back.json",
     "scenes-by-themselves.json",
-    // How the monitors of this PC were arranged, and what there was before a try.
+    // What 2026.1230.3 kept of this PC's monitors. Nothing reads it any more.
     "monitors.json",
     "monitors-before.json",
-    // The pictures that Windows shows on this PC.
+    // Pictures that a scene of that version set as the wallpaper. Windows can still show them, so they stay.
     "wallpaper",
     // What was written into the settings of this PC's coding agents, their key, and what they were answered.
     "agents.json",

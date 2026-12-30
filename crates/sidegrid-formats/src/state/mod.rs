@@ -134,14 +134,7 @@ fn check_file(name: &str, doc: &Value, ctx: &Ctx<'_>, sink: &mut Sink) {
     match name {
         "alerts" => alerts::check(doc, ctx, &mut Used::default(), sink),
         "displays" => displays::check(doc, ctx, sink),
-        "scenes" => {
-            let scope = ctx.scope.of_scene();
-            let ctx = Ctx {
-                scope: &scope,
-                ..*ctx
-            };
-            scenes::check(doc, &ctx, sink);
-        }
+        "scenes" => scenes::check(doc, ctx, sink),
         "connections" => connections::check(doc, ctx.root, sink),
         "library" => {
             let files = items(doc.get("files")).iter().enumerate();

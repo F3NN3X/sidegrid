@@ -3,9 +3,7 @@
 use super::{Ctx, items, text, unique};
 use crate::explain::join;
 use crate::finding::{Rule, Sink};
-use crate::foreign::{
-    ARRANGE_MONITORS, BACK_SCENE, SET_WALLPAPER, START_GAME, STOP_SCENE, not_by_itself,
-};
+use crate::foreign::{BACK_SCENE, START_GAME, STOP_SCENE, is_gone, not_by_itself};
 use crate::names::{Slot, slots};
 use crate::screen::Scene;
 use crate::used::Used;
@@ -56,6 +54,15 @@ fn one(scene: &Value, at: &str, ctx: &Ctx<'_>, sink: &mut Sink) {
     for (i, step) in steps.iter().enumerate() {
         let at = format!("{}[{i}].do", join(at, "steps"));
         let action = &step["do"];
+        if is_gone(text(action, "do")) {
+            sink.warning(
+                Rule::Meaning,
+                &at,
+                "Sidegrid no longer changes the wallpaper or the monitors, so this step is left out",
+                "take this step away",
+            );
+            continue;
+        }
         let begins = scene.get("when").is_some();
         let not = not_here(action).or_else(|| not_by_itself(action).filter(|_| begins));
         if let Some((problem, fix)) = not {
@@ -126,20 +133,6 @@ fn not_here(action: &Value) -> Option<(&'static str, &'static str)> {
     if starts && named_there.any(|text| text.contains('{')) {
         return Some((
             "a scene names the program or the game outright",
-            "choose it instead of a value",
-        ));
-    }
-    let picture = action["with"]["picture"].as_str().unwrap_or_default();
-    if action["do"] == SET_WALLPAPER && (!picture.starts_with("mine/") || picture.contains('{')) {
-        return Some((
-            "a scene sets a picture of your library as the wallpaper",
-            "write its name after mine/, as in mine/harbour.jpg",
-        ));
-    }
-    let arrangement = action["with"]["arrangement"].as_str().unwrap_or_default();
-    if action["do"] == ARRANGE_MONITORS && arrangement.contains('{') {
-        return Some((
-            "a scene names the arrangement of the monitors outright",
             "choose it instead of a value",
         ));
     }

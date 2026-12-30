@@ -19,7 +19,7 @@ test.afterAll(async () => {
 });
 
 test("a scene that runs by itself has outputs with Windows' names chosen, and goes back", async ({ page, context }) => {
-  const token = await server.start();
+  let token = await server.start();
   const api = async (method, path, data, more = {}) => {
     const headers = { Authorization: `Bearer ${token}`, ...more };
     const done = await context.request.fetch(new URL(path, server.display()).href, { method, data, headers });
@@ -28,7 +28,8 @@ test("a scene that runs by itself has outputs with Windows' names chosen, and go
     return said && JSON.parse(said);
   };
   const when = { value: "timer.state", is: "running" };
-  const scenes = { format: 1, scenes: [{ id: "quiet", title: "Quiet", when, for: 0, back: true, steps: [] }] };
+  const other = { id: "other", title: "Other", steps: [{ do: { do: "timer.stop" } }] };
+  const scenes = { format: 1, scenes: [{ id: "quiet", title: "Quiet", when, for: 0, back: true, steps: [] }, other] };
   await api("PUT", "/api/files/scenes", scenes, { "If-None-Match": "*" });
 
   await page.goto(server.studio("rules/scenes/quiet"));
@@ -54,6 +55,18 @@ test("a scene that runs by itself has outputs with Windows' names chosen, and go
   const why =
     "The scene isn't saved, so it wasn't run. Quiet, step 1: A scene that runs by itself leaves microphones alone";
   await expect(page.getByRole("alert").filter({ hasText: why })).toBeVisible();
+
+  // It is in the way of another scene too, and once it is put right there, nothing is said any more.
+  const open = (id) => page.evaluate((to) => location.assign(to), `#rules/scenes/${id}`);
+  await open("other");
+  await page.getByRole("button", { name: "Try it" }).click();
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await expect(page.getByRole("alert").filter({ hasText: why })).toBeVisible();
+  await page.keyboard.press("Control+z");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await open("quiet");
+  await add("Set a volume");
+  await expect(options()).toHaveCount(4);
 
   await channel.selectOption({ label: "Music (Virtual)" });
   await level("20");
@@ -83,7 +96,7 @@ test("a scene that runs by itself has outputs with Windows' names chosen, and go
   const now = async () => {
     const names = "audio.channels,audio.device,wavelink.channels";
     const { set } = await api("GET", `/api/values/now?names=${names}`);
-    const channels = [...set["audio.channels"], ...set["wavelink.channels"]];
+    const channels = [...(set["audio.channels"] ?? []), ...(set["wavelink.channels"] ?? [])];
     const all = channels.map(({ name, level, muted }) => `${name} ${level}${muted ? " muted" : ""}`);
     return [`On ${set["audio.device"]}`, ...all];
   };
@@ -95,7 +108,13 @@ test("a scene that runs by itself has outputs with Windows' names chosen, and go
     "Game 70",
     "Music channel 70",
   ];
+  // Choosing and saving changed nothing. The made-up sound begins anew with the server, so this is looked at before that.
   expect(await now()).toEqual(before);
+  // One that was just saved waits until its condition was seen to be over, and nothing says when that was. One that is there at the start
+  // doesn't.
+  await server.kill();
+  token = await server.start();
+  await expect.poll(now).toEqual(before);
   await api("POST", "/api/do", { do: "timer.start", with: { minutes: 5 } });
   await expect
     .poll(now)

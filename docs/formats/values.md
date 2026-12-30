@@ -482,14 +482,6 @@ Meld Studio stream status, scenes and microphone controls.
 | `meld.record` | Start or stop recording | on (bool) |
 | `meld.stream` | Start or stop the stream | on (bool) |
 
-### Monitors
-
-How the monitors of this PC are arranged. Only a scene can change it.
-
-| Command | What it does | Needs |
-| --- | --- | --- |
-| `monitors.arrange` | Arrange the monitors | arrangement (text) |
-
 ### News headlines
 
 The latest headlines from the news sites you choose.
@@ -884,14 +876,6 @@ Twitch live status and viewer count.
 | `twitch.info` | Set the title and category on Twitch | title (text), category (text) |
 | `twitch.ad` | Run an ad on Twitch | seconds (number) |
 | `twitch.shoutout` | Give a shout-out | channel (text) |
-
-### Wallpaper
-
-The picture behind your windows. Only a scene can change it.
-
-| Command | What it does | Needs |
-| --- | --- | --- |
-| `wallpaper.set` | Set the wallpaper | picture (text) |
 
 ### Wave Link
 

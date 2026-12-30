@@ -24,15 +24,12 @@ pub const STOP_SCENE: &str = "scenes.stop";
 /// The command that puts back what one changed.
 pub const BACK_SCENE: &str = "scenes.back";
 
-/// The command that changes Windows' wallpaper. Only a step of a scene does: a scene remembers what was there.
-pub const SET_WALLPAPER: &str = "wallpaper.set";
+/// What 2026.1230.2 and 2026.1230.3 could do in a scene, and Sidegrid leaves to Windows now.
+const GONE: [&str; 2] = ["wallpaper.set", "monitors.arrange"];
 
-/// The command that arranges the monitors as the user remembered them. Only a step of a scene does.
-pub const ARRANGE_MONITORS: &str = "monitors.arrange";
-
-/// Whether only a scene can do this, and no button, gesture, widget or package.
-pub fn is_of_scene(command: &str) -> bool {
-    command == SET_WALLPAPER || command == ARRANGE_MONITORS
+/// Whether Sidegrid doesn't do this any more. A step of a scene with it is left out when the file is read.
+pub fn is_gone(command: &str) -> bool {
+    GONE.contains(&command)
 }
 
 /// The commands for sound that a scene can do by itself: what they change can be read before, so it can go back.
@@ -80,15 +77,14 @@ pub fn is_sound(channel: &str) -> bool {
     sound_of(channel).is_some()
 }
 
-/// Why a scene that begins by itself can't do this, and what else to do: nobody is there then. Only sound, lights and the wallpaper change, and
+/// Why a scene that begins by itself can't do this, and what else to do: nobody is there then. Only sound and lights change, and
 /// no microphone is opened. Only outputs and programs are known to be none.
 pub fn not_by_itself(action: &Value) -> Option<(&'static str, &'static str)> {
     let command = action["do"].as_str().unwrap_or_default();
-    let is_fit =
-        SOUND.contains(&command) || command.starts_with("openrgb.") || command == SET_WALLPAPER;
+    let is_fit = SOUND.contains(&command) || command.starts_with("openrgb.");
     if !is_fit {
         return Some((
-            "a scene that begins by itself changes only sound, lights and the wallpaper",
+            "a scene that begins by itself changes only sound and lights",
             "take this step away, or take \"when\" away and run the scene from a button",
         ));
     }

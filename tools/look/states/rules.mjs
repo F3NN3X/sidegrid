@@ -121,14 +121,6 @@ const scenes = [
   { id: "long", title: LONG.slice(0, 60), steps: [did({ page: "party" })] },
   { id: "new-scene", title: "New scene", steps: [] },
   {
-    ...{ id: "evening", title: "Evening" },
-    steps: [did({ do: "wallpaper.set", with: { picture: "mine/harbour.jpg" } }), did({ do: "programs.start" })],
-  },
-  {
-    ...{ id: "work", title: "Work" },
-    steps: [did({ do: "monitors.arrange", with: { arrangement: "m1" } })],
-  },
-  {
     ...{ id: "quiet", title: "Quiet while live", when: { all: ["obs.streaming", load] }, for: 10, back: true },
     steps: [
       did({ do: "audio.mute", with: { channel: "input:0" } }),
@@ -150,7 +142,6 @@ const live = [
   ["values", { at: 0, full: true, set: { "scenes.list": rows } }],
 ];
 const ofScenes = {
-  "/api/monitors/kept": { kept: [{ id: "m1", title: "Work", now: false, missing: [], monitors: [] }] },
   ...answers(left),
   "/api/files/scenes": { format: 1, scenes },
   "/api/displays": {
@@ -267,12 +258,6 @@ export const states = [
     until: (p) => button(p, "Try it"),
     act: (p) => button(p, "Try it").click(),
   }),
-  at("scene-wallpaper", {
-    at: "rules/scenes/evening",
-    answers: ofScenes,
-    until: (p) => button(p, "Try it"),
-    act: (p) => p.getByText("Set the wallpaper").first().click(),
-  }),
   at("scene-itself", {
     at: "rules/scenes/quiet",
     answers: ofScenes,
@@ -284,12 +269,6 @@ export const states = [
     answers: ofScenes,
     until: (p) => button(p, "Try it"),
     act: (p) => button(p, "Next action").click(),
-  }),
-  at("scene-monitors", {
-    at: "rules/scenes/work",
-    answers: ofScenes,
-    until: (p) => button(p, "Try it"),
-    act: (p) => p.getByText("Arrange the monitors").first().click(),
   }),
   at("scene-new", {
     at: "rules/scenes/new-scene",
