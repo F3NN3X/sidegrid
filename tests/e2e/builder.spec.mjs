@@ -64,6 +64,14 @@ test("a part of Sidegrid's widget is changed, saved as one's own, and is on the 
   // Nothing of it is anywhere else before it is saved.
   expect(saves).toEqual([]);
   await expect(shown).not.toContainText("My engine");
+  // So the browser asks before the page is loaded again, and with a no it stays.
+  const asked = studio.waitForEvent("dialog");
+  const reload = studio.evaluate(() => location.reload());
+  const question = await asked;
+  expect(question.type()).toBe("beforeunload");
+  await question.dismiss();
+  await reload;
+  await expect(studio.locator('main [data-size-of="large"]')).toContainText("My engine");
   await studio.getByRole("button", { name: "Save a copy" }).click();
   await studio.getByLabel("Name").fill("Engine");
   await studio.keyboard.press("Enter");
