@@ -30,6 +30,8 @@ pub enum Other {
     There,
     /// It runs as administrator and this one doesn't, so Windows lets nothing be asked of it.
     OutOfReach,
+    /// Windows didn't give what tells it.
+    Unknown,
 }
 
 fn name(root: &Path, what: &str) -> Vec<u16> {
@@ -43,7 +45,7 @@ const SHOW: &str = "show";
 const QUIT: &str = "quit";
 
 impl Only {
-    /// An error when an app already runs on this folder. With `show` that one comes to the front, if it can be reached.
+    /// An error when an app already runs on this folder, or when Windows doesn't let that be known. With `show` that one comes to the front, if it can be reached.
     pub fn claim(root: &Path, show: bool) -> Result<Self, Other> {
         let make = |what: &str| {
             let name = name(root, what);
@@ -53,11 +55,20 @@ impl Only {
                 (event, GetLastError())
             }
         };
+        let why = |error| match error {
+            ERROR_ACCESS_DENIED => Other::OutOfReach,
+            _ => Other::Unknown,
+        };
         let (shows, error) = make(SHOW);
-        if shows.is_null() && error == ERROR_ACCESS_DENIED {
-            return Err(Other::OutOfReach);
+        if shows.is_null() {
+            return Err(why(error));
         }
-        let (quits, _) = make(QUIT);
+        let (quits, no_quit) = make(QUIT);
+        if quits.is_null() && error != ERROR_ALREADY_EXISTS {
+            // SAFETY: it is open, and nobody else has this handle.
+            unsafe { CloseHandle(shows) };
+            return Err(why(no_quit));
+        }
         let only = Self {
             show: shows,
             quit: quits,
@@ -85,7 +96,8 @@ impl Only {
                 match unsafe { WaitForMultipleObjects(2, both.as_ptr(), 0, INFINITE) } {
                     WAIT_OBJECT_0 => show(),
                     n if n == WAIT_OBJECT_0 + 1 => quit(),
-                    _ => return,
+                    // Nobody can ask any more, and this is still the one app on the folder: the handles go when the app does.
+                    _ => return std::mem::forget(only),
                 }
             }
         });
@@ -105,12 +117,18 @@ impl Only {
     }
 }
 
-/// Says why this start does nothing. `app` is what the program is called.
-pub fn say_out_of_reach(app: &str) {
+/// Says why this start does nothing, when nobody would see it otherwise. `app` is what the program is called.
+pub fn say_why(other: Other, app: &str) {
     let wide = |text: &str| text.encode_utf16().chain([0]).collect::<Vec<u16>>();
-    let say = format!(
-        "{app} is already running as administrator. Open it from its icon in the system tray, or right-click the icon, choose Quit and start it again."
-    );
+    let say = match other {
+        Other::OutOfReach => format!(
+            "{app} is already running as administrator. Open it from its icon in the system tray, or right-click the icon, choose Quit and start it again."
+        ),
+        Other::Unknown => format!(
+            "{app} didn't start, because Windows couldn't say whether it is running already. Try again, or restart the PC."
+        ),
+        Other::None | Other::There => return,
+    };
     let (say, app) = (wide(&say), wide(app));
     // SAFETY: the texts end with a zero and outlive the call.
     unsafe {
@@ -188,4 +206,20 @@ fn an_app_that_runs_as_administrator_is_there_too() {
     assert_eq!(Only::ask_to_quit(&root), Other::There);
     drop(first);
     assert_eq!(Only::ask_to_quit(&root), Other::None);
+}
+
+#[test]
+fn without_both_of_its_events_it_does_not_start() {
+    use windows_sys::Win32::System::Threading::CreateMutexW;
+    let root = std::env::temp_dir().join(format!("sidegrid-one-half-{}", std::process::id()));
+    let name = name(&root, QUIT);
+    // Something else has the name of the second one, so Windows doesn't make it.
+    // SAFETY: the name outlives the call, and the handle is closed once.
+    let other = unsafe { CreateMutexW(std::ptr::null(), 0, name.as_ptr()) };
+    assert!(!other.is_null());
+    assert_eq!(Only::claim(&root, true).err(), Some(Other::Unknown));
+    assert!(!Only::is_there(&root), "nothing of it is left");
+    // SAFETY: it is this test's own.
+    unsafe { CloseHandle(other) };
+    assert!(Only::claim(&root, true).is_ok());
 }
