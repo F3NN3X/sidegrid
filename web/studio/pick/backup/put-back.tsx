@@ -123,8 +123,12 @@ function NotInIt({ backup: { why, packages, left, more } }: { backup: WireBackup
         <li>
           Connections keep credentials saved on this PC only if the address matches. Re-enter other passwords and keys.
         </li>
-        <li>Displays paired on this PC stay paired. Pair other displays again with a code.</li>
-        <li>Safety settings, the backup schedule and editing access for other PCs stay unchanged.</li>
+        <li>
+          Displays stay paired if they are paired now and are also in this backup. Displays that aren't in it are
+          removed: pair them again with a code.
+        </li>
+        <li>Safety settings and the backup schedule stay unchanged.</li>
+        {why !== "file" && <li>If this backup doesn't allow editing from other PCs, that is turned off.</li>}
         {why === "file" && (
           <>
             <li>Imported backups keep this PC's network, startup, update and notification permissions unchanged.</li>

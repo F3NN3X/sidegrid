@@ -732,6 +732,60 @@ fn a_save_goes_on_while_a_backup_is_made() {
     assert_eq!(title_of(&store, &desk), "Before");
 }
 
+#[test]
+fn a_backup_has_the_screen_that_is_between_the_two_moves_of_a_save() {
+    let scratch = Scratch::new("between");
+    let store = scratch.open();
+    store
+        .write(&screen("desk"), &a_screen("Desk"), &MadeFrom::Nothing)
+        .expect("written");
+    let file = scratch.0.join("mine/screens/desk/screen.json");
+    let old = scratch.0.join("old.json");
+    let made = std::thread::scope(|threads| {
+        let moves = disk::MOVES.read().expect("a save");
+        fs::rename(&file, &old).expect("the first move");
+        let made = threads.spawn(|| store.back_up().expect("a backup"));
+        std::thread::sleep(Duration::from_millis(300));
+        fs::rename(&old, &file).expect("the second");
+        drop(moves);
+        made.join().expect("made")
+    });
+    fs::remove_file(&file).expect("gone");
+    store.restore(&made.name, false).expect("restored");
+    assert_eq!(title_of(&store, &screen("desk")), "Desk");
+}
+
+#[test]
+fn a_backup_without_connections_leaves_rust_panel_paired() {
+    let scratch = Scratch::new("no-connections");
+    let store = scratch.open();
+    let panel = json!({ "id": "rp", "title": "RP", "for": "rust-panel", "address": "http://pc.example", "secrets": ["key"] });
+    let here = json!({ "format": 1, "connections": [panel] });
+    scratch.put("state/connections.json", &here.to_string());
+    let broken = "sidegrid-backup/state/connections.json";
+    for more in [None, Some((broken, &b"{ not"[..]))] {
+        let about = Some(("sidegrid-backup/backup.json", ABOUT));
+        let file: Vec<_> = about.into_iter().chain(more).collect();
+        let name = store.take_in_backup(&a_zip(&file)[..]).expect("taken in");
+        store.restore(&name, true).expect("restored");
+        let now: Value =
+            serde_json::from_str(&scratch.text("state/connections.json")).expect("JSON");
+        assert_eq!(now["connections"], here["connections"]);
+    }
+}
+
+#[test]
+fn a_lock_that_nobody_holds_goes() {
+    let scratch = Scratch::new("locks");
+    let store = scratch.open();
+    let held = store.own(&screen("held"));
+    for n in 0..1000 {
+        let _ = store.read(&screen(&format!("gone-{n}")));
+    }
+    assert!(lock(&store.locks).len() <= MOST_LOCKS);
+    assert!(Arc::ptr_eq(&held, &store.own(&screen("held"))));
+}
+
 /// The question before one is put back says when that lets others in.
 #[test]
 fn a_backup_says_that_it_lets_other_devices_connect() {

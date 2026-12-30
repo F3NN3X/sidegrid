@@ -22,6 +22,13 @@
 - The window of Studio opens whole on its monitor after you choose a larger display scale in Windows.
 - A display that couldn't load its screen tries again every 3 seconds. It could stay empty until the screen changed or the page was loaded again.
 - When another page comes while your finger is down, the swipe you began no longer turns that page too.
+- A backup made at the moment a screen is saved always has that screen. A scheduled backup could leave it out without saying so.
+- When a package can't be removed because one of its files is in use, its connections and saved keys stay too. They are deleted once the package is gone, also if Sidegrid stops in between.
+- Before you restore a backup, Studio says what really happens to your displays: those that aren't in the backup are removed and have to be paired again. It also says when editing from other PCs is turned off.
+- A backup file from a PC without any connections no longer unpairs Rust Panel on this PC.
+- After a quick restart, the graphs of an hour and longer keep a peak from just after it.
+- **Undo** after deleting brings back exactly what you deleted, also when you deleted another copy of it since and its name is taken.
+- If another window changes a widget or a theme while Studio asks whether to delete it, Studio asks again about the new one.
 - **Back up now** and **Restore** stop when your latest changes couldn't be saved, and say so. You can still go on without them. A restore dropped such a change to a setting without a word.
 - **Pair again** works for a display that is called Remote or Editor. It let the device in as a remote, or gave it editing access.
 - When you close **Save as theme** while it is still saving, the new theme is kept and nothing wears it. It could end up on the page you went to.

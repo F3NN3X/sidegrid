@@ -32,10 +32,17 @@ pub fn changes_with(whole: &Path) -> Option<PathBuf> {
 }
 
 /// The one of this kind that was thrown away in this version: where it is, and its document. Several can have the same document and other
-/// files beside it, so one with this name comes first, and then the newest. Its name can be another one's by now: then it is any of them.
-pub fn find(root: &Path, asked: &Doc, version: &str) -> io::Result<Option<(PathBuf, Vec<u8>)>> {
+/// files beside it: `entry` is the one that is meant, as [`put`] called its folder. Without it one with this name comes first, and then the
+/// newest. Its name can be another one's by now: then it is any of them.
+pub fn find(
+    root: &Path,
+    asked: &Doc,
+    version: &str,
+    entry: Option<&str>,
+) -> io::Result<Option<(PathBuf, Vec<u8>)>> {
     let mut found = Vec::new();
-    for folder in all(root).into_iter().rev() {
+    let is_meant = |folder: &PathBuf| entry.is_none_or(|entry| folder.ends_with(entry));
+    for folder in all(root).into_iter().rev().filter(is_meant) {
         let folder = folder.join(asked.kind.word());
         for name in disk::names(root, &folder)? {
             if let Ok(doc) = Doc::new(asked.kind, Some(&name)) {
