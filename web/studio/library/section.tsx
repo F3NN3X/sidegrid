@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button } from "../../ui/button.tsx";
 import { Text } from "../../ui/field.tsx";
 import { Icon } from "../../ui/icon.tsx";
-import { Entry } from "../../ui/list.tsx";
+import { Entry, Head } from "../../ui/list.tsx";
 import { Empty, Note } from "../../ui/note.tsx";
 import { type Around, useAround } from "../draw/around.ts";
 import { forget, useDeleted } from "../files/deleted.ts";
@@ -183,11 +183,11 @@ export default function Library({ rest: [asked = ALL.id, tag] }: SectionProps) {
       {ofGroup(ALL)}
       {KINDS.map(ofGroup)}
       {files.some(OTHER.has) && ofGroup(OTHER)}
-      <h2 className={styles.head}>Clean up</h2>
+      <Head>Clean up</Head>
       {TIDY.map(ofGroup)}
-      <h2 className={styles.head}>Made by you</h2>
+      <Head>Made by you</Head>
       {OWN.map((one) => entry(one, own[one.id]?.length ?? 0))}
-      {theTags.length > 0 && <h2 className={styles.head}>Tags</h2>}
+      {theTags.length > 0 && <Head>Tags</Head>}
       {theTags.map(([title, number]) => entry({ id: `tag/${title}`, title, icon: "tag" }, number, "tag", title))}
     </>
   );

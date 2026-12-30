@@ -6,6 +6,7 @@ import { follow } from "../frame/follow.ts";
 import { say } from "../frame/messages.tsx";
 import { nameOf, type Part, partAt } from "../pick/part/parts.ts";
 import { type InfoOf, putInto, typesFor, writtenAs } from "../pick/part/put.ts";
+import pointer from "../pick/value/carried.module.css";
 import { type Found, find } from "../pick/value/found.ts";
 import { Hidden } from "../pick/value/hidden.tsx";
 import { ValueList } from "../pick/value/list.tsx";
@@ -98,7 +99,7 @@ export function Values({ work, chosen, source, connection, onTarget, onChoose }:
       <Others />
       <Hidden />
       {carried !== undefined && (
-        <p ref={tag} className={styles.carried}>
+        <p ref={tag} className={pointer.carried}>
           {carried}
         </p>
       )}

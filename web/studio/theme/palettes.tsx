@@ -2,6 +2,7 @@ import { type KeyboardEvent, useRef } from "react";
 import type { Palette } from "../../engine/theme/colors.ts";
 import type { Theme, ThemeChanges } from "../../formats/types.ts";
 import { colorsOf } from "../draw/behind.ts";
+import pictures from "../form/pictures.module.css";
 import styles from "./palettes.module.css";
 
 interface Props {
@@ -38,7 +39,13 @@ export function Palettes({ theme, changes, value, onValue }: Props) {
     (box.current?.children[to] as HTMLElement | undefined)?.focus();
   };
   return (
-    <div ref={box} role="radiogroup" aria-label="Palette" className={styles.palettes} onKeyDown={onKeyDown}>
+    <div
+      ref={box}
+      role="radiogroup"
+      aria-label="Palette"
+      className={`${pictures.pictures} ${pictures.narrow} ${styles.palettes}`}
+      onKeyDown={onKeyDown}
+    >
       {all.map(({ id, title, colors }) => (
         // biome-ignore lint/a11y/useSemanticElements: a radio button of the browser can't have colours in it.
         <button

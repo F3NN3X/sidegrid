@@ -4,6 +4,7 @@ import { pageOver, pagesUnder } from "../../../engine/grid/together.ts";
 import { drawIcon } from "../../../engine/icons/icon.tsx";
 import type { AnyIcon, Page, Screen } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
+import lines from "../../../ui/icon.module.css";
 import { Icon } from "../../../ui/icon.tsx";
 import { Menu, type MenuItem } from "../../../ui/menu.tsx";
 import type { Place } from "../../../ui/pop.tsx";
@@ -32,7 +33,7 @@ function PageIcon({ icon }: { icon?: AnyIcon }) {
   if (typeof icon !== "string" || /[./{]/.test(icon)) return null;
   return (
     <svg
-      className={styles.icon}
+      className={lines.icon}
       aria-hidden="true"
       ref={(node) => {
         if (node) drawIcon(node, icon, undefined);

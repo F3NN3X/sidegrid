@@ -11,6 +11,7 @@ import {
 import { flushSync } from "react-dom";
 import { Button } from "../../../ui/button.tsx";
 import { Drawing } from "../../draw/drawing.tsx";
+import edge from "../../draw/edge.module.css";
 import { useSide } from "../../frame/edge.tsx";
 import { keep, kept } from "../../frame/kept.ts";
 import { isCtrl, isKey, isMore, keysOf } from "../../frame/keys/list.ts";
@@ -253,13 +254,13 @@ export function Desk({ edit, looked }: { edit: Editing; looked: Looked }) {
         }}
       >
         {at && (
-          <div ref={frame} className={styles.frame} style={at as CSSProperties}>
-            <p className={styles.plate}>
+          <div ref={frame} className={`${edge.edge} ${styles.frame}`} style={at as CSSProperties}>
+            <p className={edge.plate}>
               <span>{isLayer ? `Pinned, over ${page.title}` : page.title}</span>
               <span>{`${width} × ${height}`}</span>
             </p>
             {!isPreview && <Drawing name={`mine/${id}`} drawn={canvas} page={page.id} size={shape} source={source} />}
-            <div data-over className={styles.over}>
+            <div data-over className={edge.over}>
               {shape ? (
                 <TooSmallThere key={`${width} ${height}`} edit={edit} size={shape} frame={frame} told={setSmall} />
               ) : (

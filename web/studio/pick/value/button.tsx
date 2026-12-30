@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useField } from "../../../ui/field.tsx";
 import { Icon } from "../../../ui/icon.tsx";
 import { Pop } from "../../../ui/pop.tsx";
+import opener from "../opener.module.css";
 import styles from "./button.module.css";
 import { find, type Only } from "./found.ts";
 import { Hidden } from "./hidden.tsx";
@@ -73,7 +74,7 @@ export function ValueButton({ label, ...list }: Props) {
         {...described}
         type="button"
         id={label ? undefined : id}
-        className={label ? styles.add : styles.button}
+        className={label ? styles.add : opener.opener}
         aria-haspopup="listbox"
         aria-expanded={by !== undefined}
         data-tip={label ? undefined : chosen || undefined}

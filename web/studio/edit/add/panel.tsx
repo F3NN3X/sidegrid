@@ -11,6 +11,7 @@ import { Edge } from "../../frame/edge.tsx";
 import { follow } from "../../frame/follow.ts";
 import { keysOf } from "../../frame/keys/list.ts";
 import { say } from "../../frame/messages.tsx";
+import pointer from "../../pick/value/carried.module.css";
 import { type Found, find } from "../../pick/value/found.ts";
 import { Hidden } from "../../pick/value/hidden.tsx";
 import { ValueList } from "../../pick/value/list.tsx";
@@ -356,7 +357,7 @@ export function PickerPanel({ edit, desk, picker, isBeside, hasMoved, onLeave, o
         />
       </section>
       {carried !== undefined && (
-        <p ref={tag} className={styles.carried}>
+        <p ref={tag} className={pointer.carried}>
           {carried}
         </p>
       )}

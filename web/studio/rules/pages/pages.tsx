@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react";
 import type { Screen } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
-import { Entry } from "../../../ui/list.tsx";
+import { Entry, Head } from "../../../ui/list.tsx";
 import type { MenuItem } from "../../../ui/menu.tsx";
 import { Empty, Note } from "../../../ui/note.tsx";
 import { useAround } from "../../draw/around.ts";
@@ -80,7 +80,7 @@ function Opened({ id, asked, screens }: { id: string; asked: string | undefined;
         list={
           <>
             <Tabs on="pages" />
-            <h2 className={styles.pages}>Screen</h2>
+            <Head>Screen</Head>
             {screens.map((one) => (
               <Entry
                 key={one.id}
@@ -89,7 +89,7 @@ function Opened({ id, asked, screens }: { id: string; asked: string | undefined;
                 onChoose={() => go("rules", "pages", one.id)}
               />
             ))}
-            <h2 className={styles.pages}>Filter rules</h2>
+            <Head>Filter rules</Head>
             <Entry
               icon="rules"
               title="All rules"

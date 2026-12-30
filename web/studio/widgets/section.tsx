@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Button } from "../../ui/button.tsx";
 import { Choice } from "../../ui/choice.tsx";
-import { Entry } from "../../ui/list.tsx";
+import { Entry, Head } from "../../ui/list.tsx";
 import { Empty, Note } from "../../ui/note.tsx";
 import { Segments } from "../../ui/segments.tsx";
 import { type Around, useAround, withScreensNow } from "../draw/around.ts";
@@ -23,6 +23,7 @@ import type { SectionProps } from "../frame/sections.ts";
 import { Top } from "../frame/top.tsx";
 import { Waiting } from "../frame/waiting.tsx";
 import { DeleteQuestion } from "../pick/delete/question.tsx";
+import theme from "../pick/screen/wears.module.css";
 import { brokenOf, type Origin, OWN, originOf, type Shown, widgetsOf } from "../pick/widget/kinds.ts";
 import { Shelf } from "../pick/widget/shelf.tsx";
 import type { Thing } from "../pick/widget/thing.ts";
@@ -233,9 +234,9 @@ function All({ around, asked: address, brought, gone, goneShared }: AllProps) {
         list={
           <>
             {entry("All widgets", listed.length)}
-            <h2 className={styles.head}>Categories</h2>
+            <Head>Categories</Head>
             {kinds.map((title) => entry(title, listed.filter((one) => one.kind === title).length, title))}
-            <h2 className={styles.head}>Your parts</h2>
+            <Head>Your parts</Head>
             {entry("Shared parts", around.pieces.size, SHARED)}
           </>
         }
@@ -319,7 +320,7 @@ function All({ around, asked: address, brought, gone, goneShared }: AllProps) {
                     onValue={setFrom}
                   />
                   {screens.length > 0 && (
-                    <div className={styles.wears}>
+                    <div className={theme.wears}>
                       <small>Preview theme</small>
                       <Choice
                         aria-label="Preview theme"

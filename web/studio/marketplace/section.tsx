@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { WireMarketPackage, WirePackage } from "../../formats/types.ts";
 import { Button } from "../../ui/button.tsx";
 import { Dialog } from "../../ui/dialog.tsx";
-import { Entry } from "../../ui/list.tsx";
+import { Entry, Head } from "../../ui/list.tsx";
 import { Note } from "../../ui/note.tsx";
 import { go, replace } from "../frame/address.ts";
 import { Layout } from "../frame/layout.tsx";
@@ -25,7 +25,6 @@ import { useHandling } from "./installed/use-handling.ts";
 import { useShown } from "./installed/use-shown.ts";
 import { useMarket } from "./market.ts";
 import { usePackages } from "./packages.ts";
-import styles from "./section.module.css";
 import { TryIt } from "./try/try.tsx";
 import { KINDS } from "./words.ts";
 import { Yours } from "./yours/yours.tsx";
@@ -152,7 +151,7 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
     <>
       {entry("Everything", "marketplace", market?.packages.length)}
       {KINDS.map(({ id, title, icon }) => entry(title, icon, countOf(id), id))}
-      <h2 className={styles.head}>On this PC</h2>
+      <Head>On this PC</Head>
       {entry("Installed", "check", packages?.length, INSTALLED)}
       {entry("Yours", "upload", undefined, YOURS)}
     </>

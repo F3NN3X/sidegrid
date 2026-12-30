@@ -77,17 +77,6 @@
   outline-offset: -2px;
 }
 
-.icon {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.75;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
 .title {
   overflow: hidden;
   text-overflow: ellipsis;
