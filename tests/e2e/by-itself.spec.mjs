@@ -19,7 +19,7 @@ test.afterAll(async () => {
 });
 
 test("a scene that runs by itself has outputs with Windows' names chosen, and goes back", async ({ page, context }) => {
-  const token = await server.start();
+  let token = await server.start();
   const api = async (method, path, data, more = {}) => {
     const headers = { Authorization: `Bearer ${token}`, ...more };
     const done = await context.request.fetch(new URL(path, server.display()).href, { method, data, headers });
@@ -96,7 +96,7 @@ test("a scene that runs by itself has outputs with Windows' names chosen, and go
   const now = async () => {
     const names = "audio.channels,audio.device,wavelink.channels";
     const { set } = await api("GET", `/api/values/now?names=${names}`);
-    const channels = [...set["audio.channels"], ...set["wavelink.channels"]];
+    const channels = [...(set["audio.channels"] ?? []), ...(set["wavelink.channels"] ?? [])];
     const all = channels.map(({ name, level, muted }) => `${name} ${level}${muted ? " muted" : ""}`);
     return [`On ${set["audio.device"]}`, ...all];
   };
@@ -108,7 +108,11 @@ test("a scene that runs by itself has outputs with Windows' names chosen, and go
     "Game 70",
     "Music channel 70",
   ];
-  expect(await now()).toEqual(before);
+  // One that was just saved waits until its condition was seen to be over, and nothing says when that was. One that is there at the start
+  // doesn't.
+  await server.kill();
+  token = await server.start();
+  await expect.poll(now).toEqual(before);
   await api("POST", "/api/do", { do: "timer.start", with: { minutes: 5 } });
   await expect
     .poll(now)
