@@ -7,6 +7,7 @@ use std::io::{self, ErrorKind, Write};
 use std::os::windows::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::{PoisonError, RwLock};
 use std::time::{Duration, Instant};
 
 /// How the name of a file ends that is not in its place yet.
@@ -205,9 +206,19 @@ fn is_without(e: &io::Error) -> bool {
     matches!(e.raw_os_error(), Some(1 | 50 | 87 | 120))
 }
 
+/// Held while a document is between its two moves, and by who may miss none of them for one look into a folder.
+pub static MOVES: RwLock<()> = RwLock::new(());
+
+/// The names in a folder, with those of the documents that are replaced at this moment.
+pub fn whole_names(root: &Path, folder: &Path) -> io::Result<Vec<String>> {
+    let _still = MOVES.write().unwrap_or_else(PoisonError::into_inner);
+    names(root, folder)
+}
+
 /// Puts `new` in the place of `file`, which goes to `old`. One attempt: whoever asks looks at what is there before the next.
 pub fn exchange(root: &Path, file: &Path, new: &Path, old: &Path) -> io::Result<()> {
     make_way(root, file, old)?;
+    let _moves = MOVES.read().unwrap_or_else(PoisonError::into_inner);
     match replace(file, new, old) {
         Err(e) if is_without(&e) => {
             move_new(file, old)?;

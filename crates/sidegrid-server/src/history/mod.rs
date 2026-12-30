@@ -303,6 +303,7 @@ impl History {
                 mean: n,
                 high: n,
                 weight: 1,
+                was: None,
             });
             let own: Vec<Step> = own.collect();
             let first = own.first().map_or(now + STEP, |s| s.start);
@@ -360,7 +361,14 @@ impl History {
 /// Puts what isn't written yet to the steps that are.
 fn join_recent(tens: &mut Vec<Step>, recent: &Track, from: u64, now: u64) {
     let own = recent.all_steps();
-    tens.extend(own.filter(|s| (from..=now).contains(&s.start)));
+    let own: Vec<_> = own.filter(|s| (from..=now).contains(&s.start)).collect();
+    // One that went on after a new start is instead of its first half.
+    let half = |s: &Step| {
+        own.iter()
+            .any(|o| o.start == s.start && o.was == Some(s.numbers()))
+    };
+    tens.retain(|s| !half(s));
+    tens.extend(own);
     // What was written first stays the first.
     tens.sort_by_key(|s| s.start);
     tens.dedup_by_key(|s| s.start);

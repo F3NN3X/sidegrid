@@ -104,7 +104,7 @@ export async function deleteScreen(
   }
   // Another window was first, and has it to take back.
   if (version === undefined) return undefined;
-  const not = await throwAway("screens", id, version);
+  const { not, entry } = await throwAway("screens", id, version);
   if (not) {
     if (not.code === GONE) onWait();
     // A display that is given one that is gone can't be changed any more, so this has to be known.
@@ -113,7 +113,7 @@ export async function deleteScreen(
       return `Couldn't delete “${title}”. ${not.say}`;
     }
   }
-  remember(one);
+  remember({ ...one, entry });
   return undefined;
 }
 

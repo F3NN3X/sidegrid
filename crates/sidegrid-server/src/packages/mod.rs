@@ -54,6 +54,7 @@ const UNKNOWN: &str =
     "It wasn't installed here, so it isn't used. Install it from its file, or remove it.";
 /// In the status, about the list.
 const NOTE: &str = "packages";
+const CONNECTED: &str = "packages-connected";
 
 /// Why nothing was installed or removed.
 #[derive(Debug)]
@@ -236,8 +237,17 @@ pub struct Packages {
     pub plugins: OnceLock<Arc<Plugins>>,
     /// What the user connected.
     pub saved: OnceLock<Arc<Saved>>,
+    /// Held while what was connected to a removed one is taken away.
+    disconnects: Mutex<()>,
     /// What is installed is other than before.
     other: Notify,
+}
+
+fn of_connections(why: connections::Not) -> Refused {
+    match why {
+        connections::Not::Files(why) => why,
+        _ => Refused::Failed("its connections can't be taken away".into()),
+    }
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -254,6 +264,7 @@ impl Packages {
             about: Mutex::default(),
             plugins: OnceLock::new(),
             saved: OnceLock::new(),
+            disconnects: Mutex::default(),
             other: Notify::new(),
         });
         let store = &packages.store;
@@ -273,6 +284,7 @@ impl Packages {
 
     /// Goes on with one that another program held.
     pub fn go_on(&self) {
+        self.disconnect();
         let packages = swap::go_on(&self.store, Duration::ZERO);
         if !packages.is_empty() {
             swap::clear(&self.store);
@@ -307,20 +319,26 @@ impl Packages {
         done
     }
 
-    /// When what a package kept goes, so does what is connected to it, with the keys. That goes first, so nobody else's package can
-    /// ever have them, and it is put back when the package can't be changed after all.
+    /// When what a package kept goes, so does what is connected to it, with the keys. When the package goes too, they go after it: a stop
+    /// leaves a mark that says so. When another one takes its place they go first, so nobody else's package can ever have them, and they
+    /// are put back when the package can't be changed after all.
     fn change_with_connections(
         &self,
         new: &Change,
         package: Option<&Unpacked>,
     ) -> Result<(), Refused> {
+        // What the user said about the one before is done before there is another of its name.
+        self.take_connected(Some(&new.id))?;
         let Some(saved) = self.saved.get().filter(|_| new.data) else {
             return change(&self.store, new, package);
         };
-        let taken = saved.take_of(&new.id).map_err(|why| match why {
-            connections::Not::Files(why) => why,
-            _ => Refused::Failed("its connections can't be taken away".into()),
-        })?;
+        if new.new.is_none() {
+            saved.can_take().map_err(of_connections)?;
+            change(&self.store, new, package)?;
+            self.disconnect();
+            return Ok(());
+        }
+        let taken = saved.take_of(&new.id).map_err(of_connections)?;
         let done = change(&self.store, new, package);
         if done.is_ok() {
             saved.let_go_of(&taken);
@@ -328,6 +346,37 @@ impl Packages {
             log::say(&format!("the connections of {} can't be put back", new.id));
         }
         done
+    }
+
+    /// Takes away what is connected to packages that are gone. What can't go now goes later, and the user is told.
+    pub fn disconnect(&self) {
+        let done = self.take_connected(None);
+        if let Err(why) = &done {
+            log::say(&format!("connections of a removed package stay: {why:?}"));
+        }
+        let say =
+            "The connections of a removed package couldn't be deleted yet. Sidegrid tries again.";
+        self.store.note(CONNECTED, done.is_err().then_some(say));
+    }
+
+    /// `only`: of this package alone, so none waits for another.
+    fn take_connected(&self, only: Option<&str>) -> Result<(), Refused> {
+        let Some(saved) = self.saved.get() else {
+            return Ok(());
+        };
+        // One at a time: nobody takes those of a package that came since.
+        let _one = lock(&self.disconnects);
+        let all = self.store.within(swap::connected)?;
+        for id in all
+            .into_iter()
+            .filter(|id| only.is_none_or(|own| own == id))
+        {
+            let taken = saved.take_of(&id).map_err(of_connections)?;
+            saved.let_go_of(&taken);
+            self.store
+                .alone(|root| swap::has_none_connected(root, &id))?;
+        }
+        Ok(())
     }
 
     /// Its folder was moved, so whether it is what was installed is found out again.

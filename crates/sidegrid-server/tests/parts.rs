@@ -198,6 +198,53 @@ fn of_two_with_the_same_document_the_one_that_is_asked_for_is_put_back() {
 }
 
 #[test]
+fn undo_brings_back_the_one_that_was_deleted_also_under_another_name() {
+    let server = Server::start("put-back-entry");
+    let theme = json!({ "format": 1, "title": "Neon", "colors": {
+        "screen": "#101418", "card": "#1a2027", "text": "#f1f4f7", "accent": "#4fb3a5"
+    } });
+    let send = |method: &str, path: &str, headers: &[(&str, &str)], body: &Value| {
+        let path = format!("/api/files/{path}");
+        server.as_app(method, &path, headers, body.to_string().as_bytes())
+    };
+    let changes = |id: &str, colour: &str| json!({ "format": 1, "theme": format!("mine/{id}"), "colors": { "": { "accent": colour } } });
+    let deleted = |id: &str, colour: &str| {
+        let made = send("PUT", &format!("themes/{id}"), &NEW, &theme);
+        assert_eq!(made.status, 201);
+        let path = format!("changes/mine%2F{id}");
+        assert_eq!(send("PUT", &path, &NEW, &changes(id, colour)).status, 201);
+        let version = made.header("etag").expect("its version").to_string();
+        let path = format!("/api/files/themes/{id}");
+        let gone = server.as_app("DELETE", &path, &[("If-Match", &version)], b"");
+        let entry = gone
+            .header("sidegrid-thrown-away")
+            .expect("what it goes by");
+        (version, entry.to_string())
+    };
+    let (version, first) = deleted("a", "#ff8800");
+    let (same, second) = deleted("b", "#0000ff");
+    assert!(version == same && first != second);
+    // Another one has its name by then.
+    let mut other = theme.clone();
+    other["title"] = "Other".into();
+    assert_eq!(send("PUT", "themes/a", &NEW, &other).status, 201);
+    let back = |id: &str, entry: &str| {
+        let headers = [
+            ("If-Match", version.as_str()),
+            ("sidegrid-thrown-away", entry),
+        ];
+        let path = format!("/api/files/themes/{id}/back");
+        server.as_app("POST", &path, &headers, b"").status
+    };
+    assert_eq!((back("a", &first), back("a-2", &first)), (409, 201));
+    let kept = read(&server, "mine/changes/mine/a-2.json");
+    assert_eq!(kept["colors"][""]["accent"], "#ff8800");
+    // It is no path, and it is there once.
+    assert_eq!((back("c", &first), back("c", "../trash")), (404, 404));
+    assert_eq!(back("b", &second), 201);
+}
+
+#[test]
 fn what_names_a_screen_that_was_deleted_can_still_be_saved() {
     let server = Server::start("names-gone");
     let tap = |to: &str| {

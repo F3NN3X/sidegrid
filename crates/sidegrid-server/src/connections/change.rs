@@ -245,6 +245,14 @@ impl Saved {
         Ok(leaving)
     }
 
+    /// Whether any could be taken away now, as far as can be known before.
+    pub fn can_take(&self) -> Result<(), Not> {
+        let _files = lock(&self.files);
+        self.stored()?;
+        self.keys()?;
+        Ok(())
+    }
+
     /// Takes away all that is connected to a package, with its keys. It can be put back, when the package couldn't go after all.
     pub fn take_of(&self, package: &str) -> Result<Taken, Not> {
         let mut read = lock(&self.files);

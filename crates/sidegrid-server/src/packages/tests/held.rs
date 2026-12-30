@@ -76,6 +76,7 @@ fn one_that_is_held_stops_only_itself_and_is_not_removed_later() {
         data: None,
         new: Some(new),
         word: None,
+        connections: false,
     };
     let marks = Marks::from([("acme.half".to_string(), mark)]);
     write_marks(&root, &marks).expect("begun");
@@ -165,4 +166,54 @@ fn a_link_goes_and_what_it_leads_to_stays() {
     // A digest is of a folder, and never of where a link leads.
     link(&stray);
     assert!(digest(&stray).is_err_and(|why| why.link));
+}
+
+#[test]
+fn what_is_connected_goes_after_the_package_and_not_before() {
+    let scratch = Scratch::new("connected");
+    let root = scratch.data();
+    let start = || {
+        let packages = scratch.open();
+        let saved = Saved::new(Arc::clone(&packages.store));
+        assert!(packages.saved.set(Arc::new(saved)).is_ok());
+        packages.disconnect();
+        packages
+    };
+    let packages = start();
+    install(&packages, &scratch.file(ID, "1.0.0", "cpu.load"));
+    let connections = root.join("state/connections.json");
+    let one = json!({ "format": 1, "connections": [
+        { "id": "home", "title": "Home", "for": format!("{ID}/box") },
+        { "id": "obs", "title": "OBS", "for": "obs" },
+    ] });
+    fs::create_dir_all(root.join("state")).expect("made");
+    fs::write(&connections, one.to_string()).expect("written");
+    let is_there = || fs::read_to_string(&connections).is_ok_and(|text| text.contains("home"));
+
+    // While a file of it is held it is tried again, and a stop then leaves both.
+    let file = root.join("packages").join(ID).join("sidegrid.json");
+    let held = hold(&file);
+    std::thread::scope(|threads| {
+        let removes = threads.spawn(|| packages.remove(ID, true));
+        std::thread::sleep(Duration::from_millis(400));
+        assert!(root.join(MARKS).exists() || !removes.is_finished());
+        assert!(is_there());
+        assert!(is_held(removes.join().expect("it ran"), "Dial"));
+    });
+    drop(held);
+    drop(packages);
+    let packages = start();
+    assert!(is_there() && scratch.version().is_some());
+
+    // Once the package is gone they go, also after a stop.
+    let held = hold(&connections);
+    packages.remove(ID, true).expect("removed");
+    assert!(is_there() && root.join(MARKS).exists());
+    assert_eq!(packages.store.notes().len(), 1);
+    drop(packages);
+    drop(held);
+    let packages = start();
+    assert!(!is_there() && !root.join(MARKS).exists());
+    assert!(parsed(&connections)["connections"][0]["id"] == "obs");
+    assert!(packages.store.notes().is_empty());
 }
