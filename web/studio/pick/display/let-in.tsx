@@ -139,7 +139,7 @@ export function LetIn({ displays, which, screens = [], others, editors, onClose,
           </p>
           <small className={styles.lead}>
             {others
-              ? `Another device gets nothing but that code until you pair it. ${open ?? "What goes over the network isn't encrypted."}`
+              ? `Until you pair it, another device sees only that code and the name of this PC. ${open ?? "What goes over the network isn't encrypted."}`
               : "Only this PC can open the page of a display."}{" "}
             After pairing, its address includes an access key. Keep it private.
           </small>

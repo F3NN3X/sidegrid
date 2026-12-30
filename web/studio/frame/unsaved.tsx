@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import { Button } from "../../ui/button.tsx";
 import { Dialog } from "../../ui/dialog.tsx";
 import { askBeforeMoving } from "../moved.ts";
+import { inApp } from "./app.ts";
 import { giveUp } from "./follow.ts";
 
 /** Who has something that can be lost: whether it has, asked when it matters. Nothing that is typed is kept here. */
@@ -69,6 +70,11 @@ export function isTyped(form: HTMLFormElement | null): boolean {
 
 /** Whether anything is typed in this window now that would be lost. */
 export const isUnsaved = () => [...unsaved.values()].some((is) => is());
+
+// A reload or a closed tab asks nothing of the above, so the browser asks, in its own words. A window of the app is asked by the app (closing.ts).
+window.addEventListener("beforeunload", (event) => {
+  if (!inApp && isUnsaved()) event.preventDefault();
+});
 
 /**
  * Does what makes something that is typed go away. If there is anything, the user is asked first. `whose`: only that goes. Left out, all

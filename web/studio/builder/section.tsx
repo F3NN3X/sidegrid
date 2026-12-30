@@ -131,7 +131,7 @@ function Own({ name, ...given }: Given) {
 function Other({ name, widget, around, from, ...file }: Given & { widget: Widget; around: Around }) {
   const { work, draft, isKept } = useOther(name, widget);
   const [isAsked, ask] = useState(false);
-  const saved: BenchProps["saved"] = work.canUndo
+  const saved: BenchProps["saved"] = work.isOnlyHere
     ? { color: "warn", words: "Only here" }
     : { color: "none", words: "Nothing changed" };
   return (
