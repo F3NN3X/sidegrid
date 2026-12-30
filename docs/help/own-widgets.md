@@ -59,6 +59,10 @@ Changing page or screen, or a display that dims, also ends full screen. Alerts a
 
 Any card can do this: select it in Edit and choose **Full screen** under **Tap, hold and swipe**. Items on a rail can't.
 
+### Reload button
+
+Turn on **Reload button** in the **Web page** widget's settings to put a button on the card that loads the page again. Use it when something on the page stopped by itself, such as a video that says something went wrong. In Sidegrid's own browser it loads the page that is open there, and you stay signed in. On any other card it goes back to the card's address. The button is also there in full screen.
+
 ### Zoom
 
 **Zoom** in the **Web page** widget's settings makes the page smaller or larger. Smaller shows more of it. A YouTube video always fits its card.
@@ -83,7 +87,7 @@ The **Web page** widget can show such a site in Sidegrid's own browser and keep 
 - **Site sees** is the device that the site is told it is on, such as an iPhone. Many sites have a phone layout, which suits a narrow card. **Your own text** is sent as the browser's name (user agent). Some sites still turn you away: this doesn't get past a site's own rules or sign-in checks. A page in a closed frame always sees the device it is shown on.
 - **When not shown** is what happens while another page of the screen is open. **Stop after 5 minutes** closes the web page, and it loads again when it's shown. **Keep running** leaves it open, so music goes on. If the display shows another screen, for example for an alert, the page goes on for up to 5 minutes with both choices.
 - Each open page uses as much memory as a browser tab, often several hundred MB. A display keeps at most eight open.
-- If a page stops, select **Load again** on the card.
+- If a page stops, select **Load again** on the card. If something on the page stops by itself, such as a video, use the [reload button](#reload-button).
 - The site gets no microphone, camera, location, notifications or downloads. It can only open another window while you sign in.
 - You can use a passkey in the sign-in window. A site that asks for it again on the display won't work there.
 - Some sites ask you to sign in again after Sidegrid was closed.

@@ -210,8 +210,10 @@ struct View {
 struct Life {
     /// It goes on while nobody sees it.
     runs: bool,
-    /// Since when nobody sees it.
+    /// Since when nobody sees it, or didn't at last.
     unseen: Instant,
+    /// Somebody saw it before that.
+    was_hidden: bool,
     /// The screen that its card is on.
     screen: Option<String>,
     /// Since when the display shows another one.
@@ -633,6 +635,7 @@ impl Life {
         Self {
             runs,
             unseen: Instant::now(),
+            was_hidden: false,
             screen: None,
             away: None,
         }
@@ -696,6 +699,19 @@ impl View {
             // SAFETY: as above, and it copies the text.
             let _ = unsafe { parts.core.Navigate(&HSTRING::from(&self.address)) };
         }
+    }
+
+    /// How long its page is open, and when it was last hidden, for the log.
+    fn was(&self) -> String {
+        let open = match self.state.is.get() {
+            Is::There => format!("open for {} s", self.state.since.get().elapsed().as_secs()),
+            _ => "not there".into(),
+        };
+        let hidden = match self.life.was_hidden {
+            true => format!("last hidden {} s ago", self.life.unseen.elapsed().as_secs()),
+            false => "never hidden".into(),
+        };
+        format!("{open}, {hidden}")
     }
 
     /// Whether it is what this card shows.
@@ -801,7 +817,7 @@ impl View {
         if !std::mem::replace(&mut self.is_seen, false) {
             return;
         }
-        self.life.unseen = Instant::now();
+        (self.life.unseen, self.life.was_hidden) = (Instant::now(), true);
         if let Some(Ok(parts)) = &*self.made.borrow() {
             // SAFETY: it is ours and alive. One whose engine is gone only gives an error.
             let _ = unsafe { parts.controller.SetIsVisible(false) };
@@ -1004,9 +1020,40 @@ pub fn touch(
     unsafe { core.CallDevToolsProtocolMethod(w!("Input.dispatchTouchEvent"), &call, done) }
 }
 
-/// The site of this card may be made again, after it ended.
+/// The user wants the site of this card loaded again: the page that is open there, or its own address where there is none. One that ended
+/// may be made again.
 pub fn once_more(label: &str, spot: Spot) {
-    with(|house| house.ended.remove(&(label.to_owned(), spot)));
+    let found = with(|house| {
+        let key = (label.to_owned(), spot);
+        if house.ended.remove(&key) {
+            log::say("a site is loaded again by its button, after it ended");
+            return None;
+        }
+        let view = house
+            .views
+            .get(&key)
+            .filter(|view| view.state.is_guarded.get())?;
+        let made = view.made.borrow();
+        let parts = made.as_ref()?.as_ref().ok()?;
+        let is_there = view.state.is.get() == Is::There;
+        log::say(&format!(
+            "a site is loaded again by its button: {}",
+            view.was()
+        ));
+        view.state.set(Is::Waits);
+        Some((parts.core.clone(), view.address.clone(), is_there))
+    });
+    let Some((core, address, is_there)) = found.flatten() else {
+        return;
+    };
+    // SAFETY: the engine is alive, and copies the text.
+    let _ = unsafe {
+        if is_there {
+            core.Reload()
+        } else {
+            core.Navigate(&HSTRING::from(address))
+        }
+    };
 }
 
 /// What the mouse does on a site, and the shape it has there. Nothing when it isn't seen, or that isn't on it.

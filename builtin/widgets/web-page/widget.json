@@ -98,6 +98,13 @@
       "default": false
     },
     {
+      "type": "switch",
+      "id": "reload",
+      "title": "Reload button",
+      "hint": "Loads the page again, such as when a video stopped. Outside Sidegrid's own browser it goes back to the address above.",
+      "default": false
+    },
+    {
       "type": "choice",
       "id": "stays",
       "title": "Close full screen",
@@ -201,6 +208,7 @@
     "minutes": "set.minutes",
     "grow": 1,
     "full": "set.full",
+    "reload": "set.reload",
     "fullMinutes": "set.stays",
     "keep": "set.keep",
     "runs": "set.runs",

@@ -118,8 +118,7 @@ impl Check<'_> {
         }
         if kind == "web" {
             let bool = [Kind::Bool];
-            self.of_kind(object, "full", &bool, "switches true or false", kind, at);
-            for key in ["keep", "runs"] {
+            for key in ["full", "reload", "keep", "runs"] {
                 self.of_kind(object, key, &bool, "switches true or false", kind, at);
             }
             for key in ["sees", "agent"] {
