@@ -66,9 +66,9 @@ function partsOfRust() {
   const named = (names) => names.map((name) => `--test ${name}`);
   const [format, lint, , packages] = ROWS.rust;
   return {
-    lint: [format, lint, packages],
+    lint: [format, lint],
     units: [...tests(["", "--lib --bins"]), ["rust docs", "cargo test --workspace --locked --quiet --doc"]],
-    others: tests(["", ...named(others)]),
+    others: [...tests(["", ...named(others)]), packages],
     server: tests(["", ...named(RUST_TESTS.get("sidegrid-server"))]),
   };
 }

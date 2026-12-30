@@ -1,7 +1,7 @@
 // The programs that the browser tests start. Each test asks for its own, and cargo builds it when the code is another one since.
 //   node tools/programs.mjs            builds all of them
 //   node tools/programs.mjs programs   only what is shipped, `examples` only the stand-ins. On GitHub a machine each does it for the others,
-//                                      which have SIDEGRID_BUILT set and compile nothing (.github/workflows/check.yml)
+//                                      which have SIDEGRID_BUILT set and compile nothing (.github/workflows/full.yml)
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 

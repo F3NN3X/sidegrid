@@ -1,4 +1,4 @@
-// A release, by hand: npm run release -- 2026.1224.1-beta.1. The numbers are the year, the month with the day, and
+// A release, by hand: npm run release -- 2026.1224.1-beta, or without the word for a finished one. The numbers are the year, the month with the day, and
 // which one of that day it is.
 // Looks at everything first and says what it will do. It does it only with --go. There are two steps, and it knows which one is next:
 //   1. The version isn't on main yet: it is written into the files, on a branch, for a pull request like any other.
@@ -22,7 +22,7 @@ const end = (lines) => {
   for (const line of lines) console.error(line);
   process.exit(1);
 };
-if (!version || positionals.length > 1) end([`npm run release -- ${numbersOf(new Date())}-beta.1 [--go]`]);
+if (!version || positionals.length > 1) end([`npm run release -- ${numbersOf(new Date())}-beta [--go]`]);
 
 const tag = tagOf(version);
 try {
@@ -62,6 +62,7 @@ function give() {
   if (wrong.length > 0) end(["It can't be released yet:", ...wrong.map((why) => `  ${why}`)]);
   for (const repo of repos) console.log(`${repo}: the last night was green.`);
   console.log(`Everything fits, and main's check passed. ${tag} is put on ${main.slice(0, 8)} and pushed.`);
+  if (!isBeta(version)) console.log("It is only signed once all tests passed for this commit (stable.yml).");
   console.log("GitHub then builds, signs and publishes it, and the app finds it. What is new:\n");
   console.log(newsOf(on(main)("CHANGELOG.md"), version).replace(/^/gm, "  "));
   if (!values.go) return;
