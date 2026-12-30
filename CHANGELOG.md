@@ -37,6 +37,7 @@
 - The page that shows a code for editing from another PC no longer says that the server isn't responding once it is.
 - The colour of the filled part of bars and gauges is called **Bar and gauge fill**. It was called Accent, as another one is.
 - **Log** in Troubleshoot no longer shows the lines of the server under **App**.
+- Calendar: a date that a series lists with its own length or end is shown, and ends when it says. It was left out.
 
 ## 2026.1230.2, 30 December 2026
 
