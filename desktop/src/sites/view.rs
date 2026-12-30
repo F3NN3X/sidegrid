@@ -172,9 +172,49 @@ impl State {
         }
     }
 
+    /// While its sign-in is renewed the card waits, and nothing of the site is drawn. It may only be let go with the view.
+    fn covers(&self, device: &IDCompositionDevice, visual: &IDCompositionVisual) {
+        // Not all of the state: that holds this.
+        let (is, since) = (Rc::clone(&self.is), Rc::clone(&self.since));
+        let (device, visual) = (device.clone(), visual.clone());
+        let before = Cell::new((Is::Waits, Instant::now()));
+        self.turned.trip.covers(Box::new(move |is_covered| {
+            let done = cover(&device, &visual, is_covered);
+            if let Err(e) = &done {
+                log::say(&format!("a site can't be covered: {e}"));
+            }
+            if !is_covered {
+                let (was, then) = before.get();
+                is.set(was);
+                since.set(then);
+            } else if done.is_ok() {
+                before.set((is.get(), since.get()));
+                is.set(Is::Waits);
+                since.set(Instant::now());
+            }
+            done.is_ok()
+        }));
+    }
+
     fn set(&self, is: Is) {
         self.is.set(is);
         self.since.set(Instant::now());
+    }
+}
+
+/// Has nothing of it drawn, or all of it again.
+fn cover(device: &IDCompositionDevice, visual: &IDCompositionVisual, is: bool) -> Result<()> {
+    // SAFETY: all of it is ours and alive.
+    unsafe {
+        if is {
+            let none = device.CreateRectangleClip()?;
+            none.SetRight2(0.0)?;
+            none.SetBottom2(0.0)?;
+            visual.SetClip(&none)?;
+        } else {
+            visual.SetClip(None)?;
+        }
+        device.Commit()
     }
 }
 
@@ -376,6 +416,7 @@ impl House {
                 continue;
             };
             view.come_back(&self.rules);
+            view.give_up();
             let site = may.get(&key.1);
             view.life.runs = site.map_or(view.life.runs, |site| site.runs);
             let is_seen = want.is_some() && site.is_some();
@@ -522,6 +563,7 @@ impl House {
             (parent, rect(at, scale)),
             Rc::clone(&self.rules),
             Rc::clone(&engine.is_over),
+            &root.device,
         );
         // Also when it went wrong: it isn't asked for at each look.
         if let Err(e) = &asked {
@@ -703,6 +745,26 @@ impl View {
         }
     }
 
+    /// Back to its page from where its sign-in was to be renewed: somebody has to sign in.
+    fn give_up(&self) {
+        let made = self.made.borrow();
+        let (Some(Ok(parts)), Is::Waits) = (made.as_ref(), self.state.is.get()) else {
+            return;
+        };
+        let Some(back) = self.state.turned.trip.stays() else {
+            return;
+        };
+        log::say("a site's sign-in isn't renewed by itself: the user has to sign in again");
+        self.state.turned.told.set(Some(Refused::SignIn));
+        let back = if back.is_empty() {
+            &self.address
+        } else {
+            &back
+        };
+        // SAFETY: the engine is alive, and copies the text.
+        let _ = unsafe { parts.core.Navigate(&HSTRING::from(back)) };
+    }
+
     /// How long its page is open, and when it was last hidden, for the log.
     fn was(&self) -> String {
         let open = match self.state.is.get() {
@@ -727,10 +789,13 @@ impl View {
         (parent, rect): (HWND, RECT),
         rules: Rc<RefCell<Option<Rules>>>,
         is_over: Rc<Cell<bool>>,
+        device: &IDCompositionDevice,
     ) -> Result<()> {
         // Whoever wants it can be gone by then.
         let (made, state) = (Rc::downgrade(&self.made), self.state.clone());
         let (visual, address) = (self.visual.clone(), self.address.clone());
+        let own = Rc::clone(&rules);
+        self.state.covers(device, &visual);
         let client = self.client.clone();
         let done = CreateCoreWebView2CompositionControllerCompletedHandler::create(Box::new(
             move |how, input| {
@@ -746,7 +811,7 @@ impl View {
                 };
                 let begin = || {
                     parts.draw(&visual)?;
-                    parts.hear(&state, &is_over)?;
+                    parts.hear(&state, &is_over, &own)?;
                     // It has its size first: some sites only look at that once.
                     // SAFETY: the engine is alive.
                     unsafe { parts.controller.SetBounds(rect)? };
@@ -865,29 +930,62 @@ impl Parts {
     }
 
     /// Hears how it goes on.
-    fn hear(&self, state: &State, is_over: &Rc<Cell<bool>>) -> Result<()> {
+    fn hear(
+        &self,
+        state: &State,
+        is_over: &Rc<Cell<bool>>,
+        rules: &Rc<RefCell<Option<Rules>>>,
+    ) -> Result<()> {
         let mut token = 0;
-        let own = state.clone();
-        let came = DOMContentLoadedEventHandler::create(Box::new(move |_, _| {
+        let (own, held) = (state.clone(), Rc::clone(rules));
+        let came = DOMContentLoadedEventHandler::create(Box::new(move |core, args| {
+            let mut id = 0;
+            if let Some(args) = args {
+                // SAFETY: the arguments are the engine's own, for the length of this call, and the number outlives it.
+                unsafe { args.NavigationId(&mut id)? };
+            }
+            if own.turned.trip.ends(id, home(core, &held).is_some()) {
+                own.set(Is::There);
+            }
+            // The page that renews its sign-in, which nobody sees.
+            if own.turned.trip.is_on() {
+                return Ok(());
+            }
             // Also with the engine's own page that says there is nothing. That it is one is told right after this.
             if own.is.get() == Is::Waits {
                 own.set(Is::There);
             }
             Ok(())
         }));
-        let own = state.clone();
-        let went = NavigationCompletedEventHandler::create(Box::new(move |_, args| {
+        let (own, held) = (state.clone(), Rc::clone(rules));
+        let went = NavigationCompletedEventHandler::create(Box::new(move |core, args| {
             let mut why = COREWEBVIEW2_WEB_ERROR_STATUS::default();
+            let mut id = 0;
             if let Some(args) = args {
                 // SAFETY: the arguments are the engine's own, for the length of this call, and the number outlives it.
-                unsafe { args.WebErrorStatus(&mut why)? };
+                unsafe {
+                    args.WebErrorStatus(&mut why)?;
+                    args.NavigationId(&mut id)?;
+                }
             }
             // Unknown is also what it says of a page that came with an error of the site's own.
             let is_fault = why != COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN
                 && why != COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED;
             let is_away = own.turned.away.take();
-            if is_fault {
+            let trip = &own.turned.trip;
+            let home = home(core, &held);
+            if trip.ends(id, home.is_some()) && home.is_some_and(|now| trip.is_back(&now)) {
+                // The service gave no page, so the one from before is still there. When none was, it goes on as with any other.
+                if own.is.get() == Is::There {
+                    return Ok(());
+                }
+            }
+            if trip.is_on() && !trip.has_stayed() {
+                // It is still away, and has a moment. One that can't be reached goes back as well.
+            } else if is_fault {
                 own.set(Is::Silent);
+            } else if trip.is_on() && !is_away {
+                // On its way back.
             } else if is_away && own.is.get() == Is::Waits {
                 own.set(Is::Elsewhere);
             } else if own.is.get() == Is::Waits {
@@ -930,6 +1028,19 @@ impl Parts {
             self.core.add_ProcessFailed(&failed, &mut token)
         }
     }
+}
+
+/// The page that is open, when it is one that the card may have.
+fn home(core: Option<ICoreWebView2>, rules: &RefCell<Option<Rules>>) -> Option<String> {
+    let mut now = PWSTR::null();
+    // SAFETY: the engine is alive, and the text is ours to give back.
+    unsafe { core?.Source(&mut now) }.ok()?;
+    let now = take_pwstr(now);
+    let rules = rules.borrow();
+    rules
+        .as_ref()
+        .is_some_and(|rules| rules.may_go(&now))
+        .then_some(now)
 }
 
 /// What of the engine failed, and how, for the log. Never what was open: the arguments know that too.
@@ -1008,6 +1119,7 @@ pub fn touch(
         // One that has just been hidden still hears that the fingers are gone.
         let is_open = view.is_seen || call["type"] == "touchCancel";
         let zoom = view.zoom.unwrap_or(100.0) / 100.0;
+        let is_open = is_open && (!view.state.turned.trip.is_on() || call["type"] == "touchCancel");
         is_open.then(|| (parts.core.clone(), view.at, zoom))
     });
     let (core, (left, top, right, bottom), zoom) =
@@ -1072,6 +1184,7 @@ pub fn once_more(label: &str, spot: Spot) {
         notes.iter().for_each(|line| log::say(line));
         let before = (view.state.is.get(), view.state.since.get());
         view.state.set(Is::Waits);
+        view.state.turned.trip.anew();
         let state = view.state.clone();
         Some((
             parts.core.clone(),
@@ -1105,7 +1218,9 @@ pub fn mouse(label: &str, spot: &Spot, mouse: &Mouse) -> &'static str {
         let view = house.views.get(&(label.to_owned(), spot.clone()))?;
         let made = view.made.borrow();
         let parts = made.as_ref()?.as_ref().ok()?;
-        let rect = view.rect.filter(|_| view.is_seen)?;
+        let rect = view
+            .rect
+            .filter(|_| view.is_seen && !view.state.turned.trip.is_on())?;
         Some((parts.input.clone(), view.at, rect))
     });
     let Some((input, (left, top, right, bottom), rect)) = found.flatten() else {
@@ -1267,6 +1382,7 @@ pub fn again() {
     }
     for (core, address, state) in all {
         state.set(Is::Waits);
+        state.turned.trip.anew();
         // SAFETY: the engine is alive, and copies the text.
         let _ = unsafe { core.Navigate(&HSTRING::from(address)) };
     }

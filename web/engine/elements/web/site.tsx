@@ -14,6 +14,7 @@ const REFUSED: Record<SiteRefused, string> = {
   download: "This page can't save files here.",
   program: "This page can't start programs here.",
   address: "Link not opened.",
+  signin: "To sign in, use Sign in… for this card in Edit.",
 };
 /** For where no site is ever kept, such as a tablet or a preview. */
 export const ELSEWHERE = "This page uses Sidegrid's own browser, so it's only shown in a display window of the app.";

@@ -36,6 +36,11 @@ impl Notes {
         self.add(format!("stopped {kind}"), host_of(address));
     }
 
+    /// Sidegrid let the page go there for its sign-in.
+    pub fn renews(&self, address: &str) {
+        self.add("renewed at".into(), host_of(address));
+    }
+
     /// What the engine's own log says of a request that failed.
     pub fn failed(&self, said: &Value) {
         let entry = &said["entry"];

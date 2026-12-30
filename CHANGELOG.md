@@ -1,5 +1,10 @@
 # What's new in Sidegrid
 
+## Next
+
+- A YouTube page in Sidegrid's own browser may go to Google by itself to renew your sign-in. Sidegrid stopped that before. When you have to sign in yourself, the card now says where: **Sign in…** in Edit.
+- The log says of a page that was stopped on its way to another site whether somebody pressed something, or it went by itself.
+
 ## 2026.1230.4, 30 December 2026
 
 - Sidegrid no longer sets the wallpaper or arranges your monitors, and those steps are gone from your scenes. A scene that did nothing else stays, and is empty. Use the settings of Windows or another app for that.

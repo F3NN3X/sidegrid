@@ -78,7 +78,7 @@ export interface Playable {
  */
 export type SiteIs = "no" | "waits" | "there" | "silent" | "elsewhere" | "ended" | "failed";
 /** What a site wanted and doesn't get on a display. */
-export type SiteRefused = "window" | "download" | "program" | "address";
+export type SiteRefused = "window" | "download" | "program" | "address" | "signin";
 
 /** Shows sites that keep the user signed in, where there is a way to. */
 export interface Sites {
