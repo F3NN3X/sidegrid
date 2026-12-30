@@ -280,6 +280,14 @@ fn a_microphone_and_an_output_are_two_things() {
         assert_eq!(is(&desk), ["output:1", "input:1", "input:1"]);
         assert_eq!(desk.back("film").await, [None, None]);
         assert_eq!(is(&desk), USES);
+
+        // Somebody chooses another one for calls.
+        desk.step("film", "audio.use", uses("input:1")).await;
+        desk.uses.lock().expect("sound")[2] = "input:0";
+        let level = json!({ "channel": "output:0", "value": 70 });
+        desk.by_hand("audio.level", level, json!(70)).await;
+        assert_eq!(desk.back("film").await, [Some(SINCE.into())]);
+        assert_eq!(is(&desk), ["output:0", "input:1", "input:0"]);
     });
 }
 

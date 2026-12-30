@@ -512,7 +512,9 @@ async fn sent(
             false => Went::Never(SINCE.into()),
         };
     }
-    if !is_still() {
+    // It would be the one for calls too, and somebody can have chosen another one there.
+    let is_theirs = command == MICROPHONE && !is_for_calls(values, &one.left);
+    if is_theirs || !is_still() {
         return Went::Never(SINCE.into());
     }
     let mut with = of.clone();
@@ -561,6 +563,9 @@ async fn paper(wallpaper: &Arc<Wallpaper>, still: impl Fn() -> Option<One>) -> W
     let went = tokio::task::spawn_blocking(move || wallpaper.go_back(&record)).await;
     match went {
         Ok(Gone::Back) => Went::Back,
+        Ok(Gone::Already) => Went::NotNow(
+            "it is as before here. If the scene ran on another desktop, press Back there".into(),
+        ),
         Ok(Gone::Mostly(why)) => Went::Never(why),
         Ok(Gone::NotNow(why)) => Went::NotNow(why),
         Err(_) => Went::NotNow("it didn't work".into()),

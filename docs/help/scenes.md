@@ -48,7 +48,7 @@ Sidegrid leaves the wallpaper alone, and the scene says why, when the old one co
 
 **Back** goes by each monitor. One that shows another picture by then keeps it. One that is off gets its old picture when you press **Back** again once it is on.
 
-With several desktops in Task View, the picture changes on the one you see. Press **Back** on the same desktop.
+With several desktops in Task View, the picture changes on the one you see. Press **Back** on the same desktop. If a second scene sets the wallpaper on another desktop, **Back** is only for that one.
 
 ## Run it from a display
 

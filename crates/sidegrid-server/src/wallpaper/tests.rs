@@ -236,9 +236,29 @@ fn a_file_that_is_another_picture_by_now_comes_from_the_copy() {
         desk.shows().iter().map(read).collect::<Vec<_>>(),
         ["a", "b"]
     );
-    assert_eq!(desk.paper.go_back(&record), Gone::Back, "it is back");
+    // It is as before, and another desktop can still have what the scene gave it.
+    assert_eq!(desk.paper.go_back(&record), Gone::Already);
     let slashes = |file: &PathBuf| file.to_string_lossy().contains('/');
     assert!(!desk.shows().iter().any(slashes));
+}
+
+#[test]
+fn a_monitor_that_came_between_two_runs_gets_what_the_others_had() {
+    for (first, then) in [("one", "two"), ("two", "one")] {
+        let desk = Desk::new("between", &[(first, "a")]);
+        let before = desk.runs();
+        // Windows gives it what the other one shows, and lists it before that one or after it.
+        let same = (then.to_string(), desk.shows()[0].clone());
+        desk.change(|room| {
+            let at = usize::from(then == "two");
+            room.now.pictures.insert(at, same);
+        });
+        let again = desk.paper.look(&desk.second, &[]).expect("a picture");
+        let again = again.after(&before);
+        assert_eq!(desk.paper.put(&again), Ok(()));
+        assert_eq!(desk.paper.go_back(&again), Gone::Back);
+        assert_eq!(desk.shows(), [desk.file("a"), desk.file("a")]);
+    }
 }
 
 #[test]

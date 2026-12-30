@@ -122,6 +122,16 @@ impl Record {
     /// that is off now.
     pub fn after(mut self, other: &Self) -> Self {
         let mut is_seen = false;
+        // One that came since got what the others had from Windows, so it goes back to what they had before.
+        for own in &mut self.monitors {
+            let mut all = other.monitors.iter();
+            let is_new = other.of(&own.on).is_none();
+            let first = all.find(|theirs| is_file(&own.file, &theirs.left));
+            if let Some(first) = first.filter(|_| is_new) {
+                (own.file, own.version) = (first.file.clone(), first.version.clone());
+                own.copy.clone_from(&first.copy);
+            }
+        }
         for theirs in &other.monitors {
             match self.monitors.iter_mut().find(|own| own.on == theirs.on) {
                 Some(own) if is_file(&own.file, &theirs.left) => {
@@ -150,10 +160,14 @@ impl Record {
     }
 }
 
+const ELSEWHERE: &str = "changed since, or on another desktop";
+
 /// What came of going back.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Gone {
     Back,
+    /// All was as before already, so nothing was done. Another desktop of Windows can still show what the scene gave it.
+    Already,
     /// Back as far as it is still the scene's: why not the rest.
     Mostly(String),
     /// Some of it can still go back later: why not now.
@@ -303,7 +317,8 @@ impl Wallpaper {
         Err(NotPut {
             say: why.say().into(),
             // What is late can still come, also after this.
-            is_back: why != Fail::Late && self.go_back(record) == Gone::Back,
+            is_back: why != Fail::Late
+                && matches!(self.go_back(record), Gone::Back | Gone::Already),
         })
     }
 
@@ -329,12 +344,13 @@ impl Wallpaper {
             }
         }
         if puts.is_empty() && !has_before && !is_lost {
-            return Gone::NotNow("changed since, or on another desktop".into());
+            return Gone::NotNow(ELSEWHERE.into());
         }
         // It is one for all of them. One that somebody chose since is theirs.
         let lies = |now: i32| now == record.left && now != record.position;
         let position = lies(found.position).then_some(record.position);
-        if !puts.is_empty() || position.is_some() {
+        let is_done = !puts.is_empty() || position.is_some();
+        if is_done {
             if let Err(why) = self.desktop.put(&puts, position) {
                 return Gone::NotNow(why.say().into());
             }
@@ -359,6 +375,8 @@ impl Wallpaper {
             return Gone::NotNow("a monitor is off that still has it".into());
         }
         match theirs {
+            0 if !is_done => Gone::Already,
+            _ if !is_done => Gone::NotNow(ELSEWHERE.into()),
             0 => Gone::Back,
             1 => Gone::Mostly("one monitor has another one since".into()),
             many => Gone::Mostly(format!("{many} monitors have another one since")),
