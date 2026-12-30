@@ -232,8 +232,8 @@ pub const SECRETS: &str = "state/secrets.json";
 const CHECK_AGAIN: Duration = Duration::from_millis(300);
 /// With so many locks those that nobody holds go.
 const MOST_LOCKS: usize = 256;
-/// Notes that the studio says already where they belong: in Data sources and in the Marketplace.
-const SAID_THERE: [&str; 2] = ["connections", "packages-unread"];
+/// Notes that the studio says already where they belong, in Data sources and in the Marketplace, and one that nobody has to do anything about.
+const NOT_FOR_ALL: [&str; 3] = ["connections", "packages-unread", "history-rows"];
 /// The settings the server last started with or saved, for when their own file can't be read.
 const LAST_GOOD: &str = "state/last-good/settings.json";
 
@@ -295,7 +295,7 @@ impl Store {
         self.note("restore", match found {
             restore::Found::Nothing => None,
             restore::Found::Undone => Some("Restoring a backup or resetting Sidegrid didn't finish. Everything is as it was before. You can try it again in Settings."),
-            restore::Found::Halfway => Some("A backup is only partly restored, or not everything is reset yet, because another program is using a file. Close the programs that could have it open, and Sidegrid goes on by itself. Until then nothing can be saved."),
+            restore::Found::Halfway => Some("A backup is only partly restored, or not everything is reset yet, probably because another program is using a file. Close the programs that could have it open, and Sidegrid goes on by itself. Until then nothing can be saved."),
         });
         if halfway {
             return false;
@@ -435,12 +435,12 @@ impl Store {
         lock(&self.notes).values().cloned().collect()
     }
 
-    /// Without those that the studio says where they belong.
+    /// Those that the user should hear of wherever they are.
     pub fn notes_for_all(&self) -> Vec<String> {
         let notes = lock(&self.notes);
         let rest = notes
             .iter()
-            .filter(|(about, _)| !SAID_THERE.contains(about));
+            .filter(|(about, _)| !NOT_FOR_ALL.contains(about));
         rest.map(|(_, say)| say.clone()).collect()
     }
 

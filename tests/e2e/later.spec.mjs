@@ -32,7 +32,7 @@ test("what the server has to say is seen in the settings and in the studio, and 
   };
   await open();
   await expect(page.getByRole("alert")).toHaveCount(0);
-  await expect(page.getByText("moved these files out of the way")).toHaveCount(0);
+  await expect(page.getByText("out of the way")).toHaveCount(0);
 
   await server.kill();
   mkdirSync(pathOf("packages/.sidegrid"), { recursive: true });

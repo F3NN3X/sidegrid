@@ -268,23 +268,29 @@ function Trouble({ state }: { state: State<Settings> }) {
 /** What the server couldn't use, and where it is now. */
 const Moved = ({ files }: { files: WireAside[] }) => (
   <Note>
-    <p>
-      <b>Sidegrid moved these files out of the way.</b> They weren't deleted.
-    </p>
-    <ul className={styles.moved}>
-      {files.map(({ file, why, now }) => (
-        <li key={now}>
-          <code>{file}</code>: {why}
-          <br />
-          Now in <code data-copy>{now}</code>
-        </li>
-      ))}
-    </ul>
-    <p>
-      To use one again, quit Sidegrid, repair the file and put it back where it was. Delete those you don't need, and
-      they are no longer listed here.
-    </p>
-    {folder}
+    <details>
+      <summary>
+        <b>
+          Sidegrid couldn't use {files.length === 1 ? "a file" : `${files.length} files`} and moved{" "}
+          {files.length === 1 ? "it" : "them"} out of the way.
+        </b>{" "}
+        Nothing was deleted.
+      </summary>
+      <ul className={styles.moved}>
+        {files.map(({ file, why, now }) => (
+          <li key={now}>
+            <code>{file}</code>: {why}
+            <br />
+            Now in <code data-copy>{now}</code>
+          </li>
+        ))}
+      </ul>
+      <p>
+        To use one again, quit Sidegrid, repair the file and put it back where it was. Delete those you don't need, and
+        they are no longer listed here.
+      </p>
+      {folder}
+    </details>
   </Note>
 );
 
