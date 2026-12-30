@@ -308,6 +308,7 @@ pub fn table() -> Vec<Route> {
         route(Method::POST, MARKET_TRY, ThisPc, market::try_out),
         route(Method::DELETE, MARKET_TRY, ThisPc, market::end_trying),
         route(Method::GET, TRIED, ThisPc, market::tried_now),
+        route(Method::DELETE, TRIED, ThisPc, market::end_tried),
         route(Method::GET, TRIED_THEME, ThisPc, market::tried_theme),
         route(Method::GET, TRIED_FILE, ThisPc, market::tried_file),
         route(Method::GET, TRIED_SCRIPT, ThisPc, market::tried_script),

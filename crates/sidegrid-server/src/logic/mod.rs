@@ -24,6 +24,7 @@ pub use brain::{Act, MOST_MUTED, No};
 pub use countdowns::of_file as countdowns_of;
 pub use files::{SCRIPT, script, script_in, words};
 pub use judged::{can_decide, judged, judged_alerts, when_of};
+pub use keeper::BEGINS_AGAIN;
 pub(crate) use look::View;
 pub use past::past;
 pub use start::Start;

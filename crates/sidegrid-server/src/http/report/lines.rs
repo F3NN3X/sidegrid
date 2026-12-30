@@ -3,6 +3,7 @@
 //! Sidegrid's own. A new line in the program that isn't here is left out, and nothing else happens.
 use super::CODES;
 use crate::http::table::table;
+use crate::logic::BEGINS_AGAIN;
 
 /// A gap: `#` a number, `^` a version, `@` one of Sidegrid's own sources, `!` why one stopped, `~` a route, `%` a place in the program, and
 /// `*` anything, which is not told but for the number of an error of Windows.
@@ -31,7 +32,7 @@ const SENTENCES: &[&str] = &[
     "the settings are not written again: *",
     "a file could not be read or written: *",
     "the displays and their screens could not be read",
-    "the logic of the displays *, and begins again: waits after a touch, locks and what a remote set are forgotten",
+    BEGINS_AGAIN,
     "* asks for something that only a page knows, so it never holds",
     "* asks for a countdown, which each screen has its own of, so it never holds",
     "Value limit reached. Newest values omitted.",

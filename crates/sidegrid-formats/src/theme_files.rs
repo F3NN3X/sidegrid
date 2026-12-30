@@ -556,7 +556,7 @@ fn still(entry: &Entry, sink: &mut Sink) {
 
 /// A picture outside a theme: the package's icon, or a file of a widget or a screen.
 pub(crate) fn picture(entry: &Entry, sink: &mut Sink) {
-    if !entry.name.ends_with(".svg") {
+    if !entry.name.to_ascii_lowercase().ends_with(".svg") {
         return still(entry, sink);
     }
     match read_text(&entry.path, drawing::LARGEST as u64) {

@@ -81,8 +81,8 @@ pub fn write(root: &Path, list: &List) -> Result<(), Refused> {
 
 /// What a backup says of the packages: which there were, so a PC without them can say what is missing. What the user said yes to is not
 /// in it, because another package can have the name there. What Themely said of one is: it is about that very file.
-pub fn for_backup(root: &Path) -> Vec<Value> {
-    let list = read(root).unwrap_or_default().packages.into_iter();
+pub fn for_backup(root: &Path) -> Result<Vec<Value>, Refused> {
+    let list = read(root)?.packages.into_iter();
     let one = |(id, own): (String, Record)| {
         let mut told = json!({ "id": id, "title": own.title, "version": own.version });
         if let Some(word) = vouched::word(root, &id, &own) {
@@ -90,7 +90,7 @@ pub fn for_backup(root: &Path) -> Vec<Value> {
         }
         told
     };
-    list.map(one).collect()
+    Ok(list.map(one).collect())
 }
 
 /// The packages a backup had, as they are kept on the list until they are installed.

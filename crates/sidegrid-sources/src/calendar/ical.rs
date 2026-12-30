@@ -500,13 +500,16 @@ fn property(line: &str) -> Option<Property> {
 
 /// A text value: `\n` is a line break, `\,` `\;` `\\` are the character, then trimmed.
 fn unescape(value: &str) -> String {
-    let broken = value.replace("\\n", "\n").replace("\\N", "\n");
-    let mut out = String::with_capacity(broken.len());
-    let mut chars = broken.chars().peekable();
+    let mut out = String::with_capacity(value.len());
+    let mut chars = value.chars().peekable();
     while let Some(c) = chars.next() {
         match (c, chars.peek()) {
-            ('\\', Some(&next)) if matches!(next, ',' | ';' | '\\') => {
-                out.push(next);
+            ('\\', Some(&next)) if matches!(next, ',' | ';' | '\\' | 'n' | 'N') => {
+                out.push(if matches!(next, 'n' | 'N') {
+                    '\n'
+                } else {
+                    next
+                });
                 chars.next();
             }
             _ => out.push(c),
@@ -698,6 +701,16 @@ fn parse_rule(value: &str) -> Option<Rule> {
         || parts
             .keys()
             .any(|key| !RULE_PARTS.contains(&key.as_str()) && !key.starts_with("X-"));
+    let by_month_day = numbers("BYMONTHDAY");
+    let mut by_month: Vec<i64> = numbers("BYMONTH")
+        .into_iter()
+        .filter(|n| (1..=12).contains(n))
+        .take(12)
+        .collect();
+    // In a year BYMONTHDAY is that day of every month.
+    if freq == Freq::Yearly && !by_month_day.is_empty() && !parts.contains_key("BYMONTH") {
+        by_month = (1..=12).collect();
+    }
     Some(Rule {
         freq,
         interval: interval.clamp(1, MAX_INTERVAL),
@@ -710,12 +723,8 @@ fn parse_rule(value: &str) -> Option<Rule> {
             .filter(|v| !v.is_empty())
             .map(|v| parse_time(v, &Params::new())),
         by_day: list("BYDAY").into_iter().filter_map(parse_by_day).collect(),
-        by_month_day: numbers("BYMONTHDAY"),
-        by_month: numbers("BYMONTH")
-            .into_iter()
-            .filter(|n| (1..=12).contains(n))
-            .take(12)
-            .collect(),
+        by_month_day,
+        by_month,
         by_set_pos: numbers("BYSETPOS")
             .into_iter()
             .filter(|n| *n != 0)
@@ -1448,6 +1457,25 @@ END:VEVENT",
                 at("2026-11-13T09:00:00Z")
             ]
         );
+    }
+
+    #[test]
+    fn a_yearly_rule_with_only_a_day_of_the_month_is_in_every_month() {
+        let out = between(
+            "BEGIN:VEVENT\nUID:e\nDTSTART:20260131T090000Z\nRRULE:FREQ=YEARLY;BYMONTHDAY=31\nEND:VEVENT",
+            "2027-01-01T00:00:00Z",
+            "2027-06-01T00:00:00Z",
+        );
+        let days = ["01-31", "03-31", "05-31"];
+        assert_eq!(
+            starts(&out),
+            days.map(|day| at(&format!("2027-{day}T09:00:00Z")))
+        );
+    }
+
+    #[test]
+    fn a_backslash_before_an_n_is_no_line_break() {
+        assert_eq!(unescape(r"C:\\new\, a\nb\Nc"), "C:\\new, a\nb\nc");
     }
 
     #[test]

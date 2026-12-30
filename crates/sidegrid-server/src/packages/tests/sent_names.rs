@@ -84,6 +84,22 @@ fn a_widget_that_was_sent_is_called_the_same_in_the_next_version() {
     scratch.has("state/sent.json", b"{");
     assert!(packages.store.within(sent::read).is_err());
     assert!(sent::change(&packages.store, |list| list.packages.clear()).is_err());
+
+    // Nor does a backup of now count as a whole one. The one that has the names brings them back, and the damaged file is kept.
+    scratch.has(INSTALLED, b"{");
+    let made = packages.store.back_up().expect("a backup");
+    let lists = [INSTALLED, sent::FILE];
+    assert!(!made.has_all_read());
+    assert_eq!(made.left, lists);
+    let restored = packages.store.restore(&backup, true).expect("put back");
+    packages.expect(&restored.packages, &restored.sent);
+    let list = packages.store.within(sent::read).expect("a list");
+    let names = &list.packages["acme.desk"].names.widgets;
+    assert_eq!(names["mine/z"], "heat");
+    let aside = packages.store.aside();
+    let aside = aside.iter().find(|one| one.file == sent::FILE);
+    let aside = scratch.data().join(&aside.expect("put aside").now);
+    assert_eq!(fs::read(aside).expect("read"), b"{");
 }
 
 #[test]

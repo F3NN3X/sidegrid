@@ -133,6 +133,11 @@ impl Making<'_> {
         let (mut unused, mut bytes) = (0, BTreeMap::new());
         let (mut new_names, mut gone) = (BTreeMap::new(), BTreeSet::new());
         let mut others = Vec::new();
+        let all_there: BTreeSet<String> = all
+            .iter()
+            .filter_map(|(file, _)| file.strip_prefix(IMAGES))
+            .map(str::to_string)
+            .collect();
         for (file, own) in all {
             if let Some(stem) = file
                 .strip_prefix("drawings/")
@@ -160,7 +165,13 @@ impl Making<'_> {
             let keeps = is_drawn || filled.contains(picture);
             let ending = picture.rsplit('.').next().unwrap_or_default();
             let mut free = (new_names.len() + 1..).map(|n| format!("picture-{n}.{ending}"));
-            let is_free = |name: &String| !names.contains(name) && !filled.contains(name);
+            // Neither what another has or had here, nor what another got.
+            let is_free = |name: &String| {
+                !names.contains(name)
+                    && !filled.contains(name)
+                    && !all_there.contains(name)
+                    && !new_names.values().any(|given| given == name)
+            };
             let neutral = free.find(is_free).unwrap_or_default();
             let new = if keeps { picture } else { neutral.as_str() };
             let clean = match self.why_not("images", new, &own) {

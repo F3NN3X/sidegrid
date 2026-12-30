@@ -52,10 +52,10 @@ fn fill(text: &str, from: &Map<String, Value>) -> Value {
     }
     let (mut done, mut rest) = (String::new(), text);
     while let Some((before, after)) = rest.split_once('{') {
-        done.push_str(before);
         let Some((name, after)) = after.split_once('}') else {
             break;
         };
+        done.push_str(before);
         match from.get(name) {
             Some(Value::String(text)) => done.push_str(text),
             Some(Value::Null) | None => {}
