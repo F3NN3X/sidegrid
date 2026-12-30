@@ -267,9 +267,11 @@ fn no_old_script_goes_on_and_no_key_is_left_for_another_author() {
 
     let offer = install(&studio, &made, &version("acme", 2, ""));
     assert_eq!(offer["ask"], "hold", "it has code");
-    let asked = server.count("/v1/");
     studio.value(&of("version"), &|v| *v == 2);
     studio.value(&of("only-1"), &Value::is_null);
+    // What it had just asked can still be on its way. It asks each second, so if it went on that shows after this.
+    a_while();
+    let asked = server.count("/v1/");
     a_while();
     assert_eq!(server.count("/v1/"), asked, "the old one asks no more");
     // It goes on with the notes of the last one.
@@ -288,9 +290,10 @@ fn no_old_script_goes_on_and_no_key_is_left_for_another_author() {
 
     let remove = |path: &str| assert_eq!(studio.ask("DELETE", path, &Value::Null).0, 204);
     remove("/api/packages/acme.box");
-    let asked = server.count("/v2/");
     studio.value(&of("version"), &Value::is_null);
     assert!(studio.until(&home, "wrong").contains("isn't here"));
+    a_while();
+    let asked = server.count("/v2/");
     a_while();
     assert_eq!(server.count("/v2/"), asked, "nothing of it runs");
 
