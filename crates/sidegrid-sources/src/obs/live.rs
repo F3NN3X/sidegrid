@@ -67,15 +67,20 @@ impl Live {
                 if self.streaming != Some(true) {
                     return;
                 }
-                if let (Some(time), Some(bytes)) = (
-                    data["outputDuration"].as_u64(),
-                    data["outputBytes"].as_u64(),
-                ) && let Some((t, b)) = self.previous.replace((time, bytes))
-                    && time > t
-                    && bytes >= b
-                {
-                    self.bitrate = finite((bytes - b) as f64 * 8000.0 / (time - t) as f64);
-                }
+                let time = data["outputDuration"].as_u64();
+                let now = time.zip(data["outputBytes"].as_u64());
+                let before = std::mem::replace(&mut self.previous, now);
+                self.bitrate = match (before, now) {
+                    (Some((t, b)), Some((time, bytes))) if time > t && bytes >= b => {
+                        finite((bytes - b) as f64 * 8000.0 / (time - t) as f64)
+                    }
+                    // The same moment told twice.
+                    (Some((t, b)), Some((time, bytes))) if time == t && bytes >= b => {
+                        self.bitrate.take()
+                    }
+                    // The counters began anew, or there are none.
+                    _ => Value::Null,
+                };
                 self.dropped = match (
                     data["outputSkippedFrames"].as_f64(),
                     data["outputTotalFrames"].as_f64(),
@@ -117,6 +122,7 @@ impl Live {
         }
     }
     /// A meter reading of `input`: per channel [magnitude, peak, input peak], 0-1, taken as dB from -60 to 0.
+    /// Without one of this input there is no level, which is something else than silence.
     pub fn meter(&mut self, inputs: &Value, input: &str) {
         let peak = inputs
             .as_array()
@@ -125,7 +131,8 @@ impl Live {
             .filter(|row| row["inputName"].as_str() == Some(input))
             .flat_map(|row| row["inputLevelsMul"].as_array().into_iter().flatten())
             .filter_map(|channel| channel[1].as_f64())
-            .fold(0.0, f64::max);
+            .reduce(f64::max);
+        let Some(peak) = peak else { return };
         let level = ((20.0 * peak.log10() + 60.0) / 60.0 * 100.0).clamp(0.0, 100.0);
         self.heard = Some(self.heard.unwrap_or(0.0).max(level.round()));
     }

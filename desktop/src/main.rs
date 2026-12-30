@@ -86,10 +86,13 @@ fn main() -> ExitCode {
     let only = match one::Only::claim(&root, !hidden) {
         Ok(only) => only,
         Err(other) => {
-            if other == one::Other::OutOfReach && !hidden {
-                one::say_out_of_reach(&context::<tauri::Wry>().package_info().name);
+            if !hidden {
+                one::say_why(other, &context::<tauri::Wry>().package_info().name);
             }
-            return ExitCode::SUCCESS;
+            return match other {
+                one::Other::Unknown => ExitCode::FAILURE,
+                _ => ExitCode::SUCCESS,
+            };
         }
     };
     // Before anything is written there: then it wouldn't be the first start any more.

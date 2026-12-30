@@ -21,7 +21,7 @@ pub(super) struct Known {
     pub recent: Option<Vec<Game>>,
     /// Of which game, and None in it when that has nothing to reach.
     pub reached: Option<(u32, Option<Reached>)>,
-    /// The picture of the last one that was reached, by how the game calls it.
+    /// The picture of the last one that was reached, by the game and how that calls it: `570 first_win`.
     pub latest: Option<(String, String)>,
     /// The game, the title and when, the newest first.
     pub papers: Option<Vec<(String, String, i64)>>,
@@ -78,9 +78,11 @@ impl Known {
             let icon = self.library(app).and_then(|game| game.icon.as_ref());
             let icon = icon.and_then(|name| pictures::icon(app, name));
             all.extend(icon.map(|from| ("steam.icon", from)));
+            // Not of the game before it, while nothing is known of this one yet.
+            let latest = self.latest.as_ref();
+            let latest = latest.filter(|(own, _)| own.starts_with(&format!("{app} ")));
+            all.extend(latest.map(|(_, from)| ("steam.latest.picture", from.clone())));
         }
-        let latest = self.latest.as_ref();
-        all.extend(latest.map(|(_, from)| ("steam.latest.picture", from.clone())));
         all
     }
 }
@@ -332,5 +334,26 @@ mod tests {
             (&json!(1), &json!(0))
         );
         assert!(value("steam.games").is_null() && value("steam.today").is_null());
+    }
+
+    #[test]
+    fn the_picture_of_the_last_one_reached_is_of_the_game_that_is_shown() {
+        let playing = |app: u32| Player {
+            game: Some((app, None)),
+            ..Player::default()
+        };
+        let mut known = Known {
+            player: Some(playing(10)),
+            latest: Some(("10 first".into(), "https://a/first.jpg".into())),
+            ..Known::default()
+        };
+        let has = |known: &Known| {
+            let all = known.pictures();
+            all.iter().any(|(name, _)| *name == "steam.latest.picture")
+        };
+        assert!(has(&known));
+        // What was reached in the new one isn't known yet.
+        known.player = Some(playing(1));
+        assert!(!has(&known));
     }
 }
