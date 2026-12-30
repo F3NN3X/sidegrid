@@ -100,6 +100,8 @@ function off(node: Element, { x, y }: Point): number | undefined {
 export class Fingers {
   readonly #all = new Map<Element, Touched>();
   readonly #down = new Map<number, Down>();
+  /** All that are there, also those that are on nothing. */
+  readonly #there = new Set<number>();
   /** The fingers that did something, until all have heard that they went: also those whose press is over. */
   readonly #used = new Set<number>();
   readonly #swiped = new Map<Element, Swiped>();
@@ -197,6 +199,17 @@ export class Fingers {
     for (const id of [...this.#down.keys()]) this.#end(id, "lost", say);
   }
 
+  /** What came over the page wasn't meant: each finger that is there does nothing any more, and turns no page. */
+  drop() {
+    this.letGo();
+    this.#there.forEach(this.spend);
+  }
+
+  /** This finger does nothing, and turns no page. */
+  spend = (id: number) => {
+    this.#used.add(id);
+  };
+
   #end(id: number, how: End, say?: string) {
     const one = this.#down.get(id);
     this.#down.delete(id);
@@ -231,6 +244,7 @@ export class Fingers {
     this.came = event.timeStamp;
     this.after = clocks.get(event) ?? byPage;
     this.#used.delete(id);
+    if (!isTyped) this.#there.add(id);
     if (this.isShut) return void this.#used.add(id);
     for (const heard of this.#heard) heard(path);
     // Another finger, and it is no hold any more.
@@ -288,7 +302,10 @@ export class Fingers {
     listen<PointerEvent>(window, "pointercancel", cancelled, true);
     // Last of all: by now whoever turns pages has asked.
     for (const name of ["pointerup", "pointercancel"])
-      listen<PointerEvent>(window, name, ({ pointerId }) => this.#used.delete(pointerId));
+      listen<PointerEvent>(window, name, ({ pointerId }) => {
+        this.#used.delete(pointerId);
+        this.#there.delete(pointerId);
+      });
     listen<KeyboardEvent>(host, "keydown", (event) => {
       const path = event.composedPath();
       if (!isKey(event) || !path.some((one) => this.#all.has(one as Element))) return;

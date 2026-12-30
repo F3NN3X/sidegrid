@@ -87,6 +87,26 @@ fn ms(seconds: f64) -> u64 {
     (seconds.max(0.0) * 1000.0) as u64
 }
 
+/// How long a rule shows. None: as long as it holds.
+fn lasts(rule: &IslandRule) -> Option<u64> {
+    let changes = reads_changes(&rule.when);
+    rule.seconds.or(changes.then_some(CHANGED)).map(ms)
+}
+
+impl Run {
+    /// It shows for another time from now on: what it was shown counts.
+    fn lasts(&mut self, was: Option<u64>, new: Option<u64>) {
+        let shown = if self.spent {
+            was
+        } else {
+            was.zip(self.left)
+                .map(|(was, left)| was.saturating_sub(left))
+        };
+        self.left = new.zip(shown).map(|(new, shown)| new.saturating_sub(shown));
+        self.spent &= self.left == Some(0);
+    }
+}
+
 impl Machine {
     pub fn new(island: Island) -> Self {
         Self {
@@ -109,6 +129,15 @@ impl Machine {
                     && run.when.as_ref() == Some(&rule.when)
             })
         });
+        for rule in rules {
+            let mut old = self.island.rules.iter();
+            let old = old.find(|old| old.id == rule.id).map(lasts);
+            if let (Some(old), Some(run)) = (old, self.runs.get_mut(rule.id.as_str()))
+                && old != lasts(rule)
+            {
+                run.lasts(old, lasts(rule));
+            }
+        }
         self.island = island;
     }
 
@@ -202,12 +231,12 @@ impl Machine {
             }
             let on = holds(&rule.when, values, Some(&self.last as &dyn Values));
             let changes = reads_changes(&rule.when);
-            let seconds = rule.seconds.or(changes.then_some(CHANGED));
+            let seconds = lasts(rule);
             let ready = if changes {
                 if on {
                     run.fired = true;
                     run.started = None;
-                    run.left = seconds.map(ms);
+                    run.left = seconds;
                 }
                 run.fired
             } else {
@@ -222,7 +251,7 @@ impl Machine {
                 match run.since.map(|since| since + ms(rule.for_.unwrap_or(0.0))) {
                     Some(at) if now >= at => {
                         if run.left.is_none() && !run.spent {
-                            run.left = seconds.map(ms);
+                            run.left = seconds;
                         }
                         !run.spent
                     }

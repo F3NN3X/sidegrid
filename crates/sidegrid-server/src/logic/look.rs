@@ -36,6 +36,10 @@ impl Values for View<'_> {
     fn unit(&self, name: &str) -> Option<&str> {
         self.known.unit(name)
     }
+
+    fn top(&self, name: &str) -> Option<&str> {
+        self.known.top(name)
+    }
 }
 
 /// What a look came to.

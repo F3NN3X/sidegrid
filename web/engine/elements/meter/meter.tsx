@@ -2,7 +2,7 @@ import { useContext, useEffect, useMemo, useRef } from "react";
 import type { Meter } from "../../../formats/types";
 import { own } from "../../own";
 import type { Scope } from "../../scope";
-import { Covered, Dark } from "../../seen";
+import { Behind, Covered, Dark } from "../../seen";
 import { tintedBy } from "../../theme/tint";
 import type { Look } from "../../values/readers";
 import { mark, say } from "../../write";
@@ -301,7 +301,10 @@ function begin(node: HTMLElement, spec: Meter, scope: Scope, hasLevels: boolean,
 /** How loud something is, left and right: two bars, or what the widget says of its drawing. */
 export function MeterElement({ spec, scope }: { spec: Meter; scope: Scope }) {
   const { upright, look } = spec;
-  const [isDark, isCovered, going] = [useContext(Dark), useContext(Covered), useRef<Going>(undefined)];
+  const [isAway, going] = [
+    [useContext(Dark), useContext(Covered), useContext(Behind)].some(Boolean),
+    useRef<Going>(undefined),
+  ];
   const hasLevels = spec.levels !== undefined || typeof own(scope.card.values, spec.meter)?.levels === "object";
   const roles = hasLevels ? ROLES : ROLES.slice(0, 1);
   const ref = useMemo(
@@ -310,7 +313,7 @@ export function MeterElement({ spec, scope }: { spec: Meter; scope: Scope }) {
   );
   // Another drawing has to be told as well.
   // biome-ignore lint/correctness/useExhaustiveDependencies: see above.
-  useEffect(() => going.current?.away(isDark || isCovered), [isDark, isCovered, ref]);
+  useEffect(() => going.current?.away(isAway), [isAway, ref]);
   // Some themes draw what is amber by its colour, and others by what it means.
   const fill = (state?: string) => <div data-part="bar-fill" data-state={state} />;
   const bar = () => (

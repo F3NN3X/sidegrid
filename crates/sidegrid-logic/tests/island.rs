@@ -29,6 +29,10 @@ impl Values for World {
     fn unit(&self, name: &str) -> Option<&str> {
         (name == "cpu.temp").then_some("°C")
     }
+
+    fn top(&self, name: &str) -> Option<&str> {
+        (name == "media.position").then_some("media.length")
+    }
 }
 
 fn island(rules: Value) -> Machine {
@@ -351,4 +355,44 @@ fn disabling_an_island_rule_resets_its_hold() {
     m.look(S, &world, &[]);
     m.set(config(false));
     assert_eq!(m.look(20 * S, &world, &[]).next, Some(25 * S));
+}
+
+#[test]
+fn other_seconds_count_from_what_was_shown_already() {
+    let rule = |seconds: u64| json!([{ "id": "r", "title": "R", "when": "r", "seconds": seconds, "show": "R" }]);
+    let mut m = island(rule(5));
+    let set = |m: &mut Machine, seconds| {
+        m.set(serde_json::from_value(json!({ "rules": rule(seconds) })).unwrap());
+    };
+    let world = World::with(&[("r", json!(true))]);
+    m.look(0, &world, &[]);
+    m.look(5 * S, &world, &[]);
+    assert_eq!(shows(&m.look(6 * S, &world, &[])), None);
+    // Five of the twenty are over.
+    set(&mut m, 20);
+    assert_eq!(shows(&m.look(7 * S, &world, &[])), some("rule", "r"));
+    assert_eq!(shows(&m.look(21 * S, &world, &[])), some("rule", "r"));
+    set(&mut m, 10);
+    assert_eq!(shows(&m.look(22 * S, &world, &[])), None);
+}
+
+#[test]
+fn what_is_left_goes_out_with_what_it_is_left_of() {
+    let mut m = island(json!([
+        { "id": "r", "title": "R", "when": "r", "show": "{media.position of media.length} {media.position:left}" },
+    ]));
+    let world = World::with(&[
+        ("r", json!(true)),
+        ("media.position", json!(60)),
+        ("media.length", json!(200)),
+    ]);
+    let text = m.look(0, &world, &[]).show.unwrap().text;
+    let names: Vec<_> = text.values.iter().map(|one| one.name.as_str()).collect();
+    assert_eq!(names, ["media.position", "media.length"]);
+
+    let mut m =
+        island(json!([{ "id": "r", "title": "R", "when": "r", "show": "{media.position:left}" }]));
+    let text = m.look(0, &world, &[]).show.unwrap().text;
+    assert_eq!(text.values[1].name, "media.length");
+    assert_eq!(text.values[1].value, Some(json!(200)));
 }

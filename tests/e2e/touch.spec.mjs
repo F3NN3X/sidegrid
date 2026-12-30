@@ -1069,6 +1069,80 @@ test("a touch on an alert counts when it was meant for it, and an ask is answere
   }
 });
 
+test("an alert that covers the page ends what fingers do on it, and a swipe on it turns nothing", async ({ page }) => {
+  const { display, touch, at, turned } = await opened(page, {});
+  const sent = () => display.sent.filter(([to]) => to === "/api/do").length;
+  const alert = page.locator(".alert:not([data-goes])");
+  const come = (id) =>
+    display.say("alert", {
+      lit: [],
+      show: {
+        ...{
+          id,
+          alert: id,
+          title: id,
+          severity: "danger",
+          text: { template: "Hot", values: [] },
+          since: 1,
+          test: false,
+        },
+        look: { style: "full", at: "c", behind: "nothing", size: "M", seconds: 0 },
+      },
+    });
+  const go = async () => {
+    display.say("alert", { lit: [] });
+    await expect(page.locator(".alert")).toHaveCount(0);
+  };
+  try {
+    // A fader that is dragged stays where it was let go of.
+    const fader = await at(page.locator('[data-part="fader"]').first());
+    await touch("touchStart", fader);
+    await touch("touchMove", { ...fader, y: fader.y - 20 });
+    await expect.poll(sent).toBeGreaterThan(0);
+    come("drag");
+    await expect(alert).toBeVisible();
+    await pause(300);
+    const before = sent();
+    await touch("touchMove", { x: fader.x - 250, y: fader.y });
+    await touch("touchEnd");
+    await pause(300);
+    expect([sent(), turned()]).toEqual([before, []]);
+    await go();
+
+    // A finger that was on nothing yet.
+    await touch("touchStart", { x: 500, y: 480 });
+    come("swipe");
+    await expect(alert).toBeVisible();
+    await touch("touchMove", { x: 250, y: 480 });
+    await touch("touchEnd");
+    await pause(100);
+    expect(turned()).toEqual([]);
+    await go();
+
+    // One that comes down as the alert does.
+    const early = page.evaluate(
+      () =>
+        new Promise((done) => {
+          const look = () => {
+            const node = document.querySelector(".host").shadowRoot.querySelector(".alert");
+            if (!node) return requestAnimationFrame(look);
+            const finger = { clientY: 300, pointerId: 7, isPrimary: true, bubbles: true, composed: true };
+            node.dispatchEvent(new PointerEvent("pointerdown", { ...finger, clientX: 700 }));
+            node.dispatchEvent(new PointerEvent("pointerup", { ...finger, clientX: 400 }));
+            done();
+          };
+          look();
+        }),
+    );
+    come("early");
+    await early;
+    await pause(100);
+    expect(turned()).toEqual([]);
+  } finally {
+    await display.remove();
+  }
+});
+
 test("a line shows what the keyboard is on, and never what was touched", async ({ page }) => {
   const { display, tap, touch, at, button } = await opened(page);
   /** How many of all there is have a line because of the focus. */

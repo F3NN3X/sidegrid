@@ -310,6 +310,16 @@ impl Values {
     }
 
     /// The base unit of a value, or of a field of one of a list by its key.
+    /// The value that says how high this one goes, where another one does.
+    pub fn top(&self, name: &str) -> Option<String> {
+        let top = self.about.traits(name).top?;
+        // A plugin has it by its own name for it.
+        let Some(own) = top.strip_prefix("this.") else {
+            return Some(top);
+        };
+        Some(format!("{}.{own}", about::named(name)?.source))
+    }
+
     pub fn unit(&self, name: &str) -> Option<String> {
         let own = self.about.traits(name).unit;
         let field = || {

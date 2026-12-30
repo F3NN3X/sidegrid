@@ -98,13 +98,13 @@ export function Alert({ alert: told, isCalm, isUnder, ...reads }: Given) {
     over?.setAttribute("data-full", "");
     return () => over?.removeAttribute("data-full");
   }, [isFull]);
-  useShut(node, covers && now !== undefined && !isUnder, isFull);
+  useShut(node, covers && now !== undefined && !isUnder, isFull, fingers);
   useRoom(node, laid);
   if (!alert) return null;
 
   const { id, title, severity, icon, most, look, since, left, waiting, count, test } = alert;
   const isGoing = now === undefined;
-  const words = wordsOf(alert.text, reads.known, reads.units, source.clock.now());
+  const words = wordsOf(alert.text, reads.known, reads.units, source.clock.now(), since);
   const style = LOOKS.includes(look.style) ? look.style : "card";
   return (
     <>
@@ -134,7 +134,7 @@ export function Alert({ alert: told, isCalm, isUnder, ...reads }: Given) {
             )}
             {most && (
               <span className="most" dir="auto" aria-live="off">
-                {wordsOf(most, reads.known, reads.units, source.clock.now())}
+                {wordsOf(most, reads.known, reads.units, source.clock.now(), since)}
               </span>
             )}
             <small aria-hidden="true">

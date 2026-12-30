@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { Video } from "../../../formats/types";
+import { both, touches } from "../../actions/use";
 import { useRead } from "../../read";
 import type { Scope } from "../../scope";
-import { useSeen } from "../../seen";
+import { Behind, useSeen } from "../../seen";
 import type { Look } from "../../values/readers";
 import { mark } from "../../write";
 import { common } from "../common";
@@ -16,7 +17,8 @@ const NOTHING = "No content available.";
 export function VideoElement({ spec, scope }: { spec: Video; scope: Scope }) {
   const { video, still, sound, fit = "contain" } = spec;
   const node = useRef<HTMLDivElement>(null);
-  const isSeen = useSeen(node);
+  const [isOpen, isBehind] = [useSeen(node), useContext(Behind)];
+  const isSeen = isOpen && !isBehind;
   const readName = useMemo(() => {
     const read = scope.raw(video);
     return (look: Look) => {
@@ -54,22 +56,24 @@ export function VideoElement({ spec, scope }: { spec: Video; scope: Scope }) {
     },
     [scope, still],
   );
-  const turn = () => {
-    hasSound.current = !hasSound.current;
-    const clip = node.current?.querySelector("video");
-    if (clip) clip.muted = !hasSound.current;
-    if (node.current) mark(node.current, "aria-pressed", String(hasSound.current));
-  };
-  const touched = sound && {
-    role: "button",
-    tabIndex: 0,
-    "aria-label": "Sound",
-    "aria-pressed": false,
-    onClick: turn,
-    onKeyDown: ({ key }: { key: string }) => {
-      if (key === "Enter" || key === " ") turn();
-    },
-  };
+  // Known to the stage's fingers, so what the card does with a tap isn't done as well.
+  const ref = useMemo(() => {
+    const here = (on: HTMLDivElement | null) => {
+      node.current = on;
+      return () => {
+        node.current = null;
+      };
+    };
+    const run = async () => {
+      hasSound.current = !hasSound.current;
+      const clip = node.current?.querySelector("video");
+      if (clip) clip.muted = !hasSound.current;
+      if (node.current) mark(node.current, "aria-pressed", String(hasSound.current));
+      return { isDone: true };
+    };
+    return sound ? both(here, touches(scope.fingers, { tap: () => ({ run }) })) : here;
+  }, [scope, sound]);
+  const touched = sound && { role: "button", tabIndex: 0, "aria-label": "Sound", "aria-pressed": false };
   return (
     <div
       className="video"
@@ -77,7 +81,7 @@ export function VideoElement({ spec, scope }: { spec: Video; scope: Scope }) {
       data-fit={fit}
       data-wanted={(isSeen && name) || undefined}
       data-there={isThere ? "" : undefined}
-      ref={node}
+      ref={ref}
       {...touched}
     >
       {still !== undefined && <img className="still" alt="" draggable={false} ref={start} />}

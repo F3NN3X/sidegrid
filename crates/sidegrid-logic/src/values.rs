@@ -12,6 +12,11 @@ pub trait Values {
         None
     }
 
+    /// The value that says how high it goes, where another one does: the length of what plays.
+    fn top(&self, _name: &str) -> Option<&str> {
+        None
+    }
+
     /// What people call it, as the value list says.
     fn called(&self, _name: &str) -> Called {
         Called::default()

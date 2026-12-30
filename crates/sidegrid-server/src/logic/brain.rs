@@ -101,6 +101,10 @@ impl Values for Seen<'_> {
         self.0.unit(name)
     }
 
+    fn top(&self, name: &str) -> Option<&str> {
+        self.0.top(name)
+    }
+
     fn called(&self, name: &str) -> Called {
         self.0.called(name)
     }

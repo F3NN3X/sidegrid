@@ -22,6 +22,16 @@
 - The window of Studio opens whole on its monitor after you choose a larger display scale in Windows.
 - A display that couldn't load its screen tries again every 3 seconds. It could stay empty until the screen changed or the page was loaded again.
 - When another page comes while your finger is down, the swipe you began no longer turns that page too.
+- When an alert covers the page, it ends what your fingers were doing there: a fader stays where it is, a long press does nothing, and a swipe turns no page. A swipe on an alert that has just come no longer turns the page under it.
+- A tap for the sound of a video no longer does what a tap on its card does as well.
+- When one card fills the display, the cameras and videos on the other cards stop until you go back, and in the dark the spectrum isn't drawn.
+- Texts on the island and in alerts can say two values together, how much is left of one, and the time, as texts on a card can: `{media.position of media.length}`, `{media.position:left}` and `{now:clock}`.
+- Rules for pages, alerts, the island and scenes can compare a value with another one, such as `"not": "{media.album}"`. They compared with those letters, so an alert could be on all the time.
+- After you change how many seconds a rule of the island shows, a rule that was over shows for the rest of the new time. It stayed away until its condition had been false once.
+- A range bar on a card that changes the unit of its values is right again: it calculated them twice.
+- The bar of a widget that shares out a whole is always full, also when its parts together are less than 1.
+- A change of half a percent is no longer shown as 1%.
+- **Held back**: the text at **Minimum duration** now says what it does. The first cause appears at once, and another one takes its place only after lasting this long.
 
 ## 2026.1230.2, 30 December 2026
 

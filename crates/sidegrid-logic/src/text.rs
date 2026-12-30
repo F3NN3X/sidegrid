@@ -75,9 +75,17 @@ pub fn fill(template: &str, fill: impl Fn(&str, Option<&str>) -> Option<String>)
     out
 }
 
-/// The template with the values it names.
+/// The template with the values it names, and what is needed to say how much is left of one.
 pub fn text(template: &str, values: &dyn Values) -> Text {
-    let values = names_of(template)
+    let mut names = names_of(template);
+    for (start, end) in groups(template) {
+        let of = template[start + 1..end - 1].strip_suffix(":left");
+        let top = of.and_then(|name| values.top(name));
+        if let Some(top) = top.filter(|top| !names.iter().any(|name| name == top)) {
+            names.push(top.to_string());
+        }
+    }
+    let values = names
         .into_iter()
         .map(|name| Named {
             value: known(values.get(&name)).cloned(),

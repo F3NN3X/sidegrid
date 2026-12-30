@@ -10,12 +10,12 @@ import { useFormAround, useRead } from "../../form/around.tsx";
 import { namesIn } from "../../pick/braces.ts";
 import { type Called, sayOf } from "./cause.ts";
 
-/** What a text of the server's says, as people read it. */
-export function useWords(): (text: WireText) => string {
+/** What a text of the server's says, as people read it. `at`: when it was said, where that isn't now. */
+export function useWords(): (text: WireText, at?: number) => string {
   const { known, units } = useAround() ?? {};
   return useMemo(() => {
     const infos = new Known(new Map(known?.map((one) => [one.id, one as Info])), []);
-    return (text) => (units ? wordsOf(text, infos, units, Date.now()) : "");
+    return (text, at) => (units ? wordsOf(text, infos, units, Date.now(), at) : "");
   }, [known, units]);
 }
 
@@ -54,7 +54,10 @@ export function useExample(alert: Alert): Example {
     (look: Look): Example => {
       const get = (name: string) => names.get(name, look);
       const filled = (template: string) => {
-        const values = [...new Set(namesIn(template) ?? [])].map((name) => ({ name, value: get(name) ?? null }));
+        const read = namesIn(template) ?? [];
+        // What is left of one is told from what it goes to.
+        const tops = read.map((name) => names.info(name).max).filter((max) => typeof max === "string");
+        const values = [...new Set([...read, ...tops])].map((name) => ({ name, value: get(name) ?? null }));
         return { template, values } as WireText;
       };
       const all = (said: string) => ({ text: filled(said), brief: filled(said) });

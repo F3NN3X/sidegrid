@@ -18,9 +18,12 @@ export function ShareElement({ spec, scope }: { spec: Share; scope: Scope }) {
       const all = read(look).slice(0, MOST);
       while (node.children.length > all.length) node.lastElementChild?.remove();
       while (node.children.length < all.length) node.append(document.createElement("i"));
-      all.forEach(({ value }, i) => {
+      const muches = all.map(({ value }) => (typeof value === "number" && value > 0 ? value : 0));
+      // Against the largest: parts that come to less than 1 together would leave a piece of the bar empty.
+      const most = Math.max(...muches, 0);
+      muches.forEach((own, i) => {
         const part = node.children[i] as HTMLElement;
-        const much = typeof value === "number" && value > 0 ? value : 0;
+        const much = own > 0 ? own / most : 0;
         part.hidden = much === 0;
         part.style.setProperty("flex-grow", String(much));
         part.style.setProperty("background", `var(--own-series-${(i % SERIES) + 1})`);

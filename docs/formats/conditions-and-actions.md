@@ -66,7 +66,7 @@ What a value is, held against something. More than one of these: all of them.
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `value` | [ValueName](README.md#valuename) | The value that is looked at. | yes |
-| `is` | text, number or `true` or `false` or list of text, number or `true` or `false` | It is this, or one of these. A setting with several choices stands for all of them: "{set.devices}". | no |
+| `is` | text, number or `true` or `false` or list of text, number or `true` or `false` | It is this, or one of these. A name in braces stands for what that value is now, and for all of them when it is a list or a setting with several choices: "{set.devices}". | no |
 | `not` | text, number or `true` or `false` or list of text, number or `true` or `false` | It is none of these. | no |
 | `above` | number, `auto` or [ValueName](README.md#valuename) | More than this. | no |
 | `below` | number, `auto` or [ValueName](README.md#valuename) | Less than this. | no |
