@@ -13845,11 +13845,11 @@ export interface WireSendLook {
    */
   before?: string;
   /**
-   * What happens to it after the checks: it goes live by itself, a person at Themely looks at it first, or nobody can say which. The first two are only said when they are certain.
+   * What happens to it after the checks: it goes live by itself, a person at Themely looks at it first, or nobody can say which. The first two are only said when they are certain, and that a person looks isn't by anything Themely says now.
    */
   goes: "itself" | "person" | "unknown";
   /**
-   * Why a person looks at it, or with goes: unknown, why one may.
+   * Why a person looks at it, or with goes: unknown, why one may. With first and unpublished nobody gets it before its page is published.
    */
   because?: "first" | "unpublished" | "more" | "reworded" | "pulled" | "other";
   /**
