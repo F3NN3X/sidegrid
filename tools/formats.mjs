@@ -2,6 +2,7 @@
 // Rust types, and the TypeScript types. Both are generated and never edited.
 //   node tools/formats.mjs          writes them
 //   node tools/formats.mjs --check  writes nothing, exits 1 when one is out of date
+import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, posix, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -159,3 +160,5 @@ for (const [file, text] of Object.entries(outputs)) {
   writeFileSync(path, text);
   console.log(`wrote ${file}`);
 }
+// And from the one for Rust its types. Whether those are up to date is asked with the other checks of Rust (tools/check.mjs).
+execFileSync("cargo", ["run", "--quiet", "--locked", "-p", "sidegrid-types"], { cwd: root, stdio: "inherit" });

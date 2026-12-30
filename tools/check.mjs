@@ -20,6 +20,7 @@ const ROWS = {
   browser: [["browser", "npx playwright test"]],
   rust: [
     ["rust format", "cargo fmt --all --check"],
+    ["rust types", "cargo run -q --locked -p sidegrid-types -- --check"],
     ["rust lint", "cargo clippy --workspace --all-targets --locked --quiet -- -D warnings"],
     ["rust tests", "cargo test --workspace --locked --quiet"],
     ["packages", "cargo run -q --locked -p sidegrid-cli -- check builtin --strict"],
@@ -64,9 +65,9 @@ function partsOfRust() {
     "cargo build --workspace --locked --quiet --bin sidegrid-script-helper --bin sidegrid-hook --example started --example looked_at --example codex";
   const tests = (which) => [["rust tests", `${programs} && cargo test --workspace --locked --quiet${which.join(" ")}`]];
   const named = (names) => names.map((name) => `--test ${name}`);
-  const [format, lint, , packages] = ROWS.rust;
+  const [format, types, lint, , packages] = ROWS.rust;
   return {
-    lint: [format, lint],
+    lint: [format, types, lint],
     units: [...tests(["", "--lib --bins"]), ["rust docs", "cargo test --workspace --locked --quiet --doc"]],
     others: [...tests(["", ...named(others)]), packages],
     server: tests(["", ...named(RUST_TESTS.get("sidegrid-server"))]),
