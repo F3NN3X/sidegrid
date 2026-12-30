@@ -27,9 +27,15 @@ const calledIn = (list: string, field: string, name: string) =>
 const isRow = (value: Word | undefined, lists: readonly string[]) =>
   typeof value === "string" && lists.some((list) => value.startsWith(`{${list}.`));
 
+interface OneOfListProps {
+  lists: readonly string[];
+  fits?: (value: Word) => boolean;
+  value: string;
+  onValue: (value: string, how?: How) => void;
+}
+
 /** One of what these lists have now. As long as nobody says what they have, it can be typed. */
-function OneOfList(props: { lists: readonly string[]; value: string; onValue: (value: string, how?: How) => void }) {
-  const { lists, value, onValue } = props;
+function OneOfList({ lists, fits, value, onValue }: OneOfListProps) {
   const { names } = useFormAround();
   const of = lists.join(" ");
   const read = useCallback(
@@ -45,7 +51,8 @@ function OneOfList(props: { lists: readonly string[]; value: string; onValue: (v
   );
   const rows = useRead(read);
   if (!rows?.length) return <Template value={value} maxLength={LONGEST} onValue={(next) => onValue(next, TYPED)} />;
-  const options = [...rows];
+  // What is chosen and doesn't fit is still called what it is.
+  const options = rows.filter((one) => one.value === value || (fits?.(one.value) ?? true));
   // Some can be named by what they are called too.
   if (options.some(({ title }) => title === value) && !options.some((one) => one.value === value))
     options.unshift({ value, title: value });
@@ -62,12 +69,14 @@ interface Props {
   /** It is only shown. */
   isFixed?: boolean;
   lists?: readonly string[];
+  /** Whether one of the lists can be chosen here. The others aren't offered. */
+  fits?: (value: Word) => boolean;
   value: Word | undefined;
   onValue: (value: Word | undefined, how?: How) => void;
 }
 
 /** One thing that a command needs to know, or that the widget remembers. */
-export function WordLine({ id, needs, start, isFixed = false, lists = [], value, onValue }: Props) {
+export function WordLine({ id, needs, start, isFixed = false, lists = [], fits, value, onValue }: Props) {
   const isKept = useKept(value);
   const label = inWords(id);
   const isOther = needs && value !== undefined && typeOf(value) !== needs.type;
@@ -125,7 +134,7 @@ export function WordLine({ id, needs, start, isFixed = false, lists = [], value,
   return (
     <Line isWide label={label} hint={hint ?? (said === "" && !isOptional ? "Required for this action." : undefined)}>
       {lists.length > 0 ? (
-        <OneOfList lists={lists} value={said} onValue={say} />
+        <OneOfList lists={lists} fits={fits} value={said} onValue={say} />
       ) : (
         <Template value={said} maxLength={LONGEST} onValue={(next) => say(next, TYPED)} />
       )}

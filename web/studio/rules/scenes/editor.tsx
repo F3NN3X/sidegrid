@@ -14,7 +14,7 @@ import { Ordered } from "../../form/ordered.tsx";
 import { changeItem, GONE } from "../../form/settings.ts";
 import { stepInWords } from "../../form/words.ts";
 import { AddStep, StepFields } from "../../pick/action/action.tsx";
-import { ByItself, notByItself } from "../../pick/action/itself.ts";
+import { ByItself, NOT, notByItself } from "../../pick/action/itself.ts";
 import { kindOf } from "../../pick/action/steps.ts";
 import { ConditionChooser } from "../../pick/condition/condition.tsx";
 import { IconChoice } from "../../pick/icon/icon.tsx";
@@ -46,13 +46,6 @@ export function aboutOf({ wait, else: other }: SceneStep) {
   const all = [wait && `Waits ${wait} s first`, other === "go-on" && "goes on if it fails"].filter(Boolean).join(", ");
   return all ? `${all.charAt(0).toUpperCase()}${all.slice(1)}` : undefined;
 }
-
-const NOT = {
-  kind: "A scene that runs by itself can't do this. Remove the step, or run the scene only from a button.",
-  mute: "This can be a microphone, and a scene that runs by itself only mutes one. Set it to On.",
-  microphone:
-    "A scene that runs by itself leaves microphones alone, but for muting them. Choose an output or a program.",
-};
 
 /** As long as it can have to hold, and what it is when nobody says, in seconds. */
 const LASTS = { most: 3600, usual: 3 };

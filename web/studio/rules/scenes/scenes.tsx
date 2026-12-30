@@ -8,7 +8,7 @@ import { Empty, Note } from "../../../ui/note.tsx";
 import { useAround } from "../../draw/around.ts";
 import { type AsDisplay, useDrawn } from "../../draw/drawn.ts";
 import { Old } from "../../draw/where.tsx";
-import type { Doc } from "../../files/document.ts";
+import type { Doc, State } from "../../files/document.ts";
 import { same } from "../../files/parts.ts";
 import { troubleOf } from "../../files/trouble.ts";
 import { useFile } from "../../files/use.ts";
@@ -20,6 +20,7 @@ import { Layout } from "../../frame/layout.tsx";
 import { say } from "../../frame/messages.tsx";
 import { Top } from "../../frame/top.tsx";
 import { Waiting } from "../../frame/waiting.tsx";
+import { NOT, notByItself } from "../../pick/action/itself.ts";
 import { RUN, SCENE } from "../../pick/action/steps.ts";
 import { count, usesOf } from "../../pick/program/list.ts";
 import styles from "../alerts/alerts.module.css";
@@ -190,22 +191,39 @@ function One({ scene, file, stand }: { scene: Scene; file: Doc<Scenes>; stand: S
   );
 }
 
+/** Why the scenes can't be saved, and what to do. One step can be in the way of all of them, also in another scene. */
+function unsaved(state: State<Scenes>): string {
+  if (state.is === "refused")
+    for (const { title, when, steps } of state.doc?.scenes ?? [])
+      for (const [at, step] of steps.entries()) {
+        const not = when !== undefined && notByItself(step.do);
+        if (not) return `${title}, step ${at + 1}: ${NOT[not]}`;
+      }
+  return troubleOf(state) ?? "Try again.";
+}
+
 /** Does it now, on the display that is chosen when it is about one. First it says what that is: all of it happens for real. */
 function Try({ scene, file, stand }: { scene: Scene; file: Doc<Scenes>; stand: Stand }) {
   const displays = useDisplays();
   const [why, setWhy] = useState<string>();
+  /** Why it couldn't be saved, as the scene was then: once that is put right, it is no longer so. */
+  const [lack, setLack] = useState<{ scene: Scene; why: string }>();
   const [asked, setAsked] = useState<{ on?: { id: string; title: string }; isAgain?: boolean }>();
   const all = Array.isArray(displays) ? displays.filter(({ connections }) => connections > 0) : [];
   const isShown = needsDisplay(scene);
   const ask = (on = all.at(0)) => {
     setWhy(undefined);
+    setLack(undefined);
     setAsked({ on });
   };
   const begin = async () => {
     const on = asked?.on;
     setAsked(undefined);
     // The server runs the one that is saved. That has to be the one that was seen here.
-    if (!(await file.flush())) return setWhy("The scene isn't saved, so it wasn't run.");
+    if (!(await file.flush())) {
+      const why = `The scene isn't saved, so it wasn't run. ${unsaved(file.state())}`;
+      return setLack({ scene, why });
+    }
     const isSame = same(
       file.state().doc?.scenes.find(({ id }) => id === scene.id),
       scene,
@@ -222,6 +240,7 @@ function Try({ scene, file, stand }: { scene: Scene; file: Doc<Scenes>; stand: S
   return (
     <>
       {why && <Note kind="alert">{why}</Note>}
+      {lack?.scene === scene && <Note kind="alert">{lack.why}</Note>}
       {stand.canBack && (
         <span data-tip="Puts back what the scene changed. What was changed since stays as it is.">
           <Button onClick={async () => setWhy(await back(scene.id))}>Back</Button>

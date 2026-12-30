@@ -157,7 +157,7 @@ pub fn all() -> Vec<Arc<dyn Source>> {
         Arc::new(SensorExtra::infopanel(Arc::clone(&sensors))),
         Arc::new(Energy::new(Arc::clone(&sensors))),
         Arc::new(OtherPcs::new(sensors)),
-        Arc::new(Audio::default()),
+        audio::source(),
         Arc::new(Machine::default()),
         Arc::new(Media::new(Arc::clone(&beside))),
         Arc::new(Spotify::new(beside)),
