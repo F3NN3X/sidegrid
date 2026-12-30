@@ -1,6 +1,6 @@
 // What a slider and a bar that can be dragged have in common: a value that a finger moves, and the browser's own slider over it for the
 // keyboard and for a screen reader.
-import { Drag, stepOf } from "../actions/drag";
+import { Drag, onward, stepOf } from "../actions/drag";
 import { ready } from "../actions/run";
 import type { Ring } from "../actions/turn";
 import type { Scope, Shown } from "../scope";
@@ -60,7 +60,11 @@ export function dragged(
   const scale = () => {
     const { low = 0, high } = shown?.ends ?? {};
     if (!shown || shown.state === "missing" || high === undefined || high <= low) return undefined;
-    return { low, high, step: stepOf(low, high, shown.how.way.format), times: shown.how.times || 1 };
+    const [fine, times] = [stepOf(low, high, shown.how.way.format), shown.how.times || 1];
+    if (!shown.steps) return { low, high, step: fine, near: fine / 2, times };
+    const { step, from = low, to = high } = shown.steps;
+    // What stands beside the one that was set can be how it was before.
+    return { low, high, step, own: { from, ends: [from, to] }, near: Math.min(fine, step) / 4, times };
   };
   const whole = (): [number, number] => {
     const { left, right, top, bottom } = node.getBoundingClientRect();
@@ -85,8 +89,14 @@ export function dragged(
   });
   /** With one of these the key is for the browser or for Windows, such as Alt and the left arrow for the page before. */
   let isTheirs = false;
+  /** From between two steps the browser goes less than one of them: only the way it went counts. */
+  const typeOn = () => {
+    const [range, at, to] = [scale(), current(), input.valueAsNumber];
+    const isLess = input.step === "any" && range && at !== undefined && to !== at && Math.abs(to - at) < range.step;
+    drag.type(isLess ? onward(at, Math.sign(to - at), range) : to);
+  };
   const typed = () => {
-    if (!isTheirs) drag.type(input.valueAsNumber);
+    if (!isTheirs) typeOn();
     // The browser moved it all the same.
     else if (typeof shown?.value === "number") input.value = String(shown.value);
   };
@@ -95,14 +105,19 @@ export function dragged(
   /** One step up or down from what is shown. Whether it could be moved. */
   const by = (steps: number): boolean => {
     const [own, range, at] = [readStep && scope.now(readStep), scale(), current()];
-    if (!own || !range || at === undefined) return false;
-    drag.type(at + steps * Math.max(own, range.step));
+    if (!range || at === undefined || !(own || range.own)) return false;
+    if (range.own) drag.type(onward(at, steps * Math.max(Math.round((own || 0) / range.step), 1), range));
+    else drag.type(at + steps * Math.max(own || 0, range.step));
     return true;
   };
   const keyed = (event: KeyboardEvent) => {
     isTheirs = event.altKey || event.ctrlKey || event.metaKey;
     const way = WAYS[event.key];
     if (way && !isTheirs && by(way)) event.preventDefault();
+    const range = event.key === "End" && !isTheirs ? scale() : undefined;
+    if (!range?.own) return;
+    drag.type(range.high);
+    event.preventDefault();
   };
   /** A finger or a screen reader can move it next, and that tells no key. */
   const released = () => {
@@ -111,15 +126,14 @@ export function dragged(
   const wheel = new Wheel();
   const wheeled = (event: WheelEvent) => {
     // With Ctrl it is the browser's own, and a list that scrolls is meant itself.
-    if (event.ctrlKey || event.deltaY === 0 || scrolls(node)) return;
+    if (event.ctrlKey || event.deltaY === 0 || !(readStep || shown?.steps) || scrolls(node)) return;
     const steps = wheel.steps(event);
     if (steps === 0 ? scale() !== undefined : by(-steps)) event.preventDefault();
   };
   input.addEventListener("keydown", keyed);
   input.addEventListener("keyup", released);
-  if (readStep) {
-    node.addEventListener("wheel", wheeled, { passive: false });
-  }
+  // Whether its source has steps is known once it is read.
+  node.addEventListener("wheel", wheeled, { passive: false });
   const leave = scope.fingers.add(node, drag);
   const readName = scope.text(name);
   const raw = scope.raw(name);
@@ -136,6 +150,15 @@ export function dragged(
       input.max = String(range?.high ?? 100);
       input.step = String(range?.step ?? 1);
       input.value = String(typeof now.value === "number" ? now.value : input.min);
+      // The browser puts it on a step. What isn't on one is said as it is.
+      if (
+        range?.own &&
+        typeof now.value === "number" &&
+        Math.abs(input.valueAsNumber - now.value) > range.step / 1000
+      ) {
+        input.step = "any";
+        input.value = String(now.value);
+      }
       mark(input, "aria-label", label(look).text);
       mark(input, "aria-valuetext", `${now.text} ${now.unit}`.trim());
       mark(node, "data-off", range ? undefined : "");

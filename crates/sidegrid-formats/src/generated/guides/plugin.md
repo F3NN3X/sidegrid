@@ -218,7 +218,7 @@ In `dev/answer.json` an answer stands under the ask and the name under `get`: `"
 ## What makes a good plugin
 
 - Each value has a `label`, because people choose values by name, and its base `unit`: `B/s`, never "MB/s". The widget shows it in whatever size fits.
-- Say what the value ranges over with `min` and `max` (a number, or the name of another value), so a gauge or a bar knows its top. Give `levels` where a colour is worth it.
+- Say what the value ranges over with `min` and `max` (a number, or the name of another value), so a gauge or a bar knows its top. Give a value that can be set its `step` when it only goes in such steps, as a thermostat does. Give `levels` where a colour is worth it.
 - Keep readings for graphs with `history: true`, on a value or on a field of a list. A list keeps them for each item by its `key`, for 32 items at most, and all lists of one plugin together for 128 fields of items. An item that goes keeps its place for a day, so use a `key` that stays the same.
 - Words for people belong here, as a value of their own, such as a count and its noun, so a widget never shows "1 drives". Say a state as a `word` with `states`, so it has a colour and a word.
 - A value is worked out once, here. Widgets only choose and arrange.
@@ -532,6 +532,7 @@ What is known about a value before it has been read: its type, unit, scale and n
 - `network` (`true` or `false`): A speed over a network, in B/s. It's written in bits a second when the user has chosen that. Left out: false.
 - `min` (number, `auto` or ValueName): The lowest it can be.
 - `max` (number, `auto` or ValueName): The highest it can be. A gauge or a bar needs one.
+- `step` (number (at least 0.001) or ValueName): What it goes in, in its own unit, such as 0.5 for a thermostat that goes in half degrees: a number, or the name of a value. What moves it, such as a fader, goes in these steps, counted from its lowest, and reaches its highest too. A value between two steps is shown as it is. Left out, or when that value isn't above 0: as finely as it is written.
 - `levels` (Levels): When it is worth a colour.
 - `format` (ValueFormat): How it is written.
 - `states` (object of StateWord, by name): What each word means.
@@ -641,3 +642,7 @@ The words: `%`, `°C`, `W`, `V`, `A`, `Hz`, `rpm`, `bpm`, `fps`, `B`, `iB`, `B/s
 How a value is written. Left out, the unit decides. Of a moment, y, mo and md are the whole years, months and days between it and now, and calendar the two largest of them.
 
 The words: `int`, `1`, `2`, `3`, `compact`, `signed`, `time`, `hours`, `days`, `ago`, `until`, `clock`, `seconds`, `short`, `day`, `daynumber`, `weekday`, `letter`, `date`, `month`, `calendar`, `y`, `mo`, `md`, `d`, `h`, `m`, `s`.
+
+### ValueName
+
+The name of a value: this.cpu, cpu.load, item.name, set.hot, my.open. A part can be filled in: this.games.{set.league}. When a choice fills in all of it, its option none stands for no value. In a screen, a plugin's value is pkg.publisher.name.connection.path, with your own connection's name; in a package's ready-made screen the connection is *, which stands for the one the app asks for when the screen is added.

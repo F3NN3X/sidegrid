@@ -7,6 +7,7 @@
 - You can choose the microphone from a display, as you could the output: in Single volume control, set **View** to **Button** and **Button action** to **Select microphone**. It shows which one Windows uses, and which one it keeps for calls if that is another. Any other button can do it too, with **Use this output or microphone**.
 - New values: **Data to the graphics card (PCIe)** and **Data from the graphics card (PCIe)**, when your sensor app reads them.
 - When the disk fills up while a backup is put back, Sidegrid says that. It said that the backup was damaged.
+- A plugin can say in which steps one of its values goes, such as half degrees for a thermostat (`step`, beside `min` and `max`). Faders, dials and bars, the keys and the mouse wheel then go in those steps.
 
 ## 2026.1230.1, 30 December 2026
 
