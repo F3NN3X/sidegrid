@@ -2,7 +2,8 @@ import { existsSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
-import { giveToken, listen, ownServer, savedDoc } from "./server.mjs";
+import { listen } from "./listen.mjs";
+import { giveToken, ownServer, savedDoc } from "./server.mjs";
 
 // A made-up sensor program. The ports where Sidegrid would look for the real ones are this one's alone.
 let load = 12;

@@ -134,7 +134,51 @@ jobs:
           overwrite: true
           retention-days: 1
 
-  # The browser run, shared out. The tests get all of the machine: nothing is compiled beside them.
+  # The browser tests that need none of our programs, or only the small one that the pictures need, don't wait for the others.
+  # Which those are is read from what they import (KINDS in tools/check.mjs).
+  early:
+    name: browser ${{ matrix.kind }} ${{ matrix.part }}
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { kind: pages, part: 1/1 }
+          - { kind: pictures, part: 1/2 }
+          - { kind: pictures, part: 2/2 }
+    env:
+      SIDEGRID_BUILT: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      # As above.
+      - id: checked
+        if: github.event_name == 'push'
+        shell: bash
+        run: node tools/checked.mjs >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - if: steps.checked.outputs.same != 'true' && matrix.kind == 'pictures'
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: browser
+          save-if: false
+      - if: steps.checked.outputs.same != 'true'
+        run: npm ci
+      - if: steps.checked.outputs.same != 'true'
+        run: npx playwright install --only-shell chromium
+      - if: steps.checked.outputs.same != 'true'
+        run: npm run build
+      - if: steps.checked.outputs.same != 'true' && matrix.kind == 'pictures'
+        run: node tools/programs.mjs pictures
+      - if: steps.checked.outputs.same != 'true'
+        run: npm run check -- browser ${{ matrix.kind }} ${{ matrix.part }}
+
+  # The rest of the browser run, shared out. The tests get all of the machine: nothing is compiled beside them.
   browser:
     name: browser ${{ matrix.part }}
     needs: programs
@@ -144,7 +188,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1/6, 2/6, 3/6, 4/6, 5/6, 6/6]
+        part: [1/5, 2/5, 3/5, 4/5, 5/5]
     env:
       SIDEGRID_BUILT: 1
     steps:
@@ -162,7 +206,7 @@ jobs:
         with:
           name: examples
           path: target/debug/examples
-      - run: npm run check -- browser ${{ matrix.part }}
+      - run: npm run check -- browser programs ${{ matrix.part }}
 
   # The program that reads packages for Themely, which runs on Linux. It says of two packages what it says of them on Windows: the row rust
   # holds it to the same reports. In the image that Themely builds it in.
@@ -184,14 +228,14 @@ jobs:
   # The name is what the rule on main requires.
   check:
     name: check
-    needs: [row, programs, browser, checker]
+    needs: [row, programs, early, browser, checker]
     # Also when a row failed or was cancelled: one that is skipped would count as passed.
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       # The browser tests may only be left out where the programs said so.
-      - run: test "${{ join(needs.*.result) }}" = "success,success,${{ needs.programs.outputs.run && 'success' || 'skipped' }},success"
+      - run: test "${{ join(needs.*.result) }}" = "success,success,success,${{ needs.programs.outputs.run && 'success' || 'skipped' }},success"
       # Which files passed, for main (tools/checked.mjs).
       - if: github.event_name == 'pull_request'
         id: tree

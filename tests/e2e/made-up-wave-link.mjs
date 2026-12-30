@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { listen } from "./server.mjs";
+import { listen } from "./listen.mjs";
 
 /** One frame with a text, short enough for a length in two bytes. */
 function framed(text) {

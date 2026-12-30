@@ -3,8 +3,9 @@ import { createServer } from "node:net";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { THIS } from "../../tools/release/names.mjs";
+import { freePort, listen } from "./listen.mjs";
 import { madeUpPc } from "./made-up.mjs";
-import { freePort, giveToken, listen } from "./server.mjs";
+import { giveToken } from "./server.mjs";
 
 let pc;
 /** Another program at a port. */

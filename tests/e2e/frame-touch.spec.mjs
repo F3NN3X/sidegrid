@@ -2,8 +2,8 @@
 // does with its engine (desktop/src/fingers.rs). Everything here is on this PC.
 import { createServer } from "node:http";
 import { expect, test } from "@playwright/test";
+import { listen } from "./listen.mjs";
 import { madeUpDisplay } from "./made-up-display.mjs";
-import { listen } from "./server.mjs";
 
 /** It tells our page of each touch that it gets: a sandboxed one may still do that. */
 const STRANGER = `<!doctype html><body style="margin:0;height:5000px"><script>

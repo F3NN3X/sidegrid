@@ -2,7 +2,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
-import { freePort, giveToken, ownServer } from "./server.mjs";
+import { freePort } from "./listen.mjs";
+import { giveToken, ownServer } from "./server.mjs";
 
 const NOWHERE = "http://127.0.0.1:9";
 let server;

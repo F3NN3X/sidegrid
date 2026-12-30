@@ -1,7 +1,7 @@
 import { createReadStream, existsSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join } from "node:path";
-import { listen } from "./server.mjs";
+import { listen } from "./listen.mjs";
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
 const UNITS = { temperature: "C", wind: "m/s", clock: "24", showSeconds: true, date: "en-GB" };

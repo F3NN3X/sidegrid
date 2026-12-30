@@ -2,8 +2,8 @@
 // is behind our page can't be seen here, so a hole in it is looked for in a picture without a background. The engine itself is not in this.
 import { createServer } from "node:http";
 import { expect, test } from "@playwright/test";
+import { listen } from "./listen.mjs";
 import { madeUpDisplay } from "./made-up-display.mjs";
-import { listen } from "./server.mjs";
 
 const text = { template: "Look", values: [] };
 const alert = {

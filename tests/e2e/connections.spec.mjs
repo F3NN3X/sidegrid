@@ -1,7 +1,8 @@
 import { createServer as createSite } from "node:http";
 import { createServer } from "node:net";
 import { expect, test } from "@playwright/test";
-import { giveToken, listen, ownServer } from "./server.mjs";
+import { listen } from "./listen.mjs";
+import { giveToken, ownServer } from "./server.mjs";
 
 let server;
 let token;

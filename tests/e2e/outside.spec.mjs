@@ -3,8 +3,9 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
+import { listen } from "./listen.mjs";
 import { madeUpDisplay } from "./made-up-display.mjs";
-import { listen, ownServer } from "./server.mjs";
+import { ownServer } from "./server.mjs";
 
 /** Tries all that it may not, and tells its own server what came of it: the only one it can tell. */
 const STRANGER = `<!doctype html><title>Stranger</title><body><p>Hello from outside</p><script>
