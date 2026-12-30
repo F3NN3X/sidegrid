@@ -28,6 +28,14 @@ pub struct Step {
     pub high: f32,
     /// How many steps of ten seconds are in it.
     pub weight: u32,
+    /// What was written of it when the server stopped in the middle of it: this one has that too, and takes its place.
+    pub was: Option<[f32; 3]>,
+}
+
+impl Step {
+    pub fn numbers(&self) -> [f32; 3] {
+        [self.low, self.mean, self.high]
+    }
 }
 
 /// Readings in the order of time, of the last quarter of an hour. A number that is none is where the value became empty.
@@ -86,6 +94,10 @@ impl Track {
         }
         self.heard = minute;
         self.readings.push(at, number);
+        self.add(at, number);
+    }
+
+    fn add(&mut self, at: u64, number: f32) {
         let start = at / STEP * STEP;
         self.close(|open| open != start);
         let first = Step {
@@ -94,12 +106,28 @@ impl Track {
             mean: number,
             high: number,
             weight: 1,
+            was: None,
         };
         let (step, count) = self.open.get_or_insert((first, 0));
         *count += 1;
         step.low = step.low.min(number);
         step.high = step.high.max(number);
         step.mean += (number - step.mean) / *count as f32;
+    }
+
+    /// Goes on with the last step of the readings from before, which can have ended in the middle.
+    fn go_on(&mut self) {
+        let start = self.readings.last() / STEP * STEP;
+        let own: Vec<_> = self
+            .readings
+            .iter()
+            .filter(|(at, n)| *at >= start && !n.is_nan())
+            .collect();
+        own.into_iter()
+            .for_each(|(at, number)| self.add(at, number));
+        if let Some((step, _)) = &mut self.open {
+            step.was = Some(step.numbers());
+        }
     }
 
     fn close(&mut self, is_over: impl Fn(u64) -> bool) {
@@ -150,6 +178,9 @@ impl Recent {
         });
         if track.readings.readings.is_empty() {
             track.readings = readings;
+            if track.open.is_none() {
+                track.go_on();
+            }
         }
     }
 

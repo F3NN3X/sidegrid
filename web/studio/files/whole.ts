@@ -45,6 +45,8 @@ export async function copySaying(kind: Kind, id: string, asked: WireMakeCopy): P
 
 export interface Now {
   version?: string;
+  /** As it is called now. */
+  title?: string;
   why?: string;
   /** Which backup was put back last: another word each time. */
   restored?: string;
@@ -55,7 +57,10 @@ export async function versionOf(kind: Kind, id: string): Promise<Now> {
   try {
     const answer = await ask(pathOf(kind, id));
     const restored = answer.headers.get(RESTORED) ?? "";
-    if (answer.ok) return { version: answer.headers.get("etag") ?? "", restored };
+    if (answer.ok) {
+      const { title } = (await answer.json().catch(() => ({}))) as { title?: string };
+      return { version: answer.headers.get("etag") ?? "", title, restored };
+    }
     return answer.status === 404 ? { restored } : { why: ((await answer.json()) as WireError).error.say, restored };
   } catch {
     return { why: NOT_THERE };
@@ -71,22 +76,34 @@ export async function versionWhenBack(kind: Kind, id: string): Promise<string | 
   }
 }
 
-export const throwAway = (kind: Kind, id: string, version: string) =>
-  whyNot(ask(pathOf(kind, id), { method: "DELETE", headers: { "If-Match": version } }));
+/** What something that was thrown away goes by on the server, to bring back that one and no other. */
+const THROWN_AWAY = "sidegrid-thrown-away";
+
+export async function throwAway(kind: Kind, id: string, version: string): Promise<{ not?: Not; entry?: string }> {
+  let entry: string | undefined;
+  const asks = async () => {
+    const answer = await ask(pathOf(kind, id), { method: "DELETE", headers: { "If-Match": version } });
+    entry = answer.headers.get(THROWN_AWAY) ?? undefined;
+    return answer;
+  };
+  const not = await whyNot(asks());
+  return { not, entry };
+}
 
 /**
  * The one that was thrown away in this version is there again, under another name when its own is taken by now. Its name, or why it isn't
- * there. `isGone`: it can't come back any more.
+ * there. `isGone`: it can't come back any more. `entry`: as `throwAway` gave it. No answer may have come then.
  */
 export async function putBack(
   kind: Kind,
   name: string,
   version: string,
+  entry?: string,
 ): Promise<{ id: string } | { why: string; isGone: boolean }> {
   const tried = new Set<string>();
   for (;;) {
     const id = nextId(name, tried);
-    const headers = { "If-Match": version };
+    const headers = { "If-Match": version, ...(entry && { [THROWN_AWAY]: entry }) };
     const not = await whyNot(ask(`${pathOf(kind, id)}/back`, { method: "POST", headers }));
     if (not?.code === "stale") tried.add(id);
     else if (not && !(not.code === GONE && (await versionWhenBack(kind, id)) === version))

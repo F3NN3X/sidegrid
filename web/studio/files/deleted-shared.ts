@@ -20,7 +20,7 @@ export async function removeShared(id: string, title: string, around: Around): P
   const used = (around.usedIn[id] ?? []).map(idOf);
   const copies = await leaveCopies({ files, id, title, pieces, used, calledOf });
   if ("why" in copies) return copies.why;
-  const why = await remove("pieces", MINE + id, title, around, copies);
+  const why = await remove("pieces", MINE + id, title, around, undefined, copies);
   if (why) {
     await copies.takeBack();
     copies.drop();

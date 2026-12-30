@@ -252,6 +252,29 @@ fn a_clock_that_is_wrong_for_a_while_takes_nothing_away() {
 }
 
 #[test]
+fn a_new_start_within_ten_seconds_keeps_what_is_read_after_it() {
+    let root = folder("quick");
+    let history = open(&root);
+    load(START + SECOND, &history, Some(10.0));
+    history.write(START + 2 * SECOND, true);
+    drop(history);
+    let history = open(&root);
+    load(START + 7 * SECOND, &history, Some(90.0));
+    // Before it is written, and after.
+    let now = START + 2 * MINUTE;
+    for _ in 0..2 {
+        let hour = read(&history, 60, now);
+        assert_eq!(
+            (hour.min, hour.mean, hour.max),
+            (Some(10.0), Some(50.0), Some(90.0))
+        );
+        history.write(now, false);
+    }
+    history.close();
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
 fn a_clock_that_is_put_back_never_says_a_time_twice() {
     let root = folder("back");
     let history = open(&root);
