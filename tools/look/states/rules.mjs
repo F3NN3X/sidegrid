@@ -120,6 +120,10 @@ const scenes = [
   { id: "night", title: "Good night", steps: [did({ do: "media.play", with: { on: false } })] },
   { id: "long", title: LONG.slice(0, 60), steps: [did({ page: "party" })] },
   { id: "new-scene", title: "New scene", steps: [] },
+  {
+    ...{ id: "evening", title: "Evening" },
+    steps: [did({ do: "wallpaper.set", with: { picture: "mine/harbour.jpg" } }), did({ do: "programs.start" })],
+  },
 ];
 const stands = {
   stream: { state: "running", text: "Step 2 of 5" },
@@ -250,6 +254,12 @@ export const states = [
     answers: ofScenes,
     until: (p) => button(p, "Try it"),
     act: (p) => button(p, "Try it").click(),
+  }),
+  at("scene-wallpaper", {
+    at: "rules/scenes/evening",
+    answers: ofScenes,
+    until: (p) => button(p, "Try it"),
+    act: (p) => p.getByText("Set the wallpaper").first().click(),
   }),
   at("scene-new", {
     at: "rules/scenes/new-scene",

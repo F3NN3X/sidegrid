@@ -9392,6 +9392,10 @@
               "type": "boolean",
               "description": "Keys may make clips and markers, change the title and category, run ads and give shout-outs on the user's Twitch channel. Left out: false."
             },
+            "desktop": {
+              "type": "boolean",
+              "description": "Scenes may change Windows' wallpaper. Left out: false."
+            },
             "stream": {
               "type": "boolean",
               "description": "Keys may start and stop the stream in OBS or Meld Studio. Left out: false."

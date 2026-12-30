@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "title": "Wallpaper",
+  "about": "The picture behind your windows. Only a scene can change it.",
+  "commands": {
+    "wallpaper.set": {
+      "title": "Set the wallpaper",
+      "about": "On all monitors of this PC. Turn on Let scenes change the wallpaper in Settings › Safety first.",
+      "with": {
+        "picture": {
+          "type": "text",
+          "required": true,
+          "about": "A picture of your library."
+        }
+      }
+    }
+  }
+}

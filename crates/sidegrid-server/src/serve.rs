@@ -23,6 +23,7 @@ use crate::stop::Stop;
 use crate::store::{LOOKS_EVERY, Store};
 use crate::values::Values;
 use crate::values::run::{self, Sources};
+use crate::wallpaper::Wallpaper;
 use crate::{clock, log};
 use sidegrid_formats::installed;
 use sidegrid_formats::signed::MARKET;
@@ -159,6 +160,7 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
         run::is_chosen(market::NAME),
     );
     let programs = Arc::new(Programs::new(Arc::clone(&store)));
+    let wallpaper = Arc::new(Wallpaper::new(Arc::clone(&store)));
     let here = Here::new(way, settings.network.as_ref());
     let secure = Secure::open(Arc::clone(&store), here.pc.clone());
     let shared = Arc::new(Shared {
@@ -180,6 +182,7 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
         agents: Arc::new(agents),
         programs,
         scenes: Arc::default(),
+        wallpaper,
         themes: Arc::default(),
         outside,
         tickets: Tickets::default(),
