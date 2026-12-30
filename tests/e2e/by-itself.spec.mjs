@@ -108,6 +108,8 @@ test("a scene that runs by itself has outputs with Windows' names chosen, and go
     "Game 70",
     "Music channel 70",
   ];
+  // Choosing and saving changed nothing. The made-up sound begins anew with the server, so this is looked at before that.
+  expect(await now()).toEqual(before);
   // One that was just saved waits until its condition was seen to be over, and nothing says when that was. One that is there at the start
   // doesn't.
   await server.kill();
