@@ -21,7 +21,6 @@
   border: 0;
   background: none;
   color: var(--dim);
-  cursor: default;
 }
 
 .pictures > button > span {

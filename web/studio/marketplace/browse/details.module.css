@@ -11,7 +11,6 @@
   border: 1px solid var(--line);
   border-radius: 10px;
   background: none;
-  cursor: default;
 }
 
 .others > button {

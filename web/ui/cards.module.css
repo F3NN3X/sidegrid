@@ -63,9 +63,6 @@
   overflow: hidden;
   border: 0;
   background: none;
-  color: inherit;
-  cursor: default;
-  font: inherit;
   font-weight: 600;
   text-align: left;
   text-overflow: ellipsis;

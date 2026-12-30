@@ -53,7 +53,6 @@
   border-radius: 8px;
   background: none;
   text-align: left;
-  cursor: default;
 }
 
 .rows > [role="radio"]:focus-visible {

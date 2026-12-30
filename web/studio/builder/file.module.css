@@ -109,7 +109,6 @@
   background: none;
   color: var(--text);
   caret-color: var(--pick);
-  font: inherit;
   tab-size: 2;
   white-space: pre;
   resize: none;

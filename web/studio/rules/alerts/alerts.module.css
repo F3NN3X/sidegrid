@@ -119,7 +119,6 @@
   border-radius: 8px;
   background: none;
   color: var(--dim);
-  cursor: default;
   overflow-wrap: anywhere;
   text-align: left;
 }

@@ -134,7 +134,6 @@
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--key);
-  cursor: default;
   text-align: left;
 }
 

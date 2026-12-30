@@ -19,7 +19,6 @@
   border-radius: 6px;
   background: none;
   color: var(--dim);
-  cursor: default;
   font-weight: 500;
   white-space: nowrap;
   transition: background 0.12s;

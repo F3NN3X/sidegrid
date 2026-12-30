@@ -69,7 +69,6 @@
   border-radius: 6px;
   background: var(--pop);
   color: var(--dim);
-  cursor: default;
   opacity: 0;
   transition: opacity 0.12s;
   --icon: 12px;

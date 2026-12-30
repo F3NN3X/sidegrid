@@ -70,7 +70,3 @@
   gap: 10px;
   color: var(--dim);
 }
-
-.nothing > p {
-  margin: 0;
-}

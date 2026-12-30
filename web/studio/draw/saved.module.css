@@ -9,7 +9,6 @@
   border-radius: 8px;
   background: none;
   color: var(--dim);
-  cursor: default;
   font-size: 12px;
   white-space: nowrap;
 }
@@ -48,7 +47,6 @@ button.saved[aria-expanded="true"] {
   border: 0;
   border-radius: 7px;
   background: none;
-  cursor: default;
   text-align: left;
   overflow-wrap: anywhere;
 }
