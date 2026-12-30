@@ -193,7 +193,7 @@ fn after_a_failed_request_the_old_answer_is_worked_out_for_the_new_hour() {
         &Connection::new("a", "A")
             .with_field("latitude", 0.0)
             .with_field("longitude", 0.0)
-            .with_field("provider", "open-meteo"),
+            .with_field("service", "open-meteo"),
     );
     item.body = Some(serde_json::to_vec(&open_answer()).unwrap());
     item.work(MIDNIGHT);
