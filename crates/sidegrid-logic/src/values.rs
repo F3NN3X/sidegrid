@@ -1,7 +1,7 @@
 //! What is known of the values: a lookup by name, and what it was at the last look.
 use crate::cause::Called;
 use serde_json::Value;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 
 /// A lookup. A value that is `None`, or `null`, is not known: never 0.
 pub trait Values {
@@ -26,12 +26,6 @@ pub trait Values {
 impl Values for BTreeMap<String, Value> {
     fn get(&self, name: &str) -> Option<&Value> {
         BTreeMap::get(self, name)
-    }
-}
-
-impl Values for HashMap<String, Value> {
-    fn get(&self, name: &str) -> Option<&Value> {
-        HashMap::get(self, name)
     }
 }
 

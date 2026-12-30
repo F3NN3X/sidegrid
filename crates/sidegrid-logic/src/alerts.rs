@@ -246,14 +246,6 @@ pub struct Machine {
     clock: Clock,
 }
 
-fn rank(severity: Severity) -> u8 {
-    match severity.to_string().as_str() {
-        "info" => 0,
-        "warning" => 1,
-        _ => 2,
-    }
-}
-
 fn minutes(time: &str) -> Option<u32> {
     let (hours, minutes) = time.split_once(':')?;
     Some(hours.parse::<u32>().ok()? * 60 + minutes.parse::<u32>().ok()?)
@@ -458,8 +450,8 @@ impl Machine {
             std::cmp::Ordering::Less => at >= from && at < to,
             std::cmp::Ordering::Greater => at >= from || at < to,
         };
-        let least = hours.severity.map_or(2, rank);
-        (inside && rank(severity) < least).then_some(Quiet::Hours)
+        let least = hours.severity.unwrap_or(Severity::Danger);
+        (inside && severity < least).then_some(Quiet::Hours)
     }
 
     /// What it says, as templates: of a notification, or of what is wrong now.

@@ -11,17 +11,8 @@
 //! is waiting its turn isn't dropped from the list (for 10 minutes at most, whatever a stage says).
 use crate::alerts::Shown;
 use serde::Serialize;
-use sidegrid_formats::types::Severity;
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
-
-fn rank(severity: Severity) -> u8 {
-    match severity.to_string().as_str() {
-        "info" => 0,
-        "warning" => 1,
-        _ => 2,
-    }
-}
 
 fn ms(seconds: f64) -> Option<u64> {
     (seconds > 0.0).then_some((seconds * 1000.0) as u64)
@@ -43,7 +34,7 @@ struct Know {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Staged {
     pub alert: Shown,
-    /// So many others wait behind it, on the page and not on the island. Another number alone is no change.
+    /// So many others wait behind it, on the page and not on the island.
     pub waiting: usize,
     /// Milliseconds it is shown still. None: until somebody has seen it.
     pub left: Option<u64>,
@@ -54,8 +45,6 @@ pub struct Out {
     pub card: Option<Staged>,
     /// The alerts for the island, in the order it takes them: the first is the one it shows.
     pub island: Vec<Shown>,
-    /// The card is another, or an edited alert, or the island's list is another or in another order.
-    pub changed: bool,
     /// When to be asked again, in milliseconds: when the sign that is shown has had its seconds.
     pub next: Option<u64>,
 }
@@ -67,7 +56,6 @@ pub struct Stage {
     /// The ids shown at the last look, on the card and on the island, and when that was.
     shown: (Option<String>, Option<String>),
     last: u64,
-    before: (Option<Shown>, Vec<Shown>),
     waiting: Vec<String>,
 }
 
@@ -80,7 +68,6 @@ impl Stage {
             known: BTreeMap::new(),
             shown: (None, None),
             last: 0,
-            before: (None, Vec::new()),
             waiting: Vec::new(),
         }
     }
@@ -106,7 +93,7 @@ impl Stage {
                 .get(&alert.id)
                 .is_some_and(|know| know.left.is_none());
             (
-                Reverse(rank(alert.severity)),
+                Reverse(alert.severity),
                 waits,
                 alert.started,
                 alert.id.clone(),
@@ -170,23 +157,12 @@ impl Stage {
             .chain(&islands)
             .map(|alert| alert.id.clone())
             .collect();
-        let before = (
-            card.as_ref().map(|staged| staged.alert.clone()),
-            island.clone(),
-        );
-        let changed = before != self.before;
-        self.before = before;
         let next = [&self.shown.0, &self.shown.1]
             .into_iter()
             .flatten()
             .filter_map(|id| self.known[id].left)
             .map(|left| now + left)
             .min();
-        Out {
-            card,
-            island,
-            changed,
-            next,
-        }
+        Out { card, island, next }
     }
 }

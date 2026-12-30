@@ -68,9 +68,8 @@ fn a_rule_changes_the_page_only_when_it_becomes_another_winner() {
     let mut pages = Pages::new(setup(rules()));
     let on = values(&[("game.running", json!(true))]);
     pages.look(0, &on);
-    assert!(pages.look(3 * S, &on).changed);
+    assert_eq!(at(&pages.look(3 * S, &on)).0, "game");
     let out = pages.look(4 * S, &on);
-    assert!(!out.changed);
     assert_eq!(at(&out), ("game", "rule:gaming".to_string()));
 }
 
@@ -386,7 +385,7 @@ fn alerts_that_have_the_page_are_a_list_the_last_open_one_is_shown() {
             assert_eq!(at(&out), ("game", "key".to_string()), "{order:?}");
         }
         // over twice is nothing
-        assert!(!pages.alert_over(5 * S, order[1]).changed);
+        assert_eq!(pages.alert_over(5 * S, order[1]).state, out.state);
     }
 }
 

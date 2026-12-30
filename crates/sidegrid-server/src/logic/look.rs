@@ -117,7 +117,6 @@ impl Desk {
         } else {
             pages::Out {
                 state: self.pages.state().clone(),
-                changed: false,
                 next: None,
             }
         };
@@ -131,7 +130,6 @@ impl Desk {
         } else {
             island::Out {
                 show: None,
-                changed: false,
                 next: None,
             }
         };

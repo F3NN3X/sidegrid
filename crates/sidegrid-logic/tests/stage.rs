@@ -57,11 +57,9 @@ fn one_card_at_a_time_a_more_serious_one_in_front_and_the_other_back_with_the_ti
     let out = step(&mut m, &mut stage, &world, 2);
     // the older one stays in front of an equal
     assert_eq!(card(&out), Some(("a".into(), Some(8 * S))));
-    assert!(!out.changed);
     on(&mut world, "c", true);
     let out = step(&mut m, &mut stage, &world, 4);
     assert_eq!(card(&out), Some(("c".into(), Some(5 * S))));
-    assert!(out.changed);
     assert_eq!(out.next, Some(9 * S));
     // c has had its 5 s: a comes back with the 6 s it had left
     let out = step(&mut m, &mut stage, &world, 9);
@@ -309,9 +307,7 @@ fn an_edited_alert_and_another_order_in_the_island_are_a_change() {
         &world,
     );
     m.look(Clock::new(0, 720), &world);
-    let out = stage.update(0, m.showing(), &m.open());
-    assert!(out.changed);
-    assert!(!stage.update(S, m.showing(), &m.open()).changed);
+    stage.update(0, m.showing(), &m.open());
     // an edit of the text
     let mut edited = file("info");
     edited["alerts"][0]["text"] = json!("new");
@@ -320,7 +316,8 @@ fn an_edited_alert_and_another_order_in_the_island_are_a_change() {
         Clock::new(2 * S, 720),
         &world,
     );
-    assert!(stage.update(2 * S, m.showing(), &m.open()).changed);
+    let out = stage.update(2 * S, m.showing(), &m.open());
+    assert_eq!(out.island[0].text.template, "new");
     // b before a, by severity
     m.set(
         serde_json::from_value(
@@ -331,6 +328,5 @@ fn an_edited_alert_and_another_order_in_the_island_are_a_change() {
         &world,
     );
     let out = stage.update(3 * S, m.showing(), &m.open());
-    assert!(out.changed);
     assert_eq!(out.island[0].alert, "b");
 }
