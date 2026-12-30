@@ -68,6 +68,8 @@ export interface Manner {
   /** The ends and the levels as the source and the widget have them: of the number before `times`. */
   min: Value["min"];
   max: Value["max"];
+  /** What it goes in, of that number too. */
+  step: Value["step"];
   levels?: ElementLevels;
   times: number;
   /** What the card says of them: of the number it shows. */
@@ -110,6 +112,7 @@ export function manner(info: Info, differs: Differs = {}, change: ValueChange = 
     info,
     min: differs.min ?? info.min,
     max: isShare && change.unit === undefined ? 100 : max,
+    step: info.step,
     levels: differs.levels ?? info.levels,
     times,
     card: { min, max: change.max ?? (isShare && change.unit !== undefined ? 100 : undefined), levels },
@@ -130,16 +133,35 @@ export function startsOf(how: Manner, get: (name: string) => unknown): Manner {
   return { ...how, levels: { ...Object.fromEntries(all), ...(levels.low && { low: true }) } };
 }
 
+/** One end of a scale as the number that is shown, where it is known. */
+function endOf(bound: Value["min"], times: number, get: (name: string) => unknown): number | undefined {
+  const found = typeof bound === "string" && bound !== "auto" ? get(bound) : bound;
+  return typeof found === "number" ? found * times : undefined;
+}
+
 /** The ends of the scale of the number that is shown, where they are known. `get` gives a value by its name. */
 export function endsOf(how: Manner, get: (name: string) => unknown): Partial<Scale> {
-  const end = (bound: Value["min"]) => {
-    const found = typeof bound === "string" && bound !== "auto" ? get(bound) : bound;
-    return typeof found === "number" ? found * how.times : undefined;
-  };
+  const end = (bound: Value["min"]) => endOf(bound, how.times, get);
   const [first, last] = [end(how.min), end(how.max)];
   // Turned round by a number below 0, the lowest is the highest.
   const [low, high] = how.times < 0 ? [last, first] : [first, last];
   return { low: how.card.min ?? low, high: how.card.max ?? high };
+}
+
+/** What the number that is shown goes in, as its source has it. */
+export interface Steps {
+  step: number;
+  /** The lowest and the highest of the source's own, whatever the widget shows of it. The steps are counted from the first. */
+  from?: number;
+  to?: number;
+}
+
+/** The steps, where the source says one: above 0, or nothing. `get` gives a value by its name. */
+export function stepsOf({ step, times, info }: Manner, get: (name: string) => unknown): Steps | undefined {
+  const found = typeof step === "string" ? get(step) : step;
+  const own = typeof found === "number" ? Math.abs(found * times) : 0;
+  if (!(own > 0 && Number.isFinite(own))) return undefined;
+  return { step: own, from: endOf(info.min, times, get), to: endOf(info.max, times, get) };
 }
 
 /** The role of a colour for each word of a state: which way something went has no colour of its own. */

@@ -699,7 +699,7 @@ fn sources_of(
     let of = |source: String| {
         let named = values.iter().map(|(name, value)| {
             let mut value = value.clone();
-            for end in ["min", "max"] {
+            for end in ["min", "max", "step"] {
                 if let Some(other) = value[end].as_str().and_then(|n| n.strip_prefix("this.")) {
                     value[end] = format!("{source}.{other}").into();
                 }

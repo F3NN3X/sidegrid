@@ -152,6 +152,63 @@ test("a dial is turned along its ring from where it is, and a tap on it does not
   await expect.poll(last).toBe(85);
 });
 
+test("a value goes in the steps its source says, under a finger and with the keys", async ({ page }) => {
+  const heat = { unit: "°C", format: "1", min: 5, max: 35.2, step: "made.steps" };
+  const says = page.locator('.says [data-part="number"]').first();
+  await drawnAs(
+    page,
+    { style: "dial", number: true },
+    { step: undefined },
+    { known: { "made.volume": heat, "made.steps": {} }, values: { "made.volume": 21.3, "made.steps": 0.5 } },
+  );
+  // What its source says is shown as it is, until somebody moves it.
+  await expect(says).toHaveText("21.3");
+  await expect(slider).toHaveValue("21.3");
+  const finger = await fingerOn(page);
+  await finger.down(170);
+  for (let by = 3; by <= 45; by += 3) await finger.to(170 + by);
+  await finger.up();
+  await expect(says).toHaveText("26.5");
+  await expect.poll(last).toBe(26.5);
+  const sent = pc.sent.map(([, said]) => said.with?.value).filter((value) => value !== undefined);
+  expect(sent.filter((value) => value % 0.5 !== 0)).toEqual([]);
+  pc.set({ "made.volume": 26.5 });
+  await slider.focus();
+  await page.keyboard.press("ArrowUp");
+  await expect.poll(last).toBe(27);
+  await page.keyboard.press("End");
+  await expect.poll(last).toBe(35.2);
+  await expect(says).toHaveText("35.2");
+  pc.set({ "made.volume": 35.2 });
+  await page.keyboard.press("ArrowDown");
+  await expect.poll(last).toBe(35);
+  // A screen reader moves it by a little, as the browser does from between two steps.
+  pc.set({ "made.volume": 35.2 });
+  await expect(slider).toHaveValue("35.2");
+  const little = (to) =>
+    slider.evaluate((node, value) => {
+      node.value = value;
+      node.dispatchEvent(new Event("input", { bubbles: true }));
+    }, String(to));
+  await little(35.18);
+  await expect.poll(last).toBe(35);
+  pc.set({ "made.volume": 21.1 });
+  await expect(slider).toHaveValue("21.1");
+  await little(21.13);
+  await expect.poll(last).toBe(21.5);
+  // The wheel goes in them too, where the fader has no step of its own.
+  pc.set({ "made.volume": 21.5 });
+  await expect(slider).toHaveValue("21.5");
+  await page.locator(".fader").hover();
+  await page.mouse.wheel(0, -100);
+  await expect.poll(last).toBe(22);
+  // One that is no step is as if nothing said it.
+  pc.set({ "made.volume": 20, "made.steps": 0 });
+  await expect(says).toHaveText("20.0");
+  await page.keyboard.press("ArrowUp");
+  await expect.poll(last).toBe(20.1);
+});
+
 test("a dial goes on from what it says when the finger first turns it, not from when it came down", async ({
   page,
 }) => {

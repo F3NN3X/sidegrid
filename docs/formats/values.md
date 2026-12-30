@@ -67,6 +67,7 @@ What is known about a value before it has been read: its type, unit, scale and n
 | `network` | `true` or `false` | A speed over a network, in B/s. It's written in bits a second when the user has chosen that. Left out: false. | no |
 | `min` | number, `auto` or [ValueName](README.md#valuename) | The lowest it can be. | no |
 | `max` | number, `auto` or [ValueName](README.md#valuename) | The highest it can be. A gauge or a bar needs one. | no |
+| `step` | number (at least 0.001) or [ValueName](README.md#valuename) | What it goes in, in its own unit, such as 0.5 for a thermostat that goes in half degrees: a number, or the name of a value. What moves it, such as a fader, goes in these steps, counted from its lowest, and reaches its highest too. A value between two steps is shown as it is. Left out, or when that value isn't above 0: as finely as it is written. | no |
 | `levels` | [Levels](#levels) | When it is worth a colour. | no |
 | `format` | [ValueFormat](README.md#valueformat) | How it is written. | no |
 | `states` | object of [StateWord](README.md#stateword), by name | What each word means. | no |

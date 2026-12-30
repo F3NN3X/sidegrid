@@ -79,6 +79,8 @@ test("a scene made in the studio is on the widget of a display, and its button r
   await expect(display.locator('.stage[data-page="film"]')).toBeVisible();
   await back.click();
   await expect(display.locator('.stage[data-page="main"]')).toBeVisible();
+  // The page is there before going back is over, and until then a press on the scene is turned down.
+  await expect(back).toHaveCount(0);
 
   // While it runs, a press on it is for stopping it.
   const press = async () => {

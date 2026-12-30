@@ -163,12 +163,12 @@ impl Check<'_> {
         self.reach.names.extend(real);
     }
 
-    /// The ends of a value's scale that are values themselves: who shows it needs those too.
+    /// The ends of a value's scale and its step that are values themselves: who shows it needs those too.
     fn bounds(&mut self, def: &Value) {
         let fields = def.get("fields").and_then(Value::as_object);
         let fields = fields.into_iter().flat_map(|fields| fields.values());
         for def in [def].into_iter().chain(fields) {
-            let ends = ["min", "max"].map(|key| def.get(key).and_then(Value::as_str));
+            let ends = ["min", "max", "step"].map(|key| def.get(key).and_then(Value::as_str));
             for end in ends.into_iter().flatten().filter(|end| *end != "auto") {
                 if let Some(found) = self.scope.entry(end) {
                     self.reach.value(found);

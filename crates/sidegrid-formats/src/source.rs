@@ -114,7 +114,7 @@ fn value(def: &Value, at: &str, declared: &Declared<'_>, sink: &mut Sink) {
     if has("history") && !matches!(kind, "number" | "bool") {
         misplaced(sink, "history", "numbers and true-or-false values");
     }
-    for key in ["unit", "levels", "min", "max"] {
+    for key in ["unit", "levels", "min", "max", "step"] {
         let fits = kind == "number" || (kind == "series" && key == "unit");
         if has(key) && !fits {
             misplaced(
@@ -143,7 +143,7 @@ fn value(def: &Value, at: &str, declared: &Declared<'_>, sink: &mut Sink) {
     }
 }
 
-/// Where a scale's ends point: at a value of this source, of the list's items, or of another source Sidegrid brings.
+/// Where a scale's ends and its step point: at a value of this source, of the list's items, or of another source Sidegrid brings.
 pub fn bounds(doc: &Value, known: &dyn Fn(&str) -> bool, sink: &mut Sink) {
     let Some(values) = doc.get("values").and_then(Value::as_object) else {
         return;
@@ -161,11 +161,11 @@ fn reach(
     known: &dyn Fn(&str) -> bool,
     sink: &mut Sink,
 ) {
-    for key in ["min", "max"] {
+    for key in ["min", "max", "step"] {
         if let Some(name) = def
             .get(key)
             .and_then(Value::as_str)
-            .filter(|n| *n != "auto")
+            .filter(|n| *n != "auto" || key == "step")
         {
             let found = match (name.strip_prefix("item."), fields) {
                 (Some(field), Some(fields)) => fields.contains_key(field),
@@ -181,7 +181,11 @@ fn reach(
                     format!(
                         "\"{key}\" names \"{name}\", which is not a value of this source or of another built-in one"
                     ),
-                    "name a value declared in a source, or use a number or \"auto\"",
+                    if key == "step" {
+                        "name a value declared in a source, or use a number"
+                    } else {
+                        "name a value declared in a source, or use a number or \"auto\""
+                    },
                 );
             }
         }
