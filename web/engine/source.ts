@@ -84,7 +84,7 @@ export type SiteRefused = "window" | "download" | "program" | "address";
 export interface Sites {
   /** Shows the one of the card that this node is in, in the place of the node. Returns how to end that. */
   keep(node: HTMLElement, told: (is: SiteIs, refused?: SiteRefused) => void): () => void;
-  /** Loads it again, after it ended. */
+  /** Loads the page again that is open there, or its own address after it ended. */
   again(node: HTMLElement): void;
 }
 

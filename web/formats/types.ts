@@ -4142,6 +4142,10 @@ export interface Web {
    */
   full?: boolean | ValueName;
   /**
+   * A button on it that loads the page again, or a setting that says so. With keep it is the page that is open there, otherwise the address of the card. Left out: false.
+   */
+  reload?: boolean | ValueName;
+  /**
    * After so many minutes the card goes back by itself: a number or a setting. A touch on the page itself can't be seen, so it doesn't count. 0 or left out: never.
    */
   fullMinutes?: number | ValueName;

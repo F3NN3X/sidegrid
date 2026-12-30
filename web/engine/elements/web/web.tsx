@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { Web } from "../../../formats/types";
 import { touches } from "../../actions/use";
 import { Icon } from "../../icons/icon";
@@ -85,8 +85,8 @@ function Frame({ src, video, zoom, told }: Framed) {
   );
 }
 
-/** Loads the page again. */
-function Again({ again, scope }: { again: () => void; scope: Scope }) {
+/** Loads the page again. `place`: again is in the middle of a card whose page is gone, and reload in the corner of one that is there. */
+function Again({ again, place, scope }: { again: () => void; place: "again" | "reload"; scope: Scope }) {
   const ref = useMemo(() => {
     const run = async () => {
       again();
@@ -95,7 +95,7 @@ function Again({ again, scope }: { again: () => void; scope: Scope }) {
     return touches(scope.fingers, { tap: () => ({ run }) });
   }, [scope, again]);
   return (
-    <button type="button" className="sizes again" aria-label="Load again" ref={ref}>
+    <button type="button" className={`sizes ${place}`} aria-label="Load again" ref={ref}>
       <Icon name="refresh" scope={scope} />
     </button>
   );
@@ -144,13 +144,14 @@ export function WebElement({ spec, scope }: { spec: Web; scope: Scope }) {
     const read = scope.text(spec.web);
     return (look: Parameters<typeof read>[0]) => read(look).text.trim();
   }, [scope, spec.web]);
-  const [readMinutes, readStays, readFull, readKeep] = useMemo(() => {
-    const { minutes, fullMinutes, full, keep } = spec;
-    return [minutesOf(minutes, scope), minutesOf(fullMinutes, scope), isOn(full, scope), isOn(keep, scope)];
+  const [readMinutes, readStays, readFull, readReload, readKeep] = useMemo(() => {
+    const { minutes, fullMinutes, full, reload, keep } = spec;
+    const [of, on] = [(one: Web["minutes"]) => minutesOf(one, scope), (one?: boolean | string) => isOn(one, scope)];
+    return [of(minutes), of(fullMinutes), on(full), on(reload), on(keep)];
   }, [scope, spec]);
   const [address, minutes] = [useRead(scope, readAddress), useRead(scope, readMinutes)];
   const [stays, isFull] = [useRead(scope, readStays), useRead(scope, readFull)];
-  const keeps = useRead(scope, readKeep);
+  const [keeps, hasReload] = [useRead(scope, readKeep), useRead(scope, readReload)];
   const zoom = useRead(
     scope,
     useMemo(() => zoomOf(spec.zoom, scope), [spec.zoom, scope]),
@@ -199,6 +200,11 @@ export function WebElement({ spec, scope }: { spec: Web; scope: Scope }) {
         : now?.of === of
           ? now.is
           : "waiting";
+  const hasButtons = isSite ? sites !== undefined : why === undefined;
+  const hasEnded = isSite && kept.is === "ended";
+  // A frame of a stranger's page doesn't say where in it somebody is, so it begins at its address again.
+  const ofSite = isSite ? kept.again : undefined;
+  const again = useCallback(() => (ofSite ? ofSite() : setRound((last) => last + 1)), [ofSite]);
   const say = isSite
     ? sites
       ? undefined
@@ -227,10 +233,9 @@ export function WebElement({ spec, scope }: { spec: Web; scope: Scope }) {
           <Frame key={of} src={src} video={videoAt(address)} zoom={zoom} told={told} />
         </div>
       )}
-      {isSite && kept.again && <Again again={kept.again} scope={scope} />}
-      {isFull && (isSite ? sites !== undefined : why === undefined) && (
-        <Grow minutes={Math.min(stays, LONGEST)} scope={scope} />
-      )}
+      {hasEnded && <Again again={again} place="again" scope={scope} />}
+      {hasReload && hasButtons && !hasEnded && frame && <Again again={again} place="reload" scope={scope} />}
+      {isFull && hasButtons && <Grow minutes={Math.min(stays, LONGEST)} scope={scope} />}
     </div>
   );
 }
