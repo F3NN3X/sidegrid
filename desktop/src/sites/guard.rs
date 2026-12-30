@@ -3,6 +3,7 @@
 #![allow(unsafe_code)]
 // The calls of WebView2 itself, on the thread of the windows.
 use super::client::Client;
+use super::notes::Notes;
 use serde_json::Value;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -139,6 +140,8 @@ pub struct Turned {
     pub told: Cell<Option<Refused>>,
     /// The page wanted to go to an address, and was told no.
     pub away: Cell<bool>,
+    /// All of that, and what failed by itself, for the log.
+    pub notes: Notes,
 }
 
 /// What a window to sign in may have, and a card may not.
@@ -251,6 +254,33 @@ fn tell_frames(core: &ICoreWebView2, all: Vec<Told>) -> Result<()> {
     }
 }
 
+/// A text that the engine writes to where it is told.
+fn text(gives: impl FnOnce(*mut PWSTR) -> Result<()>) -> Result<String> {
+    let mut text = PWSTR::null();
+    gives(&mut text)?;
+    Ok(take_pwstr(text))
+}
+
+/// Notes the requests that fail, of the page and of the frames in it.
+fn hear_failures(core: &ICoreWebView2, turned: &Rc<Turned>) -> Result<()> {
+    let turned = Rc::clone(turned);
+    let came = DevToolsProtocolEventReceivedEventHandler::create(Box::new(move |_, args| {
+        let Some(args) = args else { return Ok(()) };
+        // SAFETY: the arguments are the engine's own, for the length of this call.
+        let what = text(|to| unsafe { args.ParameterObjectAsJson(to) })?;
+        turned
+            .notes
+            .failed(&serde_json::from_str(&what).unwrap_or_default());
+        Ok(())
+    }));
+    let mut token = 0;
+    // SAFETY: the engine is alive and holds the handler itself, and the number outlives the call.
+    unsafe {
+        core.GetDevToolsProtocolEventReceiver(w!("Log.entryAdded"))?
+            .add_DevToolsProtocolEventReceived(&came, &mut token)
+    }
+}
+
 /// Turns down all of that, before the site is loaded: `done` hears when it is, and only then it may be. Any of it that can't be set is an
 /// error, here or there, and then the site isn't shown.
 /// `client`: what the site is told that it is on. `more`: it is a window to sign in. There the user can use a key of Windows' or on a stick.
@@ -274,6 +304,7 @@ pub fn set(
     let goes = |is_frame: bool| {
         let (rules, says) = (Rc::clone(rules), says(Refused::Address));
         let begins = Begins::default();
+        let notes = Rc::clone(turned);
         move |args: Option<ICoreWebView2NavigationStartingEventArgs>| {
             let Some(args) = args else { return Ok(()) };
             let mut address = PWSTR::null();
@@ -290,6 +321,8 @@ pub fn set(
                 // SAFETY: as above.
                 return unsafe { args.SetCancel(false) };
             }
+            let kind = if is_frame { "frame" } else { "page" };
+            notes.notes.stopped(kind, &address);
             if !is_frame {
                 says();
             }
@@ -301,6 +334,24 @@ pub fn set(
         says(Refused::Window),
         says(Refused::Download),
         says(Refused::Program),
+    );
+    // An address that the engine doesn't tell is none, and changes nothing of what is turned down.
+    let notes = |kind: &'static str| {
+        let turned = Rc::clone(turned);
+        move |address: Result<String>| {
+            turned.notes.stopped(kind, &address.unwrap_or_default());
+        }
+    };
+    let (asks, opens, saves, starts) = (
+        notes("permission"),
+        notes("window"),
+        notes("download"),
+        notes("program"),
+    );
+    let (faulty, password, signs) = (
+        notes("certificate"),
+        notes("password"),
+        notes("client certificate"),
     );
     // SAFETY: the engine is alive, holds the handlers itself, and gives each its own arguments for the length of a call. The number
     // outlives all of these.
@@ -338,9 +389,10 @@ pub fn set(
         core.add_NavigationStarting(&own, &mut token)?;
         let own = NavigationStartingEventHandler::create(Box::new(move |_, args| frame(args)));
         core.add_FrameNavigationStarting(&own, &mut token)?;
-        let own = PermissionRequestedEventHandler::create(Box::new(|_, args| {
+        let own = PermissionRequestedEventHandler::create(Box::new(move |_, args| {
             let Some(args) = args else { return Ok(()) };
             args.SetState(COREWEBVIEW2_PERMISSION_STATE_DENY)?;
+            asks(text(|to| args.Uri(to)));
             // Another day the site asks again, and hears the same: nothing of it stays with the sign-ins.
             args.cast::<ICoreWebView2PermissionRequestedEventArgs3>()?
                 .SetSavesInProfile(false)
@@ -348,7 +400,11 @@ pub fn set(
         core.add_PermissionRequested(&own, &mut token)?;
         let own = more.map(|more| more.opens).unwrap_or_else(|| {
             NewWindowRequestedEventHandler::create(Box::new(move |_, args| {
-                let turned_down = args.map_or(Ok(()), |args| args.SetHandled(true));
+                let turned_down = args.map_or(Ok(()), |args| {
+                    args.SetHandled(true)?;
+                    opens(text(|to| args.Uri(to)));
+                    Ok(())
+                });
                 window();
                 turned_down
             }))
@@ -357,20 +413,30 @@ pub fn set(
         let own = DownloadStartingEventHandler::create(Box::new(move |_, args| {
             let turned_down = args.map_or(Ok(()), |args| {
                 args.SetCancel(true)?;
-                args.SetHandled(true)
+                args.SetHandled(true)?;
+                saves(text(|to| args.DownloadOperation()?.Uri(to)));
+                Ok(())
             });
             download();
             turned_down
         }));
         core.cast::<ICoreWebView2_4>()?
             .add_DownloadStarting(&own, &mut token)?;
-        let own = ClientCertificateRequestedEventHandler::create(Box::new(|_, args| {
-            args.map_or(Ok(()), |args| args.SetCancel(true))
+        let own = ClientCertificateRequestedEventHandler::create(Box::new(move |_, args| {
+            args.map_or(Ok(()), |args| {
+                args.SetCancel(true)?;
+                signs(text(|to| args.Host(to)).map(|host| format!("https://{host}")));
+                Ok(())
+            })
         }));
         core.cast::<ICoreWebView2_5>()?
             .add_ClientCertificateRequested(&own, &mut token)?;
-        let own = BasicAuthenticationRequestedEventHandler::create(Box::new(|_, args| {
-            args.map_or(Ok(()), |args| args.SetCancel(true))
+        let own = BasicAuthenticationRequestedEventHandler::create(Box::new(move |_, args| {
+            args.map_or(Ok(()), |args| {
+                args.SetCancel(true)?;
+                password(text(|to| args.Uri(to)));
+                Ok(())
+            })
         }));
         core.cast::<ICoreWebView2_10>()?
             .add_BasicAuthenticationRequested(&own, &mut token)?;
@@ -379,14 +445,22 @@ pub fn set(
         }));
         core.cast::<ICoreWebView2_11>()?
             .add_ContextMenuRequested(&own, &mut token)?;
-        let own = ServerCertificateErrorDetectedEventHandler::create(Box::new(|_, args| {
+        let own = ServerCertificateErrorDetectedEventHandler::create(Box::new(move |_, args| {
             let cancel = COREWEBVIEW2_SERVER_CERTIFICATE_ERROR_ACTION_CANCEL;
-            args.map_or(Ok(()), |args| args.SetAction(cancel))
+            args.map_or(Ok(()), |args| {
+                args.SetAction(cancel)?;
+                faulty(text(|to| args.RequestUri(to)));
+                Ok(())
+            })
         }));
         core.cast::<ICoreWebView2_14>()?
             .add_ServerCertificateErrorDetected(&own, &mut token)?;
         let own = LaunchingExternalUriSchemeEventHandler::create(Box::new(move |_, args| {
-            let turned_down = args.map_or(Ok(()), |args| args.SetCancel(true));
+            let turned_down = args.map_or(Ok(()), |args| {
+                args.SetCancel(true)?;
+                starts(text(|to| args.Uri(to)));
+                Ok(())
+            });
             program();
             turned_down
         }));
@@ -409,7 +483,13 @@ pub fn set(
         let more = client.calls(&version).into_iter();
         let more = more.map(|(method, with)| (method.into(), with.to_string().into()));
         let all: Vec<Told> = own.chain(more).collect();
-        tell_frames(core, all.clone())?;
+        let hears = hear_failures(core, turned);
+        // Only told of what fails, so it costs nothing while all is well. A site is shown without it too.
+        let logs: Option<Told> = hears.is_ok().then(|| ("Log.enable".into(), "{}".into()));
+        if let Some((method, with)) = &logs {
+            let _ = core.CallDevToolsProtocolMethod(method, with, None);
+        }
+        tell_frames(core, all.iter().cloned().chain(logs).collect())?;
         let own = core.clone();
         let added =
             AddScriptToExecuteOnDocumentCreatedCompletedHandler::create(Box::new(move |how, _| {

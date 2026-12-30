@@ -5,6 +5,7 @@
 - Sidegrid no longer sets the wallpaper or arranges your monitors, and those steps are gone from your scenes. A scene that did nothing else stays, and is empty. Use the settings of Windows or another app for that.
 - A scene that runs by itself can set the volume of an output, mute it or switch to it. Sidegrid took most outputs for a microphone, such as those of Wave Link, and didn't save the scene. Microphones are no longer offered there for a volume or as the one to use.
 - When **Try it** can't run a scene because it isn't saved, it says which step is in the way and what to do.
+- When something keeps going wrong on a page in Sidegrid's own browser, press its **Reload button** and look in the log: it now says what Sidegrid stopped on that page and which of its requests failed, with only the names of the servers.
 
 ## 2026.1230.3, 30 December 2026
 
@@ -94,7 +95,7 @@
 
 New in Sidegrid
 
-This is the first version of Sidegrid that is no beta. It replaces InfoPanel Studio and was written from scratch. It can't open what you made in InfoPanel Studio. Your old files stay on your PC, and you can go back. Read "Coming from InfoPanel Studio" in Help before you install, and don't uninstall the old app first: https://sidegrid.themely.dev/docs/coming-from-infopanel-studio
+This is the first stable release of Sidegrid. It replaces InfoPanel Studio and was written from scratch. It can't open what you made in InfoPanel Studio. Your old files stay on your PC, and you can go back. Read "Coming from InfoPanel Studio" in Help before you install, and don't uninstall the old app first: https://sidegrid.themely.dev/docs/coming-from-infopanel-studio
 
 What you get:
 

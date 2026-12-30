@@ -905,6 +905,14 @@ impl Parts {
             // One that doesn't answer is told again every few seconds.
             if last.replace(Some(kind)) != Some(kind) {
                 log::say(&format!("a site's engine: {}", fault(kind, &args)));
+                // Not of a helper, which the page goes on without.
+                if (0..=3).contains(&kind.0) {
+                    own.turned
+                        .notes
+                        .take()
+                        .iter()
+                        .for_each(|line| log::say(line));
+                }
             }
             let is_whole = kind == COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED;
             is_over.set(is_over.get() || is_whole);
@@ -1060,6 +1068,8 @@ pub fn once_more(label: &str, spot: Spot) {
             "a site is loaded again by its button: {}",
             view.was()
         ));
+        let notes = view.state.turned.notes.take();
+        notes.iter().for_each(|line| log::say(line));
         let before = (view.state.is.get(), view.state.since.get());
         view.state.set(Is::Waits);
         let state = view.state.clone();

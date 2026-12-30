@@ -46,7 +46,7 @@ impl From<NotIn> for Wrong {
             NotIn::Pairing(Refused::Code) => (
                 Is::NOT_FOUND,
                 "code",
-                "Invalid or expired code. Enter the latest code on the display.",
+                "Invalid or expired code. Type the code that the device shows now.",
             ),
             NotIn::Pairing(Refused::Paused) => (
                 Is::TOO_MANY_REQUESTS,
