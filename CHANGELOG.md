@@ -1,7 +1,13 @@
 # What's new in Sidegrid
 
-## Next
+## 2026.1230.3, 30 December 2026
 
+- A scene can run by itself while something is true, such as while you stream, and go back when it is over. Choose it under **Run by itself when** in the scene. It changes only sound, lights and the wallpaper, and never turns a microphone on.
+- Sidegrid remembers how your monitors are arranged: which are on, where each one is, its size, refresh rate and rotation. Put an arrangement back in Screens, or with a step of a scene. Every monitor then asks **Keep this?**, and without an answer all is as before after 15 seconds. Turn on **Let scenes change monitors and wallpaper** in Settings › Safety first: it is the switch for the wallpaper, under a new name.
+- **Back up now** and **Restore** stop when your latest changes couldn't be saved, and say so. You can still go on without them. A restore dropped such a change to a setting without a word.
+- A button or scene that mutes your microphone and then starts a recording waits until Windows has muted it. If Windows doesn't, the button says so and the rest isn't done. The same goes for choosing an output or microphone, and for muting everything else.
+- Texts on the island and in alerts can say two values together, how much is left of one, and the time, as texts on a card can: `{media.position of media.length}`, `{media.position:left}` and `{now:clock}`.
+- Rules for pages, alerts, the island and scenes can compare a value with another one, such as `"not": "{media.album}"`. They compared with those letters, so an alert could be on all the time.
 - Calendar: the first date of a series that lists its dates is gone when it was cancelled or moved, also when the series has no rule for its repeats. It was still shown, and could be the next appointment.
 - Calendar: an appointment with a length in hours, such as two hours over the night the clocks change, ends when those hours are over. It was gone an hour early in spring and stayed an hour too long in autumn.
 - Calendar: a series in another time zone that ends on a day keeps its last appointment. It could be missing, because the day ended at midnight on this PC.
@@ -11,9 +17,6 @@
 - Steam: when you start another game, the picture of the last achievement no longer stays that of the game before.
 - When a service such as Twitch asks Sidegrid to wait, it waits that long. Another request that was still under way could end the wait.
 - If Windows can't tell whether Sidegrid runs already, it says so and doesn't start. It could run twice on the same data.
-- A scene can run by itself while something is true, such as while you stream, and go back when it is over. Choose it under **Run by itself when** in the scene. It changes only sound, lights and the wallpaper, and never turns a microphone on.
-- A scene that runs by itself is ready as soon as you saved it, when its condition isn't true just then. It could miss the first time when that came within a few seconds.
-- Sidegrid remembers how your monitors are arranged: which are on, where each one is, its size, refresh rate and rotation. Put an arrangement back in Screens, or with a step of a scene. Every monitor then asks **Keep this?**, and without an answer all is as before after 15 seconds. Turn on **Let scenes change monitors and wallpaper** in Settings › Safety first: it is the switch for the wallpaper, under a new name.
 - When you reload Studio in a browser, or close its tab, with something that isn't saved, such as changes to a widget that isn't yours, the browser asks first. It was gone without a word.
 - After more than 100 changes to a widget that isn't yours, **Undo** goes back 100 of them and no further. Studio then said **Nothing changed** though the first ones were still there, and **Save a copy** was off. Now it says **Only here**, and you can save them.
 - **Add a display** now says that a device you haven't paired sees the name of this PC beside the code.
@@ -23,7 +26,6 @@
 - The window of Studio opens whole on its monitor after you choose a larger display scale in Windows.
 - A display that couldn't load its screen tries again every 3 seconds. It could stay empty until the screen changed or the page was loaded again.
 - When another page comes while your finger is down, the swipe you began no longer turns that page too.
-- A button or scene that mutes your microphone and then starts a recording waits until Windows has muted it. If Windows doesn't, the button says so and the rest isn't done. The same goes for choosing an output or microphone, and for muting everything else.
 - **Next track**, **Previous track** and **Play** say so when no player is open or the player doesn't do it. A button then skips its other actions. **Pause** with no player open is still fine.
 - When Wave Link refuses a part of **Mute every other Wave Link channel**, it no longer shows as on. **On** tries what is missing again, and **Off** can always bring back how the channels were. While Wave Link doesn't say whether a channel is muted, nothing is changed.
 - An app that is muted on one output and heard on another is so again after you muted everything else, and it no longer shows as muted while you can hear it.
@@ -41,14 +43,11 @@
 - When an alert covers the page, it ends what your fingers were doing there: a fader stays where it is, a long press does nothing, and a swipe turns no page. A swipe on an alert that has just come no longer turns the page under it.
 - A tap for the sound of a video no longer does what a tap on its card does as well.
 - When one card fills the display, the cameras and videos on the other cards stop until you go back, and in the dark the spectrum isn't drawn.
-- Texts on the island and in alerts can say two values together, how much is left of one, and the time, as texts on a card can: `{media.position of media.length}`, `{media.position:left}` and `{now:clock}`.
-- Rules for pages, alerts, the island and scenes can compare a value with another one, such as `"not": "{media.album}"`. They compared with those letters, so an alert could be on all the time.
 - After you change how many seconds a rule of the island shows, a rule that was over shows for the rest of the new time. It stayed away until its condition had been false once.
 - A range bar on a card that changes the unit of its values is right again: it calculated them twice.
 - The bar of a widget that shares out a whole is always full, also when its parts together are less than 1.
 - A change of half a percent is no longer shown as 1%.
 - **Held back**: the text at **Minimum duration** now says what it does. The first cause appears at once, and another one takes its place only after lasting this long.
-- **Back up now** and **Restore** stop when your latest changes couldn't be saved, and say so. You can still go on without them. A restore dropped such a change to a setting without a word.
 - **Pair again** works for a display that is called Remote or Editor. It let the device in as a remote, or gave it editing access.
 - When you close **Save as theme** while it is still saving, the new theme is kept and nothing wears it. It could end up on the page you went to.
 - Undoing what you typed in a widget's **Text view** while it is being saved no longer keeps Studio checking the file without end.
