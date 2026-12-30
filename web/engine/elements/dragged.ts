@@ -1,6 +1,6 @@
 // What a slider and a bar that can be dragged have in common: a value that a finger moves, and the browser's own slider over it for the
 // keyboard and for a screen reader.
-import { Drag, stepOf } from "../actions/drag";
+import { Drag, onward, stepOf } from "../actions/drag";
 import { ready } from "../actions/run";
 import type { Ring } from "../actions/turn";
 import type { Scope, Shown } from "../scope";
@@ -60,7 +60,10 @@ export function dragged(
   const scale = () => {
     const { low = 0, high } = shown?.ends ?? {};
     if (!shown || shown.state === "missing" || high === undefined || high <= low) return undefined;
-    return { low, high, step: stepOf(low, high, shown.how.way.format), times: shown.how.times || 1 };
+    const [fine, own] = [stepOf(low, high, shown.how.way.format), shown.step];
+    // Of a source with steps of its own, what stands beside the one that was set can be how it was before.
+    const near = Math.min(fine, own ?? fine) / (own ? 4 : 2);
+    return { low, high, step: own ?? fine, isOwn: own !== undefined, near, times: shown.how.times || 1 };
   };
   const whole = (): [number, number] => {
     const { left, right, top, bottom } = node.getBoundingClientRect();
@@ -95,14 +98,19 @@ export function dragged(
   /** One step up or down from what is shown. Whether it could be moved. */
   const by = (steps: number): boolean => {
     const [own, range, at] = [readStep && scope.now(readStep), scale(), current()];
-    if (!own || !range || at === undefined) return false;
-    drag.type(at + steps * Math.max(own, range.step));
+    if (!range || at === undefined || !(own || range.isOwn)) return false;
+    if (range.isOwn) drag.type(onward(at, steps * Math.max(Math.round((own || 0) / range.step), 1), range));
+    else drag.type(at + steps * Math.max(own || 0, range.step));
     return true;
   };
   const keyed = (event: KeyboardEvent) => {
     isTheirs = event.altKey || event.ctrlKey || event.metaKey;
     const way = WAYS[event.key];
     if (way && !isTheirs && by(way)) event.preventDefault();
+    const range = event.key === "End" && !isTheirs ? scale() : undefined;
+    if (!range?.isOwn) return;
+    drag.type(range.high);
+    event.preventDefault();
   };
   /** A finger or a screen reader can move it next, and that tells no key. */
   const released = () => {
@@ -136,6 +144,15 @@ export function dragged(
       input.max = String(range?.high ?? 100);
       input.step = String(range?.step ?? 1);
       input.value = String(typeof now.value === "number" ? now.value : input.min);
+      // The browser puts it on a step. What isn't on one is said as it is.
+      if (
+        range?.isOwn &&
+        typeof now.value === "number" &&
+        Math.abs(input.valueAsNumber - now.value) > range.step / 1000
+      ) {
+        input.step = "any";
+        input.value = String(now.value);
+      }
       mark(input, "aria-label", label(look).text);
       mark(input, "aria-valuetext", `${now.text} ${now.unit}`.trim());
       mark(node, "data-off", range ? undefined : "");

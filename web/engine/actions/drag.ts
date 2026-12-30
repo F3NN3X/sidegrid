@@ -75,6 +75,10 @@ export interface Scale {
   low: number;
   high: number;
   step: number;
+  /** The source says itself what it goes in. */
+  isOwn?: boolean;
+  /** So near to what was set, it is that. */
+  near: number;
   times: number;
 }
 
@@ -85,8 +89,20 @@ export function stepOf(low: number, high: number, format: string | undefined): n
   return high - low >= 20 ? 1 : 10 ** Math.floor(Math.log10((high - low) / 100 || 1));
 }
 
-export function stepped(value: number, { low, high, step }: Scale): number {
+/** So little beside a whole step is only how a computer counts. */
+const NOTHING = 1e-6;
+
+/** So many of the source's own steps up or down. From between two of them, the first goes to the next one. */
+export function onward(value: number, by: number, { low, step }: Scale): number {
+  const at = (value - low) / step;
+  const from = by > 0 ? Math.floor(at + NOTHING) : Math.ceil(at - NOTHING);
+  return low + (from + by) * step;
+}
+
+export function stepped(value: number, { low, high, step, isOwn }: Scale): number {
   const at = low + Math.round((value - low) / step) * step;
+  // It can be set to its highest too when that is no whole step.
+  if (isOwn && high - value <= Math.abs(value - at)) return high;
   // Not 0.30000000000000004.
   return Number(Math.min(Math.max(at, low), high).toFixed(6));
 }
@@ -136,8 +152,8 @@ export class Drag implements Touched {
   /** The server says this now. Once it is what was set, there is nothing to wait for. */
   hears(value: unknown) {
     if (this.#mine === undefined || this.#isHeld || !this.#isSent || typeof value !== "number") return;
-    const { step, times } = this.#given.scale() ?? { step: 0, times: 1 };
-    if (Math.abs(value - this.#mine) * Math.abs(times) <= step / 2) this.#settle();
+    const { near, times } = this.#given.scale() ?? { near: 0, times: 1 };
+    if (Math.abs(value - this.#mine) * Math.abs(times) <= near) this.#settle();
   }
 
   /** It goes. Where a finger let it go is still sent. One that is held was dropped with its press. */

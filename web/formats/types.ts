@@ -7230,6 +7230,10 @@ export interface Value {
   network?: boolean;
   min?: Bound;
   max?: Bound;
+  /**
+   * What it goes in, in its own unit, such as 0.5 for a thermostat that goes in half degrees: a number, or the name of a value. What moves it, such as a fader, goes in these steps, counted from its lowest, and reaches its highest too. A value between two steps is shown as it is. Left out, or when that value isn't above 0: as finely as it is written.
+   */
+  step?: number | ValueName;
   levels?: Levels;
   format?: ValueFormat;
   /**
@@ -14561,6 +14565,7 @@ export interface WireValue {
   suffix?: string;
   min?: Bound;
   max?: Bound;
+  step?: number | ValueName;
   levels?: Levels;
   format?: ValueFormat;
   /**

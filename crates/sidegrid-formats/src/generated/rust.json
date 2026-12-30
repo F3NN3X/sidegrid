@@ -12889,6 +12889,18 @@
           "$ref": "#/$defs/Bound",
           "description": "The highest it can be. A gauge or a bar needs one."
         },
+        "step": {
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 0.001
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "What it goes in, in its own unit, such as 0.5 for a thermostat that goes in half degrees: a number, or the name of a value. What moves it, such as a fader, goes in these steps, counted from its lowest, and reaches its highest too. A value between two steps is shown as it is. Left out, or when that value isn't above 0: as finely as it is written."
+        },
         "levels": {
           "$ref": "#/$defs/Levels",
           "description": "When it is worth a colour."
@@ -21187,6 +21199,17 @@
               },
               "max": {
                 "$ref": "#/$defs/Bound"
+              },
+              "step": {
+                "oneOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0.001
+                  },
+                  {
+                    "$ref": "#/$defs/ValueName"
+                  }
+                ]
               },
               "levels": {
                 "$ref": "#/$defs/Levels"

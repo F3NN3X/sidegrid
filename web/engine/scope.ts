@@ -42,6 +42,7 @@ import {
   reading,
   type Scale,
   startsOf,
+  stepIn,
   undescribed,
   widest,
 } from "./values/reading";
@@ -108,6 +109,8 @@ export interface Shown extends Reading {
   how: Manner;
   /** The ends of its scale, where they are known. */
   ends: Partial<Scale>;
+  /** What it goes in, where its source says it. */
+  step?: number;
   /** The widest it can become. */
   widest(): Written;
 }
@@ -360,7 +363,8 @@ export class Scope {
         [least, most] = [Math.min(least, value * how.times), Math.max(most, value * how.times)];
       if (how.max === "auto" && how.card.max === undefined)
         most = largest(this.names.among(name, look), how.times) ?? most;
-      const ends = endsOf(how, (bound) => this.names.get(this.names.whole(bound)(look), look));
+      const other = (bound: string) => this.names.get(this.names.whole(bound)(look), look);
+      const ends = endsOf(how, other);
       const fromNow = how.way.type === "time" && FROM_NOW.has(how.way.format ?? "");
       const scale = { ends, around: about(least, most) };
       const where = zone && how.way.type === "time" ? zone(look) : "";
@@ -375,6 +379,7 @@ export class Scope {
         name,
         how,
         ends,
+        step: stepIn(how, other),
         isOld: read.state !== "missing" && this.names.isOld(name, look),
         widest: () => widest(read, how, ends.high, units),
       };

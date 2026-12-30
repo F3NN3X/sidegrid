@@ -68,6 +68,8 @@ export interface Manner {
   /** The ends and the levels as the source and the widget have them: of the number before `times`. */
   min: Value["min"];
   max: Value["max"];
+  /** What it goes in, of that number too. */
+  step: Value["step"];
   levels?: ElementLevels;
   times: number;
   /** What the card says of them: of the number it shows. */
@@ -110,6 +112,7 @@ export function manner(info: Info, differs: Differs = {}, change: ValueChange = 
     info,
     min: differs.min ?? info.min,
     max: isShare && change.unit === undefined ? 100 : max,
+    step: info.step,
     levels: differs.levels ?? info.levels,
     times,
     card: { min, max: change.max ?? (isShare && change.unit !== undefined ? 100 : undefined), levels },
@@ -140,6 +143,13 @@ export function endsOf(how: Manner, get: (name: string) => unknown): Partial<Sca
   // Turned round by a number below 0, the lowest is the highest.
   const [low, high] = how.times < 0 ? [last, first] : [first, last];
   return { low: how.card.min ?? low, high: how.card.max ?? high };
+}
+
+/** What the number that is shown goes in, where its source says it: above 0, or nothing. `get` gives a value by its name. */
+export function stepIn({ step, times }: Manner, get: (name: string) => unknown): number | undefined {
+  const found = typeof step === "string" ? get(step) : step;
+  const own = typeof found === "number" ? Math.abs(found * times) : 0;
+  return own > 0 && Number.isFinite(own) ? own : undefined;
 }
 
 /** The role of a colour for each word of a state: which way something went has no colour of its own. */
