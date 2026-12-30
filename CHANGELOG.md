@@ -1,5 +1,9 @@
 # What's new in Sidegrid
 
+## Next
+
+- When something keeps going wrong on a page in Sidegrid's own browser, press its **Reload button** and look in the log: it now says what Sidegrid stopped on that page and which of its requests failed, with only the names of the servers.
+
 ## 2026.1230.3, 30 December 2026
 
 - A scene can run by itself while something is true, such as while you stream, and go back when it is over. Choose it under **Run by itself when** in the scene. It changes only sound, lights and the wallpaper, and never turns a microphone on.
