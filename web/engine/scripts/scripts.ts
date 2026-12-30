@@ -65,7 +65,7 @@ export class Scripts {
   #turn: { of: number; script: number } | undefined;
   /** When the worker was silent, and in whose turn. */
   #silences: { name?: string; at: number }[] = [];
-  /** How often it couldn't begin. */
+  /** How often in a row it failed, without a time in between when it had done all it was told. */
   #broken = 0;
   /** The least a sign of life has been under way, and how late the last ones were. */
   #way = Number.POSITIVE_INFINITY;
@@ -180,6 +180,7 @@ export class Scripts {
   /** It has nothing to do, unless something is on its way to it. */
   #sleeps(heard: number) {
     if (heard < this.#told) return;
+    this.#broken = 0;
     clearTimeout(this.#watch);
     this.#watch = undefined;
     // How long a sign is under way is told anew after a rest.

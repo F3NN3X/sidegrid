@@ -24,11 +24,14 @@ export const Website = ({ row }: { row: Row }) => (
 /** A long text, fetched when it is wanted. */
 function Text({
   title,
+  what,
   load,
   onClose,
   show,
 }: {
   title: string;
+  /** What it is, for when it can't be fetched. */
+  what: string;
   load: () => Promise<{ default: string }>;
   onClose: () => void;
   show: (text: string) => ReactNode;
@@ -42,7 +45,7 @@ function Text({
   }, [load]);
   return (
     <Dialog title={title} isWide onClose={onClose}>
-      {text === false && <Note kind="alert">Can't load release notes. Try again when the server reconnects.</Note>}
+      {text === false && <Note kind="alert">Can't load {what}. Try again when the server reconnects.</Note>}
       {text && show(text)}
     </Dialog>
   );
@@ -57,7 +60,13 @@ export function News({ row }: { row: Row }) {
     <Part row={row}>
       <Button onClick={() => setOpen(true)}>What's new</Button>
       {isOpen && (
-        <Text title={row.title} load={news} onClose={() => setOpen(false)} show={(text) => <Written text={text} />} />
+        <Text
+          title={row.title}
+          what="release notes"
+          load={news}
+          onClose={() => setOpen(false)}
+          show={(text) => <Written text={text} />}
+        />
       )}
     </Part>
   );
@@ -76,6 +85,7 @@ export function Licences({ row }: { row: Row }) {
       {isOpen && (
         <Text
           title={row.title}
+          what="licences"
           load={licences}
           onClose={() => setOpen(false)}
           show={(text) => <Plain label={row.title} text={text} size="long" />}

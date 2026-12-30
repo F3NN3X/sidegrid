@@ -67,14 +67,17 @@ export async function add(files: Iterable<File>, fills: Size): Promise<string[]>
 async function sendAll() {
   for (let one = waiting.shift(); one; one = waiting.shift()) {
     const done = await send(one);
+    if (typeof done !== "string") {
+      isBack(done.name);
+      await readAgain();
+    }
+    // Others can have come while that was read.
     const now = adding.get();
     const next = { ...now, left: now.left - 1 };
     if (typeof done === "string") next.failed = [...now.failed, { id: ++ids, name: one.file.name, why: done }];
     else {
       next.added = [...now.added.filter((name) => name !== done.name), done.name];
       next.had += done.had ? 1 : 0;
-      isBack(done.name);
-      await readAgain();
     }
     adding.set(next);
     one.done(typeof done === "string" ? undefined : done.name);

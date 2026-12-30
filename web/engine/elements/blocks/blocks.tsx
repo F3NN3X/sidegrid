@@ -42,8 +42,9 @@ function wellOf({ value, how: { info } }: Shown, word: string) {
 type Said = Blocks & { held: NonNullable<Blocks["held"]> };
 const isSaid = (spec: Blocks): spec is Said => spec.held !== undefined;
 
+/** Instead of those from before: a node that is only drawn again keeps what was put into it. */
 const boxesIn = (node: HTMLElement, count: number) => {
-  node.append(...Array.from({ length: count }, () => document.createElement("i")));
+  node.replaceChildren(...Array.from({ length: count }, () => document.createElement("i")));
   node.style.setProperty("--count", String(count));
 };
 const minutesOf = ({ minutes = 30 }: Blocks, scope: Scope) => {

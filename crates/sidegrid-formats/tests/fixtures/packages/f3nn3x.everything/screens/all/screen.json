@@ -218,6 +218,7 @@
       "id": "note",
       "widget": "sidegrid/history",
       "at": [9, 0, 3, 2],
+      "title": "",
       "pages": ["extra"],
       "locked": true
     },

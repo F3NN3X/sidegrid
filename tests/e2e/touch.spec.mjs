@@ -245,11 +245,13 @@ test("a key is down at once, does what its command asks for, and says how it wen
     await touch("touchStart", from);
     for (const x of [30, 60, 90]) await touch("touchMove", { ...from, x: from.x + x });
     await touch("touchEnd");
-    await expect.poll(() => turned().length).toBe(0);
     await touch("touchStart", from);
     await touch("touchCancel");
     await expect(down).toHaveCount(0);
-    expect(done()).toHaveLength(8);
+    // What either had sent would be there before this.
+    await tap(button("Open"));
+    await expect.poll(() => done().slice(8)).toEqual([{ do: "programs.start", with: { program: "one" } }]);
+    expect(turned()).toEqual([]);
   } finally {
     await display.remove();
   }

@@ -1,5 +1,5 @@
 // A display's way to the server. Its key is in the address after the #: a browser sends that to nobody, and a bookmark keeps it.
-import type { WirePair, WirePaired } from "../formats/types";
+import type { WireError, WirePair, WirePaired } from "../formats/types";
 
 /** What it waits with, so a page that is loaded again goes on showing the same code. */
 const WAITS = "sidegrid-pair";
@@ -62,13 +62,13 @@ export async function pair(
           await pause(LOOK);
           continue;
         }
-        const said = await answer.json();
-        if (!answer.ok) {
-          trouble(said.say);
+        const said: WirePair | WireError = await answer.json();
+        if ("error" in said) {
+          trouble(said.error.say);
           await pause(LATER);
           continue;
         }
-        waits = said as WirePair;
+        waits = said;
         sessionStorage.setItem(WAITS, JSON.stringify(waits));
       }
       show(waits.code, waits.pc);

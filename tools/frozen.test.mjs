@@ -5,7 +5,7 @@ const defs = () => ({
   Widget: {
     type: "object",
     properties: {
-      title: { type: "string", maxLength: 40 },
+      title: { type: "string", maxLength: 40, pattern: "\\S" },
       size: { enum: ["S", "M"] },
       view: { $ref: "#/$defs/Element" },
     },
@@ -32,6 +32,7 @@ test("a format may gain things", () => {
     Widget.properties.new = { type: "number" };
     Widget.properties.size.enum.push("L");
     Widget.properties.title.maxLength = 60;
+    Widget.properties.title.pattern = "^$|\\S";
     Element.oneOf.unshift({ type: "number" });
     Text.properties.size = { type: "string" };
     delete Row.properties.row.maxItems;
@@ -55,6 +56,7 @@ test.each([
   ["less room", ({ Row }) => (Row.properties.row.maxItems = 8)],
   ["a limit where there was none", ({ Text }) => (Text.properties.text.minLength = 1)],
   ["a pattern where there was none", ({ Text }) => (Text.properties.text.pattern = "^a")],
+  ["another pattern", ({ Widget }) => (Widget.properties.title.pattern = "^$|^a")],
   ["a form that goes", ({ Element }) => Element.oneOf.pop()],
   ["a definition that goes", (all) => delete all.Row],
 ])("a format may not lose anything: %s", (_, change) => {

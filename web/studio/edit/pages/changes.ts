@@ -132,7 +132,7 @@ function without<T extends object>(one: T, page: string): T {
   return same(next, one) ? one : (next as T);
 }
 /** Undefined: a rail with nothing left on it. */
-const itemWithout = (item: Pinned, page: string): Pinned | undefined => {
+export const itemWithout = (item: Pinned, page: string): Pinned | undefined => {
   const next = without(item, page);
   if (!next.rail) return next;
   // A key with nothing to do is none.

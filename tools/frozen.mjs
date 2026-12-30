@@ -2,7 +2,7 @@
 //   node tools/frozen.mjs          says what a file from then could trip over now, and exits 1
 //   node tools/frozen.mjs --write  adds what is new since then, so that it can't be taken back either. A release does that
 // What a field means is nothing this can see. The files in tests/fixtures/frozen of sidegrid-formats are read again by each version too.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 
 const NOW = "crates/sidegrid-formats/src/generated/schema.json";
 const THEN = "schemas/frozen.json";
@@ -133,7 +133,9 @@ export function broken(then, now, names, isSaid = false) {
     for (const key of HIGHEST)
       if (after[key] !== undefined && !(before[key] <= after[key]))
         wrong.push(`${at}: ${key} was ${before[key] ?? "not there"}, is ${after[key]}`);
-    if (after.pattern && after.pattern !== before.pattern) wrong.push(`${at}: the pattern is another one`);
+    // The same, or empty: that takes all it took.
+    if (after.pattern && ![before.pattern, `^$|${before.pattern}`].includes(after.pattern))
+      wrong.push(`${at}: the pattern is another one`);
     if (after.uniqueItems && !before.uniqueItems) wrong.push(`${at}: the same can't be in it twice now`);
     return wrong;
   }
@@ -197,7 +199,7 @@ const read = (file) => bare(JSON.parse(readFileSync(file, "utf8")).$defs);
 
 if (import.meta.main) {
   const now = read(NOW);
-  const then = existsSync(THEN) ? read(THEN) : now;
+  const then = read(THEN);
   const wrong = [...broken(then, now, READ), ...broken(then, now, SAID, true)];
   for (const line of wrong) console.error(line);
   if (wrong.length > 0) {

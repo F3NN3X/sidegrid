@@ -381,7 +381,7 @@ function pastOf(own: readonly Lying[], go: Point): Partial<Point> {
 
 /** Several cards so many cells further, as they lie to each other. They stop at the edges of the page. */
 export function dropAll(ground: Ground, ids: readonly string[], by: Point): AllLand {
-  const { cards, pinned } = ground;
+  const { cards, pinned, why = PINNED } = ground;
   const own = cards.filter(({ id }) => ids.includes(id));
   const others = cards.filter(({ id }) => !ids.includes(id));
   const go = {
@@ -391,7 +391,7 @@ export function dropAll(ground: Ground, ids: readonly string[], by: Point): AllL
   const to = own.map(({ id, at }) => ({ id, at: goneBy(at, go) }));
   const no = (why: string): AllLand => ({ kind: "no", to, why });
   if (own.some((one) => one.isLocked)) return no("One of them is locked");
-  if (pinned.some((one) => to.some(({ at }) => meets(one, at)))) return no("Blocked by a pinned item");
+  if (pinned.some((one) => to.some(({ at }) => meets(one, at)))) return no(why);
   const inWay = others.filter((one) => to.some(({ at }) => meets(one.at, at)));
   if (inWay.some((one) => one.isLocked)) return no("Blocked by a locked widget");
   const rest = others.filter((one) => !inWay.includes(one));
