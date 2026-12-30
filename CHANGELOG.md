@@ -2,6 +2,7 @@
 
 ## Next
 
+- The **Web page** widget can have a **Reload button**: turn it on in its settings when something on a page stops by itself, such as a video. In Sidegrid's own browser it loads the page that is open there, and you stay signed in.
 - Sidegrid remembers how your monitors are arranged: which are on, where each one is, its size, refresh rate and rotation. Put an arrangement back in Screens, or with a step of a scene. Every monitor then asks **Keep this?**, and without an answer all is as before after 15 seconds. Turn on **Let scenes change monitors and wallpaper** in Settings › Safety first.
 - A scene can set Windows' wallpaper to a picture of your library, and **Back** brings the old one. Turn on **Let scenes change monitors and wallpaper** in Settings › Safety first. While a slideshow, Windows Spotlight, a plain color or a wallpaper app is on, nothing changes and the scene says why.
 - Scenes can go back: **Back**, in the widget **Scenes** and in Studio, puts volume, mute, output, microphone, page, screen and lights as they were before the scene. What you changed since stays as it is, and the scene says what didn't go back. Each step of a scene now says whether it can. Any button can do it with **Go back from a scene**.

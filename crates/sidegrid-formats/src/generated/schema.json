@@ -13277,6 +13277,17 @@
           ],
           "description": "A button on it that has the card fill the display, or a setting that says so. The page isn't loaded again for it, and gets no more rights. Left out: false."
         },
+        "reload": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "A button on it that loads the page again, or a setting that says so. With keep it is the page that is open there, otherwise the address of the card. Left out: false."
+        },
         "fullMinutes": {
           "anyOf": [
             {

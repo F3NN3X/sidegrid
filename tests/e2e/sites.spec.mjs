@@ -13,7 +13,7 @@ const alert = {
 const how = (how) => ({ do: "made.good", with: { how } });
 
 /** `answers`: how the site is, as the app says it. Without it the page is in a browser. */
-async function opened(page, answers) {
+async function opened(page, answers, more) {
   const site = createServer((_, answer) =>
     answer.writeHead(200, { "content-type": "text/html" }).end("<!doctype html>Closed frame"),
   );
@@ -37,7 +37,7 @@ async function opened(page, answers) {
       ],
     },
     widgets: {
-      "mine/web": widget({ web: `${origin}/`, keep: true, full: true, zoom: 50 }),
+      "mine/web": widget({ web: `${origin}/`, keep: true, full: true, zoom: 50, ...more }),
       "mine/plain": widget({ text: "Plain" }),
     },
     known: {},
@@ -267,5 +267,56 @@ test("where a site can't be kept the card says so", async ({ page, browser }) =>
   } finally {
     await other.remove();
     await around.close();
+  }
+});
+
+test("a page that stopped by itself is loaded again by its button, also on a small card and in full screen", async ({
+  page,
+}) => {
+  const own = await opened(page, isThere, { reload: true });
+  const button = page.getByRole("button", { name: "Load again" });
+  const overlaps = async () => {
+    const [a, b] = [await button.boundingBox(), await page.getByRole("button", { name: /full screen/i }).boundingBox()];
+    return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+  };
+  const middle = async () => {
+    const { x, y, width, height } = await button.boundingBox();
+    return [x + width / 2, y + height / 2 + 4];
+  };
+  const spot = { page: "one", card: "web" };
+  try {
+    await isOpen(page);
+    expect(await overlaps()).toBe(false);
+    expect((await own.solid(await middle()))[0]).toBeGreaterThan(0);
+    own.app.answers = { is: "waits", refused: null };
+    await button.click();
+    await expect.poll(() => own.app.again).toEqual([spot]);
+    await isShut(page);
+    own.app.answers = isThere;
+    await isOpen(page);
+    await page.locator(".grow").click();
+    await expect.poll(() => own.app.places.at(-1)[0].at[2]).toBeGreaterThan(780);
+    await isOpen(page);
+    expect(await overlaps()).toBe(false);
+    await page.waitForTimeout(500);
+    await button.click();
+    await expect.poll(() => own.app.again).toEqual([spot, spot]);
+    await page.getByRole("button", { name: "Exit full screen" }).click();
+    await page.setViewportSize({ width: 240, height: 120 });
+    await isOpen(page);
+    expect(await overlaps()).toBe(false);
+    // Where nothing draws it any more the button is in the middle, and there is only that one.
+    own.app.answers = { is: "ended", refused: null };
+    await expect(page.getByText("This page stopped.")).toBeVisible();
+    await expect(button).toHaveCount(1);
+    // As every other web page it is a frame, which begins at its address again.
+    own.app.answers = { is: "no", refused: null };
+    await page.setViewportSize({ width: 800, height: 400 });
+    const site = page.frameLocator(".web iframe").locator("html");
+    await site.evaluate(() => Object.assign(window, { isOld: true }));
+    await button.click();
+    await expect.poll(() => site.evaluate(() => window.isOld)).toBe(undefined);
+  } finally {
+    await own.remove();
   }
 });

@@ -22,7 +22,7 @@ export interface Kept {
   is: SiteIs;
   /** What it didn't get just now. */
   refused?: string;
-  /** Loads it again. Only one that ended has this. */
+  /** Loads it again. */
   again?: () => void;
 }
 
@@ -44,9 +44,7 @@ export function Site({ sites, told }: { sites: Sites; told: (kept: Kept) => void
     const { current } = node;
     if (!current) return;
     const again = () => sites.again(current);
-    return sites.keep(current, (is, refused) =>
-      told({ is, refused: refused && REFUSED[refused], again: is === "ended" ? again : undefined }),
-    );
+    return sites.keep(current, (is, refused) => told({ is, refused: refused && REFUSED[refused], again }));
   }, [sites, told]);
   return <div className="site" ref={node} />;
 }
