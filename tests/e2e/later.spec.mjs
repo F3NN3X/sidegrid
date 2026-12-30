@@ -39,6 +39,7 @@ test("what the server has to say is seen in the settings and in the studio, and 
   writeFileSync(pathOf("packages/.sidegrid/installed.json"), "{");
   const token = await open();
   await expect(page.getByRole("alert")).toContainText(say);
+  await page.getByText("couldn't use a file").click();
   await expect(page.getByRole("listitem").filter({ hasText: "packages/.sidegrid/installed.json" })).toContainText(
     /It can't be read\.\s*Now in state\/set-aside\//,
   );
