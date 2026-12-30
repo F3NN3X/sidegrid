@@ -74,16 +74,16 @@ function partsOfRust() {
 }
 
 /**
- * The browser tests, shared out by how long each file takes, in seconds. Playwright deals them by their number, and then one machine had five
+ * The browser tests, shared out by how long each file takes on GitHub, in seconds. Playwright deals them by their number, and then one machine had five
  * minutes to do and another half a minute. What isn't named takes about 8. A number that is old only makes a part longer than it had to be.
  */
 // biome-ignore format: a table
 const SECONDS = {
-  "picture-themes": 200, "picture": 130, "touch-setup": 132, "effects": 121, "touch": 75, "panel": 62, "themes": 47,
-  "sources": 37, "moves": 30, "outside": 29, "sites": 28, "around": 27, "studio": 27,
-  "displays": 25, "builder": 24, "picture-command": 23, "engine": 22, "taken": 21, "frame-touch": 19,
-  "rows": 19, "packages": 17, "settings": 17, "connections": 15, "shared": 14, "scripts": 14,
-  "editors": 14, "widgets": 13, "theme": 13, "scenes": 12,
+  "picture-themes": 289, "picture": 159, "touch-setup": 142, "effects": 140, "touch": 77, "panel": 63, "themes": 59,
+  "picture-command": 44, "sources": 38, "builder": 37, "packages": 34, "moves": 33, "sites": 33, "outside": 31,
+  "displays": 30, "studio": 30, "shared": 29, "engine": 27, "taken": 26, "rows": 25, "widgets": 23,
+  "frame-touch": 23, "settings": 22, "editors": 21, "shown-twice": 19, "connections": 18, "scripts": 17, "first-run": 17,
+  "around": 16, "theme": 16, "scenes": 14, "programs": 12, "try": 12,
 };
 function browserFiles(part, of) {
   const files = readdirSync("tests/e2e").filter((file) => file.includes(".spec."));
@@ -118,7 +118,7 @@ if (part && only === "rust") {
     process.exit(1);
   }
   // Half of the processor otherwise, as cargo builds beside the tests. With everything built they get all of it.
-  const workers = process.env.SIDEGRID_BUILT ? " --workers=4 --reporter=list" : "";
+  const workers = process.env.SIDEGRID_BUILT ? " --workers=4" : "";
   ROWS.browser = [
     ["browser", `npx playwright test ${browserFiles(...part.split("/").map(Number)).join(" ")}${workers}`],
   ];
