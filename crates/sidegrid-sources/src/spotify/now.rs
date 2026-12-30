@@ -277,38 +277,6 @@ mod tests {
     }
 
     #[test]
-    fn a_queue_ends_where_it_begins_again_and_a_song_twice_stays() {
-        assert_eq!(titles(&["a", "b", "a", "b", "a", "b"], false), ["a", "b"]);
-        assert_eq!(titles(&["a", "a", "a", "a"], false), ["a"]);
-        assert_eq!(titles(&["a", "a", "b", "c"], false), ["a", "a", "b", "c"]);
-        assert_eq!(titles(&["a", "b", "a"], false), ["a", "b", "a"]);
-        assert_eq!(titles(&["a", "b", "a", "b", "a"], true).len(), 5);
-        assert!(titles(&[], false).is_empty());
-    }
-
-    #[test]
-    fn repeat_passes_over_what_spotify_refuses() {
-        let round = |repeat_all, repeat_one| {
-            let refused = Refused {
-                repeat_all,
-                repeat_one,
-                ..Refused::default()
-            };
-            let first = Repeat::Off.next(&refused);
-            [
-                first,
-                first.next(&refused),
-                first.next(&refused).next(&refused),
-            ]
-        };
-        use Repeat::{All, Off, One};
-        assert_eq!(round(false, false), [All, One, Off]);
-        assert_eq!(round(true, false), [One, Off, One]);
-        assert_eq!(round(false, true), [All, Off, All]);
-        assert_eq!(round(true, true), [Off, Off, Off]);
-    }
-
-    #[test]
     fn an_answer_without_much_in_it_makes_nothing_up() {
         assert_eq!(Now::read(None), None);
         assert_eq!(

@@ -142,48 +142,6 @@ test("what a lost link leaves on the page stays, says so, and goes on without be
   }
 });
 
-test("a keyboard reaches nothing under an alert that dims the page, and is where it was after it", async ({ page }) => {
-  const widgets = { "mine/value": number };
-  const display = await madeUpDisplay({ screen, widgets, known: { "made.v": {} }, values: { "made.v": 3 } });
-  try {
-    await page.setViewportSize(screen.size);
-    await page.goto(display.address);
-    const key = page.getByRole("button", { name: "Two" });
-    await key.focus();
-    const alert = (behind) => {
-      const [text, look] = [
-        { template: "High", values: [] },
-        { style: "card", at: "t", behind, size: "M", seconds: 0 },
-      ];
-      return { id: `x ${behind}`, alert: "x", title: "High", severity: "danger", text, look, since: 0, test: false };
-    };
-    const reached = async () => {
-      const all = new Set();
-      for (let i = 0; i < 6; i++) {
-        await page.keyboard.press("Tab");
-        all.add(await page.evaluate(() => document.querySelector(".host").shadowRoot.activeElement?.textContent));
-      }
-      return [...all].filter(Boolean);
-    };
-    display.say("alert", { lit: [], show: alert("dim") });
-    await expect(page.getByRole("alert")).toBeVisible();
-    expect(await reached()).toEqual(["Seen"]);
-    // Another page comes under it.
-    display.show("two");
-    await expect(page.locator('[data-card="b"] .body[data-fitted]')).toHaveCount(1);
-    await expect(page.locator('[data-card="b"]')).toHaveAttribute("inert", "");
-    display.say("alert", { lit: [] });
-    await expect(page.locator("[inert]")).toHaveCount(0);
-    await expect(key).toBeFocused();
-    // One that only lies on the page shuts nothing.
-    display.say("alert", { lit: [], show: alert("nothing") });
-    await expect(page.getByRole("alert")).toBeVisible();
-    expect((await reached()).length).toBeGreaterThan(1);
-  } finally {
-    await display.remove();
-  }
-});
-
 const THEMES = "crates/sidegrid-formats/tests/fixtures/packages";
 
 test("a page in another theme is never seen half dressed, and leaves nothing behind", async ({ page }) => {

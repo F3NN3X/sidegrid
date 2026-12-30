@@ -1,5 +1,5 @@
 //! A script from a stranger breaks every limit it can, and the next call still works.
-mod common;
+use crate::common;
 
 use serde_json::{Value, json};
 use sidegrid_scripts::{Extras, Helper, Limits, Script, Trouble};

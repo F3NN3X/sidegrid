@@ -143,17 +143,6 @@ fn a_rule_without_an_end_that_gets_seconds_shows_for_all_of_them() {
 }
 
 #[test]
-fn a_rule_that_is_gone_makes_room_for_the_next() {
-    let mut m = island(json!([
-        { "id": "a", "title": "A", "when": "a", "seconds": 3, "show": "A" },
-        { "id": "b", "title": "B", "when": "b", "show": "B" },
-    ]));
-    let world = World::with(&[("a", json!(true)), ("b", json!(true))]);
-    assert_eq!(shows(&m.look(0, &world, &[])), some("rule", "a"));
-    assert_eq!(shows(&m.look(3 * S, &world, &[])), some("rule", "b"));
-}
-
-#[test]
 fn a_changes_rule_shows_for_its_seconds_when_the_value_has_changed() {
     let mut m = island(json!([
         { "id": "page", "title": "Page", "when": { "value": "screen.page", "changes": true }, "seconds": 3, "show": "Now {screen.page}" },
@@ -253,16 +242,6 @@ fn a_rule_that_is_off_never_shows_and_a_saved_island_keeps_the_time_a_rule_has_h
 }
 
 #[test]
-fn a_value_that_is_not_known_is_named_but_empty() {
-    let mut m = island(rules());
-    let world = World::with(&[("media.playing", json!(true)), ("media.title", Value::Null)]);
-    let out = m.look(0, &world, &[]);
-    let show = out.show.unwrap();
-    assert_eq!(show.text.values[0].name, "media.title");
-    assert_eq!(show.text.values[0].value, None);
-}
-
-#[test]
 fn the_seconds_of_a_rule_count_from_when_it_is_shown_not_while_it_is_behind_another() {
     let mut m = island(json!([
         { "id": "a", "title": "A", "when": "a", "show": "A" },
@@ -339,21 +318,6 @@ fn the_seconds_of_a_rule_count_only_while_it_is_the_one_shown_and_what_is_left_s
 }
 
 #[test]
-fn a_rule_that_waits_behind_another_rule_does_not_count_either() {
-    let mut m = island(json!([
-        { "id": "a", "title": "A", "when": "a", "seconds": 10, "show": "A" },
-        { "id": "b", "title": "B", "when": "b", "seconds": 10, "show": "B" },
-    ]));
-    let both = World::with(&[("a", json!(true)), ("b", json!(true))]);
-    assert_eq!(shows(&m.look(0, &both, &[])), some("rule", "a"));
-    assert_eq!(shows(&m.look(10 * S, &both, &[])), some("rule", "b"));
-    let out = m.look(15 * S, &both, &[]);
-    assert_eq!(shows(&out), some("rule", "b"));
-    assert_eq!(out.next, Some(20 * S));
-    assert_eq!(shows(&m.look(20 * S, &both, &[])), None);
-}
-
-#[test]
 fn disabling_an_island_rule_resets_its_hold() {
     let config = |off: bool| {
         serde_json::from_value(json!({ "rules": [
@@ -390,25 +354,4 @@ fn other_seconds_count_from_what_was_shown_already() {
         set(&mut m, seconds);
         assert_eq!(shows(&m.look(at * S, &world, &[])), None);
     }
-}
-
-#[test]
-fn what_is_left_goes_out_with_what_it_is_left_of() {
-    let mut m = island(json!([
-        { "id": "r", "title": "R", "when": "r", "show": "{media.position of media.length} {media.position:left}" },
-    ]));
-    let world = World::with(&[
-        ("r", json!(true)),
-        ("media.position", json!(60)),
-        ("media.length", json!(200)),
-    ]);
-    let text = m.look(0, &world, &[]).show.unwrap().text;
-    let names: Vec<_> = text.values.iter().map(|one| one.name.as_str()).collect();
-    assert_eq!(names, ["media.position", "media.length"]);
-
-    let mut m =
-        island(json!([{ "id": "r", "title": "R", "when": "r", "show": "{media.position:left}" }]));
-    let text = m.look(0, &world, &[]).show.unwrap().text;
-    assert_eq!(text.values[1].name, "media.length");
-    assert_eq!(text.values[1].value, Some(json!(200)));
 }

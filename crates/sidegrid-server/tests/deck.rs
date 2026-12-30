@@ -1,7 +1,6 @@
 //! The Stream Deck from pairing to a finger on a display, with a stand-in for the app: nothing here reaches the one on this PC.
-#[path = "support/studio.rs"]
-mod studio;
-mod support;
+use crate::studio;
+use crate::support;
 
 use serde_json::{Value, json};
 use sidegrid_server::connections::Saved;
@@ -13,16 +12,6 @@ use std::path::Path;
 use std::sync::Arc;
 use studio::{STAND_IN, Studio, which, with};
 use support::{Page, told};
-
-/// Not a test: the server itself, in a process that asks nobody on the internet. The tests start it.
-#[test]
-fn the_server_with_a_stand_in() {
-    let Ok(at) = std::env::var(STAND_IN) else {
-        return;
-    };
-    sidegrid_sources::stand_in(at.parse().expect("an address"));
-    let _ = sidegrid_server::serve::run(None);
-}
 
 /// The app, on a thread of its own.
 fn app() -> (Arc<App>, SocketAddr) {

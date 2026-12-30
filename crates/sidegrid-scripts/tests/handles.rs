@@ -1,6 +1,6 @@
 //! Helpers that start and stop leave nothing open here. Alone in its file: it counts the handles of the whole program.
 #![cfg(windows)]
-mod common;
+use crate::common;
 
 use common::helper;
 use sidegrid_scripts::{Helper, Limits, Script, probe};

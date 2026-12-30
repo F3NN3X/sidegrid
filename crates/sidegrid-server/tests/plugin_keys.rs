@@ -1,10 +1,8 @@
 //! What a plugin must never have, or not any longer: a key at another address, a key in an answer, and a picture of a connection that is
 //! off or of a screen that is gone.
-#[path = "support/plugin_stand_ins.rs"]
-mod plugin_stand_ins;
-#[path = "support/studio.rs"]
-mod studio;
-mod support;
+use crate::plugin_stand_ins;
+use crate::studio;
+use crate::support;
 
 use plugin_stand_ins::{Made, StandIn, file_of, install, no, plugin, yes};
 use serde_json::{Value, json};
@@ -18,16 +16,6 @@ use std::time::Duration;
 use studio::{STAND_IN, Studio};
 
 const KEY: &str = "box-key-that-stays-4471";
-
-/// Not a test: the server itself, in a process that asks the stand-in instead of the internet. The tests start it.
-#[test]
-fn the_server_with_a_stand_in() {
-    let Ok(at) = std::env::var(STAND_IN) else {
-        return;
-    };
-    sidegrid_sources::stand_in(at.parse().expect("an address"));
-    let _ = sidegrid_server::serve::run(None);
-}
 
 /// Lets a moment go by in which something would have happened that must not.
 fn a_while() {

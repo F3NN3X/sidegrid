@@ -1,5 +1,5 @@
 //! The library: nothing of the user's is lost, no file does more than be looked at, and a display gets only what its screen names.
-mod support;
+use crate::support;
 
 use image::codecs::png::PngEncoder;
 use image::{DynamicImage, ImageEncoder, ImageFormat, Rgb, RgbImage, Rgba, RgbaImage};

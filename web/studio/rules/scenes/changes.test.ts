@@ -3,7 +3,7 @@ import itself from "../../../../tests/cases/by-itself.json";
 import cases from "../../../../tests/cases/goes-back.json";
 import type { Action, Scene, Scenes } from "../../../formats/types.ts";
 import { notByItself } from "../../pick/action/itself.ts";
-import { addScene, addStep, idOf, muting, NONE, onScene, onWhen, pagesOf, waiting } from "./changes.ts";
+import { addScene, addStep, idOf, muting, NONE, onScene, onWhen, waiting } from "./changes.ts";
 import { goesBack } from "./goes-back.ts";
 
 it("a scene is made with an id of its own, and its steps are added", () => {
@@ -46,18 +46,4 @@ it("a step never waits longer than the file can have", () => {
   expect(waiting(scene, 5, 30).wait).toBe(10);
   expect(waiting({ ...scene, steps: [step(3)] } as Scene, 0, 90).wait).toBe(60);
   expect(waiting(scene, 5, 0)).not.toHaveProperty("wait");
-});
-
-it("a page of several screens is there once, and says where it is", () => {
-  const doc = (title: string, ...ids: string[]) => ({ title, pages: ids.map((id) => ({ id, title: id })) });
-  const all = [
-    { name: "mine/desk", doc: doc("Desk", "main", "music") },
-    { name: "mine/wall", doc: doc("Wall", "main") },
-    { name: "sidegrid/starter", doc: doc("Starter", "pc") },
-  ];
-  const screens = new Map(all.map((one) => [one.name, one])) as unknown as Parameters<typeof pagesOf>[0];
-  expect(pagesOf(screens)).toEqual([
-    { id: "main", title: "main (Desk, Wall)" },
-    { id: "music", title: "music (Desk)" },
-  ]);
 });

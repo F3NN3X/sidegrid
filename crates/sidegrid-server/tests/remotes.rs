@@ -1,5 +1,5 @@
 //! What a remote can do and what it is told, as it asks over the network, and that it costs the displays nothing.
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use sidegrid_formats::types;

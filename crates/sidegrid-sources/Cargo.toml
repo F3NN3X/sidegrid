@@ -3,6 +3,8 @@ name = "sidegrid-sources"
 version = "2026.1230.5"
 edition = "2024"
 publish = false
+# One program for all of them: tests/all.rs.
+autotests = false
 
 [lib]
 name = "sidegrid_sources"
@@ -73,6 +75,10 @@ name = "codex"
 [[example]]
 name = "stream-deck"
 required-features = ["stand-in-program"]
+
+[[test]]
+name = "sources"
+path = "tests/all.rs"
 
 [lints]
 workspace = true

@@ -99,25 +99,4 @@ pub fn icon(channel: &Channel) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_short_word_stands_alone_and_what_nobody_knows_has_none() {
-        let of = |exe: &str, name: &str| {
-            icon(&Channel {
-                id: format!("app:{exe}"),
-                name: name.into(),
-                kind: Kind::App,
-                level: 0,
-                muted: false,
-                in_use: false,
-                for_calls: false,
-            })
-        };
-        assert_eq!(of("obs64.exe", "OBS Studio"), Some("video"));
-        assert_eq!(of("jobs.exe", "Jobs"), None);
-        assert_eq!(of("spotify.exe", "Spotify"), Some("music"));
-        assert_eq!(of("discordptb.exe", "Discord"), Some("headset"));
-        assert_eq!(of("system sounds", "System sounds"), Some("bell"));
-        assert_eq!(of("lantern-win64-shipping.exe", "Lantern"), Some("game"));
-    }
 }

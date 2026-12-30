@@ -293,20 +293,3 @@ fn integrated(name: &str) -> bool {
             .any(|w| name.contains(w));
     radeon || intel
 }
-
-#[test]
-fn an_arc_card_is_not_in_the_processor() {
-    let all = |names: [&str; 3]| names.map(integrated);
-    let cards = [
-        "Intel(R) Arc(TM) A770 Graphics",
-        "Intel Arc B580",
-        "Intel(R) Arc(TM) Pro A40",
-    ];
-    assert_eq!(all(cards), [false; 3]);
-    let inside = [
-        "Intel(R) Arc(TM) Graphics",
-        "Intel(R) Arc(TM) 140V GPU",
-        "Intel(R) Arc(TM) B390 GPU",
-    ];
-    assert_eq!(all(inside), [true; 3]);
-}

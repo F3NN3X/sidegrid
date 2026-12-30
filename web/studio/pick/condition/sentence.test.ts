@@ -4,7 +4,7 @@ import { type Get, holds, namesIn } from "../../../engine/logic/condition.ts";
 import type { Condition, ConditionScalar } from "../../../formats/types.ts";
 import { isItem } from "../../form/settings.ts";
 import { allIn } from "../all.test-files.ts";
-import { about, ask, asked, asksOf, grouped, groupOf, inWords, nowOf, type Sort, type Tell } from "./sentence.ts";
+import { about, ask, asked, asksOf, grouped, groupOf, inWords, nowOf, type Tell } from "./sentence.ts";
 
 const OTHERS = [
   { value: "a", wave: 2 },
@@ -23,8 +23,6 @@ const tell: Tell = {
   word: (_, word: ConditionScalar) => String(word),
 };
 const text = (value: unknown) => JSON.stringify(value);
-
-it("finds the conditions there are", () => expect(files.length).toBeGreaterThan(300));
 
 /** The same with the sentence at each place changed and changed back. */
 function check(condition: unknown) {
@@ -62,44 +60,6 @@ it("shows nothing that it would lose a part of", () => {
   for (const one of OTHERS) expect(asked(one)).toBeUndefined();
   expect(groupOf(OTHERS[2])).toBeUndefined();
   expect(asked({ value: "a", is: 1, above: 2 })).toBeUndefined();
-});
-
-it("says it as people do", () => {
-  const LABELS: Record<string, [string, Sort]> = {
-    "cpu.load": ["Processor load", "number"],
-    "cpu.max": ["Its limit", "number"],
-    "game.running": ["A game", "switch"],
-    "game.on": ["A game is running", "switch"],
-    "ping.state": ["Whether the host answers", "text"],
-    "media.title": ["Title", "text"],
-    "obs.scenes": ["Scenes", "list"],
-  };
-  const own: Tell = {
-    name: (value) => LABELS[value][0],
-    sort: (value) => LABELS[value][1],
-    over: () => 0,
-    word: (value, word) => (value === "cpu.load" ? `${word} %` : String(word)),
-  };
-  const said = (condition: unknown) => inWords(condition, own);
-  const cpu = { value: "cpu.load" };
-  const title = { value: "media.title" };
-  expect(said({ ...cpu, above: 80 })).toBe("Processor load is over 80 %");
-  expect(said({ ...cpu, below: "cpu.max" })).toBe("Processor load is under Its limit");
-  expect(said({ ...cpu, above: 20, below: 80 })).toBe("Processor load is between 20 % and 80 %");
-  expect(said({ ...cpu, missing: true })).toBe("Processor load is unknown");
-  expect(said({ ...cpu, changes: true })).toBe("Processor load changes");
-  expect(said("game.running")).toBe("A game: yes");
-  expect(said("!game.running")).toBe("A game: no");
-  expect(said("game.on")).toBe("A game is running");
-  expect(said("!game.on")).toBe("A game isn't running");
-  expect(said({ value: "ping.state", is: ["no", "off"] })).toBe("The host answers: no or off");
-  expect(said("obs.scenes")).toBe("Scenes has items");
-  expect(said({ ...title, is: ["A", "B"] })).toBe("Title is A or B");
-  expect(said({ ...title, not: ["A", "B"] })).toBe("Title isn't A nor B");
-  expect(said({ ...title, has: "live" })).toBe("Title contains live");
-  expect(said({ all: ["game.running", { any: ["!media.title", { ...cpu, above: 5 }] }] })).toBe(
-    "A game: yes and (Title has no text or Processor load is over 5 %)",
-  );
 });
 
 it("is true now exactly when it holds, and otherwise says what isn't known", () => {

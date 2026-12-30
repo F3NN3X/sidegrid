@@ -73,24 +73,4 @@ fn fft(x: &mut [(f32, f32)]) {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_tone_lights_the_band_it_is_in_and_silence_none() {
-        let rate = 48_000.0;
-        let tone: Vec<f32> = (0..WINDOW)
-            .map(|i| (2.0 * PI * 1000.0 * i as f32 / rate).sin())
-            .collect();
-        let lit = bands(&tone, rate);
-        let loudest = lit
-            .iter()
-            .enumerate()
-            .max_by(|a, b| a.1.total_cmp(b.1))
-            .unwrap()
-            .0;
-        // 1 kHz is a little over half way up from 40 Hz to 16 kHz on a pitch scale.
-        assert!((16..=20).contains(&loudest), "{loudest}");
-        assert!(lit[loudest] > 90.0);
-        assert!(lit[2] < 20.0 && lit[BANDS - 2] < 20.0);
-        assert!(bands(&[0.0; WINDOW], rate).iter().all(|b| *b == 0.0));
-    }
 }

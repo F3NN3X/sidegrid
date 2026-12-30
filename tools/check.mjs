@@ -4,7 +4,7 @@
 // has a machine of its own. The browser run has several: `npm run check -- browser 2/4` is the second quarter of it. And so has Rust, with
 // a name for each: `npm run check -- rust lint`.
 import { spawn } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 
 const ROWS = {
   web: [
@@ -26,32 +26,27 @@ const ROWS = {
   ],
 };
 
-/** The names of the files with tests that the crates have, each a program of its own. */
-const testsIn = (crates) =>
-  crates
-    .map((crate) => `crates/${crate}/tests`)
-    .filter((folder) => existsSync(folder))
-    .flatMap((folder) => readdirSync(folder).filter((file) => file.endsWith(".rs")))
-    .map((file) => ` --test ${file.slice(0, -3)}`);
-
 /**
- * The same steps of Rust, shared out. The files with tests of the server take longer than all the others, so they are dealt in two. Each part
- * names the whole workspace: then all are built with the same features, and use the same cache.
+ * The tests that see a crate from outside are one program: tests/all.rs names each file. One that it doesn't name would never run, and nothing
+ * else would say so.
  */
+const forgotten = readdirSync("crates")
+  .map((crate) => `crates/${crate}/tests`)
+  .filter((folder) => existsSync(`${folder}/all.rs`))
+  .flatMap((folder) => {
+    const all = readFileSync(`${folder}/all.rs`, "utf8");
+    const files = readdirSync(folder).filter((file) => file.endsWith(".rs") && file !== "all.rs");
+    return files.filter((file) => !all.includes(`mod ${file.slice(0, -3)};`)).map((file) => `${folder}/${file}`);
+  });
+if (forgotten.length) {
+  console.error(`These tests never run, as tests/all.rs beside them doesn't name them: ${forgotten.join(", ")}.`);
+  process.exit(1);
+}
+
+/** The same steps of Rust, shared out: what only looks at the code, and what runs. */
 function partsOfRust() {
-  const server = testsIn(["sidegrid-server"]);
-  const others = testsIn(readdirSync("crates").filter((crate) => crate !== "sidegrid-server"));
-  // What the tests start. A run of all tests builds these by itself.
-  const programs =
-    "cargo build --workspace --locked --quiet --bin sidegrid-script-helper --bin sidegrid-hook --example started --example looked_at --example codex";
-  const tests = (which) => [["rust tests", `${programs} && cargo test --workspace --locked --quiet${which.join("")}`]];
-  const [format, lint, , packages] = ROWS.rust;
-  return {
-    lint: [format, lint, packages],
-    others: [...tests([" --lib --bins", ...others]), ["rust docs", "cargo test --workspace --locked --quiet --doc"]],
-    "server-1": tests(server.filter((_, at) => at % 2 === 0)),
-    "server-2": tests(server.filter((_, at) => at % 2 === 1)),
-  };
+  const [format, lint, tests, packages] = ROWS.rust;
+  return { lint: [format, lint, packages], tests: [tests] };
 }
 
 const [only, part] = process.argv.slice(2);

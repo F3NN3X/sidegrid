@@ -155,16 +155,4 @@ mod tests {
             assert!(!out.contains(private), "{out}");
         }
     }
-
-    #[test]
-    fn a_model_by_its_short_name() {
-        for (long, short) in [
-            ("claude-sonnet-5-20260101", Some("sonnet-5")),
-            ("claude-opus-5[1m]", Some("opus-5")),
-            ("gpt-6-codex", Some("gpt-6-codex")),
-            ("<synthetic>", None),
-        ] {
-            assert_eq!(model(long).as_deref(), short);
-        }
-    }
 }

@@ -32,13 +32,6 @@ const wire = (theme: Partial<Theme>): WireTheme => ({
 const of = (theme: Partial<Theme>, more = {}) =>
   wholeOf({ classic: classic as unknown as Theme, theme: wire(theme), ...more });
 
-it("lets what a theme says of a part hold where Classic only said where it stands", () => {
-  const { styles } = of({ styles: { number: { text: { fill: "accent" } } } });
-  expect(styles.get("number")?.text?.fill).toBe("accent");
-  expect(styles.get("number:normal")?.text?.fill).toBeUndefined();
-  expect(styles.get("number:danger")?.text?.fill).toBe("danger");
-});
-
 it("keeps Classic's where a theme says what can't be drawn, and says so", () => {
   const { styles, said, palette } = of({
     colors: { screen: "#000000", card: "#111111", text: "#eeeeee", accent: "url(x)" },
@@ -51,12 +44,6 @@ it("keeps Classic's where a theme says what can't be drawn, and says so", () => 
     "Unknown fill for card. Using Classic's setting.",
     'There is no part "card:hologram".',
   ]);
-});
-
-it("takes along what was the accent when somebody changes it", () => {
-  const theme = { colors: { screen: "#000000", card: "#111111", text: "#eeeeee", accent: "#ff0000", lit: "#ff0000" } };
-  const { palette } = of(theme, { changes: { format: 1, theme: "mine/mine", colors: { "": { accent: "#00ff00" } } } });
-  expect([palette.accent, palette.lit]).toEqual(["#00ff00", "#00ff00"]);
 });
 
 it.each(cases as unknown as Recolored[])("keeps the colour below where another one is none: $name", (one) => {

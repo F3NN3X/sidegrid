@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { PACKAGES, wrongWithNights } from "../release/gate.mjs";
-import { failedLines, tell } from "./issue.mjs";
+import { tell } from "./issue.mjs";
 
 const env = {
   GITHUB_REPOSITORY: "o/r",
@@ -97,18 +97,4 @@ test("a red night opens one issue, or writes under the open one, and a green one
   expect(written("success")).toEqual([]);
   // Another's issue is left alone, whatever its title.
   expect(written("success", { number: 4, title: "The night of 2 December failed" })).toEqual([]);
-});
-
-test("what failed is told from the step that failed, without what came before it", () => {
-  const log = [
-    "##[group]Run npm ci",
-    "Error: of an earlier step",
-    "##[group]Run check",
-    "ok",
-    "ERROR visible  a",
-    "more",
-  ];
-  expect(failedLines([...log, "##[error]exit code 1", "Error: after"].join("\n"))).toBe(
-    "ERROR visible  a\nmore\n##[error]exit code 1",
-  );
 });

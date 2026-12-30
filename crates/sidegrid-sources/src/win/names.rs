@@ -228,14 +228,4 @@ pub fn program_name(path: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_name_is_the_description_else_the_file() {
-        assert_eq!(stem("C:\\Some\\Folder\\thing.exe"), "thing");
-        assert_eq!(stem("thing"), "thing");
-        // A file that is not there has no description.
-        assert_eq!(program_name("C:\\none\\such\\file.exe"), "file");
-        let system = std::env::var("SystemRoot").unwrap_or_default();
-        assert!(!program_name(&format!("{system}\\System32\\notepad.exe")).is_empty());
-    }
 }

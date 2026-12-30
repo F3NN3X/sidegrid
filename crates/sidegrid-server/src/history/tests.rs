@@ -400,39 +400,6 @@ fn a_name_that_says_nothing_leaves_and_there_is_an_end_to_them() {
     let _ = fs::remove_dir_all(&root);
 }
 
-/// How large it gets, and how much is written for that: `cargo test -p sidegrid-server --release -- --ignored a_month --nocapture`.
-#[test]
-#[ignore = "it measures"]
-fn a_month_of_forty_five_values() {
-    let root = folder("month");
-    let history = open(&root);
-    let names: Vec<Arc<str>> = (0..45).map(|n| format!("cpu.load{n}").into()).collect();
-    let end = START + 31 * 24 * HOUR;
-    for at in (START..end).step_by(5 * SECOND as usize) {
-        if at % MINUTE == 0 {
-            history.write(at, false);
-        }
-        let number = |n: usize| Some((at / SECOND % 977) as f64 / 7.0 + n as f64);
-        let all = names
-            .iter()
-            .enumerate()
-            .map(|(n, name)| (Arc::clone(name), number(n)));
-        history.record(at, &all.collect::<Vec<_>>());
-    }
-    history.write(end, true);
-    let began = Instant::now();
-    history.read_at("cpu.load7", 24 * HOUR, end, KEEP);
-    println!("a day is read in {:?}", began.elapsed());
-    let began = Instant::now();
-    history.read_at("cpu.load7", 30 * DAY, end, KEEP);
-    println!("a month is read in {:?}", began.elapsed());
-    history.close();
-    let size = fs::metadata(root.join(FILE)).expect("there").len();
-    println!("{size} bytes, process {}", std::process::id());
-    history.close();
-    let _ = fs::remove_dir_all(&root);
-}
-
 #[test]
 fn the_time_above_a_limit_leaves_out_what_nobody_read() {
     let root = folder("above");

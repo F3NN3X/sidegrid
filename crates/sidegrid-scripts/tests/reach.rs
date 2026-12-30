@@ -1,7 +1,7 @@
 //! What a helper that a script has taken over can reach, by having it try. Where it can be had, the same try is made where it
 //! should work, so that a try that is broken does not look like a protection that holds.
 #![cfg(windows)]
-mod common;
+use crate::common;
 
 use common::{PROGRAM, helper};
 use serde_json::{Value, json};

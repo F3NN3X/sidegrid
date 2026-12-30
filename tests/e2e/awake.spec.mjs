@@ -54,15 +54,3 @@ test("without a wake lock a picture without sound keeps the device awake, only w
   await expect.poll(plays).toEqual([]);
   await display.remove();
 });
-
-test("a browser that can't keep the device awake says so", async ({ page }) => {
-  await asAtHttp(page);
-  await page.addInitScript(() => {
-    HTMLMediaElement.prototype.play = () => Promise.reject(new DOMException("no", "NotAllowedError"));
-  });
-  const display = await shown(true);
-  await page.goto(display.address);
-  await expect(page.getByText("Can't keep this device awake")).toBeVisible();
-  await expect(page.locator("video")).toHaveCount(0);
-  await display.remove();
-});

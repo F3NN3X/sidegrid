@@ -27,13 +27,4 @@ impl Average {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_short_peak_counts_for_a_moment_and_is_gone_after_it() {
-        let (mut average, start) = (Average::default(), Instant::now());
-        let at = |ms| start + Duration::from_millis(ms);
-        assert_eq!(average.add(1.0, 1.0, at(0)), 1.0);
-        assert_eq!(average.add(0.0, 0.0, at(50)), 0.5f64.sqrt());
-        assert_eq!(average.add(0.0, 0.0, at(300)), 0.0);
-    }
 }

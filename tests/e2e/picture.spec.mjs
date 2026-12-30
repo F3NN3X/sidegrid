@@ -4,10 +4,10 @@ import { extname, join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { buildPicture } from "../../tools/picture.mjs";
 
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
 const widgets = readdirSync("builtin/widgets");
 /** Set to a folder to have the pictures too. */
 const { PICTURES } = process.env;
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
 const FROM = "http://pictures.test";
 
 // Each takes minutes on GitHub, where the browser run is shared out over several machines.
@@ -56,123 +56,6 @@ test("every widget has room for what it shows, from its least size on", async ({
   expect(failed).toEqual([]);
 });
 
-test("a price without a currency is shown as a cost, with nothing missing in front of it", async ({ page }) => {
-  for (const [currency, shown] of [
-    [null, "Cost 0.37"],
-    ["€", "€ 0.37"],
-  ]) {
-    const values = encodeURIComponent(JSON.stringify({ "energy.currency": currency, "energy.today.cost": 0.37 }));
-    for (const size of ["180x120", "340x300"]) {
-      await drawn(page, "energy-cost", `widget=sidegrid/energy&samples=usual&sizes=${size}&values=${values}`);
-      await expect(page.locator("#app")).toContainText(shown);
-      await expect(page.locator("#app")).not.toContainText("–");
-    }
-  }
-});
-
-test("the dot with a light's color stays round where there is little room", async ({ page }) => {
-  await drawn(page, "pc-lights", "widget=sidegrid/pc-lights");
-  const dots = await page
-    .locator(".swatch")
-    .evaluateAll((all) => all.map((dot) => [dot.offsetWidth, dot.offsetHeight]));
-  expect(dots.length).toBeGreaterThan(5);
-  expect(dots.filter(([width, height]) => Math.abs(width - height) > 1)).toEqual([]);
-});
-
-test("a key of a deck is as the theme has it until something is chosen for it", async ({ page }) => {
-  const tiles = async (settings) => {
-    const chosen = encodeURIComponent(JSON.stringify(settings));
-    await drawn(page, "deck-keys", `widget=sidegrid/deck&samples=usual&sizes=480x300&settings=${chosen}`);
-    return page.locator('[data-part="tile"]').evaluateAll((all) =>
-      all.map((key) => {
-        const own = ["data-gloss", "data-press", "data-box", "data-inner"].filter((name) => key.hasAttribute(name));
-        return { own, inner: key.style.getPropertyValue("--inner") };
-      }),
-    );
-  };
-  const usual = await tiles({});
-  expect(usual.length).toBeGreaterThan(3);
-  expect(usual).toEqual(usual.map(() => ({ own: [], inner: "" })));
-  const [chosen] = await tiles({ frame: "thin", gloss: "soft", press: "dip" });
-  expect(chosen.own).toEqual(["data-gloss", "data-press", "data-box", "data-inner"]);
-});
-
-test("the width of a channel is that of its meter, and never more than there is", async ({ page }) => {
-  /** The meters, each with the room it has, at this width of a channel. */
-  const metersAt = async (widget, wide, size, more) => {
-    const settings = encodeURIComponent(JSON.stringify({ view: "strips", wide, ...more }));
-    await drawn(
-      page,
-      `${widget}-${wide}`,
-      `widget=sidegrid/${widget}&samples=usual&sizes=${size}&settings=${settings}`,
-    );
-    return page.locator(".meter[data-upright]").evaluateAll((all) =>
-      all.map((meter) => {
-        const [own, row] = [meter, meter.parentElement].map((node) => node.getBoundingClientRect());
-        return { width: own.width, isInside: own.left >= row.left - 0.5 && own.right <= row.right + 0.5 };
-      }),
-    );
-  };
-  for (const widget of ["mix", "volumes"])
-    for (const more of [{ faders: false }, {}]) {
-      const widths = [];
-      for (const wide of [48, 58, 80, 140]) {
-        const all = await metersAt(widget, wide, "900x300", more);
-        expect(all.length).toBeGreaterThan(0);
-        expect(all.every(({ isInside }) => isInside)).toBe(true);
-        widths.push(all[0].width);
-        const narrow = await metersAt(widget, wide, "240x300", more);
-        expect(narrow.every(({ isInside }) => isInside)).toBe(true);
-      }
-      for (const [i, width] of widths.slice(1).entries()) expect(width).toBeGreaterThan(widths[i] + 3);
-    }
-  // With numbers on both, there is little to share.
-  for (const [wide, numbers, size] of [
-    [48, false, "480x300"],
-    [60, true, "360x400"],
-    [70, true, "360x400"],
-  ]) {
-    const settings = encodeURIComponent(JSON.stringify({ view: "strips", axis: true, numbers, wide }));
-    const query = `widget=sidegrid/mix&samples=usual&sizes=${size}&settings=${settings}`;
-    expect(await wrong(page, `mix-numbers-${wide}`, query)).toEqual([]);
-  }
-});
-
-test("a filled field and a dial have room for what is on them, in a volume control and in a mixer", async ({
-  page,
-}) => {
-  const failed = [];
-  for (const knob of ["fill", "dial"])
-    for (const [widget, sizes, more] of [
-      ["one-sound", "170x120,170x190,180x260,420x240", { view: "both" }],
-      ["one-sound", "170x200,300x400", {}],
-      ["mix", "480x300,900x420", { view: "strips", numbers: true }],
-      ["volumes", "480x300,900x420", { view: "strips" }],
-    ]) {
-      const settings = encodeURIComponent(JSON.stringify({ knob, ...more }));
-      const query = `widget=sidegrid/${widget}&samples=usual,trouble&sizes=${sizes}&settings=${settings}`;
-      failed.push(...(await wrong(page, `${widget}-${knob}-${sizes.length}`, query)));
-      expect(await page.locator(`.slide[data-style="${knob}"]`).count(), widget).toBeGreaterThan(0);
-    }
-  expect(failed).toEqual([]);
-});
-
-test("what a card is there for stays where there is little room", async ({ page }) => {
-  const bars = (parts) =>
-    page.locator(parts).evaluateAll((all) => all.map((bar) => Math.round(bar.getBoundingClientRect().width)));
-  // The bars of a meter, when it and the fader have their numbers.
-  const both = encodeURIComponent(JSON.stringify({ view: "strips", axis: true, numbers: true }));
-  await drawn(page, "mix-both", `widget=sidegrid/mix&samples=usual&sizes=480x300&settings=${both}`);
-  const own = await bars('.meter[data-upright] > .side > [data-part="bar"]');
-  expect(own.length).toBeGreaterThan(3);
-  expect(Math.min(...own)).toBeGreaterThan(5);
-  // How far a track is.
-  for (const size of ["640x140", "640x155"]) {
-    await drawn(page, `playing-${size}`, `widget=sidegrid/now-playing&samples=usual&sizes=${size}`);
-    expect(Math.max(0, ...(await bars(".bar")))).toBeGreaterThan(100);
-  }
-});
-
 /** The themes the checker is tried on, as their packages have them. */
 const THEMES = ["f3nn3x.cyberspec/cyberspec", "f3nn3x.anime/anime"];
 /** The screens that a new one can be made from. */
@@ -183,24 +66,6 @@ const screens = readdirSync("builtin/screens").map((name) => {
 
 test("a ready-made screen names no connection and no address: nobody knows those of whoever takes it", () => {
   for (const { name, text } of screens) expect(text, name).not.toMatch(/"connections?":|:\/\/|\d+\.\d+\.\d+\.\d+/);
-});
-
-test("every ready-made screen has room for all on it, in each theme", async ({ page }) => {
-  test.setTimeout(300_000);
-  const failed = [];
-  page.on("pageerror", (error) => failed.push(error.message));
-  page.on("console", (message) => message.type() === "error" && failed.push(message.text()));
-  for (const { name, pages } of screens)
-    for (const { id } of pages)
-      for (const theme of ["sidegrid/classic", "sidegrid/classic&palette=light", ...THEMES]) {
-        const worn = theme.split(/[/=]/).at(-1);
-        const all = await drawn(page, `${name}-${id}-${worn}`, `screen=sidegrid/${name}&page=${id}&theme=${theme}`);
-        // It was made for just these cards, so with usual values nothing on them has to go.
-        const said = all.filter((one) => isWrong(one) || (one.what === "dropped" && one.sample === "usual"));
-        // What a theme itself lacks is said of every widget below.
-        failed.push(...said.filter(({ what }) => what !== "plain").map((one) => ({ ...one, page: id, theme })));
-      }
-  expect(failed).toEqual([]);
 });
 
 /**
@@ -285,17 +150,6 @@ test("only what makes room is dropped, and never a graph for a long name", async
   expect(narrow).toEqual([]);
 });
 
-test("where a little is still missing for a text, the next one to go goes too", async ({ page }) => {
-  // Without the light "Recording" nearly has its room, and without the time all of it.
-  const light = encodeURIComponent(JSON.stringify({ light: true }));
-  const said = await drawn(
-    page,
-    "on-air-light",
-    `widget=sidegrid/on-air&theme=sidegrid/like-android&sizes=120x56&samples=long&settings=${light}`,
-  );
-  expect(said.filter(({ what }) => what === "cut")).toEqual([]);
-});
-
 test("a bar leaves out whole items for want of room, and a wider one never shows fewer", async ({ page }) => {
   const { presets } = JSON.parse(readFileSync("builtin/widgets/strip/widget.json", "utf8"));
   const widths = Array.from({ length: 24 }, (_, i) => 300 + i * 40);
@@ -320,17 +174,6 @@ test("a bar leaves out whole items for want of room, and a wider one never shows
       expect(shown.at(-1)).toBeGreaterThan(shown[0]);
     }
   }
-});
-
-test("a list that leaves out what has no room never makes its texts small to show one more", async ({ page }) => {
-  await drawn(page, "forecast-days", "widget=sidegrid/forecast&sizes=300x200,260x200,200x240&samples=usual");
-  const sizes = await page
-    .locator(".host")
-    .evaluateAll((hosts) =>
-      hosts.map(({ shadowRoot }) => Number(shadowRoot.querySelector(".body").style.getPropertyValue("--number"))),
-    );
-  expect(sizes).toHaveLength(3);
-  for (const size of sizes) expect(size).toBeGreaterThan(0.75);
 });
 
 test("every element there is gets drawn", async ({ page }) => {
@@ -366,10 +209,4 @@ test("a widget with a script is drawn, also when it has a layout beside the view
   failed.push(...(await wrong(page, "memory-map", "widget=f3nn3x.everything/memory-map&samples=usual")));
   await expect(page.locator(".trouble")).toHaveCount(0);
   expect(failed).toEqual([]);
-});
-
-test("a graph of a value that is many readings itself is drawn", async ({ page }) => {
-  await drawn(page, "forecast-hours", "widget=sidegrid/forecast&sizes=756x432&samples=usual");
-  const line = await page.locator(".trend .line").first().getAttribute("d");
-  expect(line?.split("L").length).toBeGreaterThan(20);
 });

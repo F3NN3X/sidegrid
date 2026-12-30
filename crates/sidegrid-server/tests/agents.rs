@@ -1,6 +1,6 @@
 //! The coding agents from the switch to an answer, with a user's folder made for the test and what an agent says made up. Nothing here
 //! comes near the agents of this PC: the server gets its folder from the test, and one that gets none reads and writes nothing.
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use sidegrid_agent::{Agent, home, wrap};

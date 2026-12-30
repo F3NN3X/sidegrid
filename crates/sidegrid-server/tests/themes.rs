@@ -1,5 +1,5 @@
 //! A theme as a display is given it: whole, checked again, and nothing in it that could run.
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use sidegrid_formats::types;

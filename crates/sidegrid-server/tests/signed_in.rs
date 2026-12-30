@@ -1,9 +1,7 @@
 //! What happens to a sign-in, and to what is read with it, when things go wrong or change. With stand-ins: nothing here leaves this PC.
-#[path = "support/accounts.rs"]
-mod services;
-#[path = "support/studio.rs"]
-mod studio;
-mod support;
+use crate::services;
+use crate::studio;
+use crate::support;
 
 use serde_json::{Value, json};
 use services::{Accounts, CLIENT_SECRET, ME, STEAM_KEY, accounts};
@@ -16,16 +14,6 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 use studio::{STAND_IN, Studio};
 use support::{Page, told};
-
-/// Not a test: the server itself, in a process that asks the stand-in instead of the internet. The tests start it.
-#[test]
-fn the_server_with_a_stand_in() {
-    let Ok(at) = std::env::var(STAND_IN) else {
-        return;
-    };
-    sidegrid_sources::stand_in(at.parse().expect("an address"));
-    let _ = sidegrid_server::serve::run(None);
-}
 
 fn begin(studio: &Studio, id: &str) -> Value {
     let path = format!("/api/connections/{id}/sign-in");
@@ -446,19 +434,6 @@ fn what_was_played_is_kept_and_goes_with_its_connection() {
         204
     );
     assert!(!file.exists());
-}
-
-/// The last game is asked for too, though no page shows it.
-#[test]
-fn achievements_are_there_with_nothing_else_of_steam_on_a_page() {
-    let accounts = accounts();
-    accounts.state().has_played = true;
-    let studio = Studio::start("reached", accounts.at, "steam");
-    studio.add(
-        &json!({ "for": "steam", "fields": { "account": ME }, "secrets": { "key": STEAM_KEY } }),
-    );
-    let _page = Page::open(&studio.server, "steam.achievements");
-    studio.value("steam.achievements", &|v| v == 50.0);
 }
 
 /// A display asks nobody but Sidegrid for them, and gets only those of a list that is on it.

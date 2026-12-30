@@ -1,10 +1,8 @@
 //! Plugins with a connection that stays open, against stand-ins on this PC: that a change is seen at once, what is so when it is lost, and
 //! all that a server can't do over it.
-#[path = "support/plugin_stand_ins.rs"]
-mod plugin_stand_ins;
-#[path = "support/studio.rs"]
-mod studio;
-mod support;
+use crate::plugin_stand_ins;
+use crate::studio;
+use crate::support;
 
 use plugin_stand_ins::{Made, StandIn, install, plugin, yes};
 use serde_json::{Value, json};
@@ -17,16 +15,6 @@ use studio::{STAND_IN, Studio};
 use tokio_tungstenite::tungstenite::{self, Message, WebSocket};
 
 const KEY: &str = "box-key-that-stays-4471";
-
-/// Not a test: the server itself, in a process that asks the stand-in instead of the internet. The tests start it.
-#[test]
-fn the_server_with_a_stand_in() {
-    let Ok(at) = std::env::var(STAND_IN) else {
-        return;
-    };
-    sidegrid_sources::stand_in(at.parse().expect("an address"));
-    let _ = sidegrid_server::serve::run(None);
-}
 
 /// A server that says what `answer` has it say to a path and the head of the request, which is still to be read.
 fn serve(answer: impl Fn(&str, &str, TcpStream) + Send + Sync + 'static) -> SocketAddr {

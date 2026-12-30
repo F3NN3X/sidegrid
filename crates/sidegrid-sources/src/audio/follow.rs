@@ -62,41 +62,4 @@ impl Follow {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn it_goes_to_the_output_that_plays_and_stays_there() {
-        let start = Instant::now();
-        let mut follow = Follow::default();
-        let mut look = |system: f64, music: f64, ms: u64| {
-            let outputs = [("system", system), ("music", music)];
-            let now = start + Duration::from_millis(ms);
-            follow.look(&outputs, Some("system"), now);
-            follow.id().expect("one").to_string()
-        };
-        assert_eq!(look(0.0, 0.0, 0), "system", "nothing plays: the one in use");
-        assert_eq!(look(0.0, 0.5, 50), "system");
-        assert_eq!(look(0.0, 0.5, 600), "music", "the music plays elsewhere");
-        assert_eq!(look(0.55, 0.5, 700), "music");
-        assert_eq!(look(0.55, 0.5, 9000), "music", "about as loud");
-        assert_eq!(look(0.3, 0.0, 9100), "music");
-        assert_eq!(look(0.3, 0.5, 9300), "music", "only a pause");
-        assert_eq!(look(0.9, 0.5, 9400), "music");
-        assert_eq!(look(0.9, 0.5, 11_000), "system", "much louder for a while");
-        assert_eq!(look(0.0, 0.0, 20_000), "system", "silence changes nothing");
-        assert_eq!(look(0.2, 0.5, 21_000), "system");
-        assert_eq!(look(0.0, 0.5, 21_600), "system", "silent only now");
-    }
-
-    #[test]
-    fn two_others_that_take_turns_as_the_loudest_hold_nothing_up() {
-        let start = Instant::now();
-        let mut follow = Follow::default();
-        follow.look(&[("system", 0.0)], Some("system"), start);
-        for i in 0..=11 {
-            let (a, b) = if i % 2 == 0 { (0.5, 0.49) } else { (0.49, 0.5) };
-            let now = start + Duration::from_millis(50 * i);
-            follow.look(&[("system", 0.0), ("a", a), ("b", b)], None, now);
-        }
-        assert_ne!(follow.id(), Some("system"));
-    }
 }

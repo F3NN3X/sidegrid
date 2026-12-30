@@ -3,6 +3,8 @@ name = "sidegrid-formats"
 version = "2026.1230.5"
 edition = "2024"
 publish = false
+# One program for all of them: tests/all.rs.
+autotests = false
 
 [lib]
 name = "sidegrid_formats"
@@ -32,6 +34,10 @@ zip = { version = "9", default-features = false, features = ["deflate-flate2-zli
 
 [dev-dependencies]
 sidegrid-formats = { path = ".", features = ["stand-in"] }
+
+[[test]]
+name = "formats"
+path = "tests/all.rs"
 
 [lints]
 workspace = true

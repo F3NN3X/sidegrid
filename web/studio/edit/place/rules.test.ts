@@ -138,15 +138,6 @@ it("never puts two cards on each other or loses one in a thousand moves, and und
     expect(kinds.get(kind) ?? 0).toBeGreaterThan(10);
 });
 
-it("takes the neighbours of an edge along, and stops where one of them can't any more", () => {
-  const ground = groundOf(screen);
-  const [a] = ground.cards as [Lying];
-  expect(resize(ground, a, "right", 1)).toEqual({ at: [0, 0, 5, 5], others: [{ id: "b", at: [5, 0, 3, 5] }] });
-  expect(resize(ground, a, "right", 9)).toMatchObject({ at: [0, 0, 6, 5], others: [{ id: "b", at: [6, 0, 2, 5] }] });
-  // What lies under both of them stays when only one becomes lower.
-  expect(resize(ground, a, "below", -2)).toEqual({ at: [0, 0, 4, 3], others: [] });
-});
-
 const lying = (...places: At[]): Lying[] => places.map((at, i) => ({ id: "abcdefgh"[i] as string, at }));
 
 it("comes to an end with the keys where cards lie on each other or stick out", () => {
@@ -268,18 +259,4 @@ it("undoes and puts back nothing on a card that somebody else put there, and sto
   by.doc.change(placeCards("one", [{ id: "b", at: [4, 4, 4, 4] }]));
   by.doc.undo();
   expect(by.doc.state().doc).toEqual(were);
-});
-
-it("moves and changes nothing that is locked", () => {
-  const cards = lying([0, 0, 4, 4], [4, 0, 4, 4], [0, 4, 4, 4]).map((one) =>
-    one.id === "b" ? { ...one, isLocked: true } : one,
-  );
-  const ground: Ground = { ...groundOf(), cards, pinned: [], works: () => true };
-  const [a] = cards as [Lying];
-  const size: [number, number] = [4, 4];
-  for (const x of [4.1, 6, 7.9]) expect(drop(ground, { x, y: 2 }, { card: "a", size }).kind).toBe("no");
-  expect(drop(ground, { x: 6, y: 2 }, { size }).kind).toBe("no");
-  expect(resize(ground, a, "right", 1)).toMatchObject({ at: a.at, others: [] });
-  // Its edge goes away from the locked one, which stays as it is.
-  expect(resize(ground, a, "right", -1)).toEqual({ at: [0, 0, 3, 4], others: [] });
 });

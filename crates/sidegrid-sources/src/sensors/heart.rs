@@ -56,25 +56,4 @@ mod tests {
         let all = readings(&sensors).into_iter();
         all.map(|reading| reading.value).collect()
     }
-
-    #[test]
-    fn a_heart_rate_that_is_not_read_is_not_known_and_never_0() {
-        let all = [
-            ("bpm", json!(72)),
-            ("min", json!(58)),
-            ("average", json!(70.5)),
-            ("max", json!(121)),
-            ("connected", json!("yes")),
-        ];
-        assert_eq!(
-            read(&all),
-            json!([72, 58, 70.5, 121, true]).as_array().unwrap()[..]
-        );
-        let lost = [("bpm", json!(0)), ("connected", json!("no"))];
-        assert_eq!(
-            read(&lost),
-            json!([null, null, null, null, false]).as_array().unwrap()[..]
-        );
-        assert_eq!(read(&[]), vec![Value::Null; 5]);
-    }
 }

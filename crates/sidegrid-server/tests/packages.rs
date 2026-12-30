@@ -1,5 +1,5 @@
 //! A package from its file to a display and away again, as the studio and the display ask for it.
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use sidegrid_formats::{Helper, Kind, Setup, create, packed, types};

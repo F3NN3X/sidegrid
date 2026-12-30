@@ -1,6 +1,6 @@
 //! A game from a display: only one that is on this PC, by what its shop wrote down here, and only once the user has allowed games. All
 //! shops here are made up, and what opens their addresses is the small program of these tests.
-mod support;
+use crate::support;
 
 use image::{DynamicImage, ImageFormat, Rgb, RgbImage};
 use serde_json::{Value, json};

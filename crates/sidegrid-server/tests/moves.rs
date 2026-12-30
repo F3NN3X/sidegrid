@@ -1,6 +1,6 @@
 //! The server goes to another port while it runs: who is there goes along, who comes late is told, and what is left behind is good for
 //! nothing. All of it on this PC alone.
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use sidegrid_server::client::{self, Reply};

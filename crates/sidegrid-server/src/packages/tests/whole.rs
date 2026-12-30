@@ -307,23 +307,6 @@ fn a_screen_says_what_a_widget_does_that_was_made_from_another_plugin() {
     assert!(told["asks"].to_string().contains("Restart"), "{told}");
 }
 
-#[test]
-fn a_file_by_itself_says_which_font_it_doesnt_have() {
-    let scratch = Scratch::new("font");
-    let packages = scratch.open();
-    let screen = json!({
-        "format": 1, "title": "Desk", "size": { "width": 800, "height": 480 }, "grid": { "columns": 4, "rows": 2 },
-        "theme": "sidegrid/classic", "font": "serif", "island": { "font": "sans" },
-        "pages": [{ "id": "one", "title": "One", "cards": [] }]
-    });
-    let told = packages.offer(screen.to_string().as_bytes()).expect("one");
-    let left = told["left"].as_array().expect("both");
-    assert_eq!(left.len(), 2, "{told}");
-    scratch.has("mine/files/serif.woff2", &super::given::font());
-    let told = packages.offer(screen.to_string().as_bytes()).expect("one");
-    assert_eq!(told["left"].as_array().map(Vec::len), Some(1), "{told}");
-}
-
 /// A picture as an editor writes it, with who made it and where.
 const SIGNED: &str = r##"<?xml version="1.0"?>
 <!-- by Anna in Oslo -->

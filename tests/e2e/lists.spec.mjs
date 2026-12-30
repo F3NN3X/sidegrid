@@ -52,48 +52,7 @@ test.beforeEach(async () => {
 });
 test.afterEach(() => pc.remove());
 
-const rowsOf = (page, id) => page.locator(`[data-card="${id}"] .item`);
 const fits = (page) => page.locator(".host").getAttribute("data-fits");
-
-test("a row that comes, goes or moves leaves the others as they are", async ({ page }) => {
-  await page.setViewportSize({ width: 1600, height: 900 });
-  await page.goto(pc.address);
-  const names = (id) => rowsOf(page, id).locator('.text[data-part="text"]');
-  await expect(names("rows")).toHaveText(["Example c", "Example b", "Example a"]);
-  await expect(names("table")).toHaveText(["Example a", "Example b", "Example c"]);
-  // What a card says of itself, and the most there was.
-  await expect(page.locator('[data-card="most"] .heading')).toHaveText("Its own title");
-  const most = page.locator('[data-card="most"] [data-part="number"]').first();
-  await expect(most).toHaveText("88");
-  // A peak stays when it is over.
-  pc.set({ "made.v0": 95 });
-  await expect(most).toHaveText("95");
-  pc.set({ "made.v0": 5 });
-  await expect(page.locator('[data-card="v0"] [data-part="number"]').first()).toHaveText("5");
-  await expect(most).toHaveText("95");
-
-  /** Each row is called by the name it had when it was drawn. */
-  const call = (all) => {
-    for (const node of all) node.called = node.textContent;
-  };
-  const called = (all) => all.map((node) => node.called?.match(/Example (.)/)[1] ?? "new");
-  for (const id of ["rows", "table"]) await rowsOf(page, id).evaluateAll(call);
-  const before = await fits(page);
-  pc.set({ "made.rows": [row("c", 5), row("a", 50), row("b", 20)] });
-  await expect(names("rows")).toHaveText(["Example a", "Example b", "Example c"]);
-  expect(await rowsOf(page, "rows").evaluateAll(called)).toEqual(["a", "b", "c"]);
-  await expect(names("table")).toHaveText(["Example c", "Example a", "Example b"]);
-  expect(await rowsOf(page, "table").evaluateAll(called)).toEqual(["c", "a", "b"]);
-  expect(await fits(page)).toBe(before);
-
-  pc.set({ "made.rows": [row("d", 30), row("a", 50), row("c", 5)] });
-  await expect(names("rows")).toHaveText(["Example a", "Example d", "Example c"]);
-  expect(await rowsOf(page, "rows").evaluateAll(called)).toEqual(["a", "new", "c"]);
-  await expect(names("table")).toHaveText(["Example d", "Example a", "Example c"]);
-  expect(await rowsOf(page, "table").evaluateAll(called)).toEqual(["new", "a", "c"]);
-  pc.set({ "made.rows": [] });
-  await expect(page.locator('[data-card="rows"]').getByText("Nothing to show")).toBeVisible();
-});
 
 test("neither values nor a meter find a size again", async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 900 });

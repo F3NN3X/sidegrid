@@ -1,7 +1,6 @@
 //! InfoPanel 2 from the link that is pasted to its readings on a page: that link can do everything there, and is nowhere afterwards.
-#[path = "support/studio.rs"]
-mod studio;
-mod support;
+use crate::studio;
+use crate::support;
 
 use serde_json::{Value, json};
 use std::io::{Read, Write};
@@ -12,16 +11,6 @@ use studio::{STAND_IN, Studio, which, with};
 
 const SESSION: &str = "infopanel-session-6620";
 const KEY: &str = "ipi_infopanel-key-9917";
-
-/// Not a test: the server itself, in a process of its own. The test starts it.
-#[test]
-fn the_server_with_a_stand_in() {
-    let Ok(at) = std::env::var(STAND_IN) else {
-        return;
-    };
-    sidegrid_sources::stand_in(at.parse().expect("an address"));
-    let _ = sidegrid_server::serve::run(None);
-}
 
 /// What a stand-in was asked, and what it does.
 #[derive(Default)]

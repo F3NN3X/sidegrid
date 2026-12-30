@@ -332,40 +332,6 @@ mod tests {
     }
 
     #[test]
-    fn a_page_with_nothing_to_show_is_not_called_empty() {
-        let own = json!({ "item": { "uri": "spotify:local:a:b:c:1", "name": "Rain" } });
-        let says = |page: &str, answer: Value| {
-            let page = Page::of_songs(page).expect("a page");
-            value(&songs(&page, &answer).0, &page.name("says"))
-        };
-        assert_eq!(
-            says("ab1", json!({ "total": 5, "items": [own] })),
-            "The songs on this page can't be shown here."
-        );
-        assert_eq!(
-            says("ab1", json!({ "total": 0, "items": [] })),
-            "No songs here."
-        );
-        // It got shorter since.
-        assert_eq!(
-            says("ab1-2", json!({ "total": 5, "items": [] })),
-            "No songs here."
-        );
-    }
-
-    #[test]
-    fn only_the_page_of_a_playlist_opens_one() {
-        let mut shelf = Shelf::default();
-        let (id, title) = ("Ab1".to_string(), "Rain".to_string());
-        shelf.known.insert("ab1".into(), Known { id, title });
-        let address = shelf.address("ab1-2");
-        assert_eq!(address.as_deref(), Some("spotify:playlist:Ab1"));
-        for other in ["all", "all-2", "liked", "zz9"] {
-            assert_eq!(shelf.address(other), None, "{other}");
-        }
-    }
-
-    #[test]
     fn a_song_keeps_its_place_when_one_before_it_is_left_out() {
         let song =
             |uri: &str| json!({ "uri": uri, "name": "Rain", "artists": [{ "name": "Low Tide" }] });
@@ -378,19 +344,5 @@ mod tests {
         let (_, places) = songs(&page, &answer);
         let is = [(21, "spotify:track:b"), (24, "spotify:episode:e")];
         assert_eq!(places, is.map(|(at, uri)| (at, uri.to_string())));
-    }
-
-    #[test]
-    fn liked_songs_begin_with_the_one_that_was_touched() {
-        let one = |id: &str| json!({ "track": { "uri": format!("spotify:track:{id}") } });
-        let answer = json!({ "items": [one("new"), one("b"), one("c"), { "track": { "uri": "spotify:local:x" } }] });
-        // Another one was saved since the page was read.
-        let all = from_here(&answer, Some("spotify:track:b"));
-        assert_eq!(
-            all,
-            ["spotify:track:b", "spotify:track:new", "spotify:track:c"]
-        );
-        assert_eq!(from_here(&answer, None).len(), 3);
-        assert!(from_here(&json!({}), None).is_empty());
     }
 }

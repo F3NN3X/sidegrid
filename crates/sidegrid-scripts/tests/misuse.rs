@@ -1,6 +1,6 @@
 //! A helper that a script has taken over, and that does not keep to what is asked of it.
 #![cfg(windows)]
-mod common;
+use crate::common;
 
 use common::helper;
 use serde_json::{Value, json};
@@ -102,7 +102,7 @@ const HOST: &str = "a host that does not end by itself";
 #[test]
 fn a_helper_ends_with_the_host() {
     let mut host = Command::new(std::env::current_exe().expect("this program"))
-        .args(["--exact", "a_host_for_the_test_above"])
+        .args(["--exact", "misuse::a_host_for_the_test_above"])
         .args(["--ignored", "--nocapture"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

@@ -1,9 +1,7 @@
 //! Another PC that edits: what it may do and what not, that nothing private gets to it, and that it is out at once.
-#[path = "support/plugin_stand_ins.rs"]
-mod plugin_stand_ins;
-#[path = "support/studio.rs"]
-mod studio;
-mod support;
+use crate::plugin_stand_ins;
+use crate::studio;
+use crate::support;
 
 use plugin_stand_ins::{Made, StandIn, install, plugin, yes};
 use serde_json::{Value, json};
@@ -13,16 +11,6 @@ use studio::{STAND_IN, Studio};
 use support::{Page, Server, code, told};
 
 const SECRET: &str = "Call the doctor";
-
-/// Not a test: the server itself, in a process that asks the stand-in instead of the internet. The tests start it.
-#[test]
-fn the_server_with_a_stand_in() {
-    let Ok(at) = std::env::var(STAND_IN) else {
-        return;
-    };
-    sidegrid_sources::stand_in(at.parse().expect("an address"));
-    let _ = sidegrid_server::serve::run(None);
-}
 
 /// All that another PC may do. Another one here is another thing that whoever has its key can do.
 const MAY: &[&str] = &[

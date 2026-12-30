@@ -3,6 +3,8 @@ name = "sidegrid-scripts"
 version = "2026.1230.5"
 edition = "2024"
 publish = false
+# One program for all of them: tests/all.rs.
+autotests = false
 
 [lib]
 name = "sidegrid_scripts"
@@ -25,6 +27,10 @@ trial = ["sidegrid-build/trial"]
 
 [dev-dependencies]
 sidegrid-scripts = { path = ".", features = ["probe"] }
+
+[[test]]
+name = "scripts"
+path = "tests/all.rs"
 
 [lints]
 workspace = true

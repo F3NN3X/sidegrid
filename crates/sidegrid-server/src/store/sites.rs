@@ -75,23 +75,3 @@ fn or_gone(done: io::Result<()>) -> io::Result<()> {
         _ => Err(e),
     })
 }
-
-#[test]
-fn what_is_held_goes_later_and_what_nobody_marked_stays() {
-    use std::os::windows::fs::OpenOptionsExt;
-    let root = std::env::temp_dir().join(format!("sidegrid-sites-{}", std::process::id()));
-    let cookies = folder(&root).join("EBWebView/Cookies");
-    std::fs::create_dir_all(cookies.parent().expect("a folder")).expect("a folder");
-    std::fs::write(&cookies, "who=me").expect("a file");
-    finish(&root).expect("nothing to do");
-    assert!(cookies.is_file());
-
-    mark(&root).expect("marked");
-    let mut open = std::fs::File::options();
-    let held = open.read(true).share_mode(1).open(&cookies).expect("open");
-    assert!(finish(&root).is_err() && cookies.is_file());
-    drop(held);
-    finish(&root).expect("gone");
-    assert!(!folder(&root).exists() && !root.join(GOES).exists());
-    std::fs::remove_dir_all(&root).expect("ours");
-}

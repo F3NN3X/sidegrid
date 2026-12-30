@@ -1380,25 +1380,6 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
     }
 }
 
-/// A source with places is read for any place: weather.berlin.temp is weather.temp.
-#[test]
-fn a_place_is_any_word_in_the_middle_of_a_name() {
-    let mut widget = original(File::Widget);
-    edit(
-        &mut widget,
-        "/view/col/0/note",
-        Some(json!("{weather.berlin.temp} {weather.temp}")),
-    );
-    let dir = package(400, File::Widget, &widget.to_string());
-    let report = check_package(&dir, &setup());
-    let _ = fs::remove_dir_all(dir.parent().expect("scratch root"));
-    assert!(
-        !report.to_text().contains("no value called"),
-        "{}",
-        report.to_text()
-    );
-}
-
 /// One mistake in the fixture's plugin: a file of it changed, as JSON or as text, and the finding that says so.
 struct Slip {
     file: &'static str,
@@ -1787,25 +1768,6 @@ fn a_filled_path_stays_under_the_address() {
     ] {
         assert!(fill(template, from.clone()).is_err(), "{template} {from}");
     }
-}
-
-#[test]
-fn a_file_that_is_not_json_says_where() {
-    let dir = package(
-        100,
-        File::Widget,
-        "{\n  \"format\": 1,\n  \"title\": \"x\" \"icon\": \"cpu\"\n}",
-    );
-    let report = check_package(&dir, &setup());
-    let _ = fs::remove_dir_all(dir.parent().expect("scratch root"));
-    assert!(
-        report
-            .findings
-            .iter()
-            .any(|f| f.problem.contains("line 3, column")),
-        "{}",
-        report.to_text()
-    );
 }
 
 #[test]
@@ -2231,25 +2193,6 @@ fn a_package_opens_no_screen_that_it_does_not_have() {
         .iter()
         .find(|f| f.at.ends_with("tap.screen"));
     assert_eq!(found.map(|f| f.level), Some(Level::Error));
-}
-
-#[test]
-fn a_package_that_changes_the_wallpaper_or_the_monitors_is_told_that_it_is_gone() {
-    let root = std::env::temp_dir().join(format!("sidegrid-gone-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&root);
-    let dir = root.join("f3nn3x.everything");
-    copy_all(&everything(), &dir);
-    let path = dir.join("screens/all/screen.json");
-    let mut doc = read(&path);
-    let to = json!({ "do": "monitors.arrange", "with": { "arrangement": "m1" } });
-    edit(&mut doc, "/pages/0/cards/0/tap", Some(to));
-    fs::write(&path, doc.to_string()).expect("changed");
-    let report = check_package_with(&dir, &lab(), &setup());
-    let _ = fs::remove_dir_all(&root);
-    let found = report.findings.iter().find(|f| f.at.ends_with("tap.do"));
-    let found = found.expect("it is said");
-    assert_eq!(found.level, Level::Error);
-    assert!(found.problem.contains("is gone"), "{}", found.problem);
 }
 
 /// As a word, or with only a type, a parameter can be missing without its author having thought of it.

@@ -1,12 +1,9 @@
 //! A package of the user's own goes to Themely, against the made-up one on this PC: what is said before it is sent is what happens, its names
 //! stay, and nobody but Themely ever has the sign-in for it.
-#[path = "support/plugin_stand_ins.rs"]
-mod plugin_stand_ins;
-#[path = "support/studio.rs"]
-mod studio;
-mod support;
-#[path = "support/themely.rs"]
-mod themely;
+use crate::plugin_stand_ins;
+use crate::studio;
+use crate::support;
+use crate::themely;
 
 use plugin_stand_ins::{Made, StandIn, install, no};
 use serde_json::{Value, json};
@@ -16,17 +13,6 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use studio::{STAND_IN, Studio, which, with};
 use themely::{ROOT, Themely, whole};
-
-/// Not a test: see `tests/market.rs`.
-#[test]
-fn the_server_with_a_stand_in() {
-    let Ok(at) = std::env::var(STAND_IN) else {
-        return;
-    };
-    sidegrid_sources::stand_in(at.parse().expect("an address"));
-    sidegrid_formats::signed::stand_in(&std::env::var(ROOT).expect("a key"));
-    let _ = sidegrid_server::serve::run(None);
-}
 
 struct Maker {
     themely: Arc<Themely>,

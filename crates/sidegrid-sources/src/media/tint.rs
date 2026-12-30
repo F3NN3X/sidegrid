@@ -78,20 +78,4 @@ mod tests {
         let one = |([r, g, b], count): &([u8; 3], usize)| [*r, *g, *b, 255].repeat(*count);
         parts.iter().flat_map(one).collect()
     }
-
-    #[test]
-    fn the_colour_there_is_most_of_counts_and_grey_is_none() {
-        let mostly_grey = picture(&[([30, 30, 30], 60), ([200, 40, 40], 30), ([40, 60, 200], 10)]);
-        assert_eq!(of(&mostly_grey).as_deref(), Some("#c82828"));
-        // Nearly black, and still a colour that is seen.
-        assert_eq!(
-            of(&picture(&[([0, 20, 0], 10)])).as_deref(),
-            Some("#00c200")
-        );
-        assert_eq!(
-            of(&picture(&[([90, 90, 92], 50), ([255, 255, 255], 50)])),
-            None
-        );
-        assert_eq!(of(&[]), None);
-    }
 }

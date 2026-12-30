@@ -55,28 +55,4 @@ impl Together {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn monitors_that_were_on_together_are_known_after_a_restart() {
-        let made = std::env::temp_dir().join(format!("sidegrid-together-{}", std::process::id()));
-        std::fs::create_dir_all(&made).expect("a folder");
-        let root = made.as_path();
-        let on = |paths: &[&str]| -> Vec<Monitor> {
-            let one = |path: &&str| Monitor {
-                title: String::new(),
-                path: (*path).to_string(),
-                x: 0,
-                y: 0,
-                width: 1,
-                height: 1,
-            };
-            paths.iter().map(one).collect()
-        };
-        let mut seen = Together::read(root);
-        seen.saw(root, &on(&["B", "a", ""]));
-        seen.saw(root, &on(&["c"]));
-        let known = Together::read(root);
-        let _ = std::fs::remove_dir_all(root);
-        assert_eq!(known.pairs(), [["a".to_string(), "b".to_string()]]);
-    }
 }

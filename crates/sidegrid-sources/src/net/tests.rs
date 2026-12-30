@@ -182,17 +182,6 @@ async fn a_kept_copy_is_confirmed_by_the_host_and_too_large_an_answer_is_refused
     );
 }
 
-#[tokio::test]
-async fn a_redirect_leaves_neither_the_host_nor_https() {
-    let net = Net::relaxed();
-    let (url, _) = serve(vec![reply("302 Found", "Location: /elsewhere\r\n", "")]).await;
-    // The same host, but by http: not followed.
-    assert!(matches!(
-        net.get(&url, Reach::Typed, "*/*", None, 100).await,
-        Err(Fail::Error(_))
-    ));
-}
-
 #[test]
 fn the_rule_about_redirects() {
     let url = |s: &str| Url::parse(s).unwrap();

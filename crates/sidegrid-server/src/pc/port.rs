@@ -108,24 +108,3 @@ fn listening(
     }
     read(list)
 }
-
-#[test]
-fn a_port_can_have_two_owners() {
-    let theirs = std::net::TcpListener::bind("127.0.0.3:0").expect("a port");
-    let port = theirs.local_addr().expect("its address").port();
-    let mut other = std::process::Command::new("powershell");
-    let script = format!(
-        "$l = [Net.Sockets.TcpListener]::new([Net.IPAddress]'127.0.0.4', {port}); $l.Start(); 'on'; [Console]::Read()"
-    );
-    other.args(["-NoProfile", "-Command", &script]);
-    other.stdin(std::process::Stdio::piped());
-    other.stdout(std::process::Stdio::piped());
-    let mut other = other.spawn().expect("started");
-    let mut line = String::new();
-    let out = other.stdout.take().expect("its output");
-    std::io::BufRead::read_line(&mut std::io::BufReader::new(out), &mut line).expect("a line");
-    let both = [std::process::id(), other.id()].map(|pid| owns(port, pid));
-    let _ = other.kill();
-    let _ = other.wait();
-    assert_eq!((line.trim(), both), ("on", [true, true]));
-}

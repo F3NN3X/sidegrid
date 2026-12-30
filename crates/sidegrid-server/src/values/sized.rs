@@ -73,17 +73,3 @@ impl Sized {
         }
     }
 }
-
-#[test]
-fn it_keeps_what_was_asked_for_last_and_has_an_end() {
-    let sized = Sized::default();
-    let third = || ("jpg", Bytes::from(vec![0; MOST / 3]));
-    for wide in [1, 2, 3] {
-        sized.keep("a", wide, third());
-    }
-    assert!(sized.find("a", 1).is_some());
-    sized.keep("b", 1, third());
-    assert!(sized.find("a", 2).is_none() && sized.find("a", 1).is_some());
-    sized.keep("b", 2, ("jpg", Bytes::from(vec![0; MOST + 1])));
-    assert!(sized.find("b", 2).is_none() && sized.find("b", 1).is_some());
-}

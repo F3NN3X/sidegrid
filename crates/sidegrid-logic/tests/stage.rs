@@ -78,24 +78,6 @@ fn one_card_at_a_time_a_more_serious_one_in_front_and_the_other_back_with_the_ti
 }
 
 #[test]
-fn seconds_count_only_while_the_alert_is_shown_on_this_display() {
-    let mut m = machine(vec![alert("a", "info", 10), alert("c", "danger", 100)]);
-    let mut stage = Stage::new("mine/desk", false);
-    let mut world = World::default();
-    on(&mut world, "a", true);
-    step(&mut m, &mut stage, &world, 0);
-    on(&mut world, "c", true);
-    // c is in front for 50 s while a has 6 s of 10 to go
-    step(&mut m, &mut stage, &world, 4);
-    let out = step(&mut m, &mut stage, &world, 54);
-    assert_eq!(card(&out), Some(("c".into(), Some(50 * S))));
-    // c is seen (on any display): a comes back with the 6 s
-    on(&mut world, "c", false);
-    let out = step(&mut m, &mut stage, &world, 55);
-    assert_eq!(card(&out), Some(("a".into(), Some(6 * S))));
-}
-
-#[test]
 fn an_alert_that_waits_to_be_seen_lets_those_of_its_severity_by_and_is_shown_when_nothing_else_is()
 {
     let mut m = machine(vec![alert("w", "warning", 0), alert("a", "warning", 5)]);

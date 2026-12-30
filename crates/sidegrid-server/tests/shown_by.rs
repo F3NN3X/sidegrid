@@ -1,6 +1,6 @@
 //! A display goes from Sidegrid to Rust Panel and back over the pipes. This test is Rust Panel, and has a stand-in for the app with its windows:
 //! wherever it breaks off, both never show it.
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use sidegrid_server::displays::keys;
@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
-use support::{PATIENCE, Server, code, command, told};
+use support::{PATIENCE, Server, code, command, own_folder, told};
 use tokio::net::windows::named_pipe::{ClientOptions, NamedPipeClient, NamedPipeServer};
 
 const MONITOR: &str = r"\\?\DISPLAY#ABC1234#made-up";
@@ -161,7 +161,7 @@ impl Rig {
     }
 
     fn on(name: &str, program: &Path) -> Self {
-        let root = std::env::temp_dir().join(format!("sidegrid-{name}-{}", std::process::id()));
+        let root = own_folder(name);
         let _ = std::fs::remove_dir_all(&root);
         let pipe = |whose| {
             format!(

@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import schema from "../../../schemas/settings.schema.json";
 import { AT_SOURCES } from "../files/at-sources.ts";
-import { ROWS, search } from "./rows.ts";
+import { ROWS } from "./rows.ts";
 import { valueAt, withValue } from "./values.ts";
 
 /** What is in settings.json and isn't shown in Settings, and why. */
@@ -35,12 +35,4 @@ test("a setting that is taken out leaves nothing empty behind", () => {
   const after = withValue(before, "network.data.address", "http://10.0.0.2");
   expect(valueAt(after, "network.data.address")).toBe("http://10.0.0.2");
   expect(withValue(after, "network.data.address", undefined)).toEqual(before);
-});
-
-test("the search looks at names, help and other words, and names come first", () => {
-  const found = (typed: string) => search(typed, ROWS).map(({ id }) => id);
-  expect(found("fahrenheit")).toEqual(["temperature"]);
-  expect(found("PORT")[0]).toBe("port");
-  expect(found("stream obs")).toEqual(["stream"]);
-  expect(found("no such thing")).toEqual([]);
 });

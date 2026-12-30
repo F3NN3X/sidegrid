@@ -1,5 +1,5 @@
 //! The server as the app starts it: its own process, on a folder of its own and a port that is free.
-mod support;
+use crate::support;
 
 use serde_json::Value;
 use sidegrid_server::client::Reply;

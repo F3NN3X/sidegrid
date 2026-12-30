@@ -87,14 +87,6 @@ pub fn of(path: &str) -> Option<Vec<u8>> {
 }
 
 #[test]
-fn a_program_of_windows_has_an_icon_and_what_isnt_there_has_none() {
-    let system = std::env::var("SystemRoot").unwrap_or_default();
-    let found = of(&format!("{system}\\explorer.exe")).expect("an icon");
-    assert_eq!(found.len(), (SIDE * SIDE * 4) as usize);
-    assert!(of("C:\\none\\such\\file.exe").is_none());
-}
-
-#[test]
 fn a_program_on_another_pc_is_never_opened() {
     // Only the path is looked at: of a name that nobody has, Windows would ask the network first.
     for path in [

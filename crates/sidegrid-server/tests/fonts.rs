@@ -1,8 +1,7 @@
 //! A font from Google, with a server on this PC in Google's place: only a font is kept, only what the list has is asked for, and a display
 //! has it from here.
-#[path = "support/studio.rs"]
-mod studio;
-mod support;
+use crate::studio;
+use crate::support;
 
 use serde_json::{Value, json};
 use std::fs;
@@ -28,16 +27,6 @@ struct Google {
     gives: Arc<Mutex<Gives>>,
     asked: Arc<Mutex<Vec<String>>>,
     at: SocketAddr,
-}
-
-/// Not a test: the server itself, in a process that asks the stand-in instead of the internet. The test starts it.
-#[test]
-fn the_server_with_a_stand_in() {
-    let Ok(at) = std::env::var(STAND_IN) else {
-        return;
-    };
-    sidegrid_sources::stand_in(at.parse().expect("an address"));
-    let _ = sidegrid_server::serve::run(None);
 }
 
 fn google() -> Google {

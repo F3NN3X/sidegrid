@@ -1,5 +1,5 @@
 //! https and http at one port. The server listens on this PC alone and takes that for its network at home: see `is_tried_here`.
-mod support;
+use crate::support;
 
 use rustls::pki_types::{CertificateDer, ServerName};
 use rustls::{ClientConfig, ClientConnection, RootCertStore, StreamOwned};

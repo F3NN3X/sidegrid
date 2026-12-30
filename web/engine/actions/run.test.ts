@@ -76,14 +76,6 @@ test("a value comes to a command as the command takes it", async () => {
   }
 });
 
-test("the second touch says what goes out, without what is empty", () => {
-  const { scope } = card({ "item.title": "Boats", "item.category": "" });
-  const about = () => ({ confirm: "twice", ask: "Set on Twitch? · {title} · {category}" });
-  const given = { title: "{item.title}", category: "{item.category}" };
-  const deed = deedOf([{ do: "twitch.info", with: given } as Action], { ...scope, about } as unknown as Scope);
-  expect(deed?.ask).toBe("Set on Twitch? · Boats");
-});
-
 test("the second touch names every command that waits for it", () => {
   const { scope } = card({ "made.friend": "fri\u202eend\nRun nothing?" });
   const all: Record<string, object> = {

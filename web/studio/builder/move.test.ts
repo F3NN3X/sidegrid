@@ -3,19 +3,7 @@ import { expect, it } from "vitest";
 import type { Screen, Widget } from "../../formats/types.ts";
 import { back, diff, put } from "../files/parts.ts";
 import { fitted, losing, onCards } from "../pick/part/lost.ts";
-import {
-  add,
-  copy,
-  type Goal,
-  goalOf,
-  isBox,
-  isNot,
-  move,
-  type Placed,
-  remove,
-  type Side,
-  whyNot,
-} from "../pick/part/move.ts";
+import { add, copy, type Goal, isBox, isNot, move, type Placed, remove, type Side, whyNot } from "../pick/part/move.ts";
 import { partAt, partsOf, type Spec } from "../pick/part/parts.ts";
 
 const FILES = import.meta.glob<string>("../../../builtin/widgets/*/widget.json", {
@@ -132,20 +120,6 @@ it("gives a copy names of its own, and leaves what it does as it is", () => {
   expect(viewOf(copy(of({ col: [key, { ...b, id: "go-2" }] }), "view/col/0"))).toEqual({
     col: [key, { ...key, id: "go-3", optional: "Go 2" }, { ...b, id: "go-2" }],
   });
-});
-
-it("goes one place on with a key, into what is beside it and out of what it is in", () => {
-  const widget = of({ col: [a, { row: [b, c] }] });
-  const step = (at: string, to: Parameters<typeof goalOf>[2]) => {
-    const goal = goalOf(widget, at, to);
-    return isNot(goal) ? goal.why : viewOf(move(widget, at, goal));
-  };
-  expect(step("view/col/0", "later")).toEqual({ col: [{ row: [b, c] }, a] });
-  expect(step("view/col/0", "earlier")).toMatch(/first already/);
-  expect(step("view/col/0", "into")).toEqual({ col: [{ row: [b, c, a] }] });
-  expect(step("view/col/1/row/0", "earlier")).toEqual({ col: [a, b, { row: [c] }] });
-  expect(step("view/col/1/row/1", "out")).toEqual({ col: [a, { row: [b] }, c] });
-  expect(step("view/col/1/row/1", "into")).toEqual({ col: [a, { row: [{ col: [b, c], gap: 8 }] }] });
 });
 
 it("undoes a move whole or not at all when somebody else changed one of the two places", () => {

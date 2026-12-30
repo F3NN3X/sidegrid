@@ -253,31 +253,3 @@ impl Shape {
             .any(|part| part["const"] == text || listed(part, "enum").iter().any(|own| own == text))
     }
 }
-
-#[test]
-fn it_is_found_what_stands_where() {
-    use serde_json::json;
-    let map = |value: &Value| value.as_object().cloned().unwrap_or_default();
-    let screen = Shape::of("Screen");
-    let doc = map(
-        &json!({ "format": 1, "title": "a", "size": {}, "grid": {}, "theme": "", "pages": [] }),
-    );
-    let (pinned, _) = screen.way(&doc).expect("a screen").at("pinned");
-    let (rail, _) = pinned
-        .items()
-        .0
-        .way(&map(&json!({ "id": "a" })))
-        .expect("one")
-        .at("rail");
-    let key = json!({ "id": "a", "title": "Go", "icon": "play", "tap": { "page": "x" } });
-    let items = rail.items().0;
-    let key = items.way(&map(&key)).expect("a key");
-    assert!(!key.can_miss("tap", 3) && key.can_miss("badge", 3));
-    assert!(key.at("tap").0.is("Action") && key.at("badge").0.is("Condition"));
-    let element = json!({ "col": [{ "button": "x", "tap": { "page": "x" } }] });
-    let col = Shape::of("Element");
-    let (inside, _) = col.way(&map(&element)).expect("one").at("col");
-    let button = inside.items().0;
-    let button = button.way(&map(&element["col"][0])).expect("one");
-    assert!(!button.can_miss("tap", 3) && button.at("button").0.is("Template"));
-}

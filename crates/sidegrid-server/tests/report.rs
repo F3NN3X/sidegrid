@@ -1,10 +1,8 @@
 //! The report that the user gives to somebody else: whatever is connected and whatever was written down, nothing of the user's is in it.
 #[allow(dead_code)]
-#[path = "support/stand_ins.rs"]
-mod stand_ins;
-#[path = "support/studio.rs"]
-mod studio;
-mod support;
+use crate::stand_ins;
+use crate::studio;
+use crate::support;
 
 use serde_json::{Value, json};
 use sidegrid_formats::types::{WireConnectionKinds, WireReport};
@@ -15,16 +13,6 @@ use studio::{STAND_IN, Studio};
 
 /// It is in everything that is the user's here.
 const MARK: &str = "hush";
-
-/// Not a test: the server itself, in a process that asks the stand-in instead of the internet. The test starts it.
-#[test]
-fn the_server_with_a_stand_in() {
-    let Ok(at) = std::env::var(STAND_IN) else {
-        return;
-    };
-    sidegrid_sources::stand_in(at.parse().expect("an address"));
-    let _ = sidegrid_server::serve::run(None);
-}
 
 /// A connection of this kind as somebody could write it by hand: with something of theirs in every field, also where none belongs.
 fn by_hand(kind: &str, fields: &[String]) -> Value {

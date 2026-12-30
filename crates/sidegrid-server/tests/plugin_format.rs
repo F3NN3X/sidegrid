@@ -1,10 +1,8 @@
 //! The less usual things a plugin.json can say, each against a server on this PC: a sign-in by a session, pictures by a pattern, a question
 //! that is sent, a form, a refusal that comes with 200, and what pages show now.
-#[path = "support/plugin_stand_ins.rs"]
-mod plugin_stand_ins;
-#[path = "support/studio.rs"]
-mod studio;
-mod support;
+use crate::plugin_stand_ins;
+use crate::studio;
+use crate::support;
 
 use plugin_stand_ins::{Asked, Made, Reply, StandIn, install, no, yes};
 use serde_json::{Value, json};
@@ -16,16 +14,6 @@ use support::Page;
 
 const PASSWORD: &str = "a pass&word that stays 4471";
 const FORM: &str = "password=a+pass%26word+that+stays+4471&username=me";
-
-/// Not a test: the server itself, in a process that asks the stand-in instead of the internet. The tests start it.
-#[test]
-fn the_server_with_a_stand_in() {
-    let Ok(at) = std::env::var(STAND_IN) else {
-        return;
-    };
-    sidegrid_sources::stand_in(at.parse().expect("an address"));
-    let _ = sidegrid_server::serve::run(None);
-}
 
 /// Lets a moment go by in which something would have happened that must not.
 fn a_while() {

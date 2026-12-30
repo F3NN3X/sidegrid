@@ -53,6 +53,6 @@ jobs:
           New-Item -ItemType Directory "$env:RUNNER_TEMP\shared" | Out-Null
           New-SmbShare -Name shared -Path "$env:RUNNER_TEMP\shared" -FullAccess "$env:COMPUTERNAME\$env:USERNAME" | Out-Null
           net use S: \\localhost\shared
-      - run: cargo test --locked -p sidegrid-server --test kept
+      - run: cargo test --locked -p sidegrid-server --test server kept::
         env:
           SIDEGRID_TEST_FOLDER: S:\

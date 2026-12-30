@@ -1,9 +1,7 @@
 //! Plugins from their package to their values, against stand-ins on this PC: what they bring, and all that they can't do.
-#[path = "support/plugin_stand_ins.rs"]
-mod plugin_stand_ins;
-#[path = "support/studio.rs"]
-mod studio;
-mod support;
+use crate::plugin_stand_ins;
+use crate::studio;
+use crate::support;
 
 use plugin_stand_ins::{Asked, Made, StandIn, file_of, install, no, plugin, yes};
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
@@ -16,16 +14,6 @@ use studio::{STAND_IN, Studio, with};
 
 const KEY: &str = "box-key-that-stays-4471";
 const FIXED_KEY: &str = "fixed-key-that-stays-9902";
-
-/// Not a test: the server itself, in a process that asks the stand-in instead of the internet. The tests start it.
-#[test]
-fn the_server_with_a_stand_in() {
-    let Ok(at) = std::env::var(STAND_IN) else {
-        return;
-    };
-    sidegrid_sources::stand_in(at.parse().expect("an address"));
-    let _ = sidegrid_server::serve::run(None);
-}
 
 fn at_box(url: &str) -> Value {
     json!({ "for": "acme.box/box", "title": "Home", "address": url, "secrets": { "key": KEY } })

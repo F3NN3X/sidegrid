@@ -1,9 +1,7 @@
 //! From what the studio sends to the values on a page, with stand-ins for every service: nothing here leaves this PC.
-#[path = "support/stand_ins.rs"]
-mod stand_ins;
-#[path = "support/studio.rs"]
-mod studio;
-mod support;
+use crate::stand_ins;
+use crate::studio;
+use crate::support;
 
 use serde_json::{Value, json};
 use sidegrid_formats::types::{WireConnectionKinds, WirePlaces};
@@ -12,16 +10,6 @@ use std::sync::atomic::Ordering;
 use studio::{STAND_IN, Studio, which, with};
 
 const WRONG_PASSWORD: &str = "obs-wrong-2208";
-
-/// Not a test: the server itself, in a process that asks the stand-in instead of the internet. The tests start it.
-#[test]
-fn the_server_with_a_stand_in() {
-    let Ok(at) = std::env::var(STAND_IN) else {
-        return;
-    };
-    sidegrid_sources::stand_in(at.parse().expect("an address"));
-    let _ = sidegrid_server::serve::run(None);
-}
 
 #[test]
 fn from_add_to_values_without_a_restart_and_no_key_is_seen_again() {

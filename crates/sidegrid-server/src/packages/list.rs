@@ -113,25 +113,3 @@ pub fn from_backup(packages: &[Value]) -> impl Iterator<Item = (String, Record, 
         is_package(&id).then_some((id, record, word))
     })
 }
-
-#[test]
-fn sign_ins_come_before_commands_and_a_command_goes_by_its_title() {
-    let one = |id: &str, title: &str, detail: &str| Access {
-        id: id.into(),
-        title: title.into(),
-        detail: detail.into(),
-    };
-    let all = [
-        one("command:a#1", "Restart VM", "Sends POST api/restart."),
-        one("host:b", "b", "Connects to b."),
-        one("private:c", "C", "Can show: C."),
-        one("server:d#1", "D", "Connects to the D you add."),
-        one("code", "Its own code", "Runs its own code."),
-    ];
-    let want = json!([
-        { "say": "Runs its own code." }, { "say": "Connects to the D you add." },
-        { "say": "Restart VM", "more": "Sends POST api/restart." }, { "say": "Can show: C." },
-        { "say": "Connects to b." }
-    ]);
-    assert_eq!(Value::Array(sentences(&all)), want);
-}

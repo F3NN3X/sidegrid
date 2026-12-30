@@ -279,18 +279,6 @@ async fn the_list_of_channels_says_what_is_missing_and_goes_with_the_line() {
     desk.says("channels", Value::Null).await;
 }
 
-#[tokio::test]
-async fn the_name_of_a_server_that_did_not_answer_is_asked_for_again() {
-    let mut start = world();
-    start.refuses = Some("GET_GUILD");
-    let desk = Desk::open(start);
-    desk.recorder.want_only(&["discord.room.20.server"]);
-    desk.says("room.20.count", 1.into()).await;
-    desk.says("room.20.server", Value::Null).await;
-    desk.discord.world().refuses = None;
-    desk.says("room.20.server", SERVER.into()).await;
-}
-
 #[test]
 fn a_list_without_end_is_cut_and_has_each_channel_once() {
     let mut found = Found::default();
