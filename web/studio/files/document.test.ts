@@ -550,7 +550,13 @@ it("offers what a window left that the browser still held for open when this one
       if (more.length > 1) return free.get(name);
       free.set(name, new Promise((done) => held.set(name, done)));
     },
-    query: async () => ({ held: [...held.keys()].map((name) => ({ name })) }),
+    // Another document waited for each of these windows too, and still has its answer in hand.
+    query: async () => ({
+      held: [
+        ...[...held.keys()].map((name) => ({ name })),
+        ...[...free.keys()].map((name) => ({ name, mode: "shared" })),
+      ],
+    }),
   } as unknown as LockManager;
   const closed = await opened("saved", locks);
   server.refuses = () => true;

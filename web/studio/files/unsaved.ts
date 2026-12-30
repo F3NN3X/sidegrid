@@ -102,7 +102,8 @@ export class Unsaved {
     const names = this.#places(path).map((place) => place.slice(startOf(path).length));
     for (const name of names.filter((name) => name !== this.#me))
       void locks
-        .request(name, { signal: AbortSignal.timeout(CLOSES) }, () => {})
+        // Shared, as several documents can wait for the same window: none of them is taken for that window by another (#open).
+        .request(name, { mode: "shared", signal: AbortSignal.timeout(CLOSES) }, () => {})
         .then(
           async () => call(await this.left(path)),
           // It is still open.
@@ -113,7 +114,10 @@ export class Unsaved {
   /** The names of the windows that are surely open. */
   async #open(): Promise<Set<string>> {
     const others = this.#others;
-    if (!others) return new Set((await this.#locks?.query())?.held?.flatMap(({ name }) => name ?? []));
+    if (!others) {
+      const { held = [] } = (await this.#locks?.query()) ?? {};
+      return new Set(held.flatMap(({ name, mode }) => (mode === "shared" ? [] : (name ?? []))));
+    }
     const open = new Set<string>();
     const hear = ({ data }: MessageEvent) => open.add(data);
     others.addEventListener("message", hear);

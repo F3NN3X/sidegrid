@@ -18,12 +18,21 @@ export async function listen(server) {
   } while (UNSAFE.has(server.address().port));
 }
 
+/**
+ * A port that nobody has, and that nobody gets who asks for any port, as every made-up server does: Windows gives those from 49152 on, and on some
+ * PCs from 1024 to 15000.
+ */
 export async function freePort() {
-  const any = createServer();
-  await listen(any);
-  const { port } = any.address();
-  await new Promise((done) => any.close(done));
-  return port;
+  for (;;) {
+    const port = 32_000 + Math.floor(Math.random() * 16_000);
+    const one = createServer();
+    const isFree = await new Promise((done) => {
+      one.once("error", () => done(false)).listen(port, "127.0.0.1", () => done(true));
+    });
+    if (!isFree) continue;
+    await new Promise((done) => one.close(done));
+    return port;
+  }
 }
 
 /**

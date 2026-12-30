@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
-import { giveToken, listen, ownServer, savedDoc } from "./server.mjs";
+import { freePort, giveToken, listen, ownServer, savedDoc } from "./server.mjs";
 
 // A made-up sensor program. The ports where Sidegrid would look for the real ones are this one's alone.
 let load = 12;
@@ -35,10 +35,8 @@ const chosen = () => {
 
 test.beforeAll(async () => {
   test.setTimeout(600_000);
-  await listen(program);
-  port = program.address().port;
   // It isn't started yet.
-  await new Promise((done) => program.close(done));
+  port = await freePort();
   await listen(infopanel);
   const ports = { SIDEGRID_SENSOR_PORTS: String(port), SIDEGRID_INFOPANEL_PORTS: String(infopanel.address().port) };
   server = ownServer("clock,sensor-api,sensors-rust-panel,sensors-infopanel", ports);
