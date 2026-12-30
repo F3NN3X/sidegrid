@@ -109,6 +109,46 @@ async fn what_is_asked_aside_holds_nobody() {
     never.abort();
 }
 
+/// What was sent before a service asked to wait, and is answered after that, says nothing of the wait.
+#[tokio::test]
+async fn a_wait_that_a_service_asked_for_stays_whatever_is_answered_after_it() {
+    for late in [
+        reply("200 OK", "", "in"),
+        reply("429 Many", "Retry-After: 30\r\n", ""),
+    ] {
+        let net = Net::relaxed();
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/", listener.local_addr().unwrap());
+        let (own, to) = (Arc::clone(&net), url.clone());
+        let command = tokio::spawn(async move {
+            let aside = Ask {
+                aside: true,
+                ..ask(&to, &[])
+            };
+            own.service(&aside).await.is_ok()
+        });
+        let (mut first, _) = listener.accept().await.unwrap();
+        let _ = first.read(&mut [0u8; 4096]).await;
+        let poll = ask(&url, &[]);
+        let (_, refused) = tokio::join!(
+            async {
+                let (mut second, _) = listener.accept().await.unwrap();
+                let _ = second.read(&mut [0u8; 4096]).await;
+                let wait = reply("429 Many", "Retry-After: 600\r\n", "");
+                let _ = second.write_all(wait.as_bytes()).await;
+            },
+            net.service(&poll)
+        );
+        assert!(matches!(refused.err(), Some(Fail::Error(_))));
+        let _ = first.write_all(late.as_bytes()).await;
+        assert_eq!(command.await.unwrap(), late.contains("200"));
+        let Some(Fail::Wait(left)) = net.service(&poll).await.err() else {
+            panic!("it was asked again");
+        };
+        assert!(left.asked && left.time > Duration::from_secs(500));
+    }
+}
+
 /// On the internet nobody is asked about a certificate, and a yes to one counts for nothing.
 #[tokio::test]
 async fn a_certificate_is_accepted_only_on_the_own_network() {

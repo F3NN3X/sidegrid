@@ -120,7 +120,10 @@ pub struct Event {
     pub title: String,
     pub location: String,
     pub start: Time,
+    /// With a DURATION only its days are in it.
     pub end: Time,
+    /// The hours, minutes and seconds of a DURATION, ms. They go by whatever the clock does, so they come after the instant of `end`.
+    hours: Option<i64>,
     pub rule: Option<Rule>,
     pub exdates: Vec<Time>,
     pub rdates: Vec<Time>,
@@ -136,11 +139,40 @@ impl Event {
     /// Nothing of it can come again after `now` (ms): it has ended, or its rule has run to its UNTIL.
     pub fn over(&self, now: i64, local: LocalZone) -> bool {
         let ended = match self.rule.as_ref().and_then(|r| r.until.as_ref()) {
-            Some(Some(until)) => last_of(until, local),
+            Some(Some(until)) => last_of(until, &self.start, local),
             _ if self.rule.is_some() => i64::MAX,
-            _ => instant(&self.end, local),
+            _ => self.end_of(self.start.wall, local),
         };
-        ended < now && self.rdates.iter().all(|r| instant(r, local) < now)
+        ended < now
+            && self
+                .rdates
+                .iter()
+                .all(|r| self.end_of_listed(r, local) < now)
+    }
+
+    /// How long it is by the clock, ms.
+    fn length(&self) -> i64 {
+        self.end.wall - self.start.wall + self.hours.unwrap_or(0)
+    }
+
+    /// When the one that begins at this wall time ends.
+    fn end_of(&self, wall: i64, local: LocalZone) -> i64 {
+        let wall = wall + (self.end.wall - self.start.wall);
+        instant_at(&self.end, wall, local) + self.hours.unwrap_or(0)
+    }
+
+    /// When the one at this RDATE ends.
+    fn end_of_listed(&self, t: &Time, local: LocalZone) -> i64 {
+        let days = || instant_at(t, t.wall + (self.end.wall - self.start.wall), local);
+        match self.hours {
+            Some(hours) => days() + hours,
+            // Whole days are as long as they are there.
+            None if t.all_day && self.start.all_day => days(),
+            None => {
+                let first = instant(&self.start, local);
+                instant(t, local) + (self.end_of(self.start.wall, local) - first)
+            }
+        }
     }
 
     /// It names a time zone that is not known.
@@ -367,10 +399,10 @@ fn instant(t: &Time, local: LocalZone) -> i64 {
     instant_at(t, t.wall, local)
 }
 
-/// The last instant of an UNTIL: a date is that whole day, which is 23 or 25 hours long when the clock changes.
-fn last_of(until: &Time, local: LocalZone) -> i64 {
+/// The last instant of an UNTIL: a date is that whole day where the event is, which is 23 or 25 hours long when the clock changes.
+fn last_of(until: &Time, start: &Time, local: LocalZone) -> i64 {
     if until.all_day {
-        instant_at(until, until.wall + DAY_MS, local) - 1
+        instant_at(start, until.wall + DAY_MS, local) - 1
     } else {
         instant(until, local)
     }
@@ -516,8 +548,8 @@ pub fn parse_time(value: &str, params: &Params) -> Option<Time> {
     })
 }
 
-/// "PT1H30M" / "P1D" as ms, or 0.
-fn duration(value: &str) -> i64 {
+/// "PT1H30M" / "P1D" as ms, its days (and weeks) and the rest apart, or 0.
+fn duration(value: &str) -> (i64, i64) {
     let t = str::trim(value);
     let (negative, rest) = match t.as_bytes().first() {
         Some(b'+') => (false, &t[1..]),
@@ -525,7 +557,7 @@ fn duration(value: &str) -> i64 {
         _ => (false, t),
     };
     let Some(mut rest) = rest.strip_prefix('P') else {
-        return 0;
+        return (0, 0);
     };
     let take = |rest: &mut &str, unit: char| -> Option<f64> {
         let end = rest.find(|c: char| !c.is_ascii_digit())?;
@@ -546,15 +578,16 @@ fn duration(value: &str) -> i64 {
         seconds = take(&mut rest, 'S');
     }
     if !rest.is_empty() {
-        return 0;
+        return (0, 0);
     }
-    let ms = ((weeks.unwrap_or(0.0) * 7.0 + days.unwrap_or(0.0)) * 24.0 * 3600.0
-        + hours.unwrap_or(0.0) * 3600.0
-        + minutes.unwrap_or(0.0) * 60.0
-        + seconds.unwrap_or(0.0))
-        * 1000.0;
-    let ms = ms.min((3660 * DAY_MS) as f64);
-    if negative { -(ms as i64) } else { ms as i64 }
+    let ms = |seconds: f64| {
+        let ms = (seconds * 1000.0).min((3660 * DAY_MS) as f64) as i64;
+        if negative { -ms } else { ms }
+    };
+    (
+        ms((weeks.unwrap_or(0.0) * 7.0 + days.unwrap_or(0.0)) * 24.0 * 3600.0),
+        ms(hours.unwrap_or(0.0) * 3600.0 + minutes.unwrap_or(0.0) * 60.0 + seconds.unwrap_or(0.0)),
+    )
 }
 
 const WEEKDAYS: [&str; 7] = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
@@ -668,7 +701,7 @@ struct Draft {
     status: Option<String>,
     start: Option<Time>,
     end: Option<Time>,
-    duration: Option<i64>,
+    duration: Option<(i64, i64)>,
     rule: Option<Rule>,
     exdates: Vec<Time>,
     rdates: Vec<Time>,
@@ -682,12 +715,14 @@ impl Draft {
         let start = self
             .start
             .or_else(|| self.recurrence_id.clone().filter(|_| cancelled))?;
-        let end = self
-            .end
-            .unwrap_or_else(|| match self.duration.filter(|d| *d != 0) {
-                Some(d) => start.with_wall(start.wall + d),
-                None => start.with_wall(start.wall + if start.all_day { DAY_MS } else { 0 }),
-            });
+        let duration = self.duration.filter(|d| *d != (0, 0) && self.end.is_none());
+        // What has no time of day has no hours either.
+        let hours = duration.filter(|_| !start.all_day).map(|(_, rest)| rest);
+        let end = self.end.unwrap_or_else(|| match duration {
+            Some((days, _)) if hours.is_some() => start.with_wall(start.wall + days),
+            Some((days, rest)) => start.with_wall(start.wall + days + rest),
+            None => start.with_wall(start.wall + if start.all_day { DAY_MS } else { 0 }),
+        });
         // Some write the day itself as the end of one whole day, where the one after it belongs.
         let end = if start.all_day && end.wall <= start.wall {
             start.with_wall(start.wall + DAY_MS)
@@ -704,6 +739,7 @@ impl Draft {
             location: self.location.unwrap_or_default(),
             start,
             end,
+            hours,
             rule: self.rule,
             exdates: self.exdates,
             rdates: self.rdates,
@@ -1040,7 +1076,7 @@ fn expand(
 ) -> (Vec<i64>, bool) {
     // A date-only UNTIL includes that whole day.
     let until = match &rule.until {
-        Some(Some(u)) => last_of(u, local),
+        Some(Some(u)) => last_of(u, &ev.start, local),
         _ => i64::MAX,
     };
     let start = ev.start.wall;
@@ -1071,7 +1107,7 @@ fn expand(
         return (if wanted { vec![t] } else { vec![] }, false);
     }
     let begin = if rule.count.is_none() {
-        let length = (ev.end.wall - start).max(0);
+        let length = ev.length().max(0);
         first_period(
             rule,
             start,
@@ -1199,13 +1235,15 @@ fn each(
         if ev.cancelled {
             continue;
         }
-        let (first, last) = (instant(&ev.start, local), instant(&ev.end, local));
+        let first = instant(&ev.start, local);
         let skip: HashSet<i64> = ev.exdates.iter().map(|t| instant(t, local)).collect();
+        let is_out =
+            |start: i64| skip.contains(&start) || overrides.contains(&(ev.uid.as_str(), start));
         match (&ev.rule, &ev.recurrence_id) {
             (Some(rule), None)
                 if !rule.partial || (rule.freq.step_ms().is_some() && !rule.by_parts) =>
             {
-                let length = ev.end.wall - ev.start.wall;
+                let length = ev.length();
                 if rule.freq.step_ms().is_some() {
                     // One that goes on for days is also in a window that it began before.
                     let before = if windows.len() > 1 && length >= DAY_MS {
@@ -1229,10 +1267,8 @@ fn each(
                             if start > *to {
                                 break;
                             }
-                            if !skip.contains(&start)
-                                && !overrides.contains(&(ev.uid.as_str(), start))
-                            {
-                                push(ev, start, instant_at(&ev.end, wall + length, local));
+                            if !is_out(start) {
+                                push(ev, start, ev.end_of(*wall, local));
                                 break;
                             }
                             from = start + 1;
@@ -1254,27 +1290,23 @@ fn each(
                     ran_out |= cut;
                     for wall in walls {
                         let start = instant_at(&ev.start, wall, local);
-                        if skip.contains(&start) || overrides.contains(&(ev.uid.as_str(), start)) {
+                        if is_out(start) {
                             continue;
                         }
-                        push(ev, start, instant_at(&ev.end, wall + length, local));
+                        push(ev, start, ev.end_of(wall, local));
                     }
                 }
             }
-            _ => push(ev, first, last),
+            // The first time can be taken out or moved without a rule too. What it was moved to is a time of its own.
+            (_, None) if is_out(first) => {}
+            _ => push(ev, first, ev.end_of(ev.start.wall, local)),
         }
         // RDATEs are times of their own, besides the rule.
         if ev.recurrence_id.is_none() {
             for t in &ev.rdates {
                 let start = instant(t, local);
-                // Whole days are as long as they are there.
-                let end = if t.all_day && ev.start.all_day {
-                    instant_at(t, t.wall + (ev.end.wall - ev.start.wall), local)
-                } else {
-                    start + (last - first)
-                };
-                if !skip.contains(&start) && !overrides.contains(&(ev.uid.as_str(), start)) {
-                    push(ev, start, end);
+                if !is_out(start) {
+                    push(ev, start, ev.end_of_listed(t, local));
                 }
             }
         }
@@ -1527,5 +1559,64 @@ END:VEVENT",
         // One of the days that are listed.
         let (_, listed) = of("DTSTART;VALUE=DATE:20260302\nRDATE;VALUE=DATE:20260329");
         assert_eq!(listed[1].end, at("2026-03-29T22:00:00Z"));
+    }
+
+    #[test]
+    fn a_first_time_that_was_taken_out_or_moved_is_gone_without_a_rule_too() {
+        let of = |more: &str| {
+            let ics = format!(
+                "BEGIN:VEVENT\nUID:a\nDTSTART:20261201T090000Z\nDURATION:PT1H\nRDATE:20261208T090000Z\n{more}\nEND:VEVENT"
+            );
+            starts(&between(
+                &ics,
+                "2026-11-30T00:00:00Z",
+                "2026-12-10T00:00:00Z",
+            ))
+        };
+        let second = at("2026-12-08T09:00:00Z");
+        assert_eq!(of("EXDATE:20261201T090000Z"), [second]);
+        let moved = "END:VEVENT\nBEGIN:VEVENT\nUID:a\nRECURRENCE-ID:20261201T090000Z\nDTSTART:20261202T100000Z";
+        assert_eq!(of(moved), [at("2026-12-02T10:00:00Z"), second]);
+    }
+
+    #[test]
+    fn hours_go_by_and_days_are_days_when_the_clock_changes() {
+        let berlin = LocalZone::Pinned("Europe/Berlin");
+        let of = |ics: &str| {
+            let events = parse_ics(&format!("BEGIN:VEVENT\nUID:a\n{ics}\nEND:VEVENT"));
+            let (from, to) = (at("2026-03-27T00:00:00Z"), at("2026-04-01T00:00:00Z"));
+            let list = occurrences(&events, from, to, berlin).list;
+            let ends = list.iter().map(|o| o.end).collect::<Vec<_>>();
+            (events, ends)
+        };
+        // From half past one to half past four, as there is no time from two to three.
+        let two = at("2026-03-29T02:30:00Z");
+        let (events, once) = of("DTSTART;TZID=Europe/Berlin:20260329T013000\nDURATION:PT2H");
+        assert_eq!(once, [two]);
+        assert!(!events[0].over(two - 1, berlin) && events[0].over(two + 1, berlin));
+        let (_, daily) = of(
+            "DTSTART;TZID=Europe/Berlin:20260328T013000\nDURATION:PT2H\nRRULE:FREQ=DAILY;COUNT=2",
+        );
+        assert_eq!(daily[1], two);
+        // One that is listed isn't over before it ends. A day of it goes to the same time of the next one.
+        let (events, listed) = of(
+            "DTSTART;TZID=Europe/Berlin:20260327T120000\nDURATION:P1DT1H\nRDATE;TZID=Europe/Berlin:20260328T120000",
+        );
+        assert_eq!(listed[1], at("2026-03-29T11:00:00Z"));
+        assert!(!events[0].over(listed[1] - 1, berlin) && events[0].over(listed[1] + 1, berlin));
+    }
+
+    #[test]
+    fn the_last_day_of_a_repeat_ends_where_the_event_is() {
+        // It is the 26th in Oslo already when the last one begins in New York.
+        let events = parse_ics(
+            "BEGIN:VEVENT\nUID:a\nDTSTART;TZID=America/New_York:20261024T200000\nRRULE:FREQ=DAILY;UNTIL=20261025\nEND:VEVENT",
+        );
+        let (from, to) = (at("2026-10-24T00:00:00Z"), at("2026-10-30T00:00:00Z"));
+        let oslo = LocalZone::Pinned("Europe/Oslo");
+        let all = occurrences(&events, from, to, oslo);
+        let last = at("2026-10-26T00:00:00Z");
+        assert_eq!(starts(&all), [at("2026-10-25T00:00:00Z"), last]);
+        assert!(!events[0].over(last, oslo));
     }
 }
