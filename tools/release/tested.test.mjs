@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { saidOf } from "./tested.mjs";
+import { isFor, saidOf } from "./tested.mjs";
 
 test("a finished version only counts as tested when all tests ran for it and passed", () => {
   const run = { status: "completed", conclusion: "success", html_url: "there" };
@@ -21,4 +21,10 @@ test("a finished version only counts as tested when all tests ran for it and pas
     ]),
   ).toMatch("left out");
   expect(saidOf([run], jobs("success", "success", "skipped"))).toMatch("left out");
+});
+
+test("the tests of a finished version run until it is released, and again for the commit it was released from", () => {
+  expect(isFor("", "abc")).toBe(true);
+  expect(isFor("abc\trefs/tags/app-2026.1231.1\n", "abc")).toBe(true);
+  expect(isFor("def\trefs/tags/app-2026.1231.1\n", "abc")).toBe(false);
 });
