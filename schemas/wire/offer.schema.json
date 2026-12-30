@@ -131,27 +131,7 @@
             "description": "What it may do. For a newer one of what is installed: only what is new. The yes is for this too."
           },
           "before": {
-            "type": "object",
-            "description": "What it takes the place of.",
-            "properties": {
-              "version": {
-                "type": "string"
-              },
-              "author": {
-                "type": "string"
-              },
-              "older": {
-                "type": "boolean",
-                "description": "The one that was chosen is older than that."
-              }
-            },
-            "required": [
-              "version",
-              "author",
-              "older"
-            ],
-            "additionalProperties": false,
-            "title": "WireOfferNeededBefore"
+            "$ref": "#/$defs/before"
           },
           "kept": {
             "type": "object",
@@ -204,27 +184,7 @@
       "description": "It is what is installed here, as somebody has changed it since."
     },
     "before": {
-      "type": "object",
-      "title": "WireOfferBefore",
-      "description": "What it takes the place of.",
-      "properties": {
-        "version": {
-          "type": "string"
-        },
-        "author": {
-          "type": "string"
-        },
-        "older": {
-          "type": "boolean",
-          "description": "The one that was chosen is older than that."
-        }
-      },
-      "required": [
-        "version",
-        "author",
-        "older"
-      ],
-      "additionalProperties": false
+      "$ref": "#/$defs/before"
     },
     "kept": {
       "type": "object",
@@ -269,5 +229,30 @@
     "others",
     "inside"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "before": {
+      "title": "WireOfferBefore",
+      "type": "object",
+      "description": "What it takes the place of.",
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "author": {
+          "type": "string"
+        },
+        "older": {
+          "type": "boolean",
+          "description": "The one that was chosen is older than that."
+        }
+      },
+      "required": [
+        "version",
+        "author",
+        "older"
+      ],
+      "additionalProperties": false
+    }
+  }
 }

@@ -14,7 +14,7 @@ const BANNER = "<!-- Generated from schemas/ by tools/docs.mjs. Generated, never
 const MAX_GUIDE = 84000;
 const BIG_ENUM = 6;
 // Choices between plain things that are explained once, in the index, instead of at every field.
-const EXPLAINED = ["tunable", "corner", "any-icon", "minutes", "switch-or-name"];
+const EXPLAINED = ["corner", "any-icon", "minutes", "switch-or-name"];
 
 const read = (file) => readFileSync(join(root, file), "utf8").replaceAll("\r\n", "\n");
 const byName = (a, b) => (a < b ? -1 : a > b ? 1 : 0);

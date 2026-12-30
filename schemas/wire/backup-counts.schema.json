@@ -21,7 +21,7 @@
     "themes": {
       "type": "integer",
       "minimum": 0,
-      "description": "The same."
+      "description": "Of the user's own."
     },
     "changes": {
       "type": "integer",

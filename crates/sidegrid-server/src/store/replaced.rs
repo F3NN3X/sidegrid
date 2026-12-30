@@ -286,11 +286,6 @@ pub fn keep_script(root: &Path, widget: &Doc, script: &[u8]) -> std::io::Result<
     keep_of(root, widget, "script", "js", script)
 }
 
-/// The same for work that isn't saved yet.
-pub fn keep_draft(root: &Path, doc: &Doc, draft: &[u8]) -> std::io::Result<()> {
-    keep_of(root, doc, "draft", "json", draft)
-}
-
 fn keep_of(root: &Path, doc: &Doc, what: &str, end: &str, bytes: &[u8]) -> std::io::Result<()> {
     let folder = folder(root, doc).join(what);
     let names = disk::names(root, &folder)?;

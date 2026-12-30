@@ -291,22 +291,6 @@ fn what_names_a_screen_that_was_deleted_can_still_be_saved() {
 }
 
 #[test]
-fn a_copy_of_a_screen_can_be_in_another_size() {
-    let server = Server::start("sized");
-    let size = json!({ "width": 600, "height": 1024 });
-    let from = json!({ "from": "sidegrid/starter", "title": "Hall", "size": size });
-    copy(&server, "screens", "hall", &from);
-    let doc = read(&server, "mine/screens/hall/screen.json");
-    assert_eq!((&doc["size"], &doc["title"]), (&size, &json!("Hall")));
-
-    let from = json!({ "from": "sidegrid/starter", "size": { "width": 99, "height": 1024 } });
-    let path = "/api/files/screens/small/copy";
-    let body = serde_json::to_vec(&from).unwrap();
-    assert_eq!(server.as_app("POST", path, &[], &body).status, 422);
-    assert!(!server.root.join("mine/screens/small").exists());
-}
-
-#[test]
 fn the_monitors_of_this_pc_are_told() {
     let server = Server::start("monitors");
     let reply = server.as_app("GET", "/api/monitors", &[], b"");

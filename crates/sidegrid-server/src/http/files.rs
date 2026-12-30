@@ -133,12 +133,7 @@ pub async fn kind(State(shared): App, Path(kind): Path<String>) -> Answer {
         return read(shared, Doc::new(kind, None)?).await;
     }
     let listed = shared.files(move |store| store.list(kind)).await?;
-    let files = listed.into_iter().map(|f| WireFile {
-        id: f.id,
-        title: f.title,
-        busy: f.version.is_none().then_some(true),
-        version: f.version,
-    });
+    let files = listed.into_iter().map(|f| WireFile { id: f.id });
     let files = files.collect();
     Ok(json(StatusCode::OK, &WireFiles { files }))
 }

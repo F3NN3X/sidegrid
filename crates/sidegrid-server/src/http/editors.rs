@@ -184,7 +184,7 @@ fn why_not(store: &Store, doc: &Doc, new: &Value) -> Result<Option<&'static str>
     Ok(is_new.then_some(CARD))
 }
 
-/// Whether it may save this, or leave it as a draft, which is saved on this PC later.
+/// Whether it may save this.
 pub async fn may_say(
     shared: &Arc<Shared>,
     caller: &Caller,

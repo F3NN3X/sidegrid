@@ -219,7 +219,7 @@ fn a_file_another_program_holds_is_left_alone() {
         .open(scratch.0.join("state/settings.json"))
         .expect("held");
     let store = scratch.open();
-    assert_eq!(store.list(Kind::Screens).expect("listed")[0].version, None);
+    assert_eq!(store.list(Kind::Screens).expect("listed")[0].id, "desk");
     let write = |from| store.write(&settings(), br#"{"format":1,"debug":true}"#, &from);
     assert!(matches!(write(MadeFrom::Nothing), Err(Refused::Busy)));
     drop(held);
@@ -275,7 +275,6 @@ fn changes_to_a_theme_lie_under_its_package_and_come_back_from_a_backup() {
         store
             .write(&doc(id), json(id).as_bytes(), &MadeFrom::Nothing)
             .expect("written");
-        store.keep_draft(&doc(id), b"{}").expect("kept");
     }
     let file = "mine/changes/acme.nas/dark.json";
     let version = disk::version(scratch.text(file).as_bytes());
@@ -289,7 +288,6 @@ fn changes_to_a_theme_lie_under_its_package_and_come_back_from_a_backup() {
     let listed = store.list(Kind::Changes).expect("listed");
     let ids: Vec<_> = listed.iter().map(|l| l.id.as_str()).collect();
     assert_eq!(ids, ["acme.nas/dark", "sidegrid/classic"]);
-    assert_eq!(drafts::all(&scratch.0).len(), 2);
 
     store
         .write(&screen("desk"), &a_screen("Desk"), &MadeFrom::Nothing)
@@ -412,13 +410,12 @@ fn nothing_goes_through_a_link() {
         "desk/screen.json",
         &String::from_utf8_lossy(&a_screen("Theirs")),
     );
-    for folder in ["mine", "drafts", "state/replaced"] {
+    for folder in ["mine", "state/replaced"] {
         fs::create_dir_all(scratch.0.join(folder)).expect("made");
     }
     for at in [
         "state/trash",
         "state/set-aside",
-        "drafts/screens",
         "backups",
         "logs",
         "mine/screens",
@@ -434,12 +431,9 @@ fn nothing_goes_through_a_link() {
             .write(&screen("new"), &a_screen("New"), &MadeFrom::Nothing)
             .map(|_| ()),
     );
-    is_link(store.draft(&screen("desk")).map(|_| ()));
-    is_link(store.keep_draft(&screen("desk"), b"{}"));
-    is_link(store.drop_draft(&screen("desk")));
     is_link(store.back_up().map(|_| ()));
     assert!(store.aside().is_empty());
-    assert!(trash::all(&scratch.0).is_empty() && drafts::all(&scratch.0).is_empty());
+    assert!(trash::all(&scratch.0).is_empty());
     let left = |root: &Path| disk::names(root, root).expect("there");
     assert_eq!(
         left(&outside.0),
@@ -578,8 +572,7 @@ fn a_document_that_lost_its_file_comes_back_and_is_never_gone() {
         assert!(matches!(store.read(&shut), Err(Refused::Busy)));
     }
     let listed = store.list(Kind::Screens).expect("listed");
-    let listed = listed.iter().find(|l| l.id == "shut").expect("there");
-    assert_eq!(listed.version, None);
+    assert!(listed.iter().any(|l| l.id == "shut"));
     let new = store.write(&shut, &a_screen("New"), &MadeFrom::Nothing);
     assert!(matches!(new, Err(Refused::Busy)), "{new:?}");
     drop(held);
@@ -1735,25 +1728,4 @@ fn what_is_saved_says_which_version_did_and_what_a_later_one_saved_can_be_used()
     };
     let own = Some(sidegrid_formats::VERSION.to_string());
     assert_eq!(by("mine/screens/desk/screen.json"), own);
-    let draft = br#"{"doc":{"title":""}}"#;
-    store.keep_draft(&screen("desk"), draft).expect("kept");
-    assert_eq!(by("drafts/screens/desk.json"), own);
-
-    // Unsaved work is nowhere else, so a later version's isn't written over, whichever part of it says whose it is.
-    for later in [
-        r#"{"doc":{"title":""},"savedBy":"9999.1.0"}"#,
-        r#"{"doc":{"savedBy":"9999.1.0"}}"#,
-    ] {
-        scratch.put("drafts/screens/desk.json", later);
-        let Err(Refused::OfLater(why, _)) = store.keep_draft(&screen("desk"), draft) else {
-            panic!("it is written over");
-        };
-        assert!(
-            why.starts_with(
-                "Sidegrid 9999.1 saved work that isn't finished (drafts/screens/desk.json), "
-            ),
-            "{why}"
-        );
-        assert_eq!(scratch.text("drafts/screens/desk.json"), later);
-    }
 }

@@ -13,7 +13,7 @@ use sidegrid_formats::types::{WireGiveScreen, WireShowName};
 use std::sync::Arc;
 
 /// Every display, as `WireDisplays`. Another PC that edits isn't told which page is shown, nor of the island: with a rule of its own about a
-/// private value it could read that by them. Until when the alerts are quiet is nothing for it either.
+/// private value it could read that by them.
 pub async fn all(
     State(shared): State<Arc<Shared>>,
     Extension(caller): Extension<Caller>,
@@ -38,13 +38,7 @@ pub async fn all(
         Some(about)
     };
     let displays: Vec<Value> = ids.filter_map(one).collect();
-    let mut told = value!({ "displays": displays });
-    if caller == Caller::App
-        && let Some(muted) = shared.logic.alerts().muted
-    {
-        told["muted"] = muted.into();
-    }
-    Ok(json(StatusCode::OK, &told))
+    Ok(json(StatusCode::OK, &value!({ "displays": displays })))
 }
 
 /// Has a display show this screen from now on, also when somebody had it show another one for a while.

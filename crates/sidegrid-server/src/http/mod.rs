@@ -11,7 +11,6 @@ mod copy_alerts;
 mod decks;
 mod display;
 mod displays;
-mod drafts;
 mod editors;
 mod export;
 mod files;

@@ -4446,6 +4446,7 @@ pub struct CalendarSettings {
 pub struct Card {
     ///Column, row, columns, rows. The first column and row are 0.
     pub at: [i64; 4usize],
+    ///The picture behind the card. Without picture it is about the widget's own.
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
@@ -29393,6 +29394,7 @@ pub struct Pinned {
         skip_serializing_if = "::std::option::Option::is_none"
     )]
     pub at: ::std::option::Option<[i64; 4usize]>,
+    ///The picture behind the card. Without picture it is about the widget's own.
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
@@ -50756,123 +50758,6 @@ impl ::std::convert::From<::std::vec::Vec<ValueName>> for TrendTrend {
         Self::Array(value)
     }
 }
-///A number, or "{depth}" for one the user sets under options.
-#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq, PartialOrd)]
-#[serde(untagged)]
-pub enum Tunable {
-    Number(f64),
-    String(TunableString),
-}
-impl ::std::convert::From<f64> for Tunable {
-    fn from(value: f64) -> Self {
-        Self::Number(value)
-    }
-}
-impl ::std::convert::From<TunableString> for Tunable {
-    fn from(value: TunableString) -> Self {
-        Self::String(value)
-    }
-}
-impl ::std::convert::TryFrom<&str> for Tunable {
-    type Error = self::error::ConversionError;
-    fn try_from(
-        value: &str,
-    ) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
-    }
-}
-impl ::std::convert::TryFrom<::std::string::String> for Tunable {
-    type Error = self::error::ConversionError;
-    fn try_from(
-        value: ::std::string::String,
-    ) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
-    }
-}
-impl ::std::fmt::Display for Tunable {
-    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-        match self {
-            Self::Number(x) => x.fmt(f),
-            Self::String(x) => x.fmt(f),
-        }
-    }
-}
-impl ::std::str::FromStr for Tunable {
-    type Err = self::error::ConversionError;
-    fn from_str(
-        value: &str,
-    ) -> ::std::result::Result<Self, self::error::ConversionError> {
-        if let Ok(v) = value.parse() {
-            Ok(Self::Number(v))
-        } else if let Ok(v) = value.parse() {
-            Ok(Self::String(v))
-        } else {
-            Err("string conversion failed for all variants".into())
-        }
-    }
-}
-///`TunableString`
-#[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-#[serde(transparent)]
-pub struct TunableString(::std::string::String);
-impl ::std::ops::Deref for TunableString {
-    type Target = ::std::string::String;
-    fn deref(&self) -> &Self::Target {
-        &self.0
-    }
-}
-impl ::std::convert::From<TunableString> for ::std::string::String {
-    fn from(value: TunableString) -> Self {
-        value.0
-    }
-}
-impl ::std::convert::TryFrom<&str> for TunableString {
-    type Error = self::error::ConversionError;
-    fn try_from(
-        value: &str,
-    ) -> ::std::result::Result<Self, self::error::ConversionError> {
-        static PATTERN: ::std::sync::LazyLock<::regress::Regex> = ::std::sync::LazyLock::new(||
-        { ::regress::Regex::with_flags("^\\{[a-z0-9-]+\\}$", "u").unwrap() });
-        if PATTERN.find(value).is_none() {
-            return Err("doesn't match pattern \"^\\{[a-z0-9-]+\\}$\"".into());
-        }
-        Ok(Self(value.to_string()))
-    }
-}
-impl ::std::convert::TryFrom<::std::string::String> for TunableString {
-    type Error = self::error::ConversionError;
-    fn try_from(
-        value: ::std::string::String,
-    ) -> ::std::result::Result<Self, self::error::ConversionError> {
-        ::std::convert::TryFrom::try_from(value.as_str())
-    }
-}
-impl ::std::fmt::Display for TunableString {
-    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-        self.0.fmt(f)
-    }
-}
-impl ::std::str::FromStr for TunableString {
-    type Err = self::error::ConversionError;
-    fn from_str(
-        value: &str,
-    ) -> ::std::result::Result<Self, self::error::ConversionError> {
-        ::std::convert::TryFrom::try_from(value)
-    }
-}
-impl<'de> ::serde::Deserialize<'de> for TunableString {
-    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-    where
-        D: ::serde::Deserializer<'de>,
-    {
-        ::std::convert::TryFrom::try_from(
-                ::std::string::String::deserialize(deserializer)?,
-            )
-            .map_err(|e: self::error::ConversionError| {
-                <D::Error as ::serde::de::Error>::custom(e.to_string())
-            })
-    }
-}
 ///What two fingers do.
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -56285,7 +56170,7 @@ pub struct WireBackupCounts {
     pub scenes: u64,
     pub screens: u64,
     pub settings: bool,
-    ///The same.
+    ///Of the user's own.
     pub themes: u64,
     ///Of the user's own.
     pub widgets: u64,
@@ -57979,26 +57864,6 @@ impl ::std::str::FromStr for WireControlValueType {
 pub struct WireControlValues {
     pub values: ::std::vec::Vec<WireControlValue>,
 }
-///For a screen: the display it is for. Left out: as it was.
-#[derive(
-    ::serde::Deserialize,
-    ::serde::Serialize,
-    Clone,
-    Copy,
-    Debug,
-    Eq,
-    Hash,
-    Ord,
-    PartialEq,
-    PartialOrd
-)]
-#[serde(deny_unknown_fields)]
-pub struct WireCopySize {
-    ///In px.
-    pub height: i64,
-    ///In px.
-    pub width: i64,
-}
 ///`WireData`
 #[derive(
     ::serde::Deserialize,
@@ -58238,13 +58103,6 @@ pub struct WireDisplay {
 #[serde(deny_unknown_fields)]
 pub struct WireDisplays {
     pub displays: ::std::vec::Vec<WireDisplay>,
-    ///Until when the alerts are muted, in milliseconds since 1970. Left out: they are not.
-    #[serde(
-        default,
-        deserialize_with = "::json_serde::deserialize_some",
-        skip_serializing_if = "::std::option::Option::is_none"
-    )]
-    pub muted: ::std::option::Option<i64>,
 }
 ///The body of POST /api/do: a command, as an action has it.
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -58630,28 +58488,6 @@ impl ::std::fmt::Display for WireDoWithValue {
         }
     }
 }
-///Work that is not saved yet.
-#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct WireDraft {
-    ///The document as it is now, finished or not.
-    pub doc: ::serde_json::Map<::std::string::String, ::serde_json::Value>,
-    ///The version it was made from. Left out for something new.
-    #[serde(
-        default,
-        deserialize_with = "::json_serde::deserialize_some",
-        skip_serializing_if = "::std::option::Option::is_none"
-    )]
-    pub from: ::std::option::Option<::std::string::String>,
-    ///The version of Sidegrid that kept it. The server writes it.
-    #[serde(
-        rename = "savedBy",
-        default,
-        deserialize_with = "::json_serde::deserialize_some",
-        skip_serializing_if = "::std::option::Option::is_none"
-    )]
-    pub saved_by: ::std::option::Option<SavedBy>,
-}
 ///What the server answers when it refuses or cannot do something.
 #[derive(
     ::serde::Deserialize,
@@ -58709,29 +58545,8 @@ pub struct WireExport {
 )]
 #[serde(deny_unknown_fields)]
 pub struct WireFile {
-    ///Another program holds it for now.
-    #[serde(
-        default,
-        deserialize_with = "::json_serde::deserialize_some",
-        skip_serializing_if = "::std::option::Option::is_none"
-    )]
-    pub busy: ::std::option::Option<bool>,
     ///Its name in the folder. Of the changes to a theme it is the package and the theme, like sidegrid/classic. In an address its / is written %2F.
     pub id: ::std::string::String,
-    ///The name people see. Left out when the file cannot be read.
-    #[serde(
-        default,
-        deserialize_with = "::json_serde::deserialize_some",
-        skip_serializing_if = "::std::option::Option::is_none"
-    )]
-    pub title: ::std::option::Option<::std::string::String>,
-    ///Changes with every byte of the file. Left out when it is busy.
-    #[serde(
-        default,
-        deserialize_with = "::json_serde::deserialize_some",
-        skip_serializing_if = "::std::option::Option::is_none"
-    )]
-    pub version: ::std::option::Option<::std::string::String>,
 }
 ///What the user has of one kind, without what is in them.
 #[derive(
@@ -59254,80 +59069,6 @@ pub struct WireIslandHolding {
         skip_serializing_if = "::std::option::Option::is_none"
     )]
     pub since: ::std::option::Option<i64>,
-}
-///`WireIslandRule`
-#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct WireIslandRule {
-    ///It is true now.
-    pub holds: bool,
-    ///The values it asks for that nobody knows now. Left out: it is never true.
-    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
-    pub lacks: ::std::vec::Vec<::std::string::String>,
-    ///Why it is never true. page: it asks for what only a display knows. unread: it can't be read. Left out: it can be true.
-    #[serde(
-        default,
-        deserialize_with = "::json_serde::deserialize_some",
-        skip_serializing_if = "::std::option::Option::is_none"
-    )]
-    pub never: ::std::option::Option<WireIslandRuleNever>,
-    ///As the file has it. One of another version can have more in it, or something else.
-    pub rule: ::serde_json::Map<::std::string::String, ::serde_json::Value>,
-}
-///Why it is never true. page: it asks for what only a display knows. unread: it can't be read. Left out: it can be true.
-#[derive(
-    ::serde::Deserialize,
-    ::serde::Serialize,
-    Clone,
-    Copy,
-    Debug,
-    Eq,
-    Hash,
-    Ord,
-    PartialEq,
-    PartialOrd
-)]
-pub enum WireIslandRuleNever {
-    #[serde(rename = "page")]
-    Page,
-    #[serde(rename = "unread")]
-    Unread,
-}
-impl ::std::convert::TryFrom<&str> for WireIslandRuleNever {
-    type Error = self::error::ConversionError;
-    fn try_from(
-        value: &str,
-    ) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
-    }
-}
-impl ::std::convert::TryFrom<::std::string::String> for WireIslandRuleNever {
-    type Error = self::error::ConversionError;
-    fn try_from(
-        value: ::std::string::String,
-    ) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
-    }
-}
-impl ::std::fmt::Display for WireIslandRuleNever {
-    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-        match *self {
-            Self::Page => f.write_str("page"),
-            Self::Unread => f.write_str("unread"),
-        }
-    }
-}
-impl ::std::str::FromStr for WireIslandRuleNever {
-    type Err = self::error::ConversionError;
-    fn from_str(
-        value: &str,
-    ) -> ::std::result::Result<Self, self::error::ConversionError> {
-        match value {
-            "page" => Ok(Self::Page),
-            "unread" => Ok(Self::Unread),
-            _ => Err("invalid value".into()),
-        }
-    }
 }
 ///Left out: nothing happens, and it shows what it does then.
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, PartialEq)]
@@ -61446,12 +61187,6 @@ pub struct WireMakeCopy {
         ::std::string::String,
         ::std::collections::HashMap<::std::string::String, Id>,
     >,
-    #[serde(
-        default,
-        deserialize_with = "::json_serde::deserialize_some",
-        skip_serializing_if = "::std::option::Option::is_none"
-    )]
-    pub size: ::std::option::Option<WireCopySize>,
     ///What people see. Left out: as it was.
     #[serde(
         default,
@@ -62985,7 +62720,7 @@ pub struct WireOfferNeeded {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
-    pub before: ::std::option::Option<WireOfferNeededBefore>,
+    pub before: ::std::option::Option<WireOfferBefore>,
     pub id: ::std::string::String,
     #[serde(
         default,
@@ -63000,25 +62735,6 @@ pub struct WireOfferNeeded {
     ///Whose it is on Themely, by the catalog.
     pub publisher: ::std::string::String,
     pub title: ::std::string::String,
-    pub version: ::std::string::String,
-}
-///What it takes the place of.
-#[derive(
-    ::serde::Deserialize,
-    ::serde::Serialize,
-    Clone,
-    Debug,
-    Eq,
-    Hash,
-    Ord,
-    PartialEq,
-    PartialOrd
-)]
-#[serde(deny_unknown_fields)]
-pub struct WireOfferNeededBefore {
-    pub author: ::std::string::String,
-    ///The one that was chosen is older than that.
-    pub older: bool,
     pub version: ::std::string::String,
 }
 ///An earlier package of its name kept something that is still here.
@@ -64378,80 +64094,6 @@ pub struct WireRows {
         ::serde_json::Map<::std::string::String, ::serde_json::Value>,
     >,
 }
-///`WireRule`
-#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct WireRule {
-    ///It is true now.
-    pub holds: bool,
-    ///The values it asks for that nobody knows now. Left out: it is never true.
-    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
-    pub lacks: ::std::vec::Vec<::std::string::String>,
-    ///Why it is never true. page: it asks for what only a display knows. unread: it can't be read. Left out: it can be true.
-    #[serde(
-        default,
-        deserialize_with = "::json_serde::deserialize_some",
-        skip_serializing_if = "::std::option::Option::is_none"
-    )]
-    pub never: ::std::option::Option<WireRuleNever>,
-    ///As the file has it. One of another version can have more in it, or something else.
-    pub rule: ::serde_json::Map<::std::string::String, ::serde_json::Value>,
-}
-///Why it is never true. page: it asks for what only a display knows. unread: it can't be read. Left out: it can be true.
-#[derive(
-    ::serde::Deserialize,
-    ::serde::Serialize,
-    Clone,
-    Copy,
-    Debug,
-    Eq,
-    Hash,
-    Ord,
-    PartialEq,
-    PartialOrd
-)]
-pub enum WireRuleNever {
-    #[serde(rename = "page")]
-    Page,
-    #[serde(rename = "unread")]
-    Unread,
-}
-impl ::std::convert::TryFrom<&str> for WireRuleNever {
-    type Error = self::error::ConversionError;
-    fn try_from(
-        value: &str,
-    ) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
-    }
-}
-impl ::std::convert::TryFrom<::std::string::String> for WireRuleNever {
-    type Error = self::error::ConversionError;
-    fn try_from(
-        value: ::std::string::String,
-    ) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
-    }
-}
-impl ::std::fmt::Display for WireRuleNever {
-    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-        match *self {
-            Self::Page => f.write_str("page"),
-            Self::Unread => f.write_str("unread"),
-        }
-    }
-}
-impl ::std::str::FromStr for WireRuleNever {
-    type Err = self::error::ConversionError;
-    fn from_str(
-        value: &str,
-    ) -> ::std::result::Result<Self, self::error::ConversionError> {
-        match value {
-            "page" => Ok(Self::Page),
-            "unread" => Ok(Self::Unread),
-            _ => Err("invalid value".into()),
-        }
-    }
-}
 ///GET /api/rules: how the rules of one of the user's screens stand now, those for its pages and those of its island, and what decides on each display that shows it.
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -64459,9 +64101,9 @@ pub struct WireRules {
     ///Each display that shows the screen now.
     pub displays: ::std::vec::Vec<WireRulesDisplay>,
     ///The rules of its island, in the order of the file.
-    pub island: ::std::vec::Vec<WireIslandRule>,
+    pub island: ::std::vec::Vec<WireRulesRule>,
     ///In the order of the file.
-    pub rules: ::std::vec::Vec<WireRule>,
+    pub rules: ::std::vec::Vec<WireRulesRule>,
 }
 ///`WireRulesDisplay`
 #[derive(
@@ -64516,6 +64158,80 @@ pub struct WireRulesDisplay {
         skip_serializing_if = "::std::option::Option::is_none"
     )]
     pub waits: ::std::option::Option<i64>,
+}
+///`WireRulesRule`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct WireRulesRule {
+    ///It is true now.
+    pub holds: bool,
+    ///The values it asks for that nobody knows now. Left out: it is never true.
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub lacks: ::std::vec::Vec<::std::string::String>,
+    ///Why it is never true. page: it asks for what only a display knows. unread: it can't be read. Left out: it can be true.
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub never: ::std::option::Option<WireRulesRuleNever>,
+    ///As the file has it. One of another version can have more in it, or something else.
+    pub rule: ::serde_json::Map<::std::string::String, ::serde_json::Value>,
+}
+///Why it is never true. page: it asks for what only a display knows. unread: it can't be read. Left out: it can be true.
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd
+)]
+pub enum WireRulesRuleNever {
+    #[serde(rename = "page")]
+    Page,
+    #[serde(rename = "unread")]
+    Unread,
+}
+impl ::std::convert::TryFrom<&str> for WireRulesRuleNever {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for WireRulesRuleNever {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::fmt::Display for WireRulesRuleNever {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Page => f.write_str("page"),
+            Self::Unread => f.write_str("unread"),
+        }
+    }
+}
+impl ::std::str::FromStr for WireRulesRuleNever {
+    type Err = self::error::ConversionError;
+    fn from_str(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "page" => Ok(Self::Page),
+            "unread" => Ok(Self::Unread),
+            _ => Err("invalid value".into()),
+        }
+    }
 }
 ///GET /api/rust-panel: the address that Rust Panel had last, when that isn't its usual one on this PC. It is kept while the sensors come from another program. Which one they come from is network.data.address in the settings, and nothing here.
 #[derive(
@@ -68958,23 +68674,6 @@ pub struct WireWindows {
     ///Counts up each time this app says it. One that comes after a later one says nothing any more.
     pub number: u64,
     pub windows: ::std::vec::Vec<WireOpenWindow>,
-}
-///The answer to PUT /api/windows.
-#[derive(
-    ::serde::Deserialize,
-    ::serde::Serialize,
-    Clone,
-    Debug,
-    Eq,
-    Hash,
-    Ord,
-    PartialEq,
-    PartialOrd
-)]
-#[serde(deny_unknown_fields)]
-pub struct WireWindowsAway {
-    ///The displays that may have no window now, as Rust Panel is taking them over. The app closes theirs, and says so when it has.
-    pub away: ::std::vec::Vec<::std::string::String>,
 }
 ///Several words, such as the symbols of a watchlist.
 #[derive(

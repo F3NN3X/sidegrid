@@ -11,7 +11,6 @@ mod brought;
 mod copy;
 mod days;
 pub mod disk;
-mod drafts;
 mod first;
 mod health;
 mod inside;
@@ -161,8 +160,6 @@ pub struct Saved {
 pub struct Listed {
     pub id: String,
     pub title: Option<String>,
-    /// None when another program holds the file.
-    pub version: Option<String>,
 }
 
 /// One of the user's own, as the studio draws and changes it.
@@ -317,7 +314,6 @@ impl Store {
                 ("state", 0),
                 ("state/last-good", 0),
                 ("state/replacing", 0),
-                ("drafts", 2),
                 ("packages/.sidegrid", 1),
                 ("backups", 0),
                 ("cache", 2),
@@ -620,7 +616,6 @@ impl Store {
         let root = &self.root;
         let all = [
             trash::all(root),
-            drafts::all(root),
             aside::restored(root),
             replaced::all_by_hand(root),
         ];
@@ -682,7 +677,6 @@ impl Store {
             Listed {
                 id: doc.id().to_string(),
                 title,
-                version: bytes.as_deref().map(disk::version),
             }
         };
         Ok(self.each(kind)?.into_iter().map(one).collect())
@@ -1060,36 +1054,6 @@ impl Store {
             put().map_err(|e| disk::refused(&e))
         })?;
         Ok((folder, aside))
-    }
-
-    pub fn draft(&self, doc: &Doc) -> Result<Vec<u8>, Refused> {
-        let _inside = self.enter();
-        drafts::read(&self.root, doc)
-    }
-
-    pub fn keep_draft(&self, doc: &Doc, json: &[u8]) -> Result<(), Refused> {
-        let _inside = self.enter_to_change()?;
-        self.change(|| {
-            match drafts::read(&self.root, doc) {
-                Ok(old) if old_names::is_draft_of_later(doc.kind, &old) => {
-                    let file = drafts::file(&self.root, doc);
-                    return Err(of_later(
-                        &self.root,
-                        "work that isn't finished",
-                        &file,
-                        &old,
-                    ));
-                }
-                Ok(_) | Err(Refused::Missing) => {}
-                Err(why) => return Err(why),
-            }
-            drafts::write(&self.root, doc, &tree::saved(json))
-        })
-    }
-
-    pub fn drop_draft(&self, doc: &Doc) -> Result<(), Refused> {
-        let _inside = self.enter_to_change()?;
-        self.change(|| drafts::remove(&self.root, doc))
     }
 
     /// The backups there are, the newest first, and how much there is now of what one has.
