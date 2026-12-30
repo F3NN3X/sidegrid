@@ -1,7 +1,6 @@
 //! Packages of the made-up Themely that are tried before they are installed: whatever happens, nothing of one stays, and no display has it.
 use crate::plugin_stand_ins;
 use crate::studio;
-use crate::support;
 use crate::themely;
 
 use plugin_stand_ins::{Made, StandIn};
@@ -13,7 +12,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
-use studio::{STAND_IN, Studio};
+use studio::Studio;
 use themely::{ROOT, Themely, whole};
 
 const SOURCES: &str = "clock,themely";

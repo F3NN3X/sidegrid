@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use services::{Accounts, accounts};
 use sidegrid_formats::types::WireSignIn;
 use std::time::{Duration, Instant};
-use studio::{STAND_IN, Studio, which, with};
+use studio::{Studio, which, with};
 use support::{Page, told};
 
 const TITLE: &str = "Paper Boats 5519";

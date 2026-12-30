@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
-use studio::{STAND_IN, Studio, with};
+use studio::{Studio, with};
 
 const KEY: &str = "box-key-that-stays-4471";
 const FIXED_KEY: &str = "fixed-key-that-stays-9902";

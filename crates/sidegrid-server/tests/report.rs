@@ -2,14 +2,13 @@
 #[allow(dead_code)]
 use crate::stand_ins;
 use crate::studio;
-use crate::support;
 
 use serde_json::{Value, json};
 use sidegrid_formats::types::{WireConnectionKinds, WireReport};
 use stand_ins::{PASSWORD, services};
 use std::fs::{self, OpenOptions};
 use std::io::Write;
-use studio::{STAND_IN, Studio};
+use studio::Studio;
 
 /// It is in everything that is the user's here.
 const MARK: &str = "hush";

@@ -23,8 +23,3 @@ impl Average {
         (self.0.iter().map(|(_, square)| square).sum::<f64>() / self.0.len() as f64).sqrt()
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-}

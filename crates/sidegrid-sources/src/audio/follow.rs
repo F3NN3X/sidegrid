@@ -58,8 +58,3 @@ impl Follow {
         *self = Self::default();
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-}

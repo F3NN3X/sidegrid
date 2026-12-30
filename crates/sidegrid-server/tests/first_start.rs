@@ -6,8 +6,6 @@ use std::fs;
 use std::path::PathBuf;
 use support::{Server, command, told};
 
-const SCREEN: &str = "/api/files/screens/desk";
-
 fn folder(name: &str) -> PathBuf {
     let root = std::env::temp_dir().join(format!("sidegrid-first-{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&root);

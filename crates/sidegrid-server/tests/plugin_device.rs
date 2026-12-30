@@ -1,7 +1,6 @@
 //! A plugin that reads a device over SNMP, against one on this PC: what somebody types, what the plugin gets, and what it never does.
 use crate::plugin_stand_ins;
 use crate::studio;
-use crate::support;
 
 use plugin_stand_ins::{Made, StandIn, install, no};
 use serde_json::{Value, json};
@@ -10,7 +9,7 @@ use sidegrid_sources::snmp::agent::Agent;
 use sidegrid_sources::snmp::ber::Value as Said;
 use sidegrid_sources::snmp::usm::{Seal, Sign};
 use sidegrid_sources::snmp::{User, Who};
-use studio::{STAND_IN, Studio, with};
+use studio::{Studio, with};
 
 const PASSWORD: &str = "sign-that-stays-4471";
 const SEALS: &str = "seal-that-stays-9902";

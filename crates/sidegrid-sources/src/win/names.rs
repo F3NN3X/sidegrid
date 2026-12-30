@@ -224,8 +224,3 @@ pub fn listed(id: &str) -> Option<String> {
 pub fn program_name(path: &str) -> String {
     description(path).unwrap_or_else(|| stem(path))
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-}

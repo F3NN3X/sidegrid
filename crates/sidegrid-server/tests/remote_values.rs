@@ -9,7 +9,7 @@ use sidegrid_formats::types;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
-use studio::{STAND_IN, Studio};
+use studio::Studio;
 use support::{Page, code, told};
 
 const SECRET: &str = "Call the doctor";

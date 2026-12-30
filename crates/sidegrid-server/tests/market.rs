@@ -13,7 +13,7 @@ use sidegrid_server::client;
 use std::fs;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
-use studio::{STAND_IN, Studio, which, with};
+use studio::{Studio, which, with};
 use themely::{ROOT, Themely, whole};
 
 const UPDATES: &str = "/api/market-updates";

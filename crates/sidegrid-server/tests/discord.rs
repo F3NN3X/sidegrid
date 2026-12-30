@@ -11,7 +11,7 @@ use sidegrid_formats::types::WireSignIn;
 use sidegrid_formats::{Kind, create};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use studio::{STAND_IN, Studio, which, with};
+use studio::{Studio, which, with};
 use support::{Page, Server, command, told};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::windows::named_pipe::{NamedPipeServer, ServerOptions};

@@ -8,7 +8,7 @@ use std::fs;
 use std::io::{BufRead, BufReader, Write};
 use std::net::{SocketAddr, TcpListener};
 use std::sync::{Arc, Mutex};
-use studio::{STAND_IN, Studio};
+use studio::Studio;
 use support::{Server, told};
 
 const USUAL: &[u8] = include_bytes!("../../../tests/fixtures/fonts/rajdhani-400.ttf");

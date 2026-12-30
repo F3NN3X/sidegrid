@@ -69,8 +69,3 @@ fn fft(x: &mut [(f32, f32)]) {
         size *= 2;
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-}

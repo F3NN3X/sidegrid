@@ -12,8 +12,8 @@ use sidegrid_server::store::Store;
 use sidegrid_sources::accounts::NoToken;
 use std::path::Path;
 use std::sync::Arc;
-use studio::{STAND_IN, Studio, which, with};
-use support::Page;
+use studio::{Studio, which, with};
+use support::{Page, ran_alone};
 
 fn sign_in(studio: &Studio, id: &str) -> WireSignIn {
     let path = format!("/api/connections/{id}/sign-in");
@@ -200,6 +200,11 @@ fn says(saved: &Saved) -> Value {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_refresh_runs_once_is_written_first_and_outlives_a_failure_and_a_restart() {
+    if ran_alone(
+        "accounts::a_refresh_runs_once_is_written_first_and_outlives_a_failure_and_a_restart",
+    ) {
+        return;
+    }
     let accounts = accounts();
     sidegrid_sources::stand_in(accounts.at);
     let root = std::env::temp_dir().join(format!("sidegrid-tokens-{}", std::process::id()));

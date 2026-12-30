@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
-use studio::{STAND_IN, Studio, which, with};
+use studio::{Studio, which, with};
 use support::Page;
 
 const PASSWORD: &str = "a pass&word that stays 4471";

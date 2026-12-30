@@ -265,17 +265,6 @@ pub fn is_device(id: &str) -> bool {
 mod tests {
     use super::*;
 
-    fn titles(all: &[&str], goes_round: bool) -> Vec<String> {
-        let all = all
-            .iter()
-            .map(|one| json!({ "uri": format!("spotify:track:{one}"), "name": one }));
-        let shown = queue(&json!({ "queue": all.collect::<Vec<_>>() }), goes_round);
-        let shown = shown.as_array().expect("a list").iter();
-        shown
-            .map(|one| one["title"].as_str().expect("a title").to_string())
-            .collect()
-    }
-
     #[test]
     fn an_answer_without_much_in_it_makes_nothing_up() {
         assert_eq!(Now::read(None), None);

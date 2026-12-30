@@ -95,8 +95,3 @@ pub fn icon(channel: &Channel) -> Option<&'static str> {
     all.find(|(_, own)| own.iter().any(says))
         .map(|(icon, _)| *icon)
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-}

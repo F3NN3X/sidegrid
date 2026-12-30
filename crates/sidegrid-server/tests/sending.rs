@@ -2,7 +2,6 @@
 //! stay, and nobody but Themely ever has the sign-in for it.
 use crate::plugin_stand_ins;
 use crate::studio;
-use crate::support;
 use crate::themely;
 
 use plugin_stand_ins::{Made, StandIn, install, no};
@@ -11,7 +10,7 @@ use sidegrid_formats::{Kind, create, packed, types};
 use std::fs;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use studio::{STAND_IN, Studio, which, with};
+use studio::{Studio, which, with};
 use themely::{ROOT, Themely, whole};
 
 struct Maker {

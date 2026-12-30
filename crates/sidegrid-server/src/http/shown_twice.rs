@@ -52,8 +52,3 @@ fn twice<'a>(
     }
     twice
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-}

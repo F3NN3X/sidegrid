@@ -2,7 +2,6 @@
 //! off or of a screen that is gone.
 use crate::plugin_stand_ins;
 use crate::studio;
-use crate::support;
 
 use plugin_stand_ins::{Made, StandIn, file_of, install, no, plugin, yes};
 use serde_json::{Value, json};
@@ -13,7 +12,7 @@ use std::os::windows::fs::OpenOptionsExt;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
-use studio::{STAND_IN, Studio};
+use studio::Studio;
 
 const KEY: &str = "box-key-that-stays-4471";
 

@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpListener};
 use std::sync::{Arc, Mutex, MutexGuard};
-use studio::{STAND_IN, Studio, which, with};
+use studio::{Studio, which, with};
 
 const CODE: &str = "ABCXYZ";
 const KEY: &str = "rpk_made-up-4410-";

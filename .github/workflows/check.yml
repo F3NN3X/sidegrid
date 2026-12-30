@@ -64,12 +64,20 @@ jobs:
       - if: steps.need.outputs.run
         run: npm run check -- ${{ matrix.row }} ${{ matrix.part }}
 
-  # What the browser tests start, built once: on each machine of their own it took longer than the tests.
+  # What the browser tests start, built once: on each machine of their own it took longer than the tests. The programs and the stand-ins are
+  # built with other features, so nothing of one is of use to the other, and each has a machine.
   programs:
+    name: ${{ matrix.half }}
     runs-on: windows-latest
     timeout-minutes: 30
+    strategy:
+      matrix:
+        include:
+          - { half: programs }
+          - { half: examples, reads: true }
     outputs:
-      run: ${{ steps.need.outputs.run }}
+      # The same from both. On main a half may run for its cache alone, and then there is nothing to test.
+      run: ${{ steps.checked.outputs.same != 'true' && 'true' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -88,7 +96,7 @@ jobs:
         id: cache
         with:
           shared-key: browser
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && !matrix.reads }}
       - id: need
         if: steps.checked.outputs.same != 'true' || steps.cache.outputs.cache-hit != 'true'
         run: echo "run=true" >> $env:GITHUB_OUTPUT
@@ -98,8 +106,9 @@ jobs:
       - if: steps.need.outputs.run
         run: npm run build
       - if: steps.need.outputs.run
-        run: node tools/programs.mjs
-      - if: steps.need.outputs.run
+        # On main both, for the cache that both read.
+        run: node tools/programs.mjs ${{ github.event_name == 'pull_request' && matrix.half || '' }}
+      - if: steps.need.outputs.run && matrix.half == 'programs'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: programs
@@ -108,10 +117,16 @@ jobs:
             target/picture
             target/debug/sidegrid-server.exe
             target/debug/sidegrid-cli.exe
-            target/debug/examples/stand-in.exe
-            target/debug/examples/started.exe
-            target/debug/examples/worn.exe
-            target/debug/examples/stream-deck.exe
+          if-no-files-found: error
+          compression-level: 1
+          # For when all of it is run again.
+          overwrite: true
+          retention-days: 1
+      - if: steps.need.outputs.run && matrix.half == 'examples'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: examples
+          path: target/debug/examples/*.exe
           if-no-files-found: error
           compression-level: 1
           # For when all of it is run again.
@@ -142,6 +157,10 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: programs
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: examples
+          path: target/debug/examples
       - run: npm run check -- browser ${{ matrix.part }}
 
   # The program that reads packages for Themely, which runs on Linux. It says of two packages what it says of them on Windows: the row rust

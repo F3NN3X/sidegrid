@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use std::fs;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
-use studio::{STAND_IN, Studio};
+use studio::Studio;
 use support::Page;
 
 struct Home(PathBuf);

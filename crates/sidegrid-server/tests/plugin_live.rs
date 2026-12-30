@@ -11,7 +11,7 @@ use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use studio::{STAND_IN, Studio};
+use studio::Studio;
 use tokio_tungstenite::tungstenite::{self, Message, WebSocket};
 
 const KEY: &str = "box-key-that-stays-4471";

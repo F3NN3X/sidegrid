@@ -54,8 +54,3 @@ pub fn gain_db(value: f64, table: &[(f64, f64)]) -> Option<f64> {
     };
     Some(round2(db))
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-}

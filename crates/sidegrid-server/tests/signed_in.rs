@@ -12,8 +12,8 @@ use sidegrid_server::store::Store;
 use sidegrid_sources::accounts::NoToken;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-use studio::{STAND_IN, Studio};
-use support::{Page, told};
+use studio::Studio;
+use support::{Page, ran_alone, told};
 
 fn begin(studio: &Studio, id: &str) -> Value {
     let path = format!("/api/connections/{id}/sign-in");
@@ -511,6 +511,11 @@ fn a_stop_waits_for_a_token_that_is_on_its_way() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_token_is_renewed_early_and_goes_with_its_client_but_not_with_a_newer_sign_in() {
+    if ran_alone(
+        "signed_in::a_token_is_renewed_early_and_goes_with_its_client_but_not_with_a_newer_sign_in",
+    ) {
+        return;
+    }
     let accounts = accounts();
     sidegrid_sources::stand_in(accounts.at);
     let root = std::env::temp_dir().join(format!("sidegrid-clients-{}", std::process::id()));

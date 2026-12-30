@@ -1,6 +1,6 @@
 //! What an alert says by itself, held to the cases that `web/studio/rules/alerts/cause.test.ts` holds too.
 use serde_json::{Value, json};
-use sidegrid_logic::alerts::{Clock, Event, Machine, Notice, Shown};
+use sidegrid_logic::alerts::{Clock, Event, Machine, Shown};
 use sidegrid_logic::{Called, Values, cause};
 use std::collections::BTreeMap;
 

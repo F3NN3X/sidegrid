@@ -10,7 +10,7 @@ use sidegrid_sources::deck::{DECKS, KEY};
 use std::net::SocketAddr;
 use std::path::Path;
 use std::sync::Arc;
-use studio::{STAND_IN, Studio, which, with};
+use studio::{Studio, which, with};
 use support::{Page, told};
 
 /// The app, on a thread of its own.

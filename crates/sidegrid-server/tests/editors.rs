@@ -7,7 +7,7 @@ use plugin_stand_ins::{Made, StandIn, install, plugin, yes};
 use serde_json::{Value, json};
 use sidegrid_formats::types;
 use sidegrid_server::http::table::{Route, Who, table};
-use studio::{STAND_IN, Studio};
+use studio::Studio;
 use support::{Page, Server, code, told};
 
 const SECRET: &str = "Call the doctor";

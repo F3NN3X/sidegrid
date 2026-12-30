@@ -69,13 +69,3 @@ pub fn of(pixels: &[u8]) -> Option<String> {
         (light / weight).clamp(0.38, 0.62),
     ))
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn picture(parts: &[([u8; 3], usize)]) -> Vec<u8> {
-        let one = |([r, g, b], count): &([u8; 3], usize)| [*r, *g, *b, 255].repeat(*count);
-        parts.iter().flat_map(one).collect()
-    }
-}

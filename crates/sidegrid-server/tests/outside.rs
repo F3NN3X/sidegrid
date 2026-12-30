@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use std::fs;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use studio::{STAND_IN, Studio};
+use studio::Studio;
 
 fn path(address: &str) -> String {
     let query = url::form_urlencoded::Serializer::new(String::new())

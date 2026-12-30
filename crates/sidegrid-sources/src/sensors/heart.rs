@@ -38,22 +38,3 @@ pub fn readings(sensors: &[Sensor]) -> Vec<Reading> {
         .chain([Reading::new("heart.connected", connected)])
         .collect()
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::json;
-
-    fn read(entries: &[(&str, Value)]) -> Vec<Value> {
-        let sensor = |(entry, value): &(&str, Value)| Sensor {
-            key: format!("{PLUGIN}{entry}"),
-            name: entry.to_string(),
-            number: value.as_f64(),
-            text: value.as_str().map(str::to_string),
-            unit: "bpm".into(),
-        };
-        let sensors: Vec<_> = entries.iter().map(sensor).collect();
-        let all = readings(&sensors).into_iter();
-        all.map(|reading| reading.value).collect()
-    }
-}
