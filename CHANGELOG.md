@@ -12,6 +12,7 @@
 - When a service such as Twitch asks Sidegrid to wait, it waits that long. Another request that was still under way could end the wait.
 - If Windows can't tell whether Sidegrid runs already, it says so and doesn't start. It could run twice on the same data.
 - A scene can run by itself while something is true, such as while you stream, and go back when it is over. Choose it under **Run by itself when** in the scene. It changes only sound, lights and the wallpaper, and never turns a microphone on.
+- A scene that runs by itself is ready as soon as you saved it, when its condition isn't true just then. It could miss the first time when that came within a few seconds.
 - Sidegrid remembers how your monitors are arranged: which are on, where each one is, its size, refresh rate and rotation. Put an arrangement back in Screens, or with a step of a scene. Every monitor then asks **Keep this?**, and without an answer all is as before after 15 seconds. Turn on **Let scenes change monitors and wallpaper** in Settings › Safety first: it is the switch for the wallpaper, under a new name.
 - When you reload Studio in a browser, or close its tab, with something that isn't saved, such as changes to a widget that isn't yours, the browser asks first. It was gone without a word.
 - After more than 100 changes to a widget that isn't yours, **Undo** goes back 100 of them and no further. Studio then said **Nothing changed** though the first ones were still there, and **Save a copy** was off. Now it says **Only here**, and you can save them.
