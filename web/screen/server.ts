@@ -63,8 +63,8 @@ export async function pair(
           continue;
         }
         const said: WirePair | WireError = await answer.json();
-        if ("error" in said) {
-          trouble(said.error.say);
+        if (!answer.ok || "error" in said) {
+          trouble("error" in said ? said.error.say : `The server answered ${answer.status}.`);
           await pause(LATER);
           continue;
         }
