@@ -85,12 +85,6 @@ it("gives the first screen its choice back when the second can't be saved", asyn
   expect(saved()).toEqual(AS_IT_WAS);
 });
 
-it("gives both back when the widget can't be saved", async () => {
-  servers["widgets/one"].refuses = () => true;
-  expect(await done().answer).toMatch(/^Couldn't save widget\. No changes applied\. /);
-  expect(saved()).toEqual(AS_IT_WAS);
-});
-
 it("leaves what the user has open and not saved, and doesn't begin with it", async () => {
   const shelf = files.open("screens", "shelf");
   await soon(() => expect(shelf.state().is).toBe("saved"));

@@ -1,5 +1,5 @@
 //! Scenes: all steps of one are done by the server, in their order, and each is held to what it is held to without a scene.
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use std::time::{Duration, Instant};

@@ -165,6 +165,7 @@ fn what_is_off_and_what_only_the_server_reads_is_not_in_it() {
 }
 
 /// Every built-in widget shows something, and none asks for everything. A web page shows only the address somebody typed, which nobody is asked for.
+/// Good test, it found this: a widget no longer said that it reads the clock.
 #[test]
 fn the_built_in_widgets_and_the_starter_say_what_they_read() {
     let starter =

@@ -1,5 +1,5 @@
 //! A shared part of the user's own: whoever draws, reads or gets a widget with one sees what is in it.
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use std::fs;

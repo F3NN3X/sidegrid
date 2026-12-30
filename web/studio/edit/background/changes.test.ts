@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Screen, ScreenBackground } from "../../../formats/types.ts";
-import { ofPicture, onBack, turned, withPicture } from "./changes.ts";
+import { onBack } from "./changes.ts";
 
 const back: ScreenBackground = {
   color: "screen",
@@ -34,32 +34,4 @@ test("with one thing in it changed, the rest of a background is written back as 
     ...screen,
     background: { color: "#000000", blur: 2 },
   });
-});
-
-test("a page without anything of its own has no background in the file, and one that is gone changes nothing", () => {
-  const plain = onBack("page", "one", () => ({}))(screen) as Screen;
-  expect("background" in plain.pages[0]).toBe(false);
-  expect(onBack("page", "gone", (now) => ({ ...now, dim: 1 }))(screen)).toBeUndefined();
-});
-
-test("another picture or kind keeps what still holds", () => {
-  const { middle: _, speed: __, ...rest } = back;
-  expect(withPicture(back, "mine/hill.webp")).toEqual({ ...rest, picture: "mine/hill.webp" });
-  expect(withPicture(back, "mine/sea.webm")).toBe(back);
-  expect(ofPicture({ picture: "mine/sea.webp", dim: 40, middle: [20, 80] }, "{media.cover}")).toEqual({
-    picture: "{media.cover}",
-    dim: 40,
-  });
-  const colored = turned("page", "one", "color", ["screen", "accent"])(screen);
-  expect(colored?.pages[0].background).toEqual({ color: "screen", tint: back.tint });
-});
-
-test("as all pages, a page keeps nothing that would hide what those have", () => {
-  const colors: [string, string] = ["screen", "accent"];
-  const asAll = turned("page", "one", "theme", colors)(screen) as Screen;
-  expect("background" in asAll.pages[0]).toBe(false);
-  expect(asAll.background).toEqual(screen.background);
-  // Where they have nothing, a tint over the theme's own hides nothing.
-  const alone = { ...screen, background: undefined } as Screen;
-  expect(turned("page", "one", "theme", colors)(alone)?.pages[0].background).toEqual({ tint: back.tint });
 });

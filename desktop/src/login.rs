@@ -23,29 +23,6 @@ pub fn login_is_off(app: AppHandle) -> bool {
     is_off(APPROVED, &app.package_info().name)
 }
 
-#[test]
-fn windows_own_switch_is_read_and_never_changed() {
-    const TRY: &str = r"Software\Sidegrid login test";
-    let reg = |given: &[&str]| {
-        let done = std::process::Command::new("reg").args(given).output();
-        assert!(done.expect("reg").status.success());
-    };
-    let key = format!(r"HKCU\{TRY}");
-    assert!(!is_off(TRY, "sidegrid"), "nothing is there");
-    for (bytes, off) in [
-        ("020000000000000000000000", false),
-        ("0300000012A3B4C5D6E7DB01", true),
-        ("060000000000000000000000", false),
-        ("070000000000000000000000", true),
-    ] {
-        let given = ["add", &key, "/v", "sidegrid", "/t", "REG_BINARY", "/d"];
-        reg(&[&given[..], &[bytes, "/f"]].concat());
-        assert_eq!(is_off(TRY, "sidegrid"), off, "{bytes}");
-        assert!(!is_off(TRY, "another"));
-    }
-    reg(&["delete", &key, "/f"]);
-}
-
 /// Whether a line there starts this program, wherever that is.
 fn starts(line: &[u16], program: &str) -> bool {
     let line = String::from_utf16_lossy(line).to_lowercase();

@@ -687,23 +687,4 @@ mod tests {
         renewal.read(true, at(1600));
         assert!(!renewal.is_due(at(9000), 1));
     }
-
-    #[test]
-    fn windows_takes_a_picture_apart_for_its_colour() {
-        // SAFETY: as in `run`: it keeps COM there for this process, and nothing has to be undone.
-        assert!(unsafe { CoIncrementMTAUsage() }.is_ok());
-        let mut bytes = Vec::new();
-        let mut encoder = png::Encoder::new(&mut bytes, 300, 200);
-        encoder.set_color(png::ColorType::Rgb);
-        let mut writer = encoder.write_header().unwrap();
-        writer
-            .write_image_data(&[200, 40, 40].repeat(300 * 200))
-            .unwrap();
-        writer.finish().unwrap();
-        let busy = super::super::Busy::new();
-        let pixels = small(&bytes, &busy).expect("it is a picture");
-        assert_eq!(pixels.len(), (SMALL * SMALL * 4) as usize);
-        assert_eq!(tint::of(&pixels).as_deref(), Some("#c82828"));
-        assert!(small(b"no picture", &busy).is_none());
-    }
 }

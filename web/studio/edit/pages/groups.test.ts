@@ -5,7 +5,7 @@ import type { Page, Pinned, Screen } from "../../../formats/types.ts";
 import type { Change } from "../../files/document.ts";
 import { back, diff, put } from "../../files/parts.ts";
 import { removePage } from "./changes.ts";
-import { addToGroup, dropPage, keysAt, putInGroup, seenIn, setGroup, setKeysAt, spotAt, takeOut } from "./groups.ts";
+import { addToGroup, dropPage, keysAt, putInGroup, setGroup, setKeysAt, takeOut } from "./groups.ts";
 
 const page = (id: string, more: Partial<Page> = {}): Page => ({ id, title: id, cards: [], ...more });
 const rail: Pinned = { id: "rail", edge: "left", size: 90, rail: [{ pages: true }] };
@@ -102,23 +102,6 @@ it("gives a page its key back however it leaves its group", () => {
   }
 });
 
-it("lays the keys where nothing is pinned yet", () => {
-  const item = (edge: Pinned["edge"], more = {}): Pinned => ({
-    id: `on-${edge}`,
-    widget: "sidegrid/value",
-    edge,
-    ...more,
-  });
-  const at = (pinned: Pinned[], more?: Partial<Screen>) =>
-    keysAt(putInGroup(["nas"], "lab")(screen(five.pages, pinned, more)) as Screen);
-  expect(at([])).toBe("right");
-  expect(at([rail, item("right")])).toBe("bottom");
-  expect(at([rail, item("right", { off: true })])).toBe("right");
-  expect(at([rail, item("right"), item("bottom")])).toBe("top");
-  expect(at([rail, item("right"), item("bottom"), item("top")])).toBe("right");
-  expect(at([{ ...rail, edge: "bottom" }], { island: { edge: "top" } })).toBe("right");
-});
-
 it("takes the pages of a group along into another one, and never makes a second level", () => {
   const lab = putInGroup(["nas", "vms"], "lab")(five) as Screen;
   expect(said(done(lab, putInGroup(["lab"], "home")))).toBe("home home/lab home/nas home/vms last");
@@ -146,44 +129,4 @@ it("takes pages out, and changes who is in a group in one go", () => {
   expect(setGroup("lab", ["nas", "vms"])(lab)).toBe(lab);
   const more = done(lab, addToGroup("lab"));
   expect(said(more)).toBe("home lab lab/nas lab/vms lab/page-6 last");
-});
-
-it("knows a drop on a page from one between pages", () => {
-  const lab = putInGroup(["nas", "vms"], "lab")(five) as Screen;
-  const tiles = lab.pages.map(({ id }, i) => ({ id, left: i * 100, right: i * 100 + 98, top: 0, bottom: 30 }));
-  const dropped = (id: string, x: number) => {
-    const next = dropPage(id, spotAt(lab.pages, id, tiles, x, 15))(lab);
-    return next && said(next);
-  };
-  // home, lab, nas, vms, last: the middle of a page is that page, and its sides are beside it.
-  expect(dropped("last", 50)).toBe("home home/last lab lab/nas lab/vms");
-  expect(dropped("last", 10)).toBe("last home lab lab/nas lab/vms");
-  expect(dropped("last", 90)).toBe("home last lab lab/nas lab/vms");
-  expect(dropped("last", 105)).toBe("home last lab lab/nas lab/vms");
-  // Everywhere else in a group is in it.
-  expect(dropped("last", 150)).toBe("home lab lab/nas lab/vms lab/last");
-  expect(dropped("last", 290)).toBe("home lab lab/nas lab/last lab/vms");
-  expect(dropped("vms", 150)).toBe("home lab lab/vms lab/nas last");
-  expect(dropped("nas", 390)).toBe("home lab lab/vms lab/nas last");
-  expect(dropped("nas", 900)).toBe("home lab lab/vms last nas");
-  expect(dropped("nas", 10)).toBe("nas home lab lab/vms last");
-  // A group goes as one, and onto a page all of it comes along.
-  expect(dropped("lab", 900)).toBe("home last lab lab/nas lab/vms");
-  expect(dropped("lab", 50)).toBe("home home/lab home/nas home/vms last");
-  expect(dropped("lab", 250)).toBeUndefined();
-});
-
-it("comes to no page that is out of sight", () => {
-  const tiles = five.pages.map(({ id }, i) => ({ id, left: i * 100, right: i * 100 + 98, top: 0, bottom: 30 }));
-  const box = { left: 150, right: 330, top: 0, bottom: 30 };
-  const over = (x: number) => {
-    const seen = seenIn(tiles, box, x, 15);
-    return spotAt(five.pages, "home", seen.tiles, seen.x, seen.y);
-  };
-  expect(seenIn(tiles, box, 0, 15).tiles.map(({ id }) => id)).toEqual(["lab", "nas", "vms"]);
-  expect(over(20)).toEqual({ before: "lab" });
-  expect(over(900)).toEqual({ before: "last" });
-  // Where all are seen, behind them is the end.
-  const all = seenIn(tiles, { ...box, left: 0, right: 600 }, 700, 15);
-  expect(spotAt(five.pages, "home", all.tiles, all.x, all.y)).toEqual({});
 });

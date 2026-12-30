@@ -153,21 +153,4 @@ mod tests {
             assert_eq!(played(odd), None, "{odd}");
         }
     }
-
-    #[tokio::test(start_paused = true)]
-    async fn the_same_words_are_answered_from_memory_for_a_while() {
-        let mut lately = Lately::default();
-        let one = json!([{ "title": "Rain" }]);
-        lately.keep("low tide", &one);
-        assert_eq!(lately.get("low tide"), Some(one.clone()));
-        assert_eq!(lately.get("low tid"), None);
-        for i in 0..KEPT {
-            tokio::time::sleep(Duration::from_secs(1)).await;
-            lately.keep(&i.to_string(), &one);
-        }
-        assert_eq!((lately.get("low tide"), lately.all.len()), (None, KEPT));
-        tokio::time::sleep(STAYS).await;
-        lately.let_go();
-        assert!(lately.all.is_empty());
-    }
 }

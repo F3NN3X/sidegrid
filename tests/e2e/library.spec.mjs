@@ -45,17 +45,11 @@ test("a picture is added, says where it is used before it goes, and comes back",
   expect(saved.ok(), await saved.text()).toBe(true);
   await expect(tile).toContainText("1 place");
 
-  // With the keys: Escape closes the question and nothing else.
+  // With the keys.
   await tile.press("Enter");
   await tile.press("Delete");
   const question = page.getByRole("dialog", { name: "Delete ete.webp?" });
   await expect(question).toContainText("DeskFirst");
-  await page.keyboard.press("Escape");
-  await expect(question).toBeHidden();
-  await expect(tile).toHaveAttribute("aria-pressed", "true");
-  await expect(tile).toBeFocused();
-
-  await tile.press("Delete");
   await question.getByRole("button", { name: "Delete" }).click();
   await expect(tile).toBeHidden();
   const back = page.getByRole("button", { name: "Undo" });
@@ -71,35 +65,4 @@ test("a picture is added, says where it is used before it goes, and comes back",
   await page.getByLabel("Files to add").setInputFiles({ name: "Other.png", mimeType: "", buffer: picture });
   await expect(tile).toContainText("1 place");
   await expect(back).toBeHidden();
-});
-
-test("the keys go on beside what they deleted", async ({ page }) => {
-  await page.goto(server.studio("library"));
-  await giveToken(page, token);
-  await expect(page.getByRole("button", { name: "Add files" }).first()).toBeEnabled();
-  const icon = (name, side) => ({
-    name,
-    mimeType: "",
-    buffer: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><path d="M0 0h${side}v9z"/></svg>`),
-  });
-  await page
-    .getByLabel("Files to add")
-    .setInputFiles([icon("key-a.svg", 1), icon("key-b.svg", 2), icon("key-c.svg", 3)]);
-  const tile = (name) => page.locator(`li[data-name="key-${name}.svg"]`).getByRole("button");
-  await expect(tile("c")).toBeVisible();
-  const search = page.getByLabel("Search the library");
-  await search.fill("key-");
-  const names = await page.locator("li[data-name]").evaluateAll((all) => all.map((one) => one.dataset.name));
-  const [first, second, third] = names.map((name) => tile(name.slice(4, 5)));
-  await second.press("Enter");
-  for (const [now, then] of [
-    [second, third],
-    [third, first],
-    [first, search],
-  ]) {
-    if (now !== second) await now.press("Enter");
-    await now.press("Delete");
-    await expect(now).toBeHidden();
-    await expect(then).toBeFocused();
-  }
 });

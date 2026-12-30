@@ -1,6 +1,6 @@
 //! What a user made is as it was when it is opened again: after a start, from a backup, and after the server was killed while it saved. With
 //! `SIDEGRID_TEST_FOLDER` the folder is made there, such as on a network drive (.github/workflows/over-1x.yml).
-mod support;
+use crate::support;
 use serde_json::{Value, json};
 use sidegrid_server::client;
 use std::fs;

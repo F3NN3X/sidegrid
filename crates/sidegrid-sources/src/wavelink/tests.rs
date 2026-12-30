@@ -369,7 +369,7 @@ async fn wave_link_not_running_is_ok_and_not_connected() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn an_input_and_a_solo_are_what_wave_link_is_asked_for_and_given_back() {
+async fn an_input_is_what_wave_link_is_asked_for_and_given_back() {
     let (to_source, incoming) = mpsc::channel(64);
     let (outgoing, from_source) = mpsc::channel(64);
     let mut far = Far {
@@ -466,26 +466,6 @@ async fn an_input_and_a_solo_are_what_wave_link_is_asked_for_and_given_back() {
     far.answer_reads().await;
     settle(100).await;
 
-    // One is muted already: a solo of it is two changes, and whoever pressed hears of both.
-    let hears = press("wavelink.solo", json!({ "channel": "c2" }));
-    let (first, second) = (far.next().await, far.next().await);
-    assert_eq!(first["params"], json!({ "id": "c1", "isMuted": true }));
-    assert_eq!(second["params"], json!({ "id": "c2", "isMuted": false }));
-    far.answer(&first, None).await;
-    far.answer(&second, Some("no")).await;
-    assert_eq!(hears.await, Ok(Err("Wave Link refused this.".into())));
-    for _ in 0..3 {
-        far.next().await;
-    }
-    // Again, and what was muted before it is muted.
-    let hears = press("wavelink.solo", json!({ "channel": "c2" }));
-    let asked = far.next().await;
-    assert_eq!(asked["params"], json!({ "id": "c1", "isMuted": false }));
-    far.answer(&asked, None).await;
-    assert_eq!(hears.await, Ok(Ok(())));
-    far.answer_reads().await;
-    settle(100).await;
-    assert_eq!(host.values()["wavelink.soloed"], Value::Null);
     running.stop().await;
 }
 

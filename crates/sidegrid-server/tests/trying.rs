@@ -1,11 +1,7 @@
 //! Packages of the made-up Themely that are tried before they are installed: whatever happens, nothing of one stays, and no display has it.
-#[path = "support/plugin_stand_ins.rs"]
-mod plugin_stand_ins;
-#[path = "support/studio.rs"]
-mod studio;
-mod support;
-#[path = "support/themely.rs"]
-mod themely;
+use crate::plugin_stand_ins;
+use crate::studio;
+use crate::themely;
 
 use plugin_stand_ins::{Made, StandIn};
 use serde_json::{Value, json};
@@ -16,7 +12,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
-use studio::{STAND_IN, Studio};
+use studio::Studio;
 use themely::{ROOT, Themely, whole};
 
 const SOURCES: &str = "clock,themely";
@@ -24,17 +20,6 @@ const WIDGET: &str = "acme.note";
 const PAGE: &str = "acme.page";
 const BOX: &str = "acme.box";
 const THEMES: usize = 10;
-
-/// Not a test: the server itself, as in market.rs.
-#[test]
-fn the_server_with_a_stand_in() {
-    let Ok(at) = std::env::var(STAND_IN) else {
-        return;
-    };
-    sidegrid_sources::stand_in(at.parse().expect("an address"));
-    sidegrid_formats::signed::stand_in(&std::env::var(ROOT).expect("a key"));
-    let _ = sidegrid_server::serve::run(None);
-}
 
 fn theme(n: usize) -> String {
     format!("acme.theme-{n}")

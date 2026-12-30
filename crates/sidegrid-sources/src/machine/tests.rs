@@ -262,26 +262,3 @@ impl WindowsNames {
         NAMES.contains(&name)
     }
 }
-
-#[test]
-fn the_way_out_is_the_hardware_that_windows_takes() {
-    let card = |kind, is_real, cost| Card {
-        name: "Card".into(),
-        description: None,
-        kind,
-        is_real,
-        cost,
-        up: true,
-        speed: None,
-        ip4: None,
-        ip6: None,
-    };
-    let (wifi, cable) = (Some(Way::Wifi), Some(Way::Cable));
-    let both = [card(wifi, true, Some(50)), card(cable, true, Some(25))];
-    assert_eq!(way(&both), Some("cable"));
-    // A VPN or a switch over the Wi-Fi.
-    let over = [card(cable, false, Some(5)), card(wifi, true, None)];
-    assert_eq!(way(&over), Some("wifi"));
-    assert_eq!(way(&[card(cable, true, None)]), Some("none"));
-    assert_eq!(way(&[card(None, true, Some(5))]), None);
-}

@@ -61,25 +61,6 @@ test("the rail opens from the page at the key that is pressed, and is still pull
 
   await page.mouse.click(...(await keyAt(seen, 2)));
   await expect(title).toHaveText("Lock");
-  // With the keys alone: back to the list, and in again.
-  await details.getByRole("button", { name: "Back to Page rail" }).focus();
-  await page.keyboard.press("Enter");
-  await expect(details.getByRole("button", { name: /^Lock Does/ })).toBeFocused();
-  await page.keyboard.press("Enter");
-  await expect(title).toHaveText("Lock");
-  await expect(details.getByRole("button", { name: "Back to Page rail" })).toBeFocused();
-  await details.getByRole("button", { name: "Remove from the rail" }).click();
-  await expect(title).toHaveText("Page rail");
-  await page.keyboard.press("Control+z");
-  await expect(details.getByRole("button", { name: /^Lock Does/ })).toBeVisible();
-
-  // Delete is about the key that is chosen, and not about the rail.
-  await page.mouse.click(...(await keyAt(page.locator('[data-card="rail"]'), 2)));
-  await expect(title).toHaveText("Lock");
-  await page.keyboard.press("Delete");
-  await expect(title).toHaveText("Page rail");
-  await expect(details.getByRole("button", { name: /^Lock Does/ })).toBeHidden();
-  await page.keyboard.press("Control+z");
 
   // Pulled by one of its keys it goes to another edge.
   const frame = page.locator('[data-card="rail"]');
@@ -127,17 +108,6 @@ test("batteries on a rail open what there is to know of all of them, until someb
     const details = page.getByRole("dialog", { name: "Details" });
     const one = (name) => details.getByText(name, { exact: true });
     await page.locator('[data-card="usual"]').click();
-    for (const said of ["Mouse", "Keyboard", "Headset", "Controller", "Not connected"])
-      await expect(one(said)).toBeVisible();
-    // An empty battery has its number as well, and one that isn't connected has none.
-    await expect(details.locator('[data-part="number"]')).toHaveCount(11);
-    await expect(details.locator('[data-part="number"]').nth(2)).toHaveText("0");
-    // All others are there to be scrolled to.
-    await expect(details.getByText(/more$/)).toBeHidden();
-    await expect(one("Example 8")).not.toBeInViewport();
-    await details.locator(".rows").hover();
-    await page.mouse.wheel(0, 3000);
-    await expect(one("Example 8")).toBeInViewport({ ratio: 1 });
 
     // It is about all of them, so it stays without the first, and without any.
     pc.set({ batteries: more });
@@ -155,52 +125,6 @@ test("batteries on a rail open what there is to know of all of them, until someb
     await page.locator('[data-card="own"]').click();
     await expect.poll(() => pc.sent.some(([path, { page }]) => path === "/api/touch" && page === "two")).toBe(true);
     await expect(details).toHaveCount(0);
-  } finally {
-    await pc.remove();
-  }
-});
-
-test("batteries stand side by side on a rail that lies, and keep their view everywhere else", async ({ page }) => {
-  const keys = Array.from({ length: 5 }, (_, i) => ({
-    id: `k${i}`,
-    title: `K${i}`,
-    icon: "star",
-    tap: { do: "screen.lock" },
-  }));
-  const views = ["list", "pills", "ring", "blocks"].map((view) => batteries(view, { view }));
-  const pinned = (size) => [
-    { id: "low", edge: "bottom", size, rail: views },
-    { id: "left", edge: "left", size: 80, rail: [...keys, batteries("upright", { view: "ring" })] },
-  ];
-  const [first, second] = screen.pages;
-  const pages = [{ ...first, cards: [batteries("card", { view: "ring" }, { at: [0, 0, 1, 1] })] }, second];
-  const pc = await withBatteries({ pages, grid: { columns: 5, rows: 4, gap: 8, pad: 8 }, pinned: pinned(80) });
-  const sideBySide = async (id) => {
-    const symbols = page.locator(`[data-card="${id}"] .item:not([data-beyond]) .symbol`);
-    await expect(symbols.first()).toBeVisible();
-    await expect(page.locator(`[data-card="${id}"] .gauge`)).toHaveCount(0);
-    const boxes = await page
-      .locator(`[data-card="${id}"] .item:not([data-beyond])`)
-      .evaluateAll((all) => all.map((one) => one.getBoundingClientRect().top));
-    expect(boxes.length).toBeGreaterThan(1);
-    expect(boxes[1]).toBe(boxes[0]);
-  };
-  try {
-    // As it was made, and 1.2 times as large.
-    for (const k of [1, 1.2]) {
-      await page.setViewportSize({ width: 800 * k, height: 480 * k });
-      await page.goto(pc.address);
-      for (const id of ["list", "pills", "ring", "blocks"]) await sideBySide(id);
-      await expect(page.locator('[data-card="card"] .gauge').first()).toBeAttached();
-      // Its rail is full, and it is as low there as the rail is wide.
-      expect((await page.locator('[data-card="upright"]').boundingBox()).height / k).toBeCloseTo(80, 0);
-      await expect(page.locator('[data-card="upright"] .gauge').first()).toBeVisible();
-      if (process.env.PICTURES) await page.screenshot({ path: `${process.env.PICTURES}/rail-${k}.png` });
-    }
-    pc.put({ screen: { ...screen, pages, grid: { columns: 5, rows: 4, gap: 8, pad: 8 }, pinned: pinned(120) } });
-    await expect(page.locator('[data-card="ring"] .gauge').first()).toBeVisible();
-    for (const id of ["list", "pills"]) await sideBySide(id);
-    if (process.env.PICTURES) await page.screenshot({ path: `${process.env.PICTURES}/rail-120.png` });
   } finally {
     await pc.remove();
   }

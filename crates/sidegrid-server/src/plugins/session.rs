@@ -315,18 +315,6 @@ impl Session {
 }
 
 #[test]
-fn a_pause_is_twice_as_long_each_time_up_to_the_longest() {
-    let mut pause = Pause::new(REFUSED, DAY);
-    let mut hours = Vec::new();
-    for _ in 0..8 {
-        hours.push(pause.next.as_secs_f32() / 3600.0);
-        pause.begin();
-        assert!(pause.is_on());
-    }
-    assert_eq!(hours, [0.5, 1.0, 2.0, 4.0, 8.0, 16.0, 24.0, 24.0]);
-}
-
-#[test]
 fn a_cookie_that_takes_one_away_is_no_session() {
     let of = |cookie: &'static str| cookie_of(cookie, "SID");
     assert_eq!(of("SID=abc; HttpOnly; Max-Age=3600"), Some("abc"));

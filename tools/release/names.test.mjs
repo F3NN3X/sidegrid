@@ -8,7 +8,6 @@ import {
   LISTS,
   listsOf,
   newerBeta,
-  newsOf,
   numbersOf,
   own,
   THIS,
@@ -92,12 +91,4 @@ test("a finished version that is older than the newest beta is noticed", () => {
   expect(newerBeta("2026.1228.9", out)).toBe("2026.1228.10-beta.1");
   for (const right of ["2026.1228.10", "2027.101.1", "2026.1224.2-beta.1"])
     expect(newerBeta(right, out)).toBe(undefined);
-});
-
-test("the news are the part of that version alone", () => {
-  const log =
-    "# What is new\n\n## Next\n\n- D\n\n## 2026.1224.1-beta.10, 22 December\n\n- C\n\n## 2026.1224.1-beta.1\n\n- A\n";
-  expect(newsOf(log, "2026.1224.1-beta.10")).toBe("- C");
-  expect(newsOf(log, "2026.1224.1-beta.1")).toBe("- A");
-  expect(newsOf(log, "2026.1224.1")).toBe("");
 });

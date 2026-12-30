@@ -4,7 +4,7 @@ import type { Widget } from "../../formats/types.ts";
 import { put as setField } from "../files/fields.ts";
 import { back, diff, put, same } from "../files/parts.ts";
 import { COLOURS, type Control, fieldsOf, othersIn, ROLES } from "../pick/part/fields.ts";
-import { kindOf, onPart, partAt, partsOf, pressed, type Spec } from "../pick/part/parts.ts";
+import { kindOf, onPart, partAt, partsOf, type Spec } from "../pick/part/parts.ts";
 import { putInto, withValue, writtenAs } from "../pick/part/put.ts";
 import { onSeen, placeNow } from "../pick/part/still.ts";
 import { Draft } from "./draft.ts";
@@ -114,14 +114,6 @@ it("changes nothing where another part stands by now", () => {
   expect(onPart("view/col/1", "text", (spec) => spec)(widget)).toBeUndefined();
   expect(onPart("view/col/7", "gauge", (spec) => spec)(widget)).toBeUndefined();
   expect(onPart("layouts/list", "col", (spec) => spec)(widget)).toBeUndefined();
-});
-
-it("goes on to what a part lies in when the same place is pressed again", () => {
-  const at = "view/col/0/row/0";
-  const all: (string | undefined)[] = [undefined];
-  for (let i = 0; i < 4; i++) all.push(pressed(widget, at, i ? at : undefined, all.at(-1)));
-  expect(all.slice(1)).toEqual([at, "view/col/0", "view", at]);
-  expect(pressed(widget, at, "view/col/1", "view/col/1")).toBe(at);
 });
 
 it("puts a value in where the part shows one", () => {

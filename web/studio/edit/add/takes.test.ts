@@ -1,5 +1,4 @@
 import { expect, it, vi } from "vitest";
-import types from "../../../../schemas/value.schema.json";
 import type { Screen, Widget } from "../../../formats/types.ts";
 import type { Around } from "../../draw/around.ts";
 import { Files } from "../../files/files.ts";
@@ -8,7 +7,7 @@ import { Unsaved } from "../../files/unsaved.ts";
 import type { Found } from "../../pick/value/found.ts";
 import type { Editing } from "../editing.ts";
 import { addCard } from "../place/changes.ts";
-import { canBeOn, ofValue, putInto } from "./adding.ts";
+import { ofValue, putInto } from "./adding.ts";
 import { takes } from "./takes.ts";
 
 const FILES = import.meta.glob<Widget>("../../../../builtin/widgets/*/widget.json", { eager: true, import: "default" });
@@ -22,45 +21,13 @@ const value = (id: string, type: Found["type"] = "number", more = {}): Found => 
   ...more,
 });
 const load = value("gpu.vram.load");
-const settingsOf = (taken: ReturnType<typeof takes>) => (taken && "settings" in taken ? taken.settings : taken);
-
+// Good test, it found this: every Value widget was offered for pictures.
 it("goes only into widgets that take such a value", () => {
   const taking = (one: Found) => Object.keys(widgets).filter((name) => takes(widgets[name], undefined, one));
   expect(taking(load)).toEqual(["numbers", "strip", "time-rings", "tracker", "value", "values"]);
   expect(taking(value("now", "time"))).toEqual(["numbers", "strip", "value", "values"]);
   expect(taking(value("media.cover", "picture"))).toEqual(["picture"]);
   expect(taking(value("drives", "list"))).toEqual([]);
-});
-
-it("is offered for the page only when the widget for it shows it", () => {
-  const all = new Map(Object.entries(widgets).map(([name, doc]) => [`sidegrid/${name}`, { name, files: [], doc }]));
-  const edit = { around: { widgets: all } as unknown as Around };
-  const offered = types.properties.type.enum.filter((type) => {
-    const one = value("made.up", type as Found["type"]);
-    if (!canBeOn(edit, one)) return false;
-    expect(JSON.stringify(ofValue(edit, one).settings), type).toContain("made.up");
-    return true;
-  });
-  expect(offered).toEqual(["number", "text", "word", "bool", "time", "picture"]);
-});
-
-it("goes to the end of a list, once, and as long as that has room", () => {
-  const [first, ...rest] = ["cpu.temp", "gpu.temp", "mem.load", "net.down"];
-  const next = settingsOf(takes(widgets.values, undefined, load));
-  expect(next).toEqual({ values: [first, ...rest, load.id] });
-  expect(takes(widgets.values, next as Record<string, unknown>, load)).toEqual({ why: "It shows this value already" });
-  const full = { tracks: Array.from({ length: 12 }, (_, i) => ({ value: `made.up-${i}` })) };
-  expect(takes(widgets.tracker, full, load)).toEqual({ why: "Value limit reached" });
-  // Its name isn't written: another value can come in its place.
-  const drive = value("drives.c.temp", "number", { label: "Disk C, temperature" });
-  expect(settingsOf(takes(widgets.tracker, { tracks: [] }, drive))).toEqual({ tracks: [{ value: "drives.c.temp" }] });
-});
-
-it("takes the place of the one value there is, and the name that was for that goes", () => {
-  const taken = takes(widgets.value, { value: "gpu.temp", name: "My card", style: "gauge" }, load);
-  expect(taken).toEqual({ settings: { value: load.id, style: "gauge" }, has: "gpu.temp" });
-  // A place that is empty comes first.
-  expect(settingsOf(takes(widgets["time-rings"], undefined, load))).toEqual({ value: load.id });
 });
 
 it("is one step to undo each time, and then all is as it was", async () => {

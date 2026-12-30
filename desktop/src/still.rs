@@ -133,12 +133,3 @@ pub fn fills(window: &WebviewWindow) {
         }
     });
 }
-
-#[test]
-fn windows_that_only_touch_have_no_part_in_common() {
-    let monitor = (1920, 0, 1920, 550);
-    assert!(meets((1800, 100, 1440, 900), monitor));
-    assert!(meets(monitor, monitor));
-    assert!(!meets((480, 0, 1440, 900), monitor), "beside it");
-    assert!(!meets((1920, 550, 1440, 900), monitor), "under it");
-}

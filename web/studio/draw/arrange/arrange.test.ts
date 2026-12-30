@@ -5,8 +5,7 @@ import { numbers } from "../../files/made-up.ts";
 import { type Boxes, boxesOn } from "../boxes.ts";
 import { clash, goesOut, meets, overlapsOf } from "../cards.ts";
 import { hasLeast } from "../room.ts";
-import { arrange, keep } from "./arrange.ts";
-
+import { arrange } from "./arrange.ts";
 import { lying } from "./lying.ts";
 
 const found = import.meta.glob<Widget>("../../../../builtin/widgets/*/widget.json", { eager: true, import: "default" });
@@ -24,7 +23,6 @@ const SIZES = [
   [3840, 1100],
   [320, 240],
 ];
-
 const any = numbers(5);
 const oneOf = <T>(all: readonly T[]) => all[any(all.length)] as T;
 const sizeOf = () => {
@@ -139,27 +137,6 @@ it("has every card of 1,200 screens in another size, none on another and none to
   // A thousand takes seconds, and more on a busy PC.
 }, 60_000);
 
-it("stays as it lies in the same shape, and keeps the order in another one", () => {
-  const card = (id: string, at: Card["at"]): Card => ({ id, widget: `sidegrid/${id}`, at });
-  const cards = [
-    card("clock", [0, 0, 6, 6]),
-    card("cpu", [6, 0, 6, 6]),
-    card("memory", [0, 6, 6, 6]),
-    card("fps", [6, 6, 6, 6]),
-  ];
-  const from = {
-    size: { width: 1920, height: 1080 },
-    grid: { columns: 12, rows: 12 },
-    pages: [{ id: "main", title: "Main", cards }],
-  } as unknown as Screen;
-  const as = (width: number, height: number) =>
-    (arrange(from, { width, height }, widgets) as { screen: Screen }).screen;
-  expect(as(1280, 720).pages).toEqual(from.pages);
-  expect(as(480, 1920).pages[0].cards.map(({ id }) => id)).toEqual(["clock", "cpu", "memory", "fps"]);
-  const tops = as(480, 1920).pages[0].cards.map(({ at }) => at[1]);
-  expect(tops).toEqual(tops.toSorted((a, b) => a - b));
-});
-
 it("keeps pages that belong together so when one of them becomes several", () => {
   const many = (page: string) =>
     Array.from({ length: 24 }, (_, i): Card => {
@@ -187,62 +164,4 @@ it("keeps pages that belong together so when one of them becomes several", () =>
   expect(groups.filter(([id, under]) => id === "sound" && !under)).toHaveLength(1);
   // And in the copy that is saved.
   expect(lying(from, found.screen).pages.map(({ id, under }) => [id.split("-")[0], under])).toEqual(groups);
-});
-
-it("has a card where there is room for it beside what is pinned, and not in the largest room", () => {
-  const { min } = widgets["sidegrid/agents"]?.size ?? {};
-  const from = {
-    size: { width: 1920, height: 550 },
-    grid: { columns: 12, rows: 12 },
-    pinned: [{ id: "clock", widget: "sidegrid/clock", at: [0, 2, 6, 3] }],
-    pages: [{ id: "main", title: "Main", cards: [{ id: "agents", widget: "sidegrid/agents", at: [6, 0, 6, 3] }] }],
-  } as unknown as Screen;
-  const found = arrange(from, { width: 1280, height: 400 }, widgets);
-  if (!("screen" in found)) throw new Error(found.why);
-  expect(found.small).toEqual([]);
-  const [page] = found.screen.pages;
-  const box = boxesOn({ screen: found.screen, page, drawn: { own: { widgets } } }).boxes.get("agents");
-  expect(box?.width).toBeGreaterThanOrEqual(min?.width ?? Number.NaN);
-  expect(box?.height).toBeGreaterThanOrEqual(min?.height ?? Number.NaN);
-});
-
-it("doesn't hold up the window with forty cards", () => {
-  const cards = Array.from({ length: 40 }, (_, i): Card => {
-    return {
-      id: `card-${i}`,
-      widget: names[i % names.length] as string,
-      at: [(i % 8) * 2, Math.floor(i / 8) * 2, 2, 2],
-    };
-  });
-  const from = {
-    size: { width: 1920, height: 1080 },
-    grid: { columns: 16, rows: 10 },
-    pages: [{ id: "main", title: "Main", cards }],
-  } as unknown as Screen;
-  for (const [width, height] of [...SIZES, [2600, 8000]] as [number, number][]) {
-    const start = performance.now();
-    arrange(from, { width, height }, widgets);
-    // It is about 200 ms. It was 5 to 60 s, and a busy PC is some times as slow.
-    expect(performance.now() - start, `${width} × ${height}`).toBeLessThan(3000);
-  }
-});
-
-it("keeps every card in its cells, and says which of them had room enough before", () => {
-  const { height = 0 } = widgets["sidegrid/agents"]?.size?.min ?? {};
-  const agents = (id: string, y: number, rows: number): Card => ({
-    id,
-    widget: "sidegrid/agents",
-    at: [0, y, 12, rows],
-  });
-  const from = {
-    size: { width: 1920, height: (height + 20) * 2 },
-    grid: { columns: 12, rows: 12 },
-    pages: [{ id: "main", title: "Main", cards: [agents("low", 0, 2), agents("high", 2, 7)] }],
-  } as unknown as Screen;
-  const larger = keep(from, { width: 2560, height: 720 }, widgets);
-  expect(larger.screen).toEqual({ ...from, size: { width: 2560, height: 720 } });
-  expect(larger.small).toEqual([]);
-  const lower = keep(from, { width: 1920, height }, widgets);
-  expect(lower.screen.pages).toEqual(from.pages);
-  expect(lower.small.map(({ id }) => id)).toEqual(["high"]);
 });

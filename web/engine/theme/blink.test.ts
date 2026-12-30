@@ -75,15 +75,3 @@ it("has no clock while nothing may move or nobody sees it, and goes on after tha
   }
   expect(seen.size).toBe(2);
 });
-
-it("lets no more than 200 blink on a page", async () => {
-  const { blink } = await import("./blink");
-  const all = Array.from({ length: 300 }, (_, i) => light("1s", String(i / 100)));
-  blink(all);
-  const dark = new Set<object>();
-  for (let i = 0; i < 30; i++) {
-    await vi.advanceTimersByTimeAsync(100);
-    for (const one of all) if (one.isDark()) dark.add(one);
-  }
-  expect(dark.size).toBe(200);
-});

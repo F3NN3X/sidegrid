@@ -1,9 +1,7 @@
 //! Plugins from their package to their values, against stand-ins on this PC: what they bring, and all that they can't do.
-#[path = "support/plugin_stand_ins.rs"]
-mod plugin_stand_ins;
-#[path = "support/studio.rs"]
-mod studio;
-mod support;
+use crate::plugin_stand_ins;
+use crate::studio;
+use crate::support;
 
 use plugin_stand_ins::{Asked, Made, StandIn, file_of, install, no, plugin, yes};
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
@@ -12,20 +10,10 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
-use studio::{STAND_IN, Studio, with};
+use studio::{Studio, with};
 
 const KEY: &str = "box-key-that-stays-4471";
 const FIXED_KEY: &str = "fixed-key-that-stays-9902";
-
-/// Not a test: the server itself, in a process that asks the stand-in instead of the internet. The tests start it.
-#[test]
-fn the_server_with_a_stand_in() {
-    let Ok(at) = std::env::var(STAND_IN) else {
-        return;
-    };
-    sidegrid_sources::stand_in(at.parse().expect("an address"));
-    let _ = sidegrid_server::serve::run(None);
-}
 
 fn at_box(url: &str) -> Value {
     json!({ "for": "acme.box/box", "title": "Home", "address": url, "secrets": { "key": KEY } })
@@ -279,9 +267,11 @@ fn no_old_script_goes_on_and_no_key_is_left_for_another_author() {
 
     let offer = install(&studio, &made, &version("acme", 2, ""));
     assert_eq!(offer["ask"], "hold", "it has code");
-    let asked = server.count("/v1/");
     studio.value(&of("version"), &|v| *v == 2);
     studio.value(&of("only-1"), &Value::is_null);
+    // What it had just asked can still be on its way. It asks each second, so if it went on that shows after this.
+    a_while();
+    let asked = server.count("/v1/");
     a_while();
     assert_eq!(server.count("/v1/"), asked, "the old one asks no more");
     // It goes on with the notes of the last one.
@@ -300,9 +290,10 @@ fn no_old_script_goes_on_and_no_key_is_left_for_another_author() {
 
     let remove = |path: &str| assert_eq!(studio.ask("DELETE", path, &Value::Null).0, 204);
     remove("/api/packages/acme.box");
-    let asked = server.count("/v2/");
     studio.value(&of("version"), &Value::is_null);
     assert!(studio.until(&home, "wrong").contains("isn't here"));
+    a_while();
+    let asked = server.count("/v2/");
     a_while();
     assert_eq!(server.count("/v2/"), asked, "nothing of it runs");
 

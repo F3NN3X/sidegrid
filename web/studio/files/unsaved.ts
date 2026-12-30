@@ -25,6 +25,8 @@ export interface Left extends Copy {
 
 /** For how long the other windows are waited for, in ms: they answer at once, unless the browser has put them to sleep. */
 const ANSWERS = 300;
+/** For how long a window that seems open is watched, in ms: a browser with much to do lets go of its lock some time after it closed. */
+const CLOSES = 10_000;
 const WHO = "who";
 
 /**
@@ -93,10 +95,29 @@ export class Unsaved {
     });
   }
 
+  /** Calls once for each window that seemed open and closes soon, with what closed windows left then. */
+  whenClosed(path: string, call: (left: Left[]) => void) {
+    const locks = this.#locks;
+    if (!locks || this.#others) return;
+    const names = this.#places(path).map((place) => place.slice(startOf(path).length));
+    for (const name of names.filter((name) => name !== this.#me))
+      void locks
+        // Shared, as several documents can wait for the same window: none of them is taken for that window by another (#open).
+        .request(name, { mode: "shared", signal: AbortSignal.timeout(CLOSES) }, () => {})
+        .then(
+          async () => call(await this.left(path)),
+          // It is still open.
+          () => {},
+        );
+  }
+
   /** The names of the windows that are surely open. */
   async #open(): Promise<Set<string>> {
     const others = this.#others;
-    if (!others) return new Set((await this.#locks?.query())?.held?.flatMap(({ name }) => name ?? []));
+    if (!others) {
+      const { held = [] } = (await this.#locks?.query()) ?? {};
+      return new Set(held.flatMap(({ name, mode }) => (mode === "shared" ? [] : (name ?? []))));
+    }
     const open = new Set<string>();
     const hear = ({ data }: MessageEvent) => open.add(data);
     others.addEventListener("message", hear);

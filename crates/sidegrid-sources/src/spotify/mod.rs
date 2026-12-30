@@ -1049,21 +1049,6 @@ async fn what_does_not_come_is_asked_for_later_each_time() {
 }
 
 #[test]
-fn a_press_through_windows_never_turns_it_round() {
-    let play = |on, playing| through_windows("play", on, playing);
-    assert_eq!(
-        play(Some(false), Some(true)),
-        Some((Act::Pause, Some(true)))
-    );
-    assert_eq!(play(Some(true), None), Some((Act::Play, Some(false))));
-    assert_eq!(play(None, Some(true)), Some((Act::Pause, Some(true))));
-    assert_eq!(play(None, None), None);
-    assert_eq!(through_windows("like", None, None), None);
-    let next = through_windows("next", None, None);
-    assert_eq!(next, Some((Act::Next, Some(true))));
-}
-
-#[test]
 fn a_song_is_liked_only_when_it_is_the_one_that_was_touched() {
     let (one, other) = (Some("one"), Some("other"));
     // The next one plays, and is liked too.

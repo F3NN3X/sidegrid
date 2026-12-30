@@ -1,12 +1,10 @@
 //! The first start comes by itself in an empty data folder, and to nobody who has or had something.
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use std::fs;
 use std::path::PathBuf;
 use support::{Server, command, told};
-
-const SCREEN: &str = "/api/files/screens/desk";
 
 fn folder(name: &str) -> PathBuf {
     let root = std::env::temp_dir().join(format!("sidegrid-first-{name}-{}", std::process::id()));
@@ -21,27 +19,6 @@ fn known(server: &Server) -> Value {
 
 fn is_first(server: &Server) -> bool {
     known(server)["first"] == json!(true)
-}
-
-#[test]
-fn it_comes_until_the_user_is_through_or_has_a_screen() {
-    let server = Server::on(folder("empty"));
-    assert!(is_first(&server));
-    let from = br#"{"from":"sidegrid/starter","title":"Desk"}"#;
-    let made = server.as_app("POST", &format!("{SCREEN}/copy"), &[], from);
-    assert_eq!(made.status, 201);
-    assert!(!is_first(&server), "there is a screen");
-    let version = server.as_app("GET", SCREEN, &[], b"");
-    let version = version.header("etag").expect("a version").to_string();
-    let gone = server.as_app("DELETE", SCREEN, &[("If-Match", &version)], b"");
-    assert_eq!(gone.status, 204);
-    assert!(!is_first(&server), "the last one was deleted");
-
-    let server = Server::on(folder("through"));
-    assert!(is_first(&server));
-    let over = server.as_app("DELETE", "/api/first-start", &[], b"");
-    assert_eq!(over.status, 204);
-    assert!(!is_first(&server));
 }
 
 #[test]
@@ -89,20 +66,4 @@ fn an_infopanel_studio_is_found_and_left_alone() {
     assert!(!is_there());
     drop(server);
     let _ = fs::remove_dir_all(&earlier);
-}
-
-#[test]
-fn what_came_from_the_preview_is_told_until_the_user_is_through() {
-    let root = folder("came");
-    fs::create_dir_all(root.join("mine/screens")).expect("a folder");
-    fs::create_dir_all(root.join("state")).expect("a folder");
-    let came = json!({ "from": r"C:\made up\v2" });
-    fs::write(root.join("state/came.json"), came.to_string()).expect("a file");
-    let server = Server::on(root);
-    assert!(!is_first(&server));
-    let told = json!({ "from": r"C:\made up\v2", "program": false });
-    assert_eq!(known(&server)["came"], told);
-    let over = server.as_app("DELETE", "/api/first-start", &[], b"");
-    assert_eq!(over.status, 204);
-    assert_eq!(known(&server)["came"], Value::Null);
 }

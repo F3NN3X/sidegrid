@@ -76,6 +76,7 @@ fn or_gone(done: io::Result<()>) -> io::Result<()> {
     })
 }
 
+/// The only one that would notice when every start signed the user out of all sites.
 #[test]
 fn what_is_held_goes_later_and_what_nobody_marked_stays() {
     use std::os::windows::fs::OpenOptionsExt;

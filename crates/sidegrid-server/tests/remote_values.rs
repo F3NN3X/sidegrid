@@ -1,9 +1,7 @@
 //! The values a remote may read: none until it is let, never a private one, and nothing more once it may not.
-#[path = "support/plugin_stand_ins.rs"]
-mod plugin_stand_ins;
-#[path = "support/studio.rs"]
-mod studio;
-mod support;
+use crate::plugin_stand_ins;
+use crate::studio;
+use crate::support;
 
 use plugin_stand_ins::{Made, StandIn, install, plugin, yes};
 use serde_json::{Value, json};
@@ -11,21 +9,11 @@ use sidegrid_formats::types;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
-use studio::{STAND_IN, Studio};
+use studio::Studio;
 use support::{Page, code, told};
 
 const SECRET: &str = "Call the doctor";
 const SCRIPT: &str = r#"export const now = ({ now }) => ({ load: now.load, diary: now.diary, notes: [{ id: "a", text: now.diary }], days: [{ id: "a", items: [{ id: "b", text: now.diary }] }], photo: null });"#;
-
-/// Not a test: the server itself, in a process that asks the stand-in instead of the internet. The tests start it.
-#[test]
-fn the_server_with_a_stand_in() {
-    let Ok(at) = std::env::var(STAND_IN) else {
-        return;
-    };
-    sidegrid_sources::stand_in(at.parse().expect("an address"));
-    let _ = sidegrid_server::serve::run(None);
-}
 
 fn brings(is_private: bool) -> Value {
     let notes = json!({ "type": "list", "key": "id", "fields": { "id": { "type": "id" }, "text": { "type": "text", "private": true } } });
@@ -113,6 +101,7 @@ fn values(page: &mut Page) -> Value {
     now["values"].clone()
 }
 
+/// Good test, it found this: a remote could read what is private in a chat.
 #[test]
 fn a_remote_reads_what_it_may_and_nothing_private() {
     let load = Arc::new(AtomicU64::new(41));

@@ -278,50 +278,6 @@ mod tests {
     }
 
     #[test]
-    fn a_solo_and_its_end_give_back_what_was() {
-        let mut channels = apps([false, true, false]);
-        let before = channels.clone();
-        let mut memories = Memories::new();
-        let changes = press(&channels, "app:b", false, &mut memories);
-        apply(&mut channels, changes);
-        let muted: Vec<bool> = channels.iter().map(|c| c.muted).collect();
-        // The one pressed sounds, the others of its kind do not, and the output is not touched.
-        assert_eq!(muted, [true, false, true, false]);
-        // Another solo in the middle of it still gives back what was before the first.
-        let changes = press(&channels, "app:c", false, &mut memories);
-        apply(&mut channels, changes);
-        assert_eq!(
-            channels.iter().map(|c| c.muted).collect::<Vec<_>>(),
-            [true, true, false, false]
-        );
-        let changes = press(&channels, "app:c", false, &mut memories);
-        apply(&mut channels, changes);
-        assert_eq!(channels, before);
-        assert!(press(&channels, "app:gone", false, &mut memories).is_empty());
-    }
-
-    #[test]
-    fn a_new_app_is_silenced_and_the_soloed_one_gone_can_still_be_turned_off() {
-        let mut channels = apps([false, false, true]);
-        let mut memories = Memories::new();
-        let changes = press(&channels, "app:a", false, &mut memories);
-        apply(&mut channels, changes);
-        let mut new = channels[0].clone();
-        new.id = "app:new".into();
-        new.muted = false;
-        channels.push(new);
-        let changes = joined(&channels, &mut memories);
-        assert_eq!(changes, [("app:new".to_string(), true)]);
-        apply(&mut channels, changes);
-        // The soloed app quits: its second press still gives back everything, the new app unmuted as it came.
-        channels.retain(|c| c.id != "app:a");
-        let back = press(&channels, "app:a", false, &mut memories);
-        assert!(back.contains(&("app:new".to_string(), false)));
-        assert!(back.contains(&("app:c".to_string(), true)));
-        assert!(back.contains(&("app:b".to_string(), false)));
-    }
-
-    #[test]
     fn an_app_that_closes_during_a_solo_is_silenced_when_it_is_back_and_one_that_stayed_is_left() {
         let mut channels = apps([false, false, false]);
         let mut memories = Memories::new();

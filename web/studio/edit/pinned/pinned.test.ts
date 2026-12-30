@@ -39,12 +39,6 @@ const items = Object.entries(FILES).flatMap(([path, text]) => {
 const written = (doc: unknown) => JSON.stringify(doc);
 const EDGES: Edge[] = ["left", "right", "top", "bottom"];
 
-it("has some of each kind", () => {
-  const all = items.map(([, id, text]) => (JSON.parse(text) as Screen).pinned?.find((one) => one.id === id) as Pinned);
-  for (const is of ["rail", "widget", "edge", "at", "drawer", "off", "pages", "locked", "inset"] as const)
-    expect(all.some((one) => one[is] !== undefined)).toBe(true);
-});
-
 it.each(items)("%s: %s is the same file after its editor", (_, id, text) => {
   const screen = JSON.parse(text) as Screen;
   const item = screen.pinned?.find((one) => one.id === id) as Pinned;

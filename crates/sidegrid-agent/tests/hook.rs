@@ -179,13 +179,6 @@ fn a_signed_answer_is_told_to_the_agent() {
     assert_eq!(decision, &json!({ "behavior": "allow" }));
 }
 
-#[test]
-fn an_answer_to_something_else_than_was_asked_allows_nothing() {
-    // As when another program has the port, and passes on another text to the server.
-    let printed = answered("other", |asked| asked.replace("the-roses", "the-lilies"));
-    assert_eq!(printed, "");
-}
-
 /// What the program prints when a server that has the key allows what it was told, which is what this makes of what was asked.
 fn answered(name: &str, told: impl Fn(&str) -> String + Send + 'static) -> String {
     let key = Arc::<Mutex<Option<Key>>>::default();

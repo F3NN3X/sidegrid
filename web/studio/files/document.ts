@@ -596,6 +596,19 @@ export class Doc<T extends object> {
       copy.forget();
     }
     if (this.#old.length > 0) this.#say("old");
+    this.#unsaved?.whenClosed(this.#path, (late) => this.#comesLate(late));
+  }
+
+  /** What a window left that still seemed open at the start. Something can have been done here since, so it is only offered. */
+  #comesLate(late: Left[]) {
+    const saved = this.#saved;
+    if (!saved || !this.#isUsed) return;
+    const isNew = ({ place, parts }: Left) => !this.#old.some((old) => old.place === place) && !holds(saved.doc, parts);
+    const left = late.filter(isNew);
+    if (left.length === 0) return;
+    this.#old.push(...left);
+    this.#say("old");
+    this.#tell();
   }
 
   /** The file is another one: what isn't saved is done again on it. */

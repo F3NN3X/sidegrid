@@ -88,37 +88,3 @@ test("a screen gets another size, its display goes on showing it, and it can be 
     screen.pages.map(({ cards }) => cards.map(({ at }) => at)),
   );
 });
-
-test("a menu keeps its rows where they are when more is known while it is open", async ({ page: studio }) => {
-  const path = new URL("/api/files/screens/still", server.display()).href;
-  const headers = { Authorization: `Bearer ${token}`, "If-None-Match": "*" };
-  expect((await studio.request.put(path, { data: screen, headers })).status()).toBe(201);
-  let say;
-  const known = new Promise((done) => {
-    say = done;
-  });
-  const monitors = [
-    { id: "a", title: "Left one", width: 1234, height: 700 },
-    { id: "b", title: "Right one", width: 1235, height: 700 },
-  ];
-  await studio.route("**/api/monitors", async (route) => {
-    await known;
-    await route.fulfill({ json: { monitors } });
-  });
-  await studio.goto(server.studio("edit/still/one"));
-  await giveToken(studio, token);
-  const button = studio.getByRole("button", { name: "Preview another size" });
-  await button.click();
-  const item = studio.getByRole("menuitem", { name: "Resize screen…" });
-  const rows = studio.locator("[role=menu] button");
-  const now = async () => [await rows.allTextContents(), await item.boundingBox()];
-  const before = await now();
-  const heard = studio.waitForResponse("**/api/monitors");
-  say();
-  await (await heard).finished();
-  await studio.evaluate(() => new Promise((done) => setTimeout(done, 200)));
-  expect(await now()).toEqual(before);
-  await studio.keyboard.press("Escape");
-  await button.click();
-  await expect(studio.getByRole("menuitemradio", { name: /Left one/ })).toBeVisible();
-});

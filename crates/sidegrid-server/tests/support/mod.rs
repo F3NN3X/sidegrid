@@ -6,6 +6,7 @@ use sidegrid_server::run_file;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 pub const PATIENCE: Duration = Duration::from_secs(20);
@@ -31,6 +32,34 @@ pub fn command(root: &PathBuf) -> Command {
     command
 }
 
+/// Runs this test in a program of its own, and says whether that was done: for one that has the whole program ask a stand-in, which goes once.
+pub fn ran_alone(test: &str) -> bool {
+    const ALONE: &str = "SIDEGRID_TEST_ALONE";
+    if std::env::var_os(ALONE).is_some() {
+        return false;
+    }
+    let done = Command::new(std::env::current_exe().expect("this program"))
+        .args(["--exact", test, "--nocapture"])
+        .env(ALONE, "1")
+        .output()
+        .expect("started");
+    let said = String::from_utf8_lossy(&done.stdout);
+    let why = String::from_utf8_lossy(&done.stderr);
+    assert!(done.status.success(), "{said}{why}");
+    assert!(
+        said.contains("1 passed"),
+        "no test is called {test}: {said}"
+    );
+    true
+}
+
+/// A folder that no other test has, whatever it calls its own: they all run in one program.
+pub fn own_folder(name: &str) -> PathBuf {
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    let next = NEXT.fetch_add(1, Ordering::Relaxed);
+    std::env::temp_dir().join(format!("sidegrid-{name}-{}-{next}", std::process::id()))
+}
+
 pub struct Server {
     pub root: PathBuf,
     pub child: Child,
@@ -40,7 +69,7 @@ pub struct Server {
 
 impl Server {
     pub fn start(name: &str) -> Self {
-        let root = std::env::temp_dir().join(format!("sidegrid-{name}-{}", std::process::id()));
+        let root = own_folder(name);
         let _ = std::fs::remove_dir_all(&root);
         Self::on(root)
     }

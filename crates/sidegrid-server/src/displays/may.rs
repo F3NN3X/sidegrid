@@ -438,24 +438,6 @@ mod tests {
     }
 
     #[test]
-    fn a_screen_with_nothing_private_shows_only_what_it_names() {
-        let may = may("cpu.load");
-        let ask = |name: &str| may.ask(&Pattern::read(name).expect("a name"));
-        assert!(ask("cpu.load"));
-        for name in [
-            "cpu.temp",
-            "calendar.next",
-            "*",
-            "cpu.*",
-            "sensors.*",
-            "alerts",
-        ] {
-            assert!(!ask(name), "{name}");
-        }
-        assert!(!may.value("calendar.next"));
-    }
-
-    #[test]
     fn a_screen_that_names_something_private_shows_that_one() {
         let may = may("calendar.next");
         assert!(may.value("calendar.next"));

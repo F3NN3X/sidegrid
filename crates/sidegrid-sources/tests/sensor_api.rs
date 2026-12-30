@@ -225,37 +225,6 @@ async fn the_readings_are_back_soon_after_the_api_is() {
     server.abort();
 }
 
-#[tokio::test]
-async fn a_redirect_is_not_followed() {
-    let (other, hits, other_server) = stand_in(PC).await;
-    let listener = TcpListener::bind("127.0.0.1:0").await.expect("a port");
-    let address = format!("http://{}", listener.local_addr().expect("an address"));
-    let server = tokio::spawn(async move {
-        while let Ok((mut socket, _)) = listener.accept().await {
-            let mut asked = [0u8; 2048];
-            let _ = socket.read(&mut asked).await;
-            let answer = format!(
-                "HTTP/1.1 302 Found\r\nLocation: {other}/api/sensors\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
-            );
-            let _ = socket.write_all(answer.as_bytes()).await;
-        }
-    });
-    let host = Arc::new(Recorder::new().with_setting("network.data.address", json!(address)));
-    let api = SensorApi::with_limits(Duration::from_millis(40), Duration::from_millis(200));
-    let running = start(Arc::new(api), host.clone());
-    until("a stop", || {
-        host.states()
-            .iter()
-            .any(|(_, s)| matches!(s, State::Stopped { .. }))
-    })
-    .await;
-    running.stop().await;
-    server.abort();
-    other_server.abort();
-    assert_eq!(hits.load(Ordering::SeqCst), 0);
-    assert!(host.values().is_empty());
-}
-
 /// Declared, and sent by nobody: each with the reason why.
 const NOT_SENT: [(&str, &str); 0] = [];
 

@@ -4,7 +4,7 @@
 // has a machine of its own. The browser run has several: `npm run check -- browser 2/4` is the second quarter of it. And so has Rust, with
 // a name for each: `npm run check -- rust lint`.
 import { spawn } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 
 const ROWS = {
   web: [
@@ -26,32 +26,75 @@ const ROWS = {
   ],
 };
 
-/** The names of the files with tests that the crates have, each a program of its own. */
-const testsIn = (crates) =>
-  crates
-    .map((crate) => `crates/${crate}/tests`)
-    .filter((folder) => existsSync(folder))
-    .flatMap((folder) => readdirSync(folder).filter((file) => file.endsWith(".rs")))
-    .map((file) => ` --test ${file.slice(0, -3)}`);
+/**
+ * The programs with tests that a crate has beside its own code. Most crates have one, tests/all.rs, which names each file: as many programs were
+ * linked and run one after the other. What needs a program to itself is named in Cargo.toml.
+ */
+function testsIn(crate) {
+  const folder = `crates/${crate}/tests`;
+  if (!existsSync(folder)) return [];
+  const files = readdirSync(folder).filter((file) => file.endsWith(".rs"));
+  if (!files.includes("all.rs")) return files.map((file) => file.slice(0, -3));
+  const names = [...readFileSync(`crates/${crate}/Cargo.toml`, "utf8").matchAll(/^\[\[test\]\]\s+name = "(.+)"/gm)].map(
+    ([, name]) => name,
+  );
+  const all = readFileSync(`${folder}/all.rs`, "utf8");
+  const forgotten = files.filter(
+    (file) => file !== "all.rs" && !names.includes(file.slice(0, -3)) && !all.includes(`mod ${file.slice(0, -3)};`),
+  );
+  if (forgotten.length) {
+    // Nothing else would say so.
+    console.error(
+      `These tests of ${crate} never run, as neither tests/all.rs nor Cargo.toml names them: ${forgotten.join(", ")}.`,
+    );
+    process.exit(1);
+  }
+  return names;
+}
+const RUST_TESTS = new Map(readdirSync("crates").map((crate) => [crate, testsIn(crate)]));
 
 /**
- * The same steps of Rust, shared out. The files with tests of the server take longer than all the others, so they are dealt in two. Each part
- * names the whole workspace: then all are built with the same features, and use the same cache.
+ * The same steps of Rust, shared out. The tests of the server start it again and again, and take as long as all the others together, and what is
+ * beside the code itself compiles longest. Each part names the whole workspace: then all are built with the same features, and use the same cache.
  */
 function partsOfRust() {
-  const server = testsIn(["sidegrid-server"]);
-  const others = testsIn(readdirSync("crates").filter((crate) => crate !== "sidegrid-server"));
+  const others = [...RUST_TESTS].filter(([crate]) => crate !== "sidegrid-server").flatMap(([, names]) => names);
   // What the tests start. A run of all tests builds these by itself.
   const programs =
     "cargo build --workspace --locked --quiet --bin sidegrid-script-helper --bin sidegrid-hook --example started --example looked_at --example codex";
-  const tests = (which) => [["rust tests", `${programs} && cargo test --workspace --locked --quiet${which.join("")}`]];
+  const tests = (which) => [["rust tests", `${programs} && cargo test --workspace --locked --quiet${which.join(" ")}`]];
+  const named = (names) => names.map((name) => `--test ${name}`);
   const [format, lint, , packages] = ROWS.rust;
   return {
     lint: [format, lint, packages],
-    others: [...tests([" --lib --bins", ...others]), ["rust docs", "cargo test --workspace --locked --quiet --doc"]],
-    "server-1": tests(server.filter((_, at) => at % 2 === 0)),
-    "server-2": tests(server.filter((_, at) => at % 2 === 1)),
+    units: [...tests(["", "--lib --bins"]), ["rust docs", "cargo test --workspace --locked --quiet --doc"]],
+    others: tests(["", ...named(others)]),
+    server: tests(["", ...named(RUST_TESTS.get("sidegrid-server"))]),
   };
+}
+
+/**
+ * The browser tests, shared out by how long each file takes on GitHub, in seconds. Playwright deals them by their number, and then one machine had five
+ * minutes to do and another half a minute. What isn't named takes about 8. A number that is old only makes a part longer than it had to be.
+ */
+// biome-ignore format: a table
+const SECONDS = {
+  "picture-themes": 289, "picture": 159, "touch-setup": 142, "effects": 140, "touch": 77, "panel": 63, "themes": 59,
+  "picture-command": 44, "sources": 38, "builder": 37, "packages": 34, "moves": 33, "sites": 33, "outside": 31,
+  "displays": 30, "studio": 30, "shared": 29, "engine": 27, "taken": 26, "rows": 25, "widgets": 23,
+  "frame-touch": 23, "settings": 22, "editors": 21, "shown-twice": 19, "connections": 18, "scripts": 17, "first-run": 17,
+  "around": 16, "theme": 16, "scenes": 14, "programs": 12, "try": 12,
+};
+function browserFiles(part, of) {
+  const files = readdirSync("tests/e2e").filter((file) => file.includes(".spec."));
+  const long = (file) => SECONDS[file.split(".")[0]] ?? 8;
+  const parts = Array.from({ length: of }, () => ({ files: [], seconds: 0 }));
+  for (const file of files.sort((a, b) => long(b) - long(a) || a.localeCompare(b))) {
+    const least = parts.reduce((a, b) => (b.seconds < a.seconds ? b : a));
+    least.files.push(`tests/e2e/${file}`);
+    least.seconds += long(file);
+  }
+  return parts[part - 1].files;
 }
 
 const [only, part] = process.argv.slice(2);
@@ -66,6 +109,9 @@ if (part && only === "rust") {
     process.exit(1);
   }
   ROWS.rust = parts[part];
+  // Most of a test is waiting, for a server that starts or for something that must not come: more go beside each other than GitHub's machine has
+  // cores. With 16 the scripts of plugins were so late that they counted as failed.
+  process.env.RUST_TEST_THREADS ??= "8";
 } else if (part) {
   if (only !== "browser" || !/^\d+\/\d+$/.test(part)) {
     console.error("The browser run has parts such as: browser 2/4.");
@@ -73,7 +119,9 @@ if (part && only === "rust") {
   }
   // Half of the processor otherwise, as cargo builds beside the tests. With everything built they get all of it.
   const workers = process.env.SIDEGRID_BUILT ? " --workers=4" : "";
-  ROWS.browser = [["browser", `npx playwright test --shard=${part}${workers}`]];
+  ROWS.browser = [
+    ["browser", `npx playwright test ${browserFiles(...part.split("/").map(Number)).join(" ")}${workers}`],
+  ];
 }
 
 /** A step's output comes only when it is over, so of one that hangs this is all there is to read. */

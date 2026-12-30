@@ -1,6 +1,6 @@
 //! The studio, for a test: a server that asks a stand-in, and all that it ever answered.
 #![allow(dead_code)]
-use super::support::{PATIENCE, Server, told};
+use super::support::{PATIENCE, Server, own_folder, told};
 use serde_json::Value;
 use sidegrid_formats::types::{WireConnections, WireTried};
 use std::net::SocketAddr;
@@ -27,14 +27,14 @@ pub struct Studio {
 }
 
 impl Studio {
-    /// The test program itself is the server then: see `the_server_with_a_stand_in` in each.
+    /// The test program itself is the server then: see `the_server_with_a_stand_in` in all.rs.
     pub fn start(name: &str, stand_in: SocketAddr, sources: &str) -> Self {
         Self::with(name, stand_in, sources, &[])
     }
 
     /// The same, with more in its environment.
     pub fn with(name: &str, stand_in: SocketAddr, sources: &str, more: &[(&str, &str)]) -> Self {
-        let root = std::env::temp_dir().join(format!("sidegrid-{name}-{}", std::process::id()));
+        let root = own_folder(name);
         let _ = std::fs::remove_dir_all(&root);
         let command = Self::command(&root, stand_in, sources, more);
         Self {

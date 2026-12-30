@@ -1,26 +1,15 @@
 //! Rust Panel on another PC, from the code that it shows to its readings: the key it gives is seen by nobody, and is good for one address.
-#[path = "support/studio.rs"]
-mod studio;
-mod support;
+use crate::studio;
+use crate::support;
 
 use serde_json::{Value, json};
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpListener};
 use std::sync::{Arc, Mutex, MutexGuard};
-use studio::{STAND_IN, Studio, which, with};
+use studio::{Studio, which, with};
 
 const CODE: &str = "ABCXYZ";
 const KEY: &str = "rpk_made-up-4410-";
-
-/// Not a test: the server itself, in a process of its own. The test starts it.
-#[test]
-fn the_server_with_a_stand_in() {
-    let Ok(at) = std::env::var(STAND_IN) else {
-        return;
-    };
-    sidegrid_sources::stand_in(at.parse().expect("an address"));
-    let _ = sidegrid_server::serve::run(None);
-}
 
 /// Rust Panel's gate. All is on one PC here, so who is far is said and not seen.
 #[derive(Default)]

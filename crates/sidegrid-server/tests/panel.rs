@@ -1,7 +1,7 @@
 //! Who hears the fingers on a touchscreen that is read over USB. A recording stands in its place: this never looks for a real one,
 //! and isn't there in a release build, which knows no others.
 #![cfg(debug_assertions)]
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use sidegrid_formats::types;

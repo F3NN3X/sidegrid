@@ -18,6 +18,7 @@ const all = new Set(
 );
 const missing = (places: readonly (string | undefined)[]) => places.filter((to) => !to || !all.has(to));
 
+// Good test, it found this: a new section had no article.
 test("F1 has an article for every section, every group of Settings and every built-in widget", () => {
   expect(missing(SECTIONS.map(({ id }) => OF_SECTION[id]))).toEqual([]);
   expect(missing(Object.values(OF_SECTION))).toEqual([]);

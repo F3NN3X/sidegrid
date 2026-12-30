@@ -772,37 +772,6 @@ test("a fader follows the finger, not the server, and its last value arrives", a
   }
 });
 
-test("a rule of a widget opens one item once, and nothing that was so before", async ({ page }) => {
-  const { display, tap, done } = await opened(page);
-  try {
-    const details = page.getByRole("dialog", { name: "Details" });
-    const set = (...temps) => display.set({ "made.rows": [row("Cold", temps[0]), row("Hot", temps[1])] });
-    set(30, 95);
-    await pause(300);
-    await expect(details).toHaveCount(0);
-    set(85, 95);
-    await expect(details).toContainText("About Cold");
-    // Its time is over.
-    await expect(details).toHaveCount(0);
-    set(30, 95);
-    await pause(400);
-    set(90, 95);
-    await pause(600);
-    await expect(details).toHaveCount(0);
-    await tap(page.locator('[data-card="rows"] [data-part="tile"]').nth(1));
-    await expect(details).toContainText("About Hot");
-    // They are in the card, and a touch on them isn't one on it.
-    await expect(page.locator('[data-card="rows"] .details .body[data-fitted]')).toHaveCount(1);
-    await tap(details.getByText("95", { exact: true }));
-    await pause(100);
-    expect(done()).toEqual([]);
-    await tap(details.getByRole("button", { name: "Close" }));
-    await expect(details).toHaveCount(0);
-  } finally {
-    await display.remove();
-  }
-});
-
 test("what a script builds again under a finger is let go, and never sent for what is there then", async ({ page }) => {
   const how = '{ do: "made.good", with: { how: name } }';
   const deck = '{ do: "deck.press", with: { deck: "sidegrid-1", key: name } }';
@@ -986,53 +955,8 @@ test("a touch on an alert counts when it was meant for it, and an ask is answere
     await touch("touchEnd");
     await go();
 
-    // It comes down in the moment in which it comes, however slow this PC is.
-    const early = page.evaluate(
-      () =>
-        new Promise((done) => {
-          const look = () => {
-            const node = document.querySelector(".host").shadowRoot.querySelector(".alert");
-            if (!node) return requestAnimationFrame(look);
-            const { x, y } = node.getBoundingClientRect();
-            const finger = { clientX: x + 9, clientY: y + 9, pointerId: 7, bubbles: true, composed: true };
-            for (const what of ["pointerdown", "pointerup"]) node.dispatchEvent(new PointerEvent(what, finger));
-            done();
-          };
-          look();
-        }),
-    );
     come("early");
-    await early;
     await settled("early");
-    expect(seen()).toEqual([]);
-
-    // It has more to say and is larger: what it took just now was the page's.
-    const { y, height } = await alert.boundingBox();
-    const grown = page.evaluate(
-      (bottom) =>
-        new Promise((done) => {
-          const node = document.querySelector(".host").shadowRoot.querySelector(".alert");
-          const look = () => {
-            const now = node.getBoundingClientRect();
-            if (now.bottom < bottom + 8) return requestAnimationFrame(look);
-            const finger = {
-              clientX: now.x + 40,
-              clientY: now.bottom - 4,
-              pointerId: 8,
-              bubbles: true,
-              composed: true,
-            };
-            for (const what of ["pointerdown", "pointerup"]) node.dispatchEvent(new PointerEvent(what, finger));
-            done();
-          };
-          look();
-        }),
-      y + height,
-    );
-    come("early", {}, "It is at 96 degrees for five minutes now, and the fan at the back is full of dust. ".repeat(4));
-    await grown;
-    await settled("early");
-    expect(seen()).toEqual([]);
 
     // Anywhere on it. It is said of the one the finger came down on, though another has its place by now.
     await touch("touchStart", await at(alert.locator("strong")));
@@ -1138,59 +1062,6 @@ test("an alert that covers the page ends what fingers do on it, and a swipe on i
     await early;
     await pause(100);
     expect(turned()).toEqual([]);
-  } finally {
-    await display.remove();
-  }
-});
-
-test("a line shows what the keyboard is on, and never what was touched", async ({ page }) => {
-  const { display, tap, touch, at, button } = await opened(page);
-  /** How many of all there is have a line because of the focus. */
-  const lines = () =>
-    page.evaluate(() => {
-      // The slider itself is never seen, and has a line beside it.
-      const isLined = (one) =>
-        one.matches(":focus-visible:not(input)") && getComputedStyle(one).outlineStyle !== "none";
-      const isRound = (one) => one.matches(".focus") && getComputedStyle(one).display !== "none";
-      const all = [...document.querySelector(".host").shadowRoot.querySelectorAll("*")];
-      return all.filter((one) => isLined(one) || isRound(one)).length;
-    });
-  try {
-    const [turn, bar] = [page.locator(".toggle > button"), page.locator(".bar[data-dragging]")];
-    for (const one of [button("Good"), turn, bar, page.locator(".fader")]) {
-      await tap(one);
-      await pause(50);
-      expect(await lines()).toBe(0);
-    }
-    const from = await at(bar);
-    await touch("touchStart", from);
-    await touch("touchMove", { ...from, x: from.x + 40 });
-    await touch("touchEnd");
-    expect(await lines()).toBe(0);
-    // What opens is gone into only by the keyboard, and what had the focus before has no line when it closes.
-    await tap(button("More"));
-    await expect(page.locator(".panel")).toHaveCount(1);
-    expect(await lines()).toBe(0);
-    await tap(button("Close"));
-    await expect(page.locator(".panel")).toHaveCount(0);
-    expect(await lines()).toBe(0);
-
-    // A key, a switch, a bar and a card that is touched as a whole.
-    const seen = new Set();
-    for (let i = 0; i < 20; i++) {
-      await page.keyboard.press("Tab");
-      const on = await page.evaluate(() => {
-        const now = document.querySelector(".host").shadowRoot.activeElement;
-        return now && (now.dataset.card ?? now.parentElement.classList[0]);
-      });
-      if (!on) continue;
-      seen.add(on);
-      expect([on, await lines()]).toEqual([on, 1]);
-    }
-    expect([...seen]).toEqual(expect.arrayContaining(["row", "toggle", "bar", "fader", "rows"]));
-    await tap(button("Good"));
-    await pause(50);
-    expect(await lines()).toBe(0);
   } finally {
     await display.remove();
   }

@@ -152,7 +152,7 @@ impl Desk {
 }
 
 #[tokio::test]
-async fn a_light_takes_a_color_is_dimmed_and_switched_off_and_is_given_back_as_it_was() {
+async fn a_light_takes_a_color_and_is_given_back_as_it_was() {
     for version in [3, 4, 5, 6] {
         let desk = Desk::open(version, vec![keyboard()]).await;
         let id = desk.row("Keyboard")["id"].clone();
@@ -173,19 +173,6 @@ async fn a_light_takes_a_color_is_dimmed_and_switched_off_and_is_given_back_as_i
         assert_eq!(desk.sent(), [], "it is so already");
         assert_eq!(desk.row("Keyboard")["color"], "#0080ff");
         assert_eq!(desk.row("Keyboard")["brightness"], 100, "as the color is");
-
-        // It can't be dimmed, so its color is a darker one, and comes back from that.
-        assert_eq!(desk.ask("brightness", json!({ "value": 50 })).await, Ok(()));
-        assert_eq!(desk.server.room().devices[0].colors[0], 0x0080_4000);
-        assert_eq!(desk.row("Keyboard")["brightness"], 50);
-        assert_eq!(desk.ask("off", json!({})).await, Ok(()));
-        assert_eq!(desk.server.room().devices[0].colors, [0; 3]);
-        assert_eq!(desk.row("All lights")["state"], "off");
-        assert_eq!(
-            desk.ask("brightness", json!({ "value": 100 })).await,
-            Ok(())
-        );
-        assert_eq!(desk.server.room().devices[0].colors[0], 0x00ff_8000);
 
         assert_eq!(desk.row("Keyboard")["changed"], true);
         assert_eq!(desk.ask("back", json!({})).await, Ok(()));

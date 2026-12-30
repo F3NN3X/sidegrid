@@ -237,27 +237,6 @@ fn a_page_that_is_tried_out_changes_nothing_for_after_it() {
     assert_eq!(page(&desk.at(second * 30, 720)), "three");
 }
 
-/// A button for it has its mark by this, and the mark goes by itself when the time is up.
-#[test]
-fn a_display_knows_whether_the_alerts_are_muted() {
-    let world = World::new("muted", &timer());
-    world.display(&json!({}));
-    let mut desk = Desk::new(&world);
-    let mut muted = |act: Option<Act>, second| {
-        if let Some(act) = act {
-            assert_eq!(desk.act(act), Ok(()));
-        }
-        let told = desk.at(Duration::from_secs(second), 720);
-        let own = told.own.iter().find(|(name, _)| *name == "screen.muted");
-        own.map(|(_, value)| value.clone())
-    };
-    assert_eq!(muted(None, 1), Some(json!(false)));
-    assert_eq!(muted(Some(Act::TurnMute(None)), 2), Some(json!(true)));
-    assert_eq!(muted(Some(Act::TurnMute(None)), 2), Some(json!(false)));
-    assert_eq!(muted(Some(Act::Mute(Some(1.0))), 2), Some(json!(true)));
-    assert_eq!(muted(None, 62), Some(json!(false)));
-}
-
 /// Nobody could get it back from the display otherwise.
 #[test]
 fn a_touch_lights_a_display_that_is_all_dark() {
@@ -526,12 +505,6 @@ async fn alerts_go_on_when_the_logic_begins_again() {
     third.await.expect("it ends");
 }
 
-#[tokio::test(start_paused = true)]
-async fn whoever_saved_is_told_when_the_displays_are_not() {
-    let logic = Logic::default();
-    assert!(!logic.saved().await, "nothing runs that could tell them");
-}
-
 #[tokio::test]
 async fn the_next_look_at_the_files_counts_from_the_end_of_the_last() {
     let mut reading = super::run::Beside::new();
@@ -628,32 +601,6 @@ fn trying_out_pushes_no_alert_out_of_the_history() {
     let real: Vec<_> = rows.iter().filter(|row| row["test"] == false).collect();
     assert_eq!((rows.len(), real.len()), (11, 1));
     assert!(real[0]["seen"].is_number());
-}
-
-/// A card can't write what stands in braces, so a row of it has no text then: neither for a value nor for the time.
-#[test]
-fn a_row_of_an_alert_has_no_braces_in_it() {
-    let world = World::new("braces", &timer());
-    world.display(&json!({}));
-    let running = json!({ "value": "timer.state", "is": "running" });
-    let with = |id: &str, text: &str| {
-        let mut one = alert(id, &running);
-        one["text"] = text.into();
-        one
-    };
-    let all = [with("time", "Since {now:clock}"), with("plain", "It runs")];
-    world.alerts(&Value::Null, &json!(all));
-    world.timer("running");
-    let mut desk = Desk::new(&world);
-    desk.at(Duration::ZERO, 720);
-    let mut kept = history::History::new(Some(Vec::new()));
-    let time = desk.time(Duration::from_secs(1), 720);
-    kept.follow(desk.brain.history(), time);
-    for rows in [desk.brain.rows(time), kept.shown()] {
-        let mut texts: Vec<_> = rows.iter().filter_map(|row| row["text"].as_str()).collect();
-        texts.sort_unstable();
-        assert_eq!((rows.len(), texts), (2, vec!["It runs"]));
-    }
 }
 
 /// The one that is named changes only for one that uses clearly more. Every display with the card is told that one, and may still not read

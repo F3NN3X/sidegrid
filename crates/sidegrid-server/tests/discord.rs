@@ -1,11 +1,9 @@
 //! Signing in over Discord's pipe, and what is read then. With stand-ins for the pipe and for Discord's website: nothing here looks for a
 //! real Discord, and nothing leaves this PC.
 #![cfg(windows)]
-#[path = "support/accounts.rs"]
-mod services;
-#[path = "support/studio.rs"]
-mod studio;
-mod support;
+use crate::services;
+use crate::studio;
+use crate::support;
 
 use serde_json::{Value, json};
 use services::{Accounts, accounts};
@@ -13,23 +11,13 @@ use sidegrid_formats::types::WireSignIn;
 use sidegrid_formats::{Kind, create};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use studio::{STAND_IN, Studio, which, with};
+use studio::{Studio, which, with};
 use support::{Page, Server, command, told};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::windows::named_pipe::{NamedPipeServer, ServerOptions};
 
 const CLIENT: &str = "4242";
 const NAME: &str = "Quiet Fox 7731";
-
-/// Not a test: the server itself, in a process that asks the stand-in instead of the internet. The test starts it.
-#[test]
-fn the_server_with_a_stand_in() {
-    let Ok(at) = std::env::var(STAND_IN) else {
-        return;
-    };
-    sidegrid_sources::stand_in(at.parse().expect("an address"));
-    let _ = sidegrid_server::serve::run(None);
-}
 
 fn answer(accounts: &Accounts, asked: &Value) -> Result<Value, i64> {
     let with = &asked["args"];

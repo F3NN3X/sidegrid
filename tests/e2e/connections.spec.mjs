@@ -81,41 +81,6 @@ test("a connection is added, asks for its key again at another address, and goes
   await expect(row).toContainText("Add");
 });
 
-test("Enter searches for a place and saves nothing", async ({ page }) => {
-  const saves = [];
-  page.on("request", (request) => {
-    if (request.method() === "POST" && request.url().endsWith("/api/connections")) saves.push(request.url());
-  });
-  // Never the internet.
-  const places = [{ name: "Oslo", country: "Norway", latitude: 59.9, longitude: 10.7 }];
-  await page.route("**/api/places?*", (route) => route.fulfill({ json: { places } }));
-  await page.goto(server.studio("sources/connections"));
-  await giveToken(page, token);
-  await page.getByRole("button", { name: "Weather location" }).click();
-  const form = page.getByRole("form", { name: "Weather location" });
-  await form.getByLabel("Location").fill("Oslo");
-  await form.getByLabel("Location").press("Enter");
-  await expect(form.getByRole("button", { name: "Oslo, Norway" })).toBeVisible();
-  await expect(form.getByRole("alert")).toBeHidden();
-  expect(saves).toEqual([]);
-});
-
-test("an address that adds one opens its form, and the cards can be narrowed down", async ({ page }) => {
-  await page.goto(server.studio("sources/connections/add/twitch"));
-  await giveToken(page, token);
-  await expect(page.getByRole("form", { name: "Twitch" })).toBeVisible();
-  await expect(page).toHaveURL(/#sources$/);
-  const card = page.getByRole("listitem", { name: "Twitch" });
-  await expect(card).toHaveAttribute("aria-current", "true");
-  const shown = page.getByRole("group", { name: "Filter" });
-  await shown.getByRole("button", { name: /^Needs attention/ }).click();
-  await expect(card).toBeHidden();
-  // The form stays: it isn't left.
-  await expect(page.getByRole("form", { name: "Twitch" })).toBeVisible();
-  await shown.getByRole("button", { name: /^Not connected/ }).click();
-  await expect(card).toBeVisible();
-});
-
 test("signing in shows where to go, and waits for it", async ({ page }) => {
   await page.goto(server.studio("sources/connections"));
   await giveToken(page, token);

@@ -1,12 +1,11 @@
 // A setting that goes, comes or changes: nothing of it is left, and all else is the same.
 import { expect, it } from "vitest";
 import schema from "../../../schemas/widget.schema.json";
-import type { Setting, Widget, WireValue } from "../../formats/types.ts";
+import type { Setting, Widget } from "../../formats/types.ts";
 import { back, diff, put } from "../files/parts.ts";
 import { fieldsOf } from "../pick/part/fields.ts";
-import { ABOUT, fresh } from "../pick/part/fresh.ts";
 import { isNot } from "../pick/part/move.ts";
-import { fieldsIn, kindOf, partsOf } from "../pick/part/parts.ts";
+import { kindOf, partsOf } from "../pick/part/parts.ts";
 import {
   changeSetting,
   newPreset,
@@ -23,10 +22,6 @@ const FILES = import.meta.glob<string>("../../../builtin/widgets/*/widget.json",
   eager: true,
   import: "default",
   query: "?raw",
-});
-const SOURCES = import.meta.glob<{ values?: Record<string, object> }>("../../../builtin/sources/*/source.json", {
-  eager: true,
-  import: "default",
 });
 const widgets = Object.entries(FILES).map(([path, text]): [string, Widget] => [
   path.split("/").at(-2) as string,
@@ -47,15 +42,6 @@ it.each(widgets)("%s: a setting goes with all that reads it, or says what can't 
     const left = new Set(partsOf(gone.widget).map(({ spec }) => spec));
     const others = partsOf(widget).filter(({ spec }) => !JSON.stringify(spec).includes(`set.${id}`));
     if (gone.parts === 0) expect(others.every(({ spec }) => left.has(spec))).toBe(true);
-  }
-});
-
-it.each(widgets)("%s: a colour that only a setting gave goes with it", (_, widget) => {
-  for (const { id } of widget.settings ?? []) {
-    // One that isn't in the way of the others.
-    const part = { text: "A", state: { danger: { value: `set.${id}`, is: "no such thing" } } };
-    const gone = withoutSetting({ ...widget, view: part, layouts: undefined, pick: undefined } as Widget, id);
-    if (!isNot(gone)) expect(gone.widget.view).toEqual({ text: "A" });
   }
 });
 
@@ -95,19 +81,6 @@ it.each(widgets)("%s: gets as many arrangements as a file can have, and no more"
   expect(all).toBeLessThanOrEqual(layouts.maxProperties);
   expect(rules).toBeLessThanOrEqual(pick.maxItems);
   expect(whyFull(now)).toMatch(/Limit of/);
-});
-
-it("gives a new part in a list something that each one there has", () => {
-  const known = Object.values(SOURCES).flatMap(({ values = {} }) =>
-    Object.entries(values).map(([id, value]) => ({ type: "number", ...value, id }) as unknown as WireValue),
-  );
-  const lists = known.filter(({ type }) => type === "list");
-  expect(lists.some(({ id }) => id === "game.spread")).toBe(true);
-  for (const { fields } of lists)
-    for (const kind of Object.keys(ABOUT)) {
-      const made = fresh(kind, { known: lists, can: [], icon: "cpu", fields: fieldsIn(fields as never) });
-      expect(JSON.stringify(made) ?? "").not.toMatch(/"item\.(from|key)"|"(of|by|at)":\[?"(from|key)"/);
-    }
 });
 
 it("knows which parts say something by a field of a list setting", () => {

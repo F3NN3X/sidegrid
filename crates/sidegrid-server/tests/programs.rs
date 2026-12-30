@@ -1,5 +1,5 @@
 //! A program from a key: only one that is on the list on this PC, as the list has it, and only while that is switched on.
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use sidegrid_formats::types;

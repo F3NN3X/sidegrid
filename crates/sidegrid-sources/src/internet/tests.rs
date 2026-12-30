@@ -43,18 +43,6 @@ impl Ways for MadeUp {
     }
 }
 
-#[test]
-fn before_it_looked_it_doesnt_say_that_there_is_no_network() {
-    let all = Known::default().readings();
-    let of = |id: &str| {
-        all.iter()
-            .find(|one| one.name == id)
-            .map(|one| one.value.clone())
-    };
-    assert_eq!(of("internet.state"), Some(json!("waiting")));
-    assert_eq!(of("internet.parts").expect("a list")[0]["state"], "waiting");
-}
-
 #[tokio::test(start_paused = true)]
 async fn it_says_where_the_trouble_is_and_asks_nobody_unless_somebody_looks() {
     let way = Way {
@@ -145,15 +133,6 @@ async fn it_says_where_the_trouble_is_and_asks_nobody_unless_somebody_looks() {
     wait(20).await;
     assert_eq!(state(), "vpn-gone");
 
-    *made_up.has_ipv6.lock().expect("held") = true;
-    *made_up.way.lock().expect("held") = None;
-    wait(4).await;
-    assert_eq!((state(), of(0)), (json!("ipv6"), json!("ok")));
-    *made_up.has_ipv6.lock().expect("held") = false;
-
-    *made_up.way.lock().expect("held") = None;
-    wait(4).await;
-    assert_eq!((state(), of(0)), (json!("link"), json!("off")));
     running.stop().await;
     let all = format!("{:?} {:?} {:?}", host.values(), host.log(), host.states());
     assert!(

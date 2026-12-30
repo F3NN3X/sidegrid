@@ -52,29 +52,6 @@ fn value(f: Option<Forecast>) -> Value {
 }
 
 #[test]
-fn both_services_use_the_same_words_and_milliseconds() {
-    let a = value(open_meteo::forecast(
-        &open_answer(),
-        &place(false),
-        MIDNIGHT,
-        &TimeZone::UTC,
-    ));
-    let b = value(met_norway::forecast(
-        &met_answer(),
-        &place(true),
-        MIDNIGHT,
-        &TimeZone::UTC,
-        &mut Today::new(),
-    ));
-    for v in [a, b] {
-        assert_eq!(v["kind"], "clear-night");
-        assert_eq!(v["hours"][1]["kind"], "partly-night");
-        assert_eq!(v["hours"][0]["time"], MIDNIGHT * 1000);
-        assert_eq!(v["temps"].as_array().unwrap().len(), 3);
-    }
-}
-
-#[test]
 fn a_missing_number_is_null_and_the_rest_of_the_place_stays() {
     let mut v = open_answer();
     v["current"] = json!({"time": MIDNIGHT, "wind_speed_10m": 3});

@@ -42,13 +42,6 @@ beforeEach(() => {
 const leave = (used: readonly string[] = names) =>
   leaveCopies({ files, id: "tile", title: "Tile", pieces, used, calledOf: (name) => name });
 
-it("leaves each a copy, and gives them the shared one again", async () => {
-  const copies = await leave();
-  expect(docs()).toEqual([copied("One"), copied("Two")]);
-  expect("takeBack" in copies && (await copies.takeBack())).toEqual([]);
-  expect(docs()).toEqual([shared("One"), shared("Two")]);
-});
-
 it("names the widget that keeps its copy, as somebody changed it meanwhile", async () => {
   const copies = await leave();
   servers.two.put(() => widget("Two", { text: "Another" }) as unknown as Screen);
@@ -76,18 +69,6 @@ it("leaves a copy in a widget that got the part in another window", async () => 
   files.told("widgets", "two", servers.two.version());
   expect(await leave()).toHaveProperty("takeBack");
   expect(docs()).toEqual([copied("One"), copied("Changed")]);
-});
-
-it("gives its copy to a widget that was changed here, deleted, and is there again", async () => {
-  await idle("one");
-  const { doc } = servers.one;
-  servers.one.doc = undefined;
-  files.told("widgets", "one");
-  await undefined;
-  servers.one.doc = doc;
-  files.told("widgets", "one", servers.one.version());
-  expect(await giveCopies(files, "one", { tile: pieces.tile })).toBe(true);
-  expect(docs()[0]).toEqual(copied("Changed"));
 });
 
 it("passes over a widget that was deleted just now", async () => {

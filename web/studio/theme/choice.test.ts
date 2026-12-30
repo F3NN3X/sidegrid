@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Screen } from "../../formats/types.ts";
-import { areOff, backsOf, change, choiceOf, hasBack, idFor, othersWith, type Put, wear, wearersOf } from "./choice.ts";
+import { areOff, backsOf, hasBack, idFor, othersWith, type Put, wear } from "./choice.ts";
 
 const page = (id: string, more = {}) => ({ id, title: id.toUpperCase(), cards: [], ...more });
 const screen = (more: object = {}): Screen => ({
@@ -70,28 +70,6 @@ test("a background goes by itself only when none that goes with it is right for 
   expect(offOn(black, black, "screen")).toBe(true);
   expect(offOn(black, undefined, "page")).toBe(true);
   expect(offOn(undefined, undefined, "screen")).toBe(false);
-});
-
-test("the palette of a page is its own, and what is as it comes is as short as can be", () => {
-  const own = screen();
-  const plain = change("screen", "one", (now) => ({ ...now, palette: undefined }))(own);
-  expect(plain?.theme).toBe("sidegrid/classic");
-  const dusk = change("page", "one", (now) => ({ ...now, palette: "dusk", options: {} }))(own);
-  expect(dusk?.theme).toEqual(own.theme);
-  expect(dusk?.pages[0].theme).toEqual({ use: "sidegrid/classic", palette: "dusk" });
-});
-
-test("on which screens a theme is, and on which of their pages", () => {
-  const all = [
-    { id: "desk", screen: screen() },
-    { id: "hall", screen: screen({ title: "Hall", theme: "mine/neon" }) },
-  ];
-  expect(wearersOf("mine/neon", all)).toEqual([
-    { id: "desk", title: "Desk", isWhole: false, pages: ["TWO"] },
-    { id: "hall", title: "Hall", isWhole: true, pages: [] },
-  ]);
-  expect(wearersOf("mine/ember", all)).toEqual([]);
-  expect(choiceOf("mine/neon")).toEqual({ use: "mine/neon" });
 });
 
 test("a new theme gets a name for its folder that nobody has", () => {

@@ -3,6 +3,8 @@ name = "sidegrid-cli"
 version = "2026.1230.5"
 edition = "2024"
 publish = false
+# One program for all of them: tests/all.rs.
+autotests = false
 
 [[bin]]
 # Not "sidegrid": the app itself is called that. The installer gives it its name (desktop/tauri.release.json).
@@ -18,6 +20,10 @@ sidegrid-scripts = { path = "../sidegrid-scripts" }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Console", "Win32_System_JobObjects", "Win32_System_Threading"] }
+
+[[test]]
+name = "cli"
+path = "tests/all.rs"
 
 [lints]
 workspace = true

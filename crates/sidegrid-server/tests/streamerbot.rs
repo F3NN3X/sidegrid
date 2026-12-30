@@ -1,5 +1,5 @@
 //! The actions of Streamer.bot: only while the user has them on, only from the card that has them, and no other is told of the rest.
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use std::net::{SocketAddr, TcpListener};

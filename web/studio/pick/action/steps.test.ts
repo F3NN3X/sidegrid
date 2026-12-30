@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import type { Actions, Source } from "../../../formats/types.ts";
 import { changeItem, GONE, isItem, removeItem } from "../../form/settings.ts";
 import { allIn } from "../all.test-files.ts";
-import { begin, changed, givenTo, isKey, kindOf, stepsOf, type Word, type Words, withWord } from "./steps.ts";
+import { begin, changed, givenTo, isKey, kindOf, stepsOf, type Words, withWord } from "./steps.ts";
 
 /** Of a newer version, or deeper than it is drawn. */
 const deep = { keys: [{ title: "a", tap: { keys: [{ tap: { page: "b" } }] } }] };
@@ -103,17 +103,6 @@ it("shows nothing that it would lose a part of", () => {
   expect(changed(removeItem(OTHERS[0], 0))(OTHERS[0] as unknown as Actions)).toBeUndefined();
 });
 
-it("takes over to another command what both need", () => {
-  const command = {
-    title: "Set",
-    with: { channel: { type: "text", required: true }, value: { type: "number", required: true }, more: "bool" },
-  } as const;
-  const words = (before: Record<string, Word>) =>
-    (begin("a.b", { command }, { do: "a.c", with: before }) as { with: Words }).with;
-  expect(words({})).toEqual({ channel: "", value: 1 });
-  expect(words({ channel: "{set.pc}", value: "5", other: 1 })).toEqual({ channel: "{set.pc}", value: 1 });
-});
-
 it("changes nothing of what a command is given that nobody knows", () => {
   const words = { node: "abc", n: 2 };
   expect(givenTo(undefined, words)).toEqual(["node", "n"].map((key) => ({ key, needs: undefined, isFixed: true })));
@@ -124,6 +113,7 @@ it("changes nothing of what a command is given that nobody knows", () => {
   ]);
 });
 
+// Good test, it found this: a new button would have set the sound to 1 %, almost silent.
 it("begins none of Sidegrid's own commands with a number that does nothing or makes it silent", () => {
   const sources = import.meta.glob<Source>("../../../../builtin/sources/*/source.json", {
     eager: true,

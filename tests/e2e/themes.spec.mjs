@@ -255,6 +255,7 @@ async function displayOf(page, theme) {
   await pc.letIn(code, "Tablet", "mine/desk");
 }
 
+// Good test, it found this: a bold font that came late held back the regular one.
 test("a bold font that comes late has all sizes found again", async ({ page }) => {
   let come;
   const waits = new Promise((done) => {

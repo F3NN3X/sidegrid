@@ -70,27 +70,36 @@ test("a scene made in the studio is on the widget of a display, and its button r
   const back = page.getByRole("button", { name: "Back", exact: true });
   await expect(back).toBeVisible();
   const onDisplay = display.getByRole("button", { name: "back" });
+  // The page is there before a run or going back is over, and Back is gone as soon as that begins. Until it is over nothing else can be done
+  // with the scene, and the server only answers then.
+  const isOver = (from, command) =>
+    from.waitForResponse((answer) => answer.ok() && !!answer.request().postData()?.includes(command));
+  const isBack = isOver(display, "scenes.back");
   await onDisplay.click();
   await expect(display.locator('.stage[data-page="main"]')).toBeVisible();
+  await isBack;
   await expect(onDisplay).toHaveCount(0);
   await expect(back).toHaveCount(0);
   await page.getByRole("button", { name: "Try it" }).click();
   await page.getByRole("button", { name: "Run", exact: true }).click();
   await expect(display.locator('.stage[data-page="film"]')).toBeVisible();
+  const isBackHere = isOver(page, "scenes.back");
   await back.click();
   await expect(display.locator('.stage[data-page="main"]')).toBeVisible();
-  // The page is there before going back is over, and until then a press on the scene is turned down.
+  await isBackHere;
   await expect(back).toHaveCount(0);
 
   // While it runs, a press on it is for stopping it.
   const press = async () => {
     await expect(display.getByText("New scene")).toBeVisible();
-    await expect(display.getByText("Step 1 of 1")).toHaveCount(0);
+    await expect(display.getByText(/Step 1 of 1|Going back…/)).toHaveCount(0);
     await display.getByText("New scene").click();
   };
   const { displays } = await api("GET", "/api/displays");
+  const wasPressed = isOver(display, "scenes.run");
   await press();
   await expect(display.locator('.stage[data-page="film"]')).toBeVisible();
+  await wasPressed;
 
   // What was confirmed is what is run: changed by another window in between, it is asked again.
   const [other] = structuredClone(scenes.scenes);
@@ -105,8 +114,10 @@ test("a scene made in the studio is on the widget of a display, and its button r
   await expect(page.getByRole("dialog").getByRole("alert")).toContainText("Your scenes changed");
   await expect(page.getByRole("dialog").getByRole("listitem")).toHaveText(["Opens Main (Desk)"]);
   await expect(display.locator('.stage[data-page="film"]')).toBeVisible();
+  const wasRun = isOver(page, "scenes.run");
   await page.getByRole("button", { name: "Run", exact: true }).click();
   await expect(display.locator('.stage[data-page="main"]')).toBeVisible();
+  await wasRun;
 
   // One that runs is stopped where it was begun.
   scenes.scenes[0].steps = [{ do: { do: "screen.next" }, wait: 60 }];

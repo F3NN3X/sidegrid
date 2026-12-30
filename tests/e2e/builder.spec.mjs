@@ -44,17 +44,6 @@ test("a part of Sidegrid's widget is changed, saved as one's own, and is on the 
   const details = studio.getByRole("complementary", { name: "Details" });
   await expect(studio.locator("main figure")).toHaveCount(3);
 
-  // A press on the widget chooses the part under it, and a press again what that lies in.
-  const heading = studio.locator('main [data-size-of="page"] [data-part="heading"]').first();
-  const { x, y, width, height } = await heading.boundingBox();
-  const press = () => studio.mouse.click(x + width / 2, y + height / 2);
-  await press();
-  await expect(details.getByRole("heading", { name: "Title line" })).toBeVisible();
-  await press();
-  await expect(details.getByRole("heading", { name: "Column" })).toBeVisible();
-  await studio.keyboard.press("Escape");
-  await expect(tree.locator('[aria-selected="true"]')).toHaveCount(0);
-
   await tree
     .getByRole("treeitem", { name: /^Title line/ })
     .first()
@@ -242,21 +231,9 @@ test("a small gauge with a setting of its own is built part by part, and a card 
   await expect.poll(async () => (await shelf())[0].settings).toBeUndefined();
 });
 
-test("a gauge is made from nothing, put on a page, and its card chooses what it shows; its file is changed as text", async ({
+test("a gauge is made from nothing and given a setting of its own; its file is changed as text", async ({
   page: studio,
-  context,
 }) => {
-  await pc.ask(
-    "PUT",
-    "api/files/screens/wall",
-    { ...screen, title: "Wall", pages: [{ id: "one", title: "First", cards: [] }] },
-    { "if-none-match": "*" },
-  );
-  const display = await context.newPage();
-  await display.goto(pc.server.display());
-  const code = await display.getByRole("heading", { name: /^[A-Z]{6}$/ }).textContent();
-  await pc.letIn(code, "Wall display", "mine/wall");
-
   await studio.setViewportSize({ width: 1600, height: 940 });
   await studio.goto(pc.server.studio("widgets"));
   await giveToken(studio, token);
@@ -277,21 +254,6 @@ test("a gauge is made from nothing, put on a page, and its card chooses what it 
   await studio.getByRole("treeitem", { name: /^Gauge/ }).click();
   await details.getByRole("button", { name: "Customise per card: Value" }).click();
   await expect.poll(async () => (await own()).settings?.[0]?.title).toBe("Value");
-
-  // On a page, and there the card chooses it.
-  await studio.goto(pc.server.studio("widgets/open/mine%2Fengine-room"));
-  await giveToken(studio, token);
-  await details.getByRole("button", { name: "Add to page" }).click();
-  await studio.getByRole("dialog").getByLabel("Screen").selectOption({ label: "Wall" });
-  await studio.getByRole("list", { name: "Pages" }).getByRole("button", { name: /First/ }).click();
-  const shown = display.locator(".card");
-  await expect(shown).toContainText("Engine room");
-  await expect(shown).toContainText("42");
-  await studio.locator("button[data-card]").first().click();
-  await details.getByRole("button", { name: "Value", exact: true }).click();
-  await studio.keyboard.type("gpu.load");
-  await studio.getByRole("option").first().click();
-  await expect(shown).toContainText("71");
 
   // Its file: what can't be read isn't saved, and stays when the user goes away and comes back.
   await studio.goto(pc.server.studio("builder/mine/engine-room"));

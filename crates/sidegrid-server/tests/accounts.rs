@@ -1,10 +1,8 @@
 //! Signing in to Twitch, Google and Steam, staying signed in, and what is read then. With stand-ins: nothing here leaves this PC, and no
 //! browser is opened.
-#[path = "support/accounts.rs"]
-mod services;
-#[path = "support/studio.rs"]
-mod studio;
-mod support;
+use crate::services;
+use crate::studio;
+use crate::support;
 
 use serde_json::{Value, json};
 use services::{CLIENT_SECRET, ME, STEAM_KEY, accounts, steam_says};
@@ -14,18 +12,8 @@ use sidegrid_server::store::Store;
 use sidegrid_sources::accounts::NoToken;
 use std::path::Path;
 use std::sync::Arc;
-use studio::{STAND_IN, Studio, which, with};
-use support::Page;
-
-/// Not a test: the server itself, in a process that asks the stand-in instead of the internet. The tests start it.
-#[test]
-fn the_server_with_a_stand_in() {
-    let Ok(at) = std::env::var(STAND_IN) else {
-        return;
-    };
-    sidegrid_sources::stand_in(at.parse().expect("an address"));
-    let _ = sidegrid_server::serve::run(None);
-}
+use studio::{Studio, which, with};
+use support::{Page, ran_alone};
 
 fn sign_in(studio: &Studio, id: &str) -> WireSignIn {
     let path = format!("/api/connections/{id}/sign-in");
@@ -212,6 +200,11 @@ fn says(saved: &Saved) -> Value {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_refresh_runs_once_is_written_first_and_outlives_a_failure_and_a_restart() {
+    if ran_alone(
+        "accounts::a_refresh_runs_once_is_written_first_and_outlives_a_failure_and_a_restart",
+    ) {
+        return;
+    }
     let accounts = accounts();
     sidegrid_sources::stand_in(accounts.at);
     let root = std::env::temp_dir().join(format!("sidegrid-tokens-{}", std::process::id()));

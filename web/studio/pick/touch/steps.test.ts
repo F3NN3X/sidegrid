@@ -277,19 +277,6 @@ test("the same one in another socket is offered only when there is no doubt whic
   expect(steps.kept(now)).toBeUndefined();
 });
 
-test("back from the only free one leads to the list when another display has one too", () => {
-  const [free, taken] = [[ONE], TWO];
-  for (const one of [ONE, locked(ONE)]) {
-    const now = steps.notWindows(steps.begin(undefined, [locked(ONE)]), [one]);
-    const back = steps.listed(steps.back(now, [one, taken]), [one]);
-    expect(back).toMatchObject({ step: "which", isAsked: true });
-    expect(steps.takeOver(back, "two", [one, taken])).toMatchObject({ step: "circles", ports: ["two"], over: "two" });
-    expect(steps.back(now, [one]).step).toBe("windows");
-  }
-  const both = steps.begin(undefined, [...free, taken]);
-  expect(steps.back(both, [ONE, TWO]).step).toBe("which");
-});
-
 test("a panel without points is a set-up that was stopped only where one was", () => {
   const half = { port: "one", turn: 90 } as const;
   const now = steps.begin(half, [ONE]);

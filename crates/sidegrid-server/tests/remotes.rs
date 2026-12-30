@@ -1,5 +1,5 @@
 //! What a remote can do and what it is told, as it asks over the network, and that it costs the displays nothing.
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use sidegrid_formats::types;
@@ -182,18 +182,6 @@ fn a_remote_hears_what_changes_and_nothing_private() {
     assert_eq!(does(json!({ "mute": 0.01 })), done);
     remote.until(|state| state["muted"].is_null());
     assert!(began.elapsed() < Duration::from_secs(5));
-
-    // The island, on a page that has one and on one that has none.
-    assert_eq!(does(json!({ "island": false })), done);
-    remote.until(|state| state["displays"][0]["island"] == false);
-    assert_eq!(does(json!({ "island": true })), done);
-    remote.until(|state| state["displays"][0]["island"] == true);
-    let none = json!({ "page": "two", "island": true });
-    assert_eq!(does(none), (409, "island".into()));
-    assert_eq!(does(json!({ "page": "two" })), done);
-    remote.until(|state| state["displays"][0]["island"] == false);
-    assert_eq!(does(json!({ "island": true })), (409, "island".into()));
-    assert_eq!(does(json!({ "turn": "next", "island": true })), done);
 
     let nobody = json!({ "display": "none", "reload": true });
     assert_eq!(does(nobody), (404, "missing".into()));

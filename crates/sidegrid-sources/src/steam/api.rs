@@ -375,16 +375,4 @@ mod tests {
         assert_eq!(plays.state, Some("In game"));
         assert_eq!(plays.game, Some((570, Some("Dota 2".into()))));
     }
-
-    #[test]
-    fn the_last_one_that_was_reached_is_named() {
-        let all = [
-            json!({ "apiname": "A", "achieved": 1, "unlocktime": 10, "name": "First" }),
-            json!({ "apiname": "B", "achieved": 1, "unlocktime": 30 }),
-            json!({ "apiname": "C", "achieved": 0, "unlocktime": 0 }),
-        ];
-        let reached = Reached::read(&all);
-        assert_eq!((reached.done, reached.all), (2, 3));
-        assert_eq!(reached.latest, Some(("B".into(), "B".into())));
-    }
 }

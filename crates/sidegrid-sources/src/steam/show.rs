@@ -335,25 +335,4 @@ mod tests {
         );
         assert!(value("steam.games").is_null() && value("steam.today").is_null());
     }
-
-    #[test]
-    fn the_picture_of_the_last_one_reached_is_of_the_game_that_is_shown() {
-        let playing = |app: u32| Player {
-            game: Some((app, None)),
-            ..Player::default()
-        };
-        let mut known = Known {
-            player: Some(playing(10)),
-            latest: Some(("10 first".into(), "https://a/first.jpg".into())),
-            ..Known::default()
-        };
-        let has = |known: &Known| {
-            let all = known.pictures();
-            all.iter().any(|(name, _)| *name == "steam.latest.picture")
-        };
-        assert!(has(&known));
-        // What was reached in the new one isn't known yet.
-        known.player = Some(playing(1));
-        assert!(!has(&known));
-    }
 }

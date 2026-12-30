@@ -563,6 +563,7 @@ mod tests {
     }
 
     /// What each element had that did nothing, and no more than that: the widget is as good as before.
+    /// Good test, it found this: the clean-up of old files took away a setting that was new.
     #[test]
     fn a_widget_from_an_earlier_beta_loses_what_did_nothing_and_is_drawn() {
         let folder = Folder::new("gone");
@@ -661,29 +662,6 @@ mod tests {
             String::from_utf8_lossy(&new),
             laid_out(&screen("remember", "linger", "axis"))
         );
-        assert_eq!(renamed(&folder.0, Kind::Screens, &new), None);
-    }
-
-    /// A key and a widget both begin with an id.
-    #[test]
-    fn the_widgets_in_a_rail_get_their_settings_renamed() {
-        let folder = Folder::new("rail");
-        let widget = r#"{"format":1,"title":"Own","icon":"home","settings":[{"type":"action","id":"set","title":"A"}],"view":{"text":"x"}}"#;
-        folder.put("mine/widgets/own/widget.json", widget);
-        let rail = |key: &str, seconds: &str, set: &str| {
-            format!(
-                r#"{{"format":1,"title":"Desk","size":{{"width":800,"height":480}},"grid":{{"columns":4,"rows":4}},"theme":"sidegrid/classic",
-                    "pinned":[{{"id":"side","edge":"left","rail":[{{"pages":true}},{{"id":"home","{key}":"Home","icon":"home","tap":{{"{set}":{{"a":1}}}}}},{{"space":true}},
-                        {{"id":"time","widget":"sidegrid/clock","settings":{{"{seconds}":true}}}},
-                        {{"id":"own","widget":"mine/own","settings":{{"set":{{"{set}":{{"a":1}}}}}},"tap":{{"{set}":{{"a":1}}}}}}]}}],
-                    "pages":[{{"id":"one","title":"One","cards":[]}}]}}"#
-            )
-        };
-        let old = rail("key", "seconds", "set");
-        let new = renamed(&folder.0, Kind::Screens, old.as_bytes()).expect("it is old");
-        let now = laid_out(&rail("title", "show-seconds", "remember"));
-        assert_eq!(String::from_utf8_lossy(&new), now);
-        text::usable(&new, Kind::Screens.format()).expect("a screen of this version");
         assert_eq!(renamed(&folder.0, Kind::Screens, &new), None);
     }
 

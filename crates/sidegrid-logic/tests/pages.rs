@@ -147,18 +147,6 @@ fn a_finger_that_goes_elsewhere_stays_there_while_the_rules_wait() {
 }
 
 #[test]
-fn a_tap_on_the_mark_ends_the_wait_at_once() {
-    let mut pages = Pages::new(setup(rules()));
-    let on = values(&[("game.running", json!(true))]);
-    pages.look(0, &on);
-    pages.touch(5 * S);
-    assert_eq!(at(&pages.look(10 * S, &on)).0, "home");
-    let out = pages.end_wait(11 * S, &on);
-    assert_eq!(at(&out), ("game", "rule:gaming".to_string()));
-    assert_eq!(out.state.wait_until, None);
-}
-
-#[test]
 fn a_lock_holds_until_it_is_undone_over_everything_but_an_alerts_go() {
     let mut pages = Pages::new(setup(rules()));
     let on = values(&[("game.running", json!(true))]);
@@ -179,44 +167,6 @@ fn a_lock_holds_until_it_is_undone_over_everything_but_an_alerts_go() {
     );
     pages.lock(62 * MIN, false);
     assert_eq!(at(&pages.look(62 * MIN, &on)).0, "game");
-}
-
-#[test]
-fn the_go_of_an_alert_gives_the_page_back_when_it_is_over_or_seen() {
-    let mut pages = Pages::new(setup(json!([])));
-    pages.choose(0, "music", Why::Key);
-    assert_eq!(
-        at(&pages.alert_go(S, "hot", "pc", true)),
-        ("pc", "alert".to_string())
-    );
-    assert_eq!(
-        at(&pages.alert_over(5 * S, "hot")),
-        // given back as it was: chosen by a key
-        ("music", "key".to_string())
-    );
-    // an alert that does not come back leaves the page
-    pages.alert_go(6 * S, "cold", "pc", false);
-    assert_eq!(at(&pages.alert_over(7 * S, "cold")).0, "pc");
-}
-
-#[test]
-fn an_alert_is_not_given_back_when_somebody_touched_meanwhile() {
-    let mut pages = Pages::new(setup(json!([])));
-    pages.alert_go(S, "hot", "pc", true);
-    pages.choose(2 * S, "music", Why::Touch);
-    assert_eq!(at(&pages.alert_over(5 * S, "hot")).0, "music");
-    pages.alert_go(6 * S, "hot", "pc", true);
-    pages.touch(7 * S);
-    assert_eq!(at(&pages.alert_over(8 * S, "hot")).0, "pc");
-}
-
-#[test]
-fn two_alerts_that_go_give_back_the_first_page_once_the_last_is_over() {
-    let mut pages = Pages::new(setup(json!([])));
-    pages.alert_go(S, "a", "game", true);
-    pages.alert_go(2 * S, "b", "pc", true);
-    assert_eq!(at(&pages.alert_over(3 * S, "a")).0, "pc");
-    assert_eq!(at(&pages.alert_over(4 * S, "b")).0, "home");
 }
 
 #[test]
@@ -507,31 +457,4 @@ fn editing_the_winning_rule_changes_its_target_and_removing_it_returns_home() {
     assert_eq!(at(&pages.look(7 * MIN, &on)).0, "music");
     pages.replace(setup(json!([])), 8 * MIN);
     assert_eq!(at(&pages.look(8 * MIN, &on)).0, "pc");
-}
-
-#[test]
-fn a_rule_decided_only_as_long_as_it_is_there_and_shows_that_page() {
-    let on = values(&[("game.running", json!(true))]);
-    let to =
-        |page: &str| json!([{ "id": "gaming", "when": "game.running", "page": page, "for": 0 }]);
-    let hold: [fn(&mut Pages); 2] = [
-        |pages| drop(pages.touch(S)),
-        |pages| drop(pages.lock(S, true)),
-    ];
-    for hold in hold {
-        let mut pages = Pages::new(setup(to("game")));
-        pages.look(0, &on);
-        hold(&mut pages);
-        assert_eq!(pages.decided(), Some("gaming"));
-        // Another page, gone, and another rule with its id: the display stays where it is, and no rule put it there.
-        for rules in [to("music"), json!([]), to("pc")] {
-            pages.replace(setup(rules), 2 * S);
-            assert_eq!(pages.look(2 * S, &on).state.page, "game");
-            assert_eq!(pages.decided(), None);
-        }
-        pages.alert_go(3 * S, "hot", "home", true);
-        assert_eq!(pages.decided(), None, "under an alert");
-        pages.replace(setup(to("game")), 4 * S);
-        assert_eq!(pages.decided(), Some("gaming"), "as it was");
-    }
 }

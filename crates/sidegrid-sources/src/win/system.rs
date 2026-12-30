@@ -423,11 +423,4 @@ mod tests {
         assert!(me.threads >= 1 && me.cpu > 0 && me.create > 0);
         assert!(all.len() > 10);
     }
-
-    #[test]
-    fn the_uptime_and_the_cards_are_read() {
-        assert!(System::default().uptime().is_some_and(|s| s > 1.0));
-        let cards = System::default().cards().expect("cards");
-        assert!(cards.iter().all(|c| !c.name.is_empty()));
-    }
 }

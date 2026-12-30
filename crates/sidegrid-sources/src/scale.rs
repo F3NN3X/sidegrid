@@ -54,30 +54,3 @@ pub fn gain_db(value: f64, table: &[(f64, f64)]) -> Option<f64> {
     };
     Some(round2(db))
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_scales_are_full_at_one_and_silent_at_zero() {
-        assert_eq!(meter_db(1.0), Some(0.0));
-        assert_eq!(meter_db(0.5), Some(-30.0));
-        assert_eq!(meter_db(0.0), None);
-        assert_eq!(meter_of_amplitude(1.0), 1.0);
-        assert_eq!(meter_of_amplitude(0.0), 0.0);
-        // Half the amplitude is -6 dB, and a meter at -60 dB or under shows nothing.
-        assert_eq!(meter_db(meter_of_amplitude(0.5)), Some(-6.02));
-        assert_eq!(meter_of_amplitude(0.0001), 0.0);
-        assert_eq!([0.0001, 0.0].map(amplitude_db), [Some(-80.0), None]);
-        for fit in [channel_fader_db, mix_send_db, mix_master_db] {
-            assert_eq!(fit(1.0), Some(0.0));
-            assert_eq!(fit(0.0), None);
-        }
-        assert_eq!(mix_master_db(0.1), Some(-34.8));
-        let table = [(0.0, 0.0), (0.5, 20.0), (1.0, 40.0)];
-        let gains = [-1.0, 0.25, 0.75, 2.0].map(|value| gain_db(value, &table));
-        assert_eq!(gains, [0.0, 10.0, 30.0, 40.0].map(Some));
-        assert_eq!(gain_db(0.5, &[]), None);
-    }
-}

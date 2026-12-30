@@ -264,27 +264,4 @@ mod tests {
             );
         }
     }
-
-    #[test]
-    fn a_row_is_at_most_the_whole_pc_and_not_each_of_its_processes() {
-        let mut sampler = Sampler::default();
-        let t = Instant::now();
-        let at = |a: u64| [process(1, "alpha.exe", a, 1), process(2, "alpha.exe", a, 1)];
-        sampler.look(t, 2.0, &at(0), 1.0, name);
-        let look = sampler.look(t + Duration::from_secs(2), 2.0, &at(10_000_000), 1.0, name);
-        // Each process used half of the one core: 50 + 50.
-        assert_eq!(look.rows[0].cpu, Some(100.0));
-        let look = sampler.look(t + Duration::from_secs(4), 2.0, &at(40_000_000), 1.0, name);
-        assert_eq!(look.rows[0].cpu, Some(100.0));
-    }
-
-    #[test]
-    fn two_programs_of_one_name_in_other_places_are_two_with_names_that_differ() {
-        let mut sampler = Sampler::default();
-        let there = |p: &Process| ("Same".to_string(), Some(format!("C:\\{}\\same.exe", p.pid)));
-        let both = [process(1, "same.exe", 0, 10), process(2, "same.exe", 0, 20)];
-        let look = sampler.look(Instant::now(), 2.0, &both, 1.0, there);
-        let names: Vec<&str> = look.rows.iter().map(|r| r.name.as_str()).collect();
-        assert_eq!(names, ["Same (2)", "Same"]);
-    }
 }

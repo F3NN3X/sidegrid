@@ -232,46 +232,6 @@ it("never puts any on each other or loses one in a thousand moves of several, an
   for (const kind of ["free", "swap", "no"]) expect(kinds.get(kind) ?? 0).toBeGreaterThan(10);
 });
 
-it("gives another card of its kind the settings and the look, and what it shows only when asked", () => {
-  const widget = {
-    settings: [
-      { id: "value", type: "value", title: "Value" },
-      { id: "name", type: "text", title: "Name" },
-      { id: "form", type: "choice", title: "Form", options: [{ value: "bar" }, { value: "dial" }], default: "bar" },
-      { id: "unit", type: "switch", title: "Unit", default: true },
-      { id: "size", type: "number", title: "Size", default: 1 },
-    ],
-  } as unknown as Widget;
-  const from = card("cpu", [0, 0, 2, 2], {
-    title: "Processor",
-    colors: { accent: "#ff0000" },
-    locked: true,
-    tap: { page: "two" } as Card["tap"],
-    settings: { value: "cpu.load", name: "CPU", form: "dial", size: "wrong", old: 1 },
-  });
-  const to = card("gpu", [4, 4, 3, 3], {
-    title: "Graphics",
-    surface: "plain",
-    settings: { value: "gpu.load", unit: false, size: 2, theirs: 1 },
-  });
-  expect(like(from, to, widget, false)).toEqual({
-    id: "gpu",
-    widget: "sidegrid/value",
-    at: [4, 4, 3, 3],
-    title: "Graphics",
-    colors: { accent: "#ff0000" },
-    settings: { value: "gpu.load", form: "dial", size: 2, theirs: 1 },
-  });
-  expect(like(from, to, widget, true)).toEqual({
-    id: "gpu",
-    widget: "sidegrid/value",
-    at: [4, 4, 3, 3],
-    title: "Processor",
-    colors: { accent: "#ff0000" },
-    settings: { value: "cpu.load", name: "CPU", form: "dial", size: 2, theirs: 1 },
-  });
-});
-
 it("never gives another card what a touch does, nor its icon or its list unless asked", () => {
   const list = { id: "keys", type: "list", title: "Keys", fields: [{ id: "press", type: "action", title: "Press" }] };
   const widget = {

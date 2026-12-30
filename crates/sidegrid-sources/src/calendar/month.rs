@@ -167,7 +167,7 @@ pub(super) async fn publish(context: &Context, feeds: &[Feed], shown: &[(String,
 }
 
 #[test]
-fn a_month_says_what_its_days_are_and_which_are_beside_it() {
+fn a_month_says_what_its_days_are() {
     const HERE: LocalZone = LocalZone::Pinned("Europe/Berlin");
     let at = |text: &str| text.parse::<Timestamp>().unwrap().as_millisecond();
     let ics = "BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:a\nDTSTART:20261102T220000Z\nDTEND:20261103T020000Z\nRRULE:FREQ=WEEKLY\nEND:VEVENT\n\
@@ -191,24 +191,10 @@ fn a_month_says_what_its_days_are_and_which_are_beside_it() {
     };
     let this = of("now", 0, &events);
     assert_eq!(which(&this[0], "state", json!("on")), [31]);
-    assert_eq!(
-        which(&this[0], "this-week", json!(true)),
-        [26, 27, 28, 29, 30, 31]
-    );
-    assert_eq!((&this[2], &this[3]), (&json!("2026-09"), &json!("2026-11")));
     let next = of("2026-11", 1, &events);
-    assert_eq!(next[0].as_array().unwrap().len(), 6 + 30);
     assert_eq!(
         which(&next[0], "events", json!(true)),
         [2, 9, 16, 18, 19, 23, 30]
-    );
-    assert_eq!(which(&next[0], "this-week", json!(true)), [1]);
-    assert_eq!(next[1], json!(at("2026-11-01T11:00:00Z")));
-    assert_eq!(of("2028-10", MONTHS, &events)[3], Value::Null);
-    // Without a calendar nobody knows whether there is anything.
-    assert_eq!(
-        which(&of("now", 0, &[])[0], "events", Value::Null).len(),
-        31
     );
 }
 

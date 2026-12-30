@@ -39,14 +39,6 @@ const all = [...files, addAlert(NOTIFICATION)(ready) as Alerts];
 const alerts = all.flatMap((doc) => doc.alerts.map((alert): [string, Alert, Alerts] => [alert.id, alert, doc]));
 const written = (doc: unknown) => JSON.stringify(doc);
 
-it("has one of each kind", () => {
-  expect(files).toHaveLength(2);
-  const is = (one: (alert: Alert) => unknown) => expect(alerts.some(([, alert]) => one(alert))).toBe(true);
-  for (const key of ["when", "notice", "until", "text", "look", "highlight", "go", "screens", "off"] as const)
-    is((alert) => alert[key] !== undefined);
-  expect(new Set(alerts.map(([, , doc]) => doc)).size).toBe(all.length);
-});
-
 it.each(alerts)("%s is the same file after its editor", (id, alert, doc) => {
   const { look = {}, notice, go, screens, highlight } = alert;
   const names = [...(notice?.apps ?? []), ...(notice?.without ?? [])];

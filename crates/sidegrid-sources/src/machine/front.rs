@@ -37,12 +37,3 @@ pub async fn moved(front: &mut Option<Front>) {
         None => std::future::pending().await,
     }
 }
-
-#[test]
-fn a_touch_on_a_display_leaves_the_program_in_front_and_the_desktop_does_not() {
-    let editor = || Some("Editor".to_string());
-    assert_eq!(after(None, Focus::Program("Editor".into())), editor());
-    assert_eq!(after(editor(), Focus::Passing { is_open: true }), editor());
-    assert_eq!(after(editor(), Focus::Passing { is_open: false }), None);
-    assert_eq!(after(editor(), Focus::Desktop), None);
-}

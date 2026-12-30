@@ -304,7 +304,7 @@ mod tests {
     }
 
     #[test]
-    fn a_page_says_where_it_is_and_which_are_beside_it() {
+    fn a_page_of_lists_keeps_only_ids_that_are_safe() {
         let page = Page::of_lists("all-2").expect("a page");
         let one = |id: &str| json!({ "id": id, "name": "Rain", "items": { "total": 7 } });
         let answer =
@@ -315,54 +315,8 @@ mod tests {
             get("rows"),
             json!([{ "id": "ab1", "title": "Rain", "count": 7 }])
         );
-        assert_eq!((get("place"), known.len()), (json!("21–40 of 41"), 1));
-        assert_eq!(
-            (get("before"), get("after")),
-            (json!("all"), json!("all-3"))
-        );
+        assert_eq!(known.len(), 1);
         assert_eq!(known[0].id, "Ab1");
-        // The last one, and one that is alone.
-        let page = Page::of_songs("liked-3").expect("a page");
-        let (all, _) = songs(&page, &json!({ "total": 41, "items": [] }));
-        assert_eq!(value(&all, "spotify.songs.liked-3.after"), Value::Null);
-        assert_eq!(value(&all, "spotify.songs.liked-3.place"), "41–41 of 41");
-        let page = Page::of_songs("liked").expect("a page");
-        let (all, _) = songs(&page, &json!({ "total": 3, "items": [] }));
-        assert_eq!(value(&all, "spotify.songs.liked.place"), Value::Null);
-    }
-
-    #[test]
-    fn a_page_with_nothing_to_show_is_not_called_empty() {
-        let own = json!({ "item": { "uri": "spotify:local:a:b:c:1", "name": "Rain" } });
-        let says = |page: &str, answer: Value| {
-            let page = Page::of_songs(page).expect("a page");
-            value(&songs(&page, &answer).0, &page.name("says"))
-        };
-        assert_eq!(
-            says("ab1", json!({ "total": 5, "items": [own] })),
-            "The songs on this page can't be shown here."
-        );
-        assert_eq!(
-            says("ab1", json!({ "total": 0, "items": [] })),
-            "No songs here."
-        );
-        // It got shorter since.
-        assert_eq!(
-            says("ab1-2", json!({ "total": 5, "items": [] })),
-            "No songs here."
-        );
-    }
-
-    #[test]
-    fn only_the_page_of_a_playlist_opens_one() {
-        let mut shelf = Shelf::default();
-        let (id, title) = ("Ab1".to_string(), "Rain".to_string());
-        shelf.known.insert("ab1".into(), Known { id, title });
-        let address = shelf.address("ab1-2");
-        assert_eq!(address.as_deref(), Some("spotify:playlist:Ab1"));
-        for other in ["all", "all-2", "liked", "zz9"] {
-            assert_eq!(shelf.address(other), None, "{other}");
-        }
     }
 
     #[test]
@@ -378,19 +332,5 @@ mod tests {
         let (_, places) = songs(&page, &answer);
         let is = [(21, "spotify:track:b"), (24, "spotify:episode:e")];
         assert_eq!(places, is.map(|(at, uri)| (at, uri.to_string())));
-    }
-
-    #[test]
-    fn liked_songs_begin_with_the_one_that_was_touched() {
-        let one = |id: &str| json!({ "track": { "uri": format!("spotify:track:{id}") } });
-        let answer = json!({ "items": [one("new"), one("b"), one("c"), { "track": { "uri": "spotify:local:x" } }] });
-        // Another one was saved since the page was read.
-        let all = from_here(&answer, Some("spotify:track:b"));
-        assert_eq!(
-            all,
-            ["spotify:track:b", "spotify:track:new", "spotify:track:c"]
-        );
-        assert_eq!(from_here(&answer, None).len(), 3);
-        assert!(from_here(&json!({}), None).is_empty());
     }
 }

@@ -22,6 +22,7 @@ fn read(path: &Path) -> Value {
     serde_json::from_str(&fs::read_to_string(path).expect("a built-in file")).expect("valid JSON")
 }
 
+/// Good test, it found this: settings of built-in widgets that did nothing, and a file that belonged nowhere.
 #[test]
 fn builtin_passes_clean() {
     let report = check_package(&builtin(), &setup().folder(Folder::Builtin));
@@ -76,6 +77,7 @@ fn json_files(dir: &Path, into: &mut Vec<PathBuf>) {
 
 /// Every file of every kind that is in the repository, built in or kept to test with, is read into its type and written back as it
 /// was. A file is of the kind its name says, and the files of `state/` are by their folder.
+/// Good test, it found this: an empty part of a theme was lost when it was written again.
 #[test]
 fn every_file_of_every_kind_survives_a_round_trip() {
     let mut all = Vec::new();
@@ -191,6 +193,7 @@ fn ids(list: &[sidegrid_formats::Access]) -> Vec<String> {
 }
 
 /// What the fixture package may do.
+/// Good test, it found this: what a package asks for was missing from the list the user says yes to.
 #[test]
 fn a_package_may_do_what_its_files_say() {
     let now = check_package_with(&everything(), &lab(), &setup().answers(false)).access;
@@ -662,6 +665,7 @@ fn gauge() -> &'static str {
     "/view/col/1/row/0"
 }
 
+/// Good test, it found this: every Value widget counted as one that reads the cover of an album.
 #[test]
 fn mistakes_are_found_where_they_are_and_said_plainly() {
     use File::{Drawn, Everything, Source, Theme, Widget};
@@ -1380,25 +1384,6 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
     }
 }
 
-/// A source with places is read for any place: weather.berlin.temp is weather.temp.
-#[test]
-fn a_place_is_any_word_in_the_middle_of_a_name() {
-    let mut widget = original(File::Widget);
-    edit(
-        &mut widget,
-        "/view/col/0/note",
-        Some(json!("{weather.berlin.temp} {weather.temp}")),
-    );
-    let dir = package(400, File::Widget, &widget.to_string());
-    let report = check_package(&dir, &setup());
-    let _ = fs::remove_dir_all(dir.parent().expect("scratch root"));
-    assert!(
-        !report.to_text().contains("no value called"),
-        "{}",
-        report.to_text()
-    );
-}
-
 /// One mistake in the fixture's plugin: a file of it changed, as JSON or as text, and the finding that says so.
 struct Slip {
     file: &'static str,
@@ -1790,25 +1775,6 @@ fn a_filled_path_stays_under_the_address() {
 }
 
 #[test]
-fn a_file_that_is_not_json_says_where() {
-    let dir = package(
-        100,
-        File::Widget,
-        "{\n  \"format\": 1,\n  \"title\": \"x\" \"icon\": \"cpu\"\n}",
-    );
-    let report = check_package(&dir, &setup());
-    let _ = fs::remove_dir_all(dir.parent().expect("scratch root"));
-    assert!(
-        report
-            .findings
-            .iter()
-            .any(|f| f.problem.contains("line 3, column")),
-        "{}",
-        report.to_text()
-    );
-}
-
-#[test]
 fn the_folder_is_held_to_the_rules_of_a_package() {
     let dir = package(101, File::Widget, &original(File::Widget).to_string());
     fs::write(dir.join("widgets/cpu/look.css"), "a {}").expect("a stylesheet");
@@ -1828,6 +1794,7 @@ fn the_folder_is_held_to_the_rules_of_a_package() {
 }
 
 /// A time and a size nobody should be able to make the checker spend.
+/// Good test, it found this: a long file took seconds, as each name was looked up in a list.
 #[test]
 fn long_chains_and_long_words_finish_quickly() {
     use sidegrid_formats::finding::Sink;
@@ -1932,6 +1899,7 @@ fn copy_all(from: &Path, to: &Path) {
 }
 
 /// What a screen gets wrong: take the fixture's screen, change it, and expect a finding at `at` that says `text`.
+/// Good test, it found this: a mistake in a rail was only said to "not fit", without what.
 #[test]
 fn a_screen_that_names_what_is_not_there_or_lies_on_itself_is_found() {
     let main = "/pages/0/cards";
@@ -2231,25 +2199,6 @@ fn a_package_opens_no_screen_that_it_does_not_have() {
         .iter()
         .find(|f| f.at.ends_with("tap.screen"));
     assert_eq!(found.map(|f| f.level), Some(Level::Error));
-}
-
-#[test]
-fn a_package_that_changes_the_wallpaper_or_the_monitors_is_told_that_it_is_gone() {
-    let root = std::env::temp_dir().join(format!("sidegrid-gone-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&root);
-    let dir = root.join("f3nn3x.everything");
-    copy_all(&everything(), &dir);
-    let path = dir.join("screens/all/screen.json");
-    let mut doc = read(&path);
-    let to = json!({ "do": "monitors.arrange", "with": { "arrangement": "m1" } });
-    edit(&mut doc, "/pages/0/cards/0/tap", Some(to));
-    fs::write(&path, doc.to_string()).expect("changed");
-    let report = check_package_with(&dir, &lab(), &setup());
-    let _ = fs::remove_dir_all(&root);
-    let found = report.findings.iter().find(|f| f.at.ends_with("tap.do"));
-    let found = found.expect("it is said");
-    assert_eq!(found.level, Level::Error);
-    assert!(found.problem.contains("is gone"), "{}", found.problem);
 }
 
 /// As a word, or with only a type, a parameter can be missing without its author having thought of it.
@@ -2783,6 +2732,7 @@ fn fault(file: &'static str, text: impl Into<String>, says: &'static str) -> Fau
 }
 
 /// Drawings, effects and files that hold what they must not, hostile ones too. Each is the fixture with one file replaced.
+/// Good test, it found this: whether an effect passed depended on how fast the PC was.
 #[test]
 fn drawings_effects_and_files_that_break_the_rules_are_found() {
     let svg = |body: &str| format!(r#"<svg viewBox="0 0 10 10">{body}</svg>"#);

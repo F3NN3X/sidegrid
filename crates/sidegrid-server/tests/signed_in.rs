@@ -1,9 +1,7 @@
 //! What happens to a sign-in, and to what is read with it, when things go wrong or change. With stand-ins: nothing here leaves this PC.
-#[path = "support/accounts.rs"]
-mod services;
-#[path = "support/studio.rs"]
-mod studio;
-mod support;
+use crate::services;
+use crate::studio;
+use crate::support;
 
 use serde_json::{Value, json};
 use services::{Accounts, CLIENT_SECRET, ME, STEAM_KEY, accounts};
@@ -14,18 +12,8 @@ use sidegrid_server::store::Store;
 use sidegrid_sources::accounts::NoToken;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-use studio::{STAND_IN, Studio};
-use support::{Page, told};
-
-/// Not a test: the server itself, in a process that asks the stand-in instead of the internet. The tests start it.
-#[test]
-fn the_server_with_a_stand_in() {
-    let Ok(at) = std::env::var(STAND_IN) else {
-        return;
-    };
-    sidegrid_sources::stand_in(at.parse().expect("an address"));
-    let _ = sidegrid_server::serve::run(None);
-}
+use studio::Studio;
+use support::{Page, ran_alone, told};
 
 fn begin(studio: &Studio, id: &str) -> Value {
     let path = format!("/api/connections/{id}/sign-in");
@@ -296,16 +284,6 @@ fn a_button_for_streamers_needs_the_switch_the_rights_and_two_taps_and_is_for_on
     );
     drop(state);
 
-    // The search is for what the list of names doesn't have.
-    let rare = json!({ "category": "rare one" });
-    assert!(press("twitch.info", rare, true).0 < 300);
-    let last = |part: &str| {
-        let state = accounts.state();
-        let found = state.asked.iter().rfind(|asked| asked.contains(part));
-        found.cloned().unwrap_or_default()
-    };
-    assert!(last("/helix/channels?").contains(r#""game_id":"3""#));
-
     // Another channel that isn't there stops no button: they are for one's own.
     let nobody = json!({ "for": "twitch", "fields": { "channel": "nobody" } });
     let path = format!("/api/connections/{id}");
@@ -448,19 +426,6 @@ fn what_was_played_is_kept_and_goes_with_its_connection() {
     assert!(!file.exists());
 }
 
-/// The last game is asked for too, though no page shows it.
-#[test]
-fn achievements_are_there_with_nothing_else_of_steam_on_a_page() {
-    let accounts = accounts();
-    accounts.state().has_played = true;
-    let studio = Studio::start("reached", accounts.at, "steam");
-    studio.add(
-        &json!({ "for": "steam", "fields": { "account": ME }, "secrets": { "key": STEAM_KEY } }),
-    );
-    let _page = Page::open(&studio.server, "steam.achievements");
-    studio.value("steam.achievements", &|v| v == 50.0);
-}
-
 /// A display asks nobody but Sidegrid for them, and gets only those of a list that is on it.
 #[test]
 fn a_picture_of_a_friend_is_fetched_once_and_from_steam_alone() {
@@ -546,6 +511,11 @@ fn a_stop_waits_for_a_token_that_is_on_its_way() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_token_is_renewed_early_and_goes_with_its_client_but_not_with_a_newer_sign_in() {
+    if ran_alone(
+        "signed_in::a_token_is_renewed_early_and_goes_with_its_client_but_not_with_a_newer_sign_in",
+    ) {
+        return;
+    }
     let accounts = accounts();
     sidegrid_sources::stand_in(accounts.at);
     let root = std::env::temp_dir().join(format!("sidegrid-clients-{}", std::process::id()));

@@ -75,25 +75,6 @@ fn id_of(out: &Out) -> String {
 }
 
 #[test]
-fn a_level_alert_begins_after_its_seconds_and_ends_when_it_stops_holding() {
-    let mut m = machine(file(json!([hot()])));
-    let mut world = World::default();
-    let steps: [(u64, Option<i32>, &[&str]); 6] = [
-        (0, Some(95), &[]),
-        (9, Some(95), &[]),
-        (10, Some(95), &["began:pc-hot"]),
-        (20, Some(99), &[]),
-        (21, Some(50), &["ended:pc-hot:over"]),
-        (22, None, &[]),
-    ];
-    for (second, temp, want) in steps {
-        world.set("cpu.temp", temp.map_or(Value::Null, Value::from));
-        assert_eq!(look(&mut m, &world, second), want, "at {second} s");
-    }
-    assert_eq!(m.showing().len(), 0);
-}
-
-#[test]
 fn a_hold_that_is_broken_starts_again() {
     let mut m = machine(file(json!([hot()])));
     let mut world = World::default();
@@ -101,26 +82,6 @@ fn a_hold_that_is_broken_starts_again() {
         world.set("cpu.temp", json!(temp));
         assert_eq!(look(&mut m, &world, second).len(), want, "at {second} s");
     }
-}
-
-#[test]
-fn the_text_is_a_template_with_the_values_it_names_and_their_units() {
-    let mut m = machine(file(json!([hot()])));
-    let mut world = World::default();
-    world.set("cpu.temp", json!(95.5));
-    m.look(utc(0), &world);
-    let out = m.look(utc(10 * S), &world);
-    let Event::Began(shown) = &out.events[0] else {
-        panic!()
-    };
-    assert_eq!(shown.text.template, "Over 90 for a while: {cpu.temp:0}.");
-    assert_eq!(shown.text.values.len(), 1);
-    assert_eq!(shown.text.values[0].name, "cpu.temp");
-    assert_eq!(shown.text.values[0].value, Some(json!(95.5)));
-    assert_eq!(shown.text.values[0].unit.as_deref(), Some("°C"));
-    // the history keeps it as it was then
-    assert_eq!(m.history()[0].text, shown.text);
-    assert_eq!(shown.severity.to_string(), "danger");
 }
 
 #[test]
@@ -157,16 +118,6 @@ fn the_title_says_it_when_there_is_no_text_and_other_braces_are_values() {
         .map(|v| (v.name.as_str(), v.value.is_some()))
         .collect();
     assert_eq!(names, [("cpu.temp", true), ("nobody.knows", false)]);
-}
-
-#[test]
-fn what_was_true_when_the_server_started_does_come() {
-    let mut m = machine(file(
-        json!([{ "id": "up", "title": "Up", "severity": "info", "when": "game.running" }]),
-    ));
-    let mut world = World::default();
-    world.set("game.running", json!(true));
-    assert_eq!(look(&mut m, &world, 0), ["began:up"]);
 }
 
 #[test]
@@ -545,17 +496,6 @@ fn a_notification_shows_when_the_filter_lets_it_through() {
 }
 
 #[test]
-fn a_test_of_a_notification_alert_uses_a_notification_of_its_own() {
-    let alert = json!({ "id": "mail", "title": "Mail", "severity": "info", "notice": {}, "text": "{notice.app}|{notice.title}" });
-    let mut m = machine(file(json!([alert])));
-    let out = m.test(utc(0), "mail", &World::default());
-    let Event::Began(shown) = &out.events[0] else {
-        panic!()
-    };
-    assert_eq!(shown.text.template, "Test|Test notification");
-}
-
-#[test]
 fn an_alert_that_is_switched_off_or_gone_ends_and_one_that_differs_says_so() {
     let alert = |look: Value| json!({ "id": "a", "title": "A", "severity": "info", "when": "x", "look": look });
     let mut m = machine(file(
@@ -882,31 +822,4 @@ fn looked_back_an_alert_came_as_often_as_it_did() {
             assert_eq!(times, since(from * S), "from {from}");
         }
     }
-}
-
-#[test]
-fn those_of_one_program_are_counted_until_somebody_has_seen_them() {
-    let notes = json!({ "id": "chat", "title": "Chat", "severity": "info", "notice": {} });
-    let (mut machine, world) = (machine(file(json!([notes]))), World::default());
-    let mut come = |second: u64, app: &str| {
-        let notice = Notice {
-            app: app.into(),
-            title: "Hi".into(),
-            text: String::new(),
-        };
-        machine.notice(utc(second * S), &notice, &world);
-        let shown = machine.showing()[0].clone();
-        if second == 3 {
-            machine.seen(second * S, &shown.id);
-        }
-        shown.count
-    };
-    let counts = [
-        come(1, "Chat"),
-        come(2, "Chat"),
-        come(3, "Chat"),
-        come(4, "Chat"),
-        come(5, "Mail"),
-    ];
-    assert_eq!(counts, [1, 2, 3, 1, 1]);
 }

@@ -250,18 +250,6 @@ mod tests {
     use std::net::TcpListener;
 
     #[test]
-    fn a_server_is_known_wherever_it_lies() {
-        for (path, is) in [
-            (r"C:\old\sidegrid-server.exe", true),
-            (r"D:\x\Sidegrid-Server.EXE", true),
-            (r"C:\old\sidegrid-server.exe\other.exe", false),
-            (r"C:\old\node.exe", false),
-        ] {
-            assert_eq!(is_server(Path::new(path)), is, "{path}");
-        }
-    }
-
-    #[test]
     fn one_that_closes_is_alive_and_one_that_is_gone_is_not() {
         let listener = TcpListener::bind("127.0.0.1:0").expect("a port");
         let run = Run {

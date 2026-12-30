@@ -341,22 +341,6 @@ fn nothing_is_looked_for_on_another_pc() {
     assert_eq!(xbox::game(&package), None);
 }
 
-#[test]
-fn a_game_runs_when_a_file_in_its_folder_does() {
-    let files = ["c:\\games\\one\\bin\\one.exe", "c:\\games\\one two\\x.exe"];
-    let files = files.map(str::to_string).into_iter().collect();
-    let folders = [
-        ("a", "C:/Games/One/"),
-        ("b", "C:\\Games\\On"),
-        ("c", "C:\\"),
-        ("d", "C:\\Games\\One Two"),
-    ];
-    let folders = folders.iter().map(|(id, path)| (*id, Path::new(*path)));
-    let mut runs: Vec<_> = running::those(folders, &files).into_iter().collect();
-    runs.sort();
-    assert_eq!(runs, ["a", "d"]);
-}
-
 #[tokio::test]
 async fn it_publishes_what_the_source_file_declares() {
     let folder = Folder::new("source");

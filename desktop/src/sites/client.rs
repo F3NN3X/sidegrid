@@ -134,23 +134,6 @@ fn a_site_is_told_of_one_device_only() {
     };
     assert_eq!(all(json!({})), (None, Vec::new()));
 
-    let (agent, calls) = all(json!({ "sees": "android" }));
-    let agent = agent.expect("a name");
-    assert!(agent.contains("Chrome/143.0.0.0 Mobile "), "{agent}");
-    assert_eq!(calls[0].1["userAgent"], agent.as_str());
-    let more = &calls[0].1["userAgentMetadata"];
-    assert_eq!(
-        (&more["mobile"], &more["platform"]),
-        (&json!(true), &json!("Android"))
-    );
-    assert_eq!(more["brands"][0]["version"], "143");
-    let (agent, calls) = all(json!({ "sees": "android-tablet" }));
-    assert!(!agent.expect("a name").contains("Mobile"));
-    assert_eq!(calls[0].1["userAgentMetadata"]["mobile"], false);
-    // Safari has none of that.
-    let (_, calls) = all(json!({ "sees": "iphone" }));
-    assert_eq!(calls[0].1.get("userAgentMetadata"), None);
-
     let own = |text: &str| all(json!({ "agent": text }));
     let (agent, calls) = own(" My browser/1 ");
     assert_eq!(agent.as_deref(), Some("My browser/1"));

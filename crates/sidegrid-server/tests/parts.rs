@@ -1,5 +1,5 @@
 //! What the studio asks for beside the documents: the list of all there is, a copy, a check, and which files are others now.
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use sidegrid_formats::{Helper, Kind, Level, Setup, check_document, create, packed, types};

@@ -291,6 +291,7 @@ fn an_ordinary_widget_or_screen_stays_whole() {
 }
 
 /// Settings, their presets and what a card chooses are typed by the widget and not by the format.
+/// Good test, it found this: an id of a chat channel would have gone out with a shared screen.
 #[test]
 fn what_a_widget_lets_somebody_choose_is_looked_at_as_what_it_is() {
     let own = Own {

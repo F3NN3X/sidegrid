@@ -1,27 +1,15 @@
 //! Pictures from the internet, against a stand-in on this PC: only what a screen names is fetched, and what was fetched stays. That no address
 //! leads to the user's own network is tried in `sidegrid-sources`, where the rules are.
-#[path = "support/plugin_stand_ins.rs"]
-mod plugin_stand_ins;
-#[path = "support/studio.rs"]
-mod studio;
-mod support;
+use crate::plugin_stand_ins;
+use crate::studio;
+use crate::support;
 
 use plugin_stand_ins::{StandIn, no};
 use serde_json::{Value, json};
 use std::fs;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use studio::{STAND_IN, Studio};
-
-/// Not a test: the server itself, in a process that asks the stand-in instead of the internet. The test starts it.
-#[test]
-fn the_server_with_a_stand_in() {
-    let Ok(at) = std::env::var(STAND_IN) else {
-        return;
-    };
-    sidegrid_sources::stand_in(at.parse().expect("an address"));
-    let _ = sidegrid_server::serve::run(None);
-}
+use studio::Studio;
 
 fn path(address: &str) -> String {
     let query = url::form_urlencoded::Serializer::new(String::new())

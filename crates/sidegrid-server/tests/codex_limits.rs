@@ -1,25 +1,14 @@
 //! Codex' limits asked for from Codex itself, with a stand-in where Codex would be: nothing is started before it is switched on, what is
 //! started ends, and what the last session said stays when there is no answer.
-#[path = "support/studio.rs"]
-mod studio;
-mod support;
+use crate::studio;
+use crate::support;
 
 use serde_json::{Value, json};
 use std::fs;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
-use studio::{STAND_IN, Studio};
+use studio::Studio;
 use support::Page;
-
-/// Not a test: the server itself, in a process that asks the stand-in instead of the internet. The tests start it.
-#[test]
-fn the_server_with_a_stand_in() {
-    let Ok(at) = std::env::var(STAND_IN) else {
-        return;
-    };
-    sidegrid_sources::stand_in(at.parse().expect("an address"));
-    let _ = sidegrid_server::serve::run(None);
-}
 
 struct Home(PathBuf);
 

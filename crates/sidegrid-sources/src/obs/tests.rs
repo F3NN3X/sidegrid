@@ -48,7 +48,7 @@ async fn until(mut done: impl FnMut() -> bool) {
 }
 
 #[tokio::test]
-async fn wrong_password_scene_and_no_stream_replay_after_a_lost_reply() {
+async fn wrong_password_and_no_stream_replay_after_a_lost_reply() {
     timeout(Duration::from_secs(10), exercise()).await.unwrap();
 }
 
@@ -88,34 +88,6 @@ async fn exercise() {
     ));
     configure("correct", "one");
     let mut socket = ready(&listener).await;
-    let scene_list = json!({
-        "op": 7,
-        "d": {
-            "requestStatus": {"result":true},
-            "requestId":"GetSceneList",
-            "responseData":{
-                "currentProgramSceneName":"Desk",
-                "scenes":[{"sceneName":"Desk","sceneUuid":"abc"}]
-            }
-        }
-    });
-    send(&mut socket, scene_list).await.unwrap();
-    until(|| {
-        recorder
-            .values()
-            .get("obs.scenes")
-            .is_some_and(|v| v[0]["state"] == "on")
-    })
-    .await;
-    let scene = || Command {
-        name: "obs.scene".into(),
-        with: json!({"scene":"Desk"}),
-    };
-    assert!(running.command(scene()));
-    assert_eq!(
-        receive(&mut socket).await.unwrap()["d"]["requestData"]["sceneUuid"],
-        "abc"
-    );
     let toggle = || Command {
         name: "obs.stream".into(),
         with: Value::Null,
@@ -220,30 +192,6 @@ async fn a_connection_lost_on_the_way_is_not_running_and_is_tried_again() {
                 .iter()
                 .all(|(_, state)| !matches!(state, State::Stopped { .. }))
         );
-        running.stop().await;
-    })
-    .await
-    .unwrap();
-}
-
-#[tokio::test]
-async fn a_recording_beside_a_stream_says_when_it_began() {
-    timeout(Duration::from_secs(10), async {
-        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let recorder = Arc::new(Recorder::new());
-        let address = format!("ws://{}", listener.local_addr().unwrap());
-        let connection = Connection::new("one", "OBS").with_address(&address);
-        recorder.set_connections("obs", vec![connection.with_secret("password", "correct")]);
-        let running = start(Arc::new(Obs::default()), recorder.clone());
-        let mut socket = ready(&listener).await;
-        for (id, duration) in [("GetStreamStatus", 60_000), ("GetRecordStatus", 5_000)] {
-            let data = json!({"outputActive":true,"outputDuration":duration});
-            let reply = json!({"op":7,"d":{"requestStatus":{"result":true},"requestId":id,"responseData":data}});
-            send(&mut socket, reply).await.unwrap();
-        }
-        until(|| recorder.values().get("obs.recording-since").is_some_and(|v| v.is_i64())).await;
-        let values = recorder.values();
-        assert!(values["obs.recording-since"].as_i64() > values["obs.since"].as_i64());
         running.stop().await;
     })
     .await

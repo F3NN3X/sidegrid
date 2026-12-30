@@ -1,12 +1,9 @@
 //! Themely from its keys to a package that is installed, against the made-up one on this PC: what is signed goes in, and with anything wrong on
 //! the way nothing does.
-#[path = "support/plugin_stand_ins.rs"]
-mod plugin_stand_ins;
-#[path = "support/studio.rs"]
-mod studio;
-mod support;
-#[path = "support/themely.rs"]
-mod themely;
+use crate::plugin_stand_ins;
+use crate::studio;
+use crate::support;
+use crate::themely;
 
 use plugin_stand_ins::{Made, Reply, StandIn, file_of, no, plugin, yes};
 use serde_json::{Value, json};
@@ -16,20 +13,8 @@ use sidegrid_server::client;
 use std::fs;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
-use studio::{STAND_IN, Studio, which, with};
+use studio::{Studio, which, with};
 use themely::{ROOT, Themely, whole};
-
-/// Not a test: the server itself, in a process that asks the stand-in instead of the internet and believes the made-up root key. The tests
-/// start it.
-#[test]
-fn the_server_with_a_stand_in() {
-    let Ok(at) = std::env::var(STAND_IN) else {
-        return;
-    };
-    sidegrid_sources::stand_in(at.parse().expect("an address"));
-    sidegrid_formats::signed::stand_in(&std::env::var(ROOT).expect("a key"));
-    let _ = sidegrid_server::serve::run(None);
-}
 
 const UPDATES: &str = "/api/market-updates";
 const NOTE: &str = "acme.note";
@@ -783,6 +768,7 @@ fn it_is_asked_by_itself_only_while_something_of_its_is_installed() {
     assert_eq!(asked(), removed, "with the last one removed");
 }
 
+/// Good test, it found this: a look for updates could end without saying why.
 #[test]
 fn what_wants_nothing_more_goes_in_by_itself() {
     let mut shop = Shop::open("market-updates");

@@ -1,29 +1,17 @@
 //! Signing in to Spotify, what is read then, and the rules it has. With a stand-in for its website: nothing leaves this PC, and the
 //! player of whoever runs this is neither looked for nor touched.
-#[path = "support/accounts.rs"]
-mod services;
-#[path = "support/studio.rs"]
-mod studio;
-mod support;
+use crate::services;
+use crate::studio;
+use crate::support;
 
 use serde_json::{Value, json};
 use services::{Accounts, accounts};
 use sidegrid_formats::types::WireSignIn;
 use std::time::{Duration, Instant};
-use studio::{STAND_IN, Studio, which, with};
+use studio::{Studio, which, with};
 use support::{Page, told};
 
 const TITLE: &str = "Paper Boats 5519";
-
-/// Not a test: the server itself, in a process that asks the stand-in instead of the internet. The test starts it.
-#[test]
-fn the_server_with_a_stand_in() {
-    let Ok(at) = std::env::var(STAND_IN) else {
-        return;
-    };
-    sidegrid_sources::stand_in(at.parse().expect("an address"));
-    let _ = sidegrid_server::serve::run(None);
-}
 
 /// Through Spotify's page and back, as a browser does it.
 fn sign_in(studio: &Studio, accounts: &Accounts, id: &str) {

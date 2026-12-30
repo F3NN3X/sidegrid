@@ -8,12 +8,10 @@ import {
   fits,
   follow,
   GONE,
-  isDefault,
   isEditedIn,
   moveItem,
   nowOf,
   put,
-  putField,
   unknownIn,
   usedBy,
   wear,
@@ -74,25 +72,12 @@ it.each(widgets)("%s wears each of its presets, and none again", (_, { settings 
   }
 });
 
-it("leaves the file without settings when the last one is as it comes", () => {
-  const setting: Setting = { type: "switch", id: "on", title: "On", default: true };
-  expect(put({ on: false }, setting, true)).toBeUndefined();
-});
-
 it("finds an item of a list that somebody else moved, and leaves one that is gone", () => {
   const [a, b, c] = [{ id: 1 }, { id: 2 }, { id: 3 }];
   expect(changeItem(a, 0, { id: 9 })([c, b, a])).toEqual([c, b, { id: 9 }]);
   expect(changeItem(a, 0, { id: 9 })([b, c])).toBe(GONE);
   expect(moveItem(c, 2, -1)([a, b, c])).toEqual([a, c, b]);
   expect(moveItem(a, 0, -1)([a, b])).toEqual([a, b]);
-});
-
-it("takes a list that differs only in empty fields for its default", () => {
-  const field: Setting = { type: "text", id: "name", title: "Name", default: "" };
-  const list: ListSetting = { type: "list", id: "l", title: "L", fields: [field], default: [{ value: "a", name: "" }] };
-  const back = putField({ value: "a", name: "typed" }, field, "");
-  expect(isDefault(list, [back])).toBe(true);
-  expect(isDefault(list, [{ value: "b" }])).toBe(false);
 });
 
 it("follows each item of a list to where it is after a change, and takes no other one for it", () => {

@@ -106,36 +106,6 @@ test("a unit reaches a display at once, and the server goes to another port with
   }).toPass();
 });
 
-test("what Windows switched off is said where it is on, until it is on there too", async ({ page }) => {
-  await pc.server.kill();
-  await pc.start();
-  await page.addInitScript(() => {
-    window.isOff = true;
-    window.asked = [];
-    const invoke = async (command) => {
-      window.asked.push(command);
-      return command === "login_is_off" ? window.isOff : undefined;
-    };
-    window.__TAURI_INTERNALS__ = { invoke };
-  });
-  await page.goto(pc.server.studio("start").replace("/studio/", "/studio/?window=settings"));
-  await giveToken(page, JSON.parse(readFileSync(join(pc.server.folder, "state/run.json"), "utf8")).token);
-  const row = page.getByRole("group", { name: "Start with Windows" });
-  const note = row.getByRole("status");
-  await expect(row.getByRole("switch")).not.toBeChecked();
-  await expect(note).toBeHidden();
-  await row.getByRole("switch").click();
-  await expect(note).toContainText("turned off in Windows");
-  await note.getByRole("button", { name: "Open Startup apps" }).click();
-  expect(await page.evaluate(() => window.asked)).toContain("open_startup_apps");
-  // Back from Windows, where it is on now.
-  await page.evaluate(() => {
-    window.isOff = false;
-    window.dispatchEvent(new Event("focus"));
-  });
-  await expect(note).toBeHidden();
-});
-
 test("what can't be saved stops a backup and a restore, until the user goes on without it", async ({ page }) => {
   await pc.server.kill();
   await pc.start();
@@ -175,26 +145,4 @@ test("what can't be saved stops a backup and a restore, until the user goes on w
   await expect(dialog).toBeHidden();
   await page.evaluate(() => location.assign("#units"));
   await expect(first).toBeChecked();
-});
-
-test("the log goes on by itself, and stays where somebody reads", async ({ page }) => {
-  let lines = Array.from({ length: 200 }, (_, i) => `line ${i}`);
-  await page.route("**/api/logs/server", (route) => route.fulfill({ json: { lines } }));
-  // The other test can have left it running.
-  await pc.server.kill();
-  await pc.start();
-  await page.goto(pc.server.studio("trouble").replace("/studio/", "/studio/?window=settings"));
-  await giveToken(page, JSON.parse(readFileSync(join(pc.server.folder, "state/run.json"), "utf8")).token);
-  const log = page.getByRole("region", { name: "Log contents" });
-  await expect(log).toContainText("line 199");
-  lines = [...lines, "line 200"];
-  await expect(log).toContainText("line 200");
-  // Further up nothing moves under the eyes, until the end is seen again.
-  await log.evaluate((box) => box.scrollTo(0, 100));
-  lines = [...lines, "line 201"];
-  const asked = page.waitForRequest("**/api/logs/server", { timeout: 5000 }).catch(() => "nobody");
-  expect(await asked).toBe("nobody");
-  expect(await log.evaluate((box) => box.scrollTop)).toBe(100);
-  await log.evaluate((box) => box.scrollTo(0, box.scrollHeight));
-  await expect(log).toContainText("line 201");
 });

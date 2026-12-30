@@ -53,6 +53,7 @@ const screen = {
 /** So many that a finger is on one of them wherever it is. */
 const slide = widget({ col: Array(12).fill({ bar: "screen.brightness", do: "screen.brightness" }) });
 
+// Good test, it found this: a touch became a hold when the page heard of it late, and a calm double tap counted once.
 test("a touchscreen over USB taps, holds, drags and swipes, and nothing stays pressed when it is gone", async ({
   page,
 }) => {

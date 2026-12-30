@@ -1,9 +1,6 @@
 //! A plugin that reads a device over SNMP, against one on this PC: what somebody types, what the plugin gets, and what it never does.
-#[path = "support/plugin_stand_ins.rs"]
-mod plugin_stand_ins;
-#[path = "support/studio.rs"]
-mod studio;
-mod support;
+use crate::plugin_stand_ins;
+use crate::studio;
 
 use plugin_stand_ins::{Made, StandIn, install, no};
 use serde_json::{Value, json};
@@ -12,22 +9,12 @@ use sidegrid_sources::snmp::agent::Agent;
 use sidegrid_sources::snmp::ber::Value as Said;
 use sidegrid_sources::snmp::usm::{Seal, Sign};
 use sidegrid_sources::snmp::{User, Who};
-use studio::{STAND_IN, Studio, with};
+use studio::{Studio, with};
 
 const PASSWORD: &str = "sign-that-stays-4471";
 const SEALS: &str = "seal-that-stays-9902";
 const STORAGE: &str = "1.3.6.1.2.1.25.2.3.1";
 const PORTS: &str = "1.3.6.1.2.1.31.1.1.1";
-
-/// Not a test: the server itself, in a process that asks the stand-in instead of the internet. The tests start it.
-#[test]
-fn the_server_with_a_stand_in() {
-    let Ok(at) = std::env::var(STAND_IN) else {
-        return;
-    };
-    sidegrid_sources::stand_in(at.parse().expect("an address"));
-    let _ = sidegrid_server::serve::run(None);
-}
 
 fn text(text: &str) -> Said {
     Said::Octets(text.as_bytes().to_vec())
