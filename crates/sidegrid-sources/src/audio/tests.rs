@@ -94,11 +94,11 @@ async fn a_solo_is_never_lost_on_its_way_back() {
     windows.send(vec![Ok(())]).unwrap();
     assert_eq!(hears.await, Ok(Ok(())));
 
-    // Windows' sound is away, so nothing is found. Then the source ends before the answer.
+    // Windows' sound is away. Then the source ends before the answer.
     let hears = press(&running, "app:a", false);
     let (acts, windows) = next().await;
     assert_eq!(acts, before);
-    windows.send(vec![Err(No::Gone); 2]).unwrap();
+    windows.send(vec![Err(No::Refused); 2]).unwrap();
     assert!(hears.await.unwrap().is_err());
     let hears = press(&running, "app:a", false);
     let (acts, _waits) = next().await;
@@ -118,8 +118,13 @@ async fn a_solo_is_never_lost_on_its_way_back() {
     let (acts, windows) = next().await;
     windows.send(vec![Ok(()); acts.len()]).unwrap();
     assert_eq!(hears.await, Ok(Ok(())));
-    let _hears = press(&running, "app:b", false);
-    assert_eq!(next().await.0, before);
+    let hears = press(&running, "app:b", false);
+    let (acts, windows) = next().await;
+    assert_eq!(acts, before);
+    // Both were closed by then, so there is nothing left to give back, and nothing for a later one.
+    windows.send(vec![Err(No::Gone); 2]).unwrap();
+    assert_eq!(hears.await, Ok(Ok(())));
+    assert!(audio.solos().is_empty());
     running.stop().await;
 }
 

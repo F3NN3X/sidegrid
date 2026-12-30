@@ -191,18 +191,25 @@ fn mutes_of(
             sessions.iter().map(was).collect()
         }
         (By::Solo, kept) => {
-            let kept = kept.get_or_insert_default();
-            for (id, is) in sessions {
-                kept.entry(id.clone()).or_insert(*is);
-            }
+            // What came since then, as after the app was started again, can have its mute from the solo itself: that is no "before".
+            let kept = kept.get_or_insert_with(|| sessions.iter().cloned().collect());
             // The one that is to sound does so where it did before, or everywhere.
-            let was: Vec<_> = sessions.iter().map(|(id, _)| kept[id]).collect();
-            if muted || was.iter().all(|is| *is) {
+            let was = |(id, _): &(String, bool)| kept.get(id).copied();
+            if muted || !sessions.iter().any(|own| was(own) == Some(false)) {
                 all(muted)
             } else {
-                was
+                sessions.iter().map(|own| was(own) == Some(true)).collect()
             }
         }
+    }
+}
+
+/// Why a device or an app isn't found, by how many outputs and microphones there are. With none at all it is Windows' sound that is away, as
+/// while it starts again. Else it is gone, also when it was the only one of its kind.
+fn missing_of(outputs: Option<usize>, inputs: Option<usize>) -> No {
+    match (outputs, inputs) {
+        (Some(0), Some(0)) | (None, _) | (_, None) => No::Refused,
+        _ => No::Gone,
     }
 }
 
@@ -230,19 +237,28 @@ impl Sound {
     }
 
     fn endpoints(&self, flow: EDataFlow) -> Vec<(String, IMMDevice)> {
+        self.listed(flow).unwrap_or_default()
+    }
+
+    /// None when Windows can't list them.
+    fn listed(&self, flow: EDataFlow) -> Option<Vec<(String, IMMDevice)>> {
         // SAFETY: COM calls on this thread's interfaces.
         unsafe {
-            let Ok(list) = self
+            let all = self
                 .enumerator
-                .EnumAudioEndpoints(flow, DEVICE_STATE_ACTIVE)
-            else {
-                return Vec::new();
-            };
-            (0..list.GetCount().unwrap_or(0))
+                .EnumAudioEndpoints(flow, DEVICE_STATE_ACTIVE);
+            let list = all.ok()?;
+            let all = (0..list.GetCount().ok()?)
                 .filter_map(|i| list.Item(i).ok())
-                .filter_map(|d| device_id(&d).map(|id| (id, d)))
-                .collect()
+                .filter_map(|d| device_id(&d).map(|id| (id, d)));
+            Some(all.collect())
         }
+    }
+
+    /// Why something isn't there.
+    fn missing(&self) -> No {
+        let count = |flow| self.listed(flow).map(|all| all.len());
+        missing_of(count(eRender), count(eCapture))
     }
 
     /// The device that Windows uses for this: `eConsole` for everything, `eCommunications` for calls.
@@ -427,14 +443,8 @@ impl Sound {
             return self.apply_to_app(key, act);
         }
         let flow = if kind == "input" { eCapture } else { eRender };
-        let all = self.endpoints(flow);
-        // With none at all it is Windows' sound that is away, as while it starts again.
-        let no = if all.is_empty() {
-            No::Refused
-        } else {
-            No::Gone
-        };
-        let (_, device) = all.into_iter().find(|(id, _)| id == key).ok_or(no)?;
+        let own = self.endpoints(flow).into_iter().find(|(id, _)| id == key);
+        let (_, device) = own.ok_or_else(|| self.missing())?;
         let mut volume = || self.watch_endpoint(key, &device).ok_or(No::Refused);
         // SAFETY: COM calls on this thread's interface; a null event context is allowed.
         let went = unsafe {
@@ -450,8 +460,9 @@ impl Sound {
 
     /// The same for each session of an app, on every output.
     fn apply_to_app(&mut self, exe: &str, act: &Act) -> Result<(), No> {
-        let (mut own, mut is_read) = (Vec::new(), false);
-        for (id, device) in self.endpoints(eRender) {
+        let outputs = self.endpoints(eRender);
+        let (mut own, mut is_read) = (Vec::new(), outputs.is_empty());
+        for (id, device) in outputs {
             let Some(all) = fresh_sessions(&device) else {
                 continue;
             };
@@ -463,8 +474,12 @@ impl Sound {
             return Err(No::Refused);
         }
         if own.is_empty() {
-            self.kept.remove(exe);
-            return Err(No::Gone);
+            let no = self.missing();
+            // Nothing is left that it could be given back to. While the solo is on it can come back.
+            if no == No::Gone && matches!(act, Act::Mute { by, .. } if *by != By::Solo) {
+                self.kept.remove(exe);
+            }
+            return Err(no);
         }
         let mut is_done = true;
         match act {
@@ -524,6 +539,18 @@ mod tests {
             [false, false]
         );
         assert_eq!(kept, None);
+        // It is started again during the solo, and Windows remembers the mute of that for one of its outputs.
+        let anew = |one, two| [("three".to_string(), one), ("four".to_string(), two)];
+        mutes_of(&of(false, false), (true, solo), &mut kept);
+        assert_eq!(
+            mutes_of(&anew(true, false), (true, solo), &mut kept),
+            [true, true]
+        );
+        assert_eq!(
+            mutes_of(&anew(true, true), (false, back), &mut kept),
+            [false, false]
+        );
+        kept = None;
         assert_eq!(
             mutes_of(&of(true, false), (true, person), &mut kept),
             [true, true]
@@ -550,5 +577,14 @@ mod tests {
             mutes_of(&of(false, false), (true, back), &mut kept),
             [true, true]
         );
+    }
+
+    #[test]
+    fn the_only_microphone_that_is_unplugged_is_gone_and_doesnt_hold_a_solo_up() {
+        assert_eq!(missing_of(Some(2), Some(0)), No::Gone);
+        assert_eq!(missing_of(Some(0), Some(1)), No::Gone);
+        for away in [(Some(0), Some(0)), (None, Some(1)), (Some(1), None)] {
+            assert_eq!(missing_of(away.0, away.1), No::Refused);
+        }
     }
 }

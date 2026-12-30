@@ -98,6 +98,7 @@ pub enum By {
 pub enum No {
     /// It isn't there any more.
     Gone,
+    /// Or its sound is away altogether for now.
     Refused,
     /// It didn't say in time.
     Late,
@@ -292,13 +293,12 @@ impl<M: Machine> Audio<M> {
             vec![late; sent.acts.len()]
         });
         let turn = self.turns().remove(&sent.number);
-        // A solo is of whatever is still there. When that is nothing at all, it is Windows' sound that is away.
-        let is_left = turn.is_some() && went.iter().any(|went| *went != Err(No::Gone));
         let mut why = None;
         for (act, went) in sent.acts.iter().zip(went) {
             self.settle(act, sent.number, went.is_ok());
             let Err(no) = went else { continue };
-            if no != No::Gone || !is_left {
+            // A solo is of whatever is still there.
+            if no != No::Gone || turn.is_none() {
                 why.get_or_insert_with(|| sent.say(act, no));
             }
         }

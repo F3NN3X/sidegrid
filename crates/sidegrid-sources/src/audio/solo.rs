@@ -169,7 +169,15 @@ pub fn begin(
             *muted = other != id;
         }
     }
-    changes(channels, target)
+    // What was muted for the others and isn't of this one is given back in any case, also what is closed by now: it isn't remembered twice.
+    let released = others.into_iter().flat_map(|other| other.was);
+    let released: Vec<_> = released
+        .filter(|(id, _)| !own.contains(id.as_str()))
+        .collect();
+    let mut mutes = changes(channels, target);
+    mutes.retain(|(id, _)| !released.iter().any(|(own, _)| own == id));
+    mutes.extend(released);
+    mutes
 }
 
 /// Whether there is a solo of this channel, also one that came only halfway.
@@ -356,6 +364,18 @@ mod tests {
         apply(&mut channels, mutes);
         assert_eq!(channels, before);
         assert!(ask(&channels, false, true).0.is_empty());
+    }
+
+    #[test]
+    fn what_the_next_solo_is_not_about_is_given_back_also_when_it_closed_meanwhile() {
+        let mut channels = apps([false, false, false]);
+        let mut memories = Memories::new();
+        let mutes = begin(&channels, "app:a", false, &mut memories);
+        apply(&mut channels, mutes);
+        channels.retain(|c| c.id != "app:c");
+        let mutes = begin(&channels, "app:b", false, &mut memories);
+        assert!(mutes.contains(&("app:c".into(), false)));
+        assert_eq!(memories.len(), 1);
     }
 
     #[test]
