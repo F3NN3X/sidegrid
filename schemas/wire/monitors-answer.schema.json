@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireMonitorsAnswer",
+  "description": "The body of PUT /api/monitors/question: what the app has to say of it.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Which question."
+    },
+    "keep": {
+      "type": "boolean",
+      "description": "What somebody chose. Left out: the question can be seen now, and the time begins."
+    }
+  },
+  "required": ["id"],
+  "additionalProperties": false
+}

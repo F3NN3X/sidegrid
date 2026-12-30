@@ -18,9 +18,12 @@ import { PROGRAM, START } from "../program/list.ts";
 import { ProgramStep } from "../program/step.tsx";
 import { Template, useKept } from "../template.tsx";
 import styles from "./action.module.css";
+import { ArrangementLine } from "./arrangement.tsx";
 import { listsFor, SURE, useOffered } from "./commands.ts";
 import { CommandList } from "./list.tsx";
 import {
+  ARRANGE_MONITORS,
+  ARRANGEMENT,
   begin,
   type Change,
   changed,
@@ -110,6 +113,12 @@ function CommandStep({ step, onValue }: { step: { do: string; with?: Words }; on
             key={key}
             value={String(words[key] ?? "")}
             onValue={(picture) => onValue(withWord(step, key, picture))}
+          />
+        ) : name === ARRANGE_MONITORS && key === ARRANGEMENT ? (
+          <ArrangementLine
+            key={key}
+            value={String(words[key] ?? "")}
+            onValue={(id) => onValue(withWord(step, key, id))}
           />
         ) : (
           <WordLine

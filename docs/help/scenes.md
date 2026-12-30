@@ -23,7 +23,7 @@ After a scene has run, **Back** puts things as they were before it. You find it 
 
 Each step says whether it can go back.
 
-- **Can go back**: volume, mute, output and microphone of Windows, volume, gain and mute in Wave Link, your microphone in OBS, Meld Studio and Discord, the page and the screen of the display that ran the scene, lights in OpenRGB, and the wallpaper.
+- **Can go back**: volume, mute, output and microphone of Windows, volume, gain and mute in Wave Link, your microphone in OBS, Meld Studio and Discord, the page and the screen of the display that ran the scene, lights in OpenRGB, the wallpaper, and how your monitors are arranged.
 - **Can't go back**: programs and games it started, OBS and Meld Studio scenes, recordings and streams, music, Twitch, Streamer.bot and Stream Deck keys. The same goes for everything from packages, such as lamps in Home Assistant: a package can't tell Sidegrid how things were.
 
 Only what is still as the scene left it goes back. If you turned the volume up since, it stays there, and the scene says so. If you run a scene twice, Back still goes to how it was before the first time.
@@ -36,9 +36,22 @@ Only what is still as the scene left it goes back. If you turned the volume up s
 
 A narrow **Scenes** card, below 200 pixels, has no room for the Back button.
 
+## Arrange the monitors
+
+In [Screens](studio:screens), **Monitors of this PC** remembers which monitors are on, where each one is, and its size, refresh rate and rotation. Arrange them in Windows first, then choose **Remember this arrangement**. The step **Arrange the monitors** puts one back. Turn on **Let scenes change monitors and wallpaper** in [Settings › Safety](settings:safety) first.
+
+Monitors that aren't in the arrangement go off, as in Windows' own settings.
+
+After each change every monitor asks **Keep this?** for 15 seconds. Without an answer the monitors are as they were, so just wait if you see nothing. `Esc` and `Enter` go back at once. The next step of the scene waits for your answer.
+
+- When a monitor isn't connected, nothing changes and the scene says which one.
+- The Sidegrid app has to run on this PC, as it asks the question. Nothing changes over Remote Desktop either.
+- If a monitor stays dark after you chose **Keep**, press **Back** on the scene, or `Windows`+`P` on the keyboard and choose **Extend**.
+- Text size and HDR stay as Windows has them for each monitor.
+
 ## Change the wallpaper
 
-The step **Set the wallpaper** has Windows show a picture of your library on all monitors. Turn on **Let scenes change the wallpaper** in [Settings › Safety](settings:safety) first. Only a scene can do it: it remembers the old one for **Back**, with a copy of the picture. When you delete the scene, that is gone.
+The step **Set the wallpaper** has Windows show a picture of your library on all monitors. Turn on **Let scenes change monitors and wallpaper** in [Settings › Safety](settings:safety) first. Only a scene can do it: it remembers the old one for **Back**, with a copy of the picture. When you delete the scene, that is gone.
 
 Sidegrid leaves the wallpaper alone, and the scene says why, when the old one couldn't come back:
 

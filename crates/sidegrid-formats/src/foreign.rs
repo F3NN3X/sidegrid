@@ -27,9 +27,12 @@ pub const BACK_SCENE: &str = "scenes.back";
 /// The command that changes Windows' wallpaper. Only a step of a scene does: a scene remembers what was there.
 pub const SET_WALLPAPER: &str = "wallpaper.set";
 
+/// The command that arranges the monitors as the user remembered them. Only a step of a scene does.
+pub const ARRANGE_MONITORS: &str = "monitors.arrange";
+
 /// Whether only a scene can do this, and no button, gesture, widget or package.
 pub fn is_of_scene(command: &str) -> bool {
-    command == SET_WALLPAPER
+    command == SET_WALLPAPER || command == ARRANGE_MONITORS
 }
 
 /// What the commands for streamers begin with: they act before the audience of the user's channel, and an action of Streamer.bot can do

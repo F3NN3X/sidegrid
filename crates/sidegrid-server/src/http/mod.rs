@@ -2,6 +2,7 @@
 mod agents;
 mod alerts;
 pub mod answer;
+pub(crate) mod arrange;
 mod backups;
 mod connections;
 mod control;
@@ -65,6 +66,7 @@ mod web_page;
 
 use crate::agents::Agents;
 use crate::app::App;
+use crate::arrange::Arranging;
 use crate::displays::before::Before;
 use crate::displays::may::May;
 use crate::displays::{Caller, Displays};
@@ -129,6 +131,7 @@ pub struct Shared {
     pub programs: Arc<Programs>,
     pub scenes: Arc<Scenes>,
     pub wallpaper: Arc<Wallpaper>,
+    pub arranging: Arc<Arranging>,
     pub themes: Arc<Themes>,
     pub outside: Outside,
     pub tickets: Tickets,

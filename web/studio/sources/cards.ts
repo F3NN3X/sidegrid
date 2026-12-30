@@ -50,7 +50,7 @@ export interface Shown {
 }
 
 /** What Sidegrid says of itself, or again of two others that stand there, and what only does something. Nothing of the user's is missing there. */
-const OWN = ["app", "alerts", "services", "onair", "programs", "wallpaper"];
+const OWN = ["app", "alerts", "services", "onair", "programs", "wallpaper", "monitors"];
 /** The chat is read with the connections to Twitch and YouTube. */
 const CHAT = "chat";
 const AGENTS = "agents";

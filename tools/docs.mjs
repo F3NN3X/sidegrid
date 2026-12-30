@@ -801,7 +801,7 @@ function exampleText(spec, level = 2) {
 /** What is there three times is listed once: a card can show OBS, Meld Studio, or whichever is on air. */
 const TWICE = /^onair\.(obs|meld)\./;
 /** Only a scene can do these (foreign.rs), so a guide doesn't offer them. */
-const OF_SCENE = new Set(["wallpaper.set"]);
+const OF_SCENE = new Set(["wallpaper.set", "monitors.arrange"]);
 const ONCE = "Each is there as `onair.obs.…` and `onair.meld.…` too, for one of the two.";
 
 function valuesText(level, compact = false) {

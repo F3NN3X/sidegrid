@@ -85,6 +85,39 @@ pub fn before_quit(run: &Run) -> Option<String> {
     said["say"].as_str().map(str::to_string)
 }
 
+/// How long the server can wait for a question (`http/arrange.rs`), and some more.
+const QUESTION: Duration = Duration::from_secs(30);
+
+/// Which question about the monitors there is now, and how many seconds are left. It waits for one, or until `known` is over.
+pub fn question(run: &Run, known: u64) -> io::Result<Option<(u64, u64)>> {
+    let token = format!("Bearer {}", run.token);
+    let headers = [("Authorization", token.as_str())];
+    let path = format!("/api/monitors/question?known={known}");
+    let reply = client::ask(run.port, "GET", &path, &headers, b"", QUESTION)?;
+    if reply.status != 200 {
+        return Err(io::Error::other("the server doesn't say"));
+    }
+    let said: Value = serde_json::from_slice(&reply.body)?;
+    let of = |key: &str| said["question"][key].as_u64();
+    Ok(of("id").zip(of("seconds")))
+}
+
+/// What somebody chose. None: the question can be seen.
+pub fn answer(run: &Run, id: u64, keep: Option<bool>) {
+    let mut body = json!({ "id": id });
+    if let Some(keep) = keep {
+        body["keep"] = keep.into();
+    }
+    let token = format!("Bearer {}", run.token);
+    let headers = [
+        ("Authorization", token.as_str()),
+        ("Content-Type", "application/json"),
+    ];
+    let (path, body) = ("/api/monitors/question", body.to_string());
+    // Without it the monitors go back.
+    let _ = client::ask(run.port, "PUT", path, &headers, body.as_bytes(), ANSWER);
+}
+
 /// Has the server make the backup before an update. When it can't, it says why.
 pub fn back_up(run: &Run) -> Result<(), String> {
     let token = format!("Bearer {}", run.token);

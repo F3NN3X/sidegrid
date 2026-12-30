@@ -2500,10 +2500,28 @@ fn the_state_files_are_clean_and_what_they_get_wrong_is_found() {
             "a picture of your library",
         ),
         (
+            "scenes",
+            vec![(
+                "/scenes/0/steps/4/do",
+                Some(json!({ "do": "monitors.arrange", "with": { "arrangement": "{obs.scene}" } })),
+            )],
+            "scenes[0].steps[4].do",
+            "names the arrangement",
+        ),
+        (
             "displays",
             vec![(
                 "/displays/0/gestures/three/tap",
                 Some(json!({ "do": "wallpaper.set", "with": { "picture": "mine/harbour.jpg" } })),
+            )],
+            "displays[0].gestures.three.tap.do",
+            "only a scene can",
+        ),
+        (
+            "displays",
+            vec![(
+                "/displays/0/gestures/three/tap",
+                Some(json!({ "do": "monitors.arrange", "with": { "arrangement": "m1" } })),
             )],
             "displays[0].gestures.three.tap.do",
             "only a scene can",

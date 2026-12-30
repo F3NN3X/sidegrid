@@ -408,9 +408,9 @@ const ALL = [
   {
     id: "desktop",
     group: "safety",
-    title: "Let scenes change the wallpaper",
-    hint: "Anyone at a display can run a scene of yours that sets a picture of your library as Windows' wallpaper. Back brings the old one. Nothing changes while a slideshow, Windows Spotlight or a wallpaper app is on.",
-    words: "wallpaper background desktop picture monitor",
+    title: "Let scenes change monitors and wallpaper",
+    hint: "Anyone at a display can run a scene of yours that arranges your monitors as you remembered them, or sets a picture of your library as Windows' wallpaper. Changed monitors go back after 15 seconds unless you choose Keep.",
+    words: "wallpaper background desktop picture monitors arrange resolution",
     path: "safety.desktop",
   },
   {

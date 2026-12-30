@@ -12,7 +12,7 @@ use crate::values::commands::{NotDone, check, declared};
 use crate::values::known::Known;
 use axum::http::StatusCode;
 use serde_json::{Map, Value, json};
-use sidegrid_formats::foreign::{SET_WALLPAPER, is_bound, is_for_audience};
+use sidegrid_formats::foreign::{ARRANGE_MONITORS, SET_WALLPAPER, is_bound, is_for_audience};
 use sidegrid_formats::types::{Scene, SceneStep, SceneStepElse, Scenes as File};
 use sidegrid_sources::Found;
 use std::collections::HashMap;
@@ -598,6 +598,17 @@ async fn paper(shared: &Arc<Shared>, id: &str, picture: String) -> Result<(), Wr
     Err(no(why.say))
 }
 
+/// Has the monitors as the user remembered them, when somebody says that they are to stay. As long as nobody has, they go back by themselves,
+/// so it is only kept after that.
+async fn arrange(shared: &Arc<Shared>, id: &str, arrangement: &str) -> Result<(), Wrong> {
+    let own = super::arrange::one(shared, arrangement).await?;
+    let went = shared.arranging.arrange(own.monitors, shared.stop.wait());
+    let change = went.await.map_err(NotDone::Failed)?;
+    let one = back::One::monitors(&change);
+    Scenes::change(shared, |all| back::take(all, id, one)).await;
+    Ok(())
+}
+
 /// The same for the lights, whose source remembers itself how they were.
 async fn lights(
     shared: &Arc<Shared>,
@@ -644,6 +655,10 @@ async fn does(shared: &Arc<Shared>, by: &By, id: &str, action: &Value) -> Result
         let picture = with.get("picture").and_then(Value::as_str);
         return paper(shared, id, picture.unwrap_or_default().to_string()).await;
     }
+    if command == ARRANGE_MONITORS {
+        let arrangement = with.get("arrangement").and_then(Value::as_str);
+        return arrange(shared, id, arrangement.unwrap_or_default()).await;
+    }
     let done = match back::One::sent(&shared.values, command, &with) {
         Some(one) => sends(shared, id, (command, with), by.confirmed, one).await,
         None if back::is_of_lights(command) => {
@@ -687,6 +702,9 @@ fn given(
         }
         if command == SET_WALLPAPER {
             return no("A value can't choose the wallpaper. Choose it in the scene.");
+        }
+        if command == ARRANGE_MONITORS {
+            return no("A value can't choose how the monitors are. Choose it in the scene.");
         }
         let known = Known::once(vec![name.to_string()], &shared.values);
         let now = known.get(name);

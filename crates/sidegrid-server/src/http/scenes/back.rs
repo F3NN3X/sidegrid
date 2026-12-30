@@ -1,6 +1,7 @@
 //! What a scene changed, how it was before and what the scene left, so that it can go back. Only what can be read goes back, and only what is
 //! still as the scene left it: what somebody changed since is theirs. A package can't say how something was, so nothing of one is here.
 use super::{By, Scenes, one_of};
+use crate::arrange::{self, Change};
 use crate::displays::Caller;
 use crate::http::Shared;
 use crate::http::answer::Wrong;
@@ -14,7 +15,9 @@ use crate::wallpaper::{Gone, Record, Wallpaper};
 use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
-use sidegrid_formats::foreign::SET_WALLPAPER;
+#[cfg(test)]
+use sidegrid_formats::foreign::is_of_scene;
+use sidegrid_formats::foreign::{ARRANGE_MONITORS, SET_WALLPAPER};
 use sidegrid_sources::Found;
 use sidegrid_sources::openrgb::{RETURN, SCENE};
 use std::collections::HashMap;
@@ -48,6 +51,8 @@ enum Thing {
     Lights,
     /// The picture behind the windows, on each monitor.
     Wallpaper,
+    /// Which monitors are on, and how each is.
+    Monitors,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -129,7 +134,7 @@ fn goes_back(command: &str) -> bool {
     place(command).is_some()
         || turns(command)
         || command.starts_with(LIGHTS)
-        || command == SET_WALLPAPER
+        || is_of_scene(command)
 }
 
 /// How it is now, and what the row is called that it is in. Null: nobody can say.
@@ -222,6 +227,12 @@ impl One {
         Self::new(Thing::Wallpaper, name, before, left.unwrap_or_default())
     }
 
+    /// Another arrangement of the monitors.
+    pub fn monitors(change: &Change) -> Self {
+        let (before, left) = (json!(change.before), json!(change.left));
+        Self::new(Thing::Monitors, "Monitors".into(), before, left)
+    }
+
     fn record(&self) -> Option<Record> {
         let is_one = self.thing == Thing::Wallpaper;
         let record = is_one.then(|| serde_json::from_value(self.before.clone()));
@@ -245,6 +256,10 @@ impl One {
         match self.thing {
             Thing::Shown(_) if self.before["screen"] != self.left["screen"] => {
                 now["screen"] == self.left["screen"]
+            }
+            Thing::Monitors => {
+                let both = monitors_of(now).zip(monitors_of(&self.left));
+                both.is_some_and(|(now, left)| arrange::is_same(&now, &left))
             }
             _ => is_same(now, &self.left),
         }
@@ -448,6 +463,10 @@ pub async fn go(shared: &Arc<Shared>, by: &By, scene: &str, all: &Kept) -> (usiz
                 Ok(()) => paper(&shared.wallpaper, || shared.scenes.still(scene, one)).await,
                 Err(why) => Went::NotNow(why),
             },
+            Thing::Monitors => match may(ARRANGE_MONITORS) {
+                Ok(()) => monitors(shared, one, is_still).await,
+                Err(why) => Went::NotNow(why),
+            },
             Thing::Shown(display) => show(shared, one, display).await,
             Thing::Lights => give_back(shared, scene).await,
         };
@@ -570,6 +589,29 @@ async fn paper(wallpaper: &Arc<Wallpaper>, still: impl Fn() -> Option<One>) -> W
         Ok(Gone::NotNow(why)) => Went::NotNow(why),
         Err(_) => Went::NotNow("it didn't work".into()),
     }
+}
+
+fn monitors_of(value: &Value) -> Option<Vec<arrange::One>> {
+    serde_json::from_value(value.clone()).ok()
+}
+
+/// Somebody has to say that these are to stay too: a monitor can be another one by now, or show nothing.
+async fn monitors(shared: &Shared, one: &One, is_still: impl Fn() -> bool) -> Went {
+    let Some(before) = monitors_of(&one.before) else {
+        return Went::Never("nobody could say how it was".into());
+    };
+    let now = match shared.arranging.find().await {
+        Ok(found) => found.on,
+        Err(why) => return Went::NotNow(why),
+    };
+    if arrange::is_same(&now, &before) {
+        return Went::Back;
+    }
+    if !one.is_left(&json!(now)) || !is_still() {
+        return Went::Never(SINCE.into());
+    }
+    let went = shared.arranging.arrange(before, shared.stop.wait()).await;
+    went.map_or_else(Went::NotNow, |_| Went::Back)
 }
 
 /// The pictures that something can go back to, and those that are shown because of a scene.

@@ -56,6 +56,7 @@ const FILLS: &[&str] = &[
     "programs",
     "scenes",
     "wallpaper",
+    "monitors",
     "app",
 ];
 /// So many notifications can wait for the alerts to look at them.

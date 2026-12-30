@@ -481,6 +481,14 @@ Meld Studio stream status, scenes and microphone controls.
 | `meld.record` | Start or stop recording | on (bool) |
 | `meld.stream` | Start or stop the stream | on (bool) |
 
+### Monitors
+
+How the monitors of this PC are arranged. Only a scene can change it.
+
+| Command | What it does | Needs |
+| --- | --- | --- |
+| `monitors.arrange` | Arrange the monitors | arrangement (text) |
+
 ### News headlines
 
 The latest headlines from the news sites you choose.

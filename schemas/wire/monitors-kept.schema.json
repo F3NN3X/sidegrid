@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireMonitorsKept",
+  "description": "GET /api/monitors/kept: the arrangements of this PC's monitors that the user remembered.",
+  "type": "object",
+  "properties": {
+    "kept": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "WireArrangement",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "now": {
+            "type": "boolean",
+            "description": "The monitors are like this now."
+          },
+          "missing": {
+            "type": "array",
+            "description": "The names of those in it that aren't connected now. It can't be put back as long as there are any.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "monitors": {
+            "type": "array",
+            "description": "Those that are on in it.",
+            "items": {
+              "type": "object",
+              "title": "WireArranged",
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "description": "The name its maker gave it. Empty: Windows knows none."
+                },
+                "x": {
+                  "type": "integer",
+                  "description": "Where it begins, in px. The main one is at 0, 0."
+                },
+                "y": {
+                  "type": "integer"
+                },
+                "width": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "In px, as it stands: one that is turned is higher than it is wide."
+                },
+                "height": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": ["title", "x", "y", "width", "height"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["id", "title", "now", "missing", "monitors"],
+        "additionalProperties": false
+      }
+    },
+    "say": {
+      "type": "string",
+      "description": "Why nobody knows how the monitors are now. Then nothing can be remembered."
+    }
+  },
+  "required": ["kept"],
+  "additionalProperties": false
+}

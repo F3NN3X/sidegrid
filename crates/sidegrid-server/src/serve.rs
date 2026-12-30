@@ -1,6 +1,7 @@
 //! One run of the server: from the data folder to the last request.
 use crate::agents::Agents;
 use crate::app::App;
+use crate::arrange::Arranging;
 use crate::connections::{LAST_TOKEN, Saved};
 use crate::displays::Displays;
 use crate::folder::{self, Taken};
@@ -89,6 +90,9 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
         Taken::Cannot(why) => cannot(why),
     })?;
     log::open(&root, "server");
+    // The monitors can be dark for whoever sits there, so this comes before all else.
+    let arranging = Arc::new(Arranging::new(root.clone()));
+    arranging.follow_mark();
     let store = Arc::new(Store::open(&root, env!("CARGO_PKG_VERSION")));
     let (settings, in_use) = store.settings(SETTINGS_PATIENCE);
     if in_use {
@@ -161,6 +165,7 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
     );
     let programs = Arc::new(Programs::new(Arc::clone(&store)));
     let wallpaper = Arc::new(Wallpaper::new(Arc::clone(&store)));
+    let monitors = Arc::clone(&arranging);
     let here = Here::new(way, settings.network.as_ref());
     let secure = Secure::open(Arc::clone(&store), here.pc.clone());
     let shared = Arc::new(Shared {
@@ -183,6 +188,7 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
         programs,
         scenes: Arc::default(),
         wallpaper,
+        arranging,
         themes: Arc::default(),
         outside,
         tickets: Tickets::default(),
@@ -194,6 +200,7 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
     shared.scenes.look(&shared.store, &shared.values);
     say_ready(&run, written.is_ok());
     let served = runtime.block_on(until_stopped(listeners, shared));
+    monitors.follow_mark();
     let began = sources.join().unwrap_or_else(|_| Instant::now());
     // A new token that is on its way is worth more than a fast end: the old one may work no more.
     runtime.block_on(saved.settled(began, LAST_REQUESTS));

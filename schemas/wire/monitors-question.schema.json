@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireMonitorsQuestion",
+  "description": "GET /api/monitors/question: whether the app is to ask on all monitors if they are to stay like this. It waits a while for one. `?known=` is the one that is shown, and then it waits until that is over.",
+  "type": "object",
+  "properties": {
+    "question": {
+      "type": "object",
+      "title": "WireKeepQuestion",
+      "description": "Left out: there is none.",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "seconds": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Without an answer they go back after so many."
+        }
+      },
+      "required": ["id", "seconds"],
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

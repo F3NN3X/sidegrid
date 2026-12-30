@@ -3,7 +3,7 @@
 use super::{Ctx, items, text, unique};
 use crate::explain::join;
 use crate::finding::{Rule, Sink};
-use crate::foreign::{BACK_SCENE, SET_WALLPAPER, START_GAME, STOP_SCENE};
+use crate::foreign::{ARRANGE_MONITORS, BACK_SCENE, SET_WALLPAPER, START_GAME, STOP_SCENE};
 use crate::names::{Slot, slots};
 use crate::screen::Scene;
 use crate::used::Used;
@@ -96,6 +96,13 @@ fn not_here(action: &Value) -> Option<(&'static str, &'static str)> {
         return Some((
             "a scene sets a picture of your library as the wallpaper",
             "write its name after mine/, as in mine/harbour.jpg",
+        ));
+    }
+    let arrangement = action["with"]["arrangement"].as_str().unwrap_or_default();
+    if action["do"] == ARRANGE_MONITORS && arrangement.contains('{') {
+        return Some((
+            "a scene names the arrangement of the monitors outright",
+            "choose it instead of a value",
         ));
     }
     if ["page", "screen"]

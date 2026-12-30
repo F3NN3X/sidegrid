@@ -4,6 +4,7 @@
 //! can be, so no window here has anything in `capabilities/` but what asks for that key: see `fingers` and `sites`.
 use crate::engine;
 use crate::fingers;
+use crate::keep;
 use crate::numbers;
 use crate::running;
 use crate::server::Keeper;
@@ -302,7 +303,9 @@ pub fn size(window: &WebviewWindow) -> Option<(f64, f64)> {
 
 /// Whether a window is one of these. They aren't the user's to work with: nothing that is for the others is for them.
 pub fn is_one(label: &str) -> bool {
-    label.starts_with(FRONT) || label.starts_with(numbers::FRONT)
+    [FRONT, numbers::FRONT, keep::FRONT]
+        .iter()
+        .any(|front| label.starts_with(front))
 }
 
 /// The displays as they are kept. None while the file can't be read: then all stays as it is.

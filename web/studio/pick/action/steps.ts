@@ -82,9 +82,11 @@ export const STOP = "scenes.stop";
 export const BACK = "scenes.back";
 export const SCENE = "scene";
 
-/** Only a step of a scene does this, and what it is given (http/scenes.rs). */
+/** Only a step of a scene does these, and what each is given (http/scenes.rs). */
 export const SET_WALLPAPER = "wallpaper.set";
 export const PICTURE = "picture";
+export const ARRANGE_MONITORS = "monitors.arrange";
+export const ARRANGEMENT = "arrangement";
 
 /** What a word is before somebody says what. */
 export const NONE = { text: "", number: 0, bool: false };

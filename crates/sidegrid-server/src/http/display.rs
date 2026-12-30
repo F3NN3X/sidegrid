@@ -308,7 +308,7 @@ fn is_on(shared: &Shared, caller: &Caller, command: &str) -> bool {
         Some("deck") => of_it("press"),
         Some("twitch") => has_twitch(shared),
         Some("streamerbot") => setting("safety.streamerbot"),
-        Some("wallpaper") => crate::wallpaper::is_on(&shared.values),
+        Some("wallpaper" | "monitors") => crate::wallpaper::is_on(&shared.values),
         _ => !STREAMS.contains(&command) || setting("safety.stream"),
     }
 }
@@ -323,8 +323,8 @@ pub(super) fn is_allowed(shared: &Shared, caller: &Caller, command: &str) -> Res
         "Turn on Twitch buttons in Settings › Safety."
     } else if command.starts_with("streamerbot.") {
         "Turn on Streamer.bot actions in Settings › Safety."
-    } else if command.starts_with("wallpaper.") {
-        "Turn on Let scenes change the wallpaper in Settings › Safety."
+    } else if is_of_scene(command) {
+        super::arrange::OFF
     } else {
         "Disabled. Check Settings and this display's permissions."
     };

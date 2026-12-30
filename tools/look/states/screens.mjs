@@ -84,6 +84,7 @@ const answers = (displays, screens, more) => ({
       { title: "", width: 1920, height: 550 },
     ],
   },
+  "/api/monitors/kept": { kept: [] },
   ...Object.fromEntries(Object.entries(screens).map(([id, doc]) => [`/api/files/screens/${id}`, doc])),
   ...more,
 });
@@ -226,6 +227,24 @@ const openNote = async (p) => {
   await open(p);
 };
 const usually = { answers: usual, until, open };
+/** Arrangements of the monitors: the one of now, one that can be put back, and one with a monitor that is away. */
+const at = (title, x, y, width, height) => ({ title, x, y, width, height });
+const wide = [at("Example 32", 0, 0, 3840, 2160), at("Example 27", 3840, 360, 2560, 1440)];
+const arrangements = [
+  { id: "m1", title: "Work", now: true, missing: [], monitors: wide },
+  { id: "m2", title: "Films", now: false, missing: [], monitors: [at("Example TV", 0, 0, 3840, 2160)] },
+  {
+    ...{ id: "m3", title: LONG.slice(0, 60), now: false, missing: ["Example 27"] },
+    monitors: [...wide, at("", -1080, -200, 1080, 1920), at("Example 9", 0, 2160, 1920, 480)],
+  },
+];
+const arranged = (kept, isOn) => ({
+  ...usual,
+  "/api/monitors/kept": { kept },
+  "/api/files/settings": { format: 1, safety: { desktop: isOn } },
+});
+const seeArranged = (p) =>
+  p.getByRole("heading", { name: "Monitors of this PC" }).evaluate((own) => own.scrollIntoView());
 /** Two that are called Desk: a template, and a package's. */
 const desks = (all) => {
   const { screens, ...others } = parts({ "desk-template": { ...own.desk, template: true } })(all);
@@ -252,6 +271,15 @@ export const states = [
       await p.getByRole("menuitem", { name: "A browser or another device" }).click();
       await p.getByLabel("Device type").selectOption("editor");
     },
+  },
+  { name: "arranged", answers: arranged(arrangements, true), until, open: seeArranged },
+  { name: "arranged-off", answers: arranged(arrangements.slice(0, 1), false), until, open: seeArranged },
+  {
+    name: "arranged-new",
+    answers: arranged([], true),
+    until,
+    act: (p) => button(p, "Remember this arrangement").click(),
+    open: seeArranged,
   },
   { name: "display", at: "screens/display/desk", ...usually },
   { name: "away", at: "screens/display/kitchen", ...usually },

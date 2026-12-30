@@ -5,7 +5,7 @@
   "commands": {
     "wallpaper.set": {
       "title": "Set the wallpaper",
-      "about": "On all monitors of this PC. Turn on Let scenes change the wallpaper in Settings › Safety first.",
+      "about": "On all monitors of this PC. Turn on Let scenes change monitors and wallpaper in Settings › Safety first.",
       "with": {
         "picture": {
           "type": "text",
