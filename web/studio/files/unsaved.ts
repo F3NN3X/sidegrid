@@ -25,6 +25,8 @@ export interface Left extends Copy {
 
 /** For how long the other windows are waited for, in ms: they answer at once, unless the browser has put them to sleep. */
 const ANSWERS = 300;
+/** For how long a window that seems open is watched, in ms: a browser with much to do lets go of its lock some time after it closed. */
+const CLOSES = 10_000;
 const WHO = "who";
 
 /**
@@ -91,6 +93,21 @@ export class Unsaved {
       // Said to be sent, it isn't put on by itself.
       return copy ? [this.#leftAt(place, this.#others ? { ...copy, isSent: true } : copy)] : [];
     });
+  }
+
+  /** Calls once for each window that seemed open and closes soon, with what closed windows left then. */
+  whenClosed(path: string, call: (left: Left[]) => void) {
+    const locks = this.#locks;
+    if (!locks || this.#others) return;
+    const names = this.#places(path).map((place) => place.slice(startOf(path).length));
+    for (const name of names.filter((name) => name !== this.#me))
+      void locks
+        .request(name, { signal: AbortSignal.timeout(CLOSES) }, () => {})
+        .then(
+          async () => call(await this.left(path)),
+          // It is still open.
+          () => {},
+        );
   }
 
   /** The names of the windows that are surely open. */

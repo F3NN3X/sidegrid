@@ -109,9 +109,9 @@ if (part && only === "rust") {
     process.exit(1);
   }
   ROWS.rust = parts[part];
-  // Most of a test is waiting, for a server that starts or for something that must not come. One for each of GitHub's four cores took five
-  // times as long.
-  process.env.RUST_TEST_THREADS ??= "16";
+  // Most of a test is waiting, for a server that starts or for something that must not come: more go beside each other than GitHub's machine has
+  // cores. With 16 the scripts of plugins were so late that they counted as failed.
+  process.env.RUST_TEST_THREADS ??= "8";
 } else if (part) {
   if (only !== "browser" || !/^\d+\/\d+$/.test(part)) {
     console.error("The browser run has parts such as: browser 2/4.");

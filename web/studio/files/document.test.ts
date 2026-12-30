@@ -541,6 +541,33 @@ it("leaves alone what another window that is open hasn't saved", async () => {
   expect(titles(server.doc)).toEqual(["Mine", "Second"]);
 });
 
+it("offers what a window left that the browser still held for open when this one began", async () => {
+  // As the browser's: whoever asks for a name waits until it is let go of.
+  const held = new Map<string, () => void>();
+  const free = new Map<string, Promise<void>>();
+  const locks = {
+    request: async (name: string, ...more: unknown[]) => {
+      if (more.length > 1) return free.get(name);
+      free.set(name, new Promise((done) => held.set(name, done)));
+    },
+    query: async () => ({ held: [...held.keys()].map((name) => ({ name })) }),
+  } as unknown as LockManager;
+  const closed = await opened("saved", locks);
+  server.refuses = () => true;
+  closed.change(named("one", "Mine"));
+  await stands(closed, "refused");
+  server.refuses = () => false;
+  const [name = "", letGo] = [...held][0] ?? [];
+  const doc = await opened("saved", locks);
+  expect(doc.state().hasOld).toBe(false);
+  held.delete(name);
+  letGo?.();
+  await soon(() => expect(doc.state()).toMatchObject({ hasOld: true, said: { about: "old" } }));
+  expect(titles(server.doc)).toEqual(["First", "Second"]);
+  doc.takeOld();
+  await soon(() => expect(titles(server.doc)).toEqual(["Mine", "Second"]));
+});
+
 it("takes nothing of another window where the browser can't say which are open", async () => {
   const channels: BroadcastChannel[] = [];
   const open = async (is = "saved") => {
