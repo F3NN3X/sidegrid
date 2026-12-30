@@ -7,7 +7,6 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 /// Other ports to look at, for stand-ins: `5000,5001`.
 const GIVEN: &str = "SIDEGRID_INFOPANEL_PORTS";
-#[cfg(windows)]
 const PROGRAM: &str = "InfoPanel.exe";
 
 /// A port, and the process that listens on it.
@@ -47,26 +46,14 @@ fn given(stand_ins: &StandIns) -> Option<Vec<Place>> {
     cfg!(any(debug_assertions, test, feature = "stand-in")).then(Vec::new)
 }
 
-#[cfg(windows)]
 async fn running() -> Vec<Place> {
     let found = tokio::task::spawn_blocking(|| crate::win::ports::of(PROGRAM)).await;
     found.unwrap_or_default()
 }
 
-#[cfg(windows)]
 async fn is_there((port, pid): Place) -> bool {
     let is = tokio::task::spawn_blocking(move || crate::win::ports::is(PROGRAM, port, pid)).await;
     is.unwrap_or(false)
-}
-
-#[cfg(not(windows))]
-async fn running() -> Vec<Place> {
-    Vec::new()
-}
-
-#[cfg(not(windows))]
-async fn is_there(_: Place) -> bool {
-    false
 }
 
 impl Door {

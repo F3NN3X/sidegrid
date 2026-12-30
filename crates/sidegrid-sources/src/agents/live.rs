@@ -30,14 +30,8 @@ struct Written {
 const LARGEST: u64 = 64 * 1024;
 const MOST: usize = 200;
 
-#[cfg(windows)]
 fn runs(process: u32) -> bool {
     crate::win::names::path_of(process).is_some()
-}
-
-#[cfg(not(windows))]
-fn runs(_: u32) -> bool {
-    false
 }
 
 pub fn sessions(home: &Path) -> Vec<Live> {

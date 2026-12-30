@@ -42,7 +42,6 @@ pub fn those<'a>(
 }
 
 impl Running {
-    #[cfg(windows)]
     pub fn of<'a>(
         &mut self,
         folders: impl Iterator<Item = (&'a str, &'a Path)>,
@@ -57,14 +56,6 @@ impl Running {
                 .unwrap_or_else(|| names::path_of(process.pid).map(|path| plain(Path::new(&path))));
             self.files.insert(key, file);
         }
-        those(folders, &self.files.values().flatten().cloned().collect())
-    }
-
-    #[cfg(not(windows))]
-    pub fn of<'a>(
-        &mut self,
-        folders: impl Iterator<Item = (&'a str, &'a Path)>,
-    ) -> HashSet<String> {
         those(folders, &self.files.values().flatten().cloned().collect())
     }
 }

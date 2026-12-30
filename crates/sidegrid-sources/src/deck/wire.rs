@@ -99,8 +99,6 @@ pub struct UpdateKeypadConfig {
 pub struct Error {
     #[prost(uint32, tag = "1")]
     pub request_id: u32,
-    #[prost(int32, tag = "2")]
-    pub code: i32,
     #[prost(string, tag = "3")]
     pub reason: String,
 }
@@ -206,18 +204,10 @@ pub struct Action {
     pub index: u32,
     #[prost(string, tag = "2")]
     pub title: String,
-    #[prost(string, tag = "3")]
-    pub name: String,
-    #[prost(string, tag = "4")]
-    pub category: String,
-    #[prost(string, tag = "5")]
-    pub shortcut_id: String,
 }
 
 #[derive(Clone, PartialEq, prost::Message)]
 pub struct Context {
-    #[prost(string, tag = "1")]
-    pub profile_id: String,
     #[prost(uint32, tag = "2")]
     pub total_pages: u32,
     #[prost(uint32, tag = "3")]
@@ -228,8 +218,6 @@ pub struct Context {
 
 #[derive(Clone, PartialEq, prost::Message)]
 pub struct ContextUpdate {
-    #[prost(string, tag = "1")]
-    pub profile_id: String,
     #[prost(message, repeated, tag = "2")]
     pub replace: Vec<Action>,
     #[prost(uint32, repeated, tag = "3")]

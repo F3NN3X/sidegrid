@@ -15,7 +15,7 @@ use futures_util::stream::FuturesUnordered;
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::sync::Arc;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 use tokio::time::Instant;
 use url::Url;
 
@@ -138,7 +138,7 @@ async fn fetch(
     let Answer::New(got) = answer else {
         return Ok(None);
     };
-    let now = now();
+    let now = jiff::Timestamp::now().as_millisecond();
     let feed = tokio::task::spawn_blocking(move || {
         read(&got.body, now, EACH, std::time::Instant::now() + READS)
     })
@@ -153,11 +153,6 @@ pub(crate) async fn attempt(connection: &Connection) -> Result<(), String> {
     let net = Net::shared()?;
     let done = fetch(&net, connection.address.clone(), None, true).await;
     done.map(|_| ()).map_err(|(why, _)| why)
-}
-
-fn now() -> i64 {
-    let since = SystemTime::now().duration_since(UNIX_EPOCH);
-    since.map_or(0, |since| since.as_millis() as i64)
 }
 
 /// The feeds that are saved. One that is there already goes on with what it has, and saved again it is asked right away.

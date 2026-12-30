@@ -22,14 +22,8 @@ fn stand_in(given: &str) -> Option<u16> {
     given.parse().ok().filter(|port| ![0, USUAL].contains(port))
 }
 
-#[cfg(windows)]
 fn written() -> Option<u16> {
     crate::win::registry::stream_deck_port()
-}
-
-#[cfg(not(windows))]
-fn written() -> Option<u16> {
-    None
 }
 
 #[test]

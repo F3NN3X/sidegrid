@@ -2,7 +2,7 @@
 //! secret of its own. A refresh token of a public client works once: the new one has to be kept before anything else is done.
 use super::{NotRenewed, Tokens, now, renewed, send, text, tokens};
 use crate::connection::Secret;
-use crate::net::{Fail, Pace};
+use crate::net::Pace;
 use url::Url;
 
 pub const ID: &str = "https://id.twitch.tv";
@@ -159,9 +159,4 @@ pub(super) async fn revoke(tokens: &Tokens) -> bool {
         Err(NotRenewed::Refused) => true,
         Err(NotRenewed::Later(_)) => false,
     }
-}
-
-/// What a failure of the network comes down to.
-pub(crate) fn why(fail: &Fail) -> super::Not {
-    super::Not::from_net(fail, "Twitch")
 }

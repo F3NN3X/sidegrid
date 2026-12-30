@@ -259,32 +259,11 @@ fn note(is_open: bool, is_here: bool, more: &str) -> Option<String> {
     (!all.is_empty()).then(|| all.join(" "))
 }
 
-/// Refuses what is asked while this is waited for: later it would be a surprise.
-async fn refusing<T>(context: &Context, until: impl Future<Output = T>) -> T {
-    tokio::pin!(until);
-    let mut beat = every(Duration::from_secs(5));
-    loop {
-        tokio::select! {
-            biased;
-            Some(asked) = context.asked() => asked.answer(Err(NOT_CONNECTED.into())),
-            done = &mut until => return done,
-            _ = beat.tick() => context.fresh(),
-        }
-    }
-}
-
 async fn keep(context: &Context) -> Result<(), Stop> {
     context.state(State::Ok { note: None });
     loop {
         let saved = context.connections().into_iter().next();
-        let changed = async {
-            loop {
-                context.changed().await;
-                if context.connections().first() != saved.as_ref() {
-                    break;
-                }
-            }
-        };
+        let changed = context.another(saved.as_ref());
         tokio::select! {
             biased;
             () = context.stopped() => return Ok(()),
@@ -298,7 +277,7 @@ async fn keep(context: &Context) -> Result<(), Stop> {
 async fn one(context: &Context, saved: Option<&Connection>) {
     context.publish(readings(false, None));
     let Some(saved) = saved else {
-        return refusing(context, std::future::pending()).await;
+        return context.refuse(NOT_CONNECTED, std::future::pending()).await;
     };
     let ready = async {
         pace::turn(address_of(saved)).await;
@@ -306,7 +285,7 @@ async fn one(context: &Context, saved: Option<&Connection>) {
         ready.unwrap_or(Err(Fail::Lost))
     };
     let (mut retry, mut slowly) = (RETRY, SLOWLY);
-    let failed = match refusing(context, ready).await {
+    let failed = match context.refuse(NOT_CONNECTED, ready).await {
         Ok(socket) => {
             let is_here = socket.get_ref().peer_addr();
             let is_here = is_here.is_ok_and(|peer| peer.ip().is_loopback());
@@ -353,10 +332,10 @@ async fn one(context: &Context, saved: Option<&Connection>) {
     context.connection(&saved.id, State::Stopped { code, say });
     match failed {
         // What trying again can't mend is left until the connection changes.
-        Fail::Stays(WRONG | NO_TLS) => refusing(context, std::future::pending()).await,
+        Fail::Stays(WRONG | NO_TLS) => context.refuse(NOT_CONNECTED, std::future::pending()).await,
         // This can be put right in Streamer.bot, or by a VPN that comes on.
-        Fail::Stays(_) => refusing(context, sleep(slowly)).await,
-        _ => refusing(context, sleep(retry)).await,
+        Fail::Stays(_) => context.refuse(NOT_CONNECTED, sleep(slowly)).await,
+        _ => context.refuse(NOT_CONNECTED, sleep(retry)).await,
     }
 }
 

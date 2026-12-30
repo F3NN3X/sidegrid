@@ -151,8 +151,6 @@ const BUILTIN: [(&str, &str); 35] = [
 #[derive(Debug, Default)]
 pub struct Declared {
     values: BTreeMap<String, Value>,
-    /// Seconds a reading lasts, by the name it is declared under.
-    keep: BTreeMap<String, f64>,
 }
 
 impl Declared {
@@ -172,7 +170,6 @@ impl Declared {
         let Ok(Value::Object(source)) = serde_json::from_str::<Value>(text) else {
             return;
         };
-        let keep = source.get("keep").and_then(Value::as_f64);
         let places = source.get("places").is_some();
         for (name, def) in source
             .get("values")
@@ -186,10 +183,7 @@ impl Declared {
                 .flatten()
                 .map(|(source, rest)| format!("{source}.*.{rest}"));
             for name in std::iter::once(name.clone()).chain(also) {
-                self.values.insert(name.clone(), def.clone());
-                if let Some(keep) = keep {
-                    self.keep.insert(name, keep);
-                }
+                self.values.insert(name, def.clone());
             }
         }
     }
@@ -218,18 +212,6 @@ impl Declared {
 
     pub fn names(&self) -> impl Iterator<Item = &str> {
         self.values.keys().map(String::as_str)
-    }
-
-    /// Seconds a reading of this name lasts, when its source says.
-    pub fn keep(&self, name: &str) -> Option<f64> {
-        self.keep
-            .get(name)
-            .or_else(|| {
-                self.keep
-                    .iter()
-                    .find_map(|(pattern, keep)| matches(pattern, name).then_some(keep))
-            })
-            .copied()
     }
 
     /// Whether a reading is what its name was declared to be. `made` is what the source said about a name it made up.

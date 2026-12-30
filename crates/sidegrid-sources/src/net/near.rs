@@ -46,14 +46,8 @@ fn is_here_or_all(ip: IpAddr, networks: &[Own]) -> bool {
     })
 }
 
-#[cfg(windows)]
 fn networks() -> Vec<Own> {
     crate::win::system::networks()
-}
-
-#[cfg(not(windows))]
-fn networks() -> Vec<Own> {
-    Vec::new()
 }
 
 impl Net {

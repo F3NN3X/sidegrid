@@ -235,12 +235,8 @@ impl Link<'_> {
 
     async fn no(&mut self, request_id: u32) -> Option<()> {
         let reason = "Not found".into();
-        self.say(Them::Error(wire::Error {
-            request_id,
-            code: 0,
-            reason,
-        }))
-        .await
+        self.say(Them::Error(wire::Error { request_id, reason }))
+            .await
     }
 
     /// Asks the user, and waits for as long as that takes.
@@ -353,10 +349,8 @@ impl Link<'_> {
         let action = |(index, title): (usize, String)| wire::Action {
             index: index as u32,
             title,
-            ..wire::Action::default()
         };
         self.say(Them::Context(wire::Context {
-            profile_id: "one".into(),
             total_pages: deck.pages.len() as u32,
             current_page: deck.page,
             actions: titles.into_iter().enumerate().map(action).collect(),

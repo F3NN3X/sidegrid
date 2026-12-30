@@ -79,10 +79,7 @@ pub(super) async fn find(
         let opened = infopanel::Reader::open(client, connection.clone(), stand_ins).await;
         let state = match &opened {
             Ok(_) => State::Ok { note: None },
-            Err(Stop { code, say }) => State::Stopped {
-                code: code.to_string(),
-                say: say.clone(),
-            },
+            Err(why) => why.clone().into_state(),
         };
         if let Some(connection) = &connection {
             infopanel::say(context, connection, state);

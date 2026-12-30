@@ -77,14 +77,8 @@ pub(crate) fn first_day(setting: Option<&Value>) -> u8 {
     }
 }
 
-#[cfg(windows)]
 fn of_windows() -> Option<u8> {
     crate::win::locale::first_day()
-}
-
-#[cfg(not(windows))]
-fn of_windows() -> Option<u8> {
-    None
 }
 
 /// How many days of its week come before this one.

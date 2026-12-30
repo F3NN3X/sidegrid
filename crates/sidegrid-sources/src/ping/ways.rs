@@ -1,9 +1,10 @@
 //! One try: what is asked of Windows for it, and what came of it.
+use futures_util::future::ready;
+use futures_util::stream::{FuturesUnordered, StreamExt};
 use std::future::Future;
 use std::io;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, UdpSocket};
 use std::pin::Pin;
-use std::task::Poll;
 use std::time::Duration;
 use tokio::time::{Instant, timeout};
 
@@ -96,37 +97,17 @@ pub async fn probe(ways: &dyn Ways, host: &str, port: u16) -> Said {
     };
     // A name can have an address of a kind that this PC has no network for, and one where nothing listens on this port.
     let ways_there = || ips.iter().filter(|ip| ways.leads_to(**ip)).take(MOST);
-    let mut tries: Vec<_> = ways_there()
+    let tries: FuturesUnordered<_> = ways_there()
         .map(|ip| ways.connect(SocketAddr::new(*ip, port)))
         .collect();
     if tries.is_empty() {
         return Said::NoNetwork;
     }
     let started = Instant::now();
-    match timeout(WAIT, first(&mut tries)).await {
+    match timeout(WAIT, tries.any(|done| ready(done.is_ok()))).await {
         Ok(true) => Said::Answer(started.elapsed().as_secs_f64() * 1000.0),
         // The network can have gone while it was waited for.
         _ if ways_there().next().is_some() => Said::Nothing,
         _ => Said::NoNetwork,
     }
-}
-
-/// Whether one of them comes to something, as soon as the first does.
-async fn first(tries: &mut Vec<Asked<'_, ()>>) -> bool {
-    std::future::poll_fn(|context| {
-        let mut has_one = false;
-        tries.retain_mut(|one| match one.as_mut().poll(context) {
-            Poll::Ready(done) => {
-                has_one |= done.is_ok();
-                false
-            }
-            Poll::Pending => true,
-        });
-        if has_one || tries.is_empty() {
-            Poll::Ready(has_one)
-        } else {
-            Poll::Pending
-        }
-    })
-    .await
 }

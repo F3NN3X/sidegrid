@@ -107,30 +107,7 @@ pub trait Pc: Send + Sync + 'static {
     }
 }
 
-#[cfg(windows)]
 pub type System = crate::win::system::System;
-/// Where there is no Windows, nothing of this is known.
-#[cfg(not(windows))]
-#[derive(Default)]
-pub struct System;
-#[cfg(not(windows))]
-impl Pc for System {
-    fn uptime(&self) -> Option<f64> {
-        None
-    }
-    fn cards(&self) -> Option<Vec<Card>> {
-        None
-    }
-    fn display(&self) -> Option<Display> {
-        None
-    }
-    fn processes(&self) -> Option<Vec<Process>> {
-        None
-    }
-    fn identify(&self, process: &Process) -> (String, Option<String>) {
-        (process.image.clone(), None)
-    }
-}
 
 pub struct Machine<P: Pc = System> {
     pc: Arc<P>,

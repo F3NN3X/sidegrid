@@ -1,5 +1,5 @@
 //! What is asked of Twitch with the user's token: who they are, and whether a channel is live.
-use crate::accounts::twitch::{API, CLIENT, why};
+use crate::accounts::twitch::{API, CLIENT};
 use crate::accounts::{Not, with_token};
 use crate::connection::{Connection, Secret};
 use crate::host::Context;
@@ -71,7 +71,7 @@ pub(super) async fn get(
         ..Ask::of(url)
     };
     let said = Net::shared().map_err(Not::Said)?.service(&ask).await;
-    let said = said.map_err(|fail| why(&fail))?;
+    let said = said.map_err(|fail| Not::from_net(&fail, "Twitch"))?;
     match said.status {
         200 => Ok(said.json()),
         401 => Err(Not::Token),

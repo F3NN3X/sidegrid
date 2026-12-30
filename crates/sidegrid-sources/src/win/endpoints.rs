@@ -1,5 +1,6 @@
 //! Every output, microphone and app with a volume, read and written through Core Audio. Everything here lives on the one
 //! thread that owns Core Audio. What is new is registered for, so that its changes are heard.
+use super::names::wide;
 use super::notify::Waker;
 use crate::audio::{Act, By, Channel, Kind, No};
 use std::collections::{HashMap, HashSet};
@@ -32,10 +33,6 @@ fn take_string(p: PWSTR) -> String {
         CoTaskMemFree(Some(p.0 as *const c_void));
         s
     }
-}
-
-pub fn wide(text: &str) -> Vec<u16> {
-    text.encode_utf16().chain(Some(0)).collect()
 }
 
 fn device_id(device: &IMMDevice) -> Option<String> {

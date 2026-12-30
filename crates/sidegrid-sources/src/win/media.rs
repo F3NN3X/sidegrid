@@ -43,7 +43,7 @@ const CALL_LIMIT: Duration = Duration::from_secs(3);
 /// The biggest cover read from the system.
 const COVER_LARGEST: u64 = 4 * 1024 * 1024;
 /// 100 ns ticks from 1601 (a WinRT DateTime) to 1970.
-const EPOCH_TICKS: i64 = 116_444_736_000_000_000;
+pub(super) const EPOCH_TICKS: i64 = 116_444_736_000_000_000;
 
 #[derive(Default)]
 pub struct System;
@@ -627,12 +627,6 @@ mod tests {
         ] {
             assert_eq!(of(id, artist, album), is(artist, album), "{id} {artist}");
         }
-    }
-
-    #[test]
-    fn a_player_that_is_paused_already_is_as_it_was_wanted() {
-        let is = |is_to| (0..6).filter(|s| is_so(is_to, *s)).collect::<Vec<_>>();
-        assert_eq!((is(true), is(false)), (vec![4], vec![3, 5]));
     }
 
     #[test]

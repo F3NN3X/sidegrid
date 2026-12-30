@@ -3,6 +3,7 @@ use crate::accounts::NoToken;
 use crate::connection::{Connection, Secret};
 use crate::declared::Declared;
 use crate::reading::{Asked, Command, Described, Kind, Notice, Reading, State, Stop};
+use crate::ticker::every;
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::future::Future;
@@ -381,6 +382,16 @@ impl Context {
         }
     }
 
+    /// Waits until the first connection is another one than this.
+    pub(crate) async fn another(&self, saved: Option<&Connection>) {
+        loop {
+            self.changed().await;
+            if self.connections().first() != saved {
+                return;
+            }
+        }
+    }
+
     /// The same number for one who waits beside others: each has to have one of their own, or one takes the change from the other.
     pub(crate) fn changes(&self) -> watch::Receiver<u64> {
         self.host.changed()
@@ -394,6 +405,20 @@ impl Context {
     /// The same, for a source that says how it went ([`Source::answers`]).
     pub async fn asked(&self) -> Option<Asked> {
         self.commands.lock().await.recv().await
+    }
+
+    /// Waits, and says no to all that is asked meanwhile: done later, it would come out of nowhere.
+    pub(crate) async fn refuse<T>(&self, say: &str, until: impl Future<Output = T>) -> T {
+        let mut beat = every(Duration::from_secs(5));
+        tokio::pin!(until);
+        loop {
+            tokio::select! {
+                biased;
+                Some(asked) = self.asked() => asked.answer(Err(say.into())),
+                done = &mut until => return done,
+                _ = beat.tick() => self.fresh(),
+            }
+        }
     }
 
     pub fn stopping(&self) -> bool {

@@ -17,7 +17,7 @@ stand-in-program = ["stand-in"]
 
 [dependencies]
 # Only the plain http that the sensor API speaks; rustls is there for the sources that reach outside, with the ring provider
-# (no C build), installed once in sensors/mod.rs.
+# (no C build), installed before a client is made in net.rs and sensors/programs.rs.
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 serde = { version = "1", features = ["derive"] }

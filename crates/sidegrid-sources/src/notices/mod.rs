@@ -59,25 +59,7 @@ pub trait Listener: Send + Sync + 'static {
     fn list(&self, apps: &Apps) -> Option<Vec<Notice>>;
 }
 
-#[cfg(windows)]
 pub type System = crate::win::notices::System;
-/// Where there is no Windows, there are no notifications.
-#[cfg(not(windows))]
-#[derive(Default)]
-pub struct System;
-#[cfg(not(windows))]
-impl Listener for System {
-    fn access(&self) -> Access {
-        Access::NotAllowed
-    }
-    fn watch(&self, _wake: Box<dyn Fn() + Send + Sync>) -> bool {
-        false
-    }
-    fn unwatch(&self) {}
-    fn list(&self, _apps: &Apps) -> Option<Vec<Notice>> {
-        None
-    }
-}
 
 pub struct Notices<L: Listener = System> {
     listener: Arc<L>,

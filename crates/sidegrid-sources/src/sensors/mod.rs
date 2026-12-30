@@ -31,7 +31,7 @@ use reader::{Body, Found, find, key_at, note, parse};
 use rust_panel::Api;
 use std::collections::HashMap;
 use std::sync::Arc;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant};
 
 /// A reading is too old after this many seconds.
 const ANSWER_WITHIN: Duration = Duration::from_secs(2);
@@ -239,7 +239,7 @@ impl SensorApi {
                         ));
                         let now = game::Now {
                             at: started,
-                            unix: unix_millis(),
+                            unix: jiff::Timestamp::now().as_millisecond(),
                         };
                         let wants = |name: &str| context.wanted(name);
                         readings.extend(game::readings(
@@ -374,11 +374,6 @@ impl SensorApi {
             }
         }
     }
-}
-
-fn unix_millis() -> i64 {
-    let since = SystemTime::now().duration_since(UNIX_EPOCH);
-    since.map_or(0, |since| since.as_millis() as i64)
 }
 
 fn text_setting(context: &Context, path: &str) -> Option<String> {

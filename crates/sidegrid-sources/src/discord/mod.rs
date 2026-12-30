@@ -165,20 +165,6 @@ impl From<Fail> for End {
     }
 }
 
-/// Waits, and says no to all that is asked meanwhile: done later, it would come out of nowhere.
-async fn refuse<T>(ctx: &Context, say: &str, until: impl Future<Output = T>) -> T {
-    let mut beat = every(Duration::from_secs(5));
-    tokio::pin!(until);
-    loop {
-        tokio::select! {
-            biased;
-            Some(asked) = ctx.asked() => asked.answer(Err(say.into())),
-            done = &mut until => return done,
-            _ = beat.tick() => ctx.fresh(),
-        }
-    }
-}
-
 fn is_wanted(ctx: &Context) -> bool {
     ctx.wanted("discord.*")
 }
@@ -239,10 +225,12 @@ impl Discord {
         self.nothing(ctx);
         let Some(saved) = saved else {
             let say = "Add Discord in Data sources first.";
-            return refuse(ctx, say, std::future::pending()).await;
+            return ctx.refuse(say, std::future::pending()).await;
         };
         let Some(place) = &self.place else {
-            return refuse(ctx, &Fail::NotRunning.say(), std::future::pending()).await;
+            return ctx
+                .refuse(&Fail::NotRunning.say(), std::future::pending())
+                .await;
         };
         let line = Line::of(place);
         let (id, client) = who(saved);
@@ -281,7 +269,7 @@ impl Discord {
                     let either = async {
                         tokio::select! { () = signed_in => {}, () = again => {} }
                     };
-                    refuse(ctx, &say, either).await;
+                    ctx.refuse(&say, either).await;
                     wait = (wait * 2).min(AGAIN[1]);
                     continue;
                 }
@@ -293,7 +281,10 @@ impl Discord {
                     .await
                     .map(|link| (turn, link))
             };
-            let end = match refuse(ctx, "Connecting to Discord. Try again.", opened).await {
+            let end = match ctx
+                .refuse("Connecting to Discord. Try again.", opened)
+                .await
+            {
                 Ok((_turn, link)) => {
                     ctx.connection(id, State::Ok { note: None });
                     (wait, refused) = (AGAIN[0], None);
@@ -345,7 +336,7 @@ impl Discord {
                     () = sleep(pause), if why != Fail::Client => {}
                 }
             };
-            refuse(ctx, &say, until).await;
+            ctx.refuse(&say, until).await;
             if !is_wanted(ctx) {
                 first = used(ctx).await;
             }

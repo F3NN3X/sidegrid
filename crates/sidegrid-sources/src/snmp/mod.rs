@@ -1,6 +1,6 @@
 //! Reads devices that speak SNMP: a NAS, a switch, a router, a UPS. Only for plugins, and only what their plugin.json lists.
 //!
-//! It can't change anything on a device: the only messages it can write are Get, GetNext and GetBulk ([`ber`]). A device is asked only on the
+//! It can't change anything on a device: the only messages it can write are Get and GetBulk ([`ber`]). A device is asked only on the
 //! user's own network ([`crate::net`]), one question after the other, and what is never answered ends by itself.
 #[cfg(any(test, feature = "stand-in"))]
 pub mod agent;
