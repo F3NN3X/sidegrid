@@ -12,7 +12,7 @@ use crate::values::known::Known;
 use serde_json::{Map, Value, json};
 use sidegrid_logic::alerts::{Clock, Event, Machine, Notice, Out, Shown, Stand};
 use sidegrid_logic::pages::{Pages, Setup, Why};
-use sidegrid_logic::{Called, Values, island, text};
+use sidegrid_logic::{Called, Values, island, names_in, text};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
@@ -161,6 +161,27 @@ pub fn decided_by(found: &Found) -> BTreeSet<String> {
     });
     let read = Machine::new(alerts.clone()).names().into_iter();
     ours_apart(read.chain(said).chain(of_screens)).collect()
+}
+
+/// Those of them of which is said how much is left: what they go to is read too.
+pub fn left_in(found: &Found) -> Vec<String> {
+    let mut names = BTreeSet::new();
+    let on = found.alerts.alerts.iter().filter(|a| a.off != Some(true));
+    for alert in on {
+        for name in alert.text.iter().flat_map(|text| text::left_in(text)) {
+            match &alert.when {
+                // It says the value that is wrong, which can be any of them.
+                Some(when) if name.starts_with("alert.") => names.extend(names_in(when)),
+                _ => {
+                    names.insert(name.to_string());
+                }
+            }
+        }
+    }
+    let islands = found.screens.values().filter_map(|s| s.island.as_ref());
+    let shown = islands.flat_map(|island| &island.rules);
+    names.extend(shown.flat_map(|rule| text::left_in(&rule.show).map(str::to_string)));
+    names.into_iter().collect()
 }
 
 /// Without those that no source gives.
@@ -483,7 +504,8 @@ impl Brain {
             row.insert("name".into(), alert.title.clone().into());
             row.insert("state".into(), json!(alert.severity));
             row.insert("since".into(), time.wall(alert.started).into());
-            let is_plain = alert.text.values.is_empty() && alert.text.template != alert.title;
+            let is_plain =
+                !text::has_values(&alert.text.template) && alert.text.template != alert.title;
             let plain = is_plain.then_some(&alert.text.template);
             if let Some(text) = alert.names.as_ref().or(plain) {
                 row.insert("text".into(), text.clone().into());

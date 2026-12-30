@@ -49,6 +49,18 @@ pub fn names_of(template: &str) -> Vec<String> {
     names
 }
 
+/// Whether the page writes anything into it, such as a value or the time.
+pub fn has_values(template: &str) -> bool {
+    !groups(template).is_empty()
+}
+
+/// The names of which it says how much is left.
+pub fn left_in(template: &str) -> impl Iterator<Item = &str> {
+    groups(template)
+        .into_iter()
+        .filter_map(|(start, end)| template[start + 1..end - 1].strip_suffix(":left"))
+}
+
 /// Puts what the server knows into a template: `fill` is given the name and the format of a single word in braces, and gives the text
 /// that takes its place, or `None` to leave it for the page.
 pub fn fill(template: &str, fill: impl Fn(&str, Option<&str>) -> Option<String>) -> String {
@@ -78,10 +90,8 @@ pub fn fill(template: &str, fill: impl Fn(&str, Option<&str>) -> Option<String>)
 /// The template with the values it names, and what is needed to say how much is left of one.
 pub fn text(template: &str, values: &dyn Values) -> Text {
     let mut names = names_of(template);
-    for (start, end) in groups(template) {
-        let of = template[start + 1..end - 1].strip_suffix(":left");
-        let top = of.and_then(|name| values.top(name));
-        if let Some(top) = top.filter(|top| !names.iter().any(|name| name == top)) {
+    for top in left_in(template).filter_map(|name| values.top(name)) {
+        if !names.iter().any(|name| name == top) {
             names.push(top.to_string());
         }
     }

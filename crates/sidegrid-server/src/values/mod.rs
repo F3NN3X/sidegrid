@@ -309,7 +309,6 @@ impl Values {
         self.publish(APP, vec![Reading::new("scenes.list", rows)]);
     }
 
-    /// The base unit of a value, or of a field of one of a list by its key.
     /// The value that says how high this one goes, where another one does.
     pub fn top(&self, name: &str) -> Option<String> {
         let top = self.about.traits(name).top?;
@@ -320,6 +319,7 @@ impl Values {
         Some(format!("{}.{own}", about::named(name)?.source))
     }
 
+    /// The base unit of a value, or of a field of one of a list by its key.
     pub fn unit(&self, name: &str) -> Option<String> {
         let own = self.about.traits(name).unit;
         let field = || {

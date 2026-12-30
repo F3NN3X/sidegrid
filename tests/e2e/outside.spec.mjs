@@ -599,6 +599,9 @@ test("a clip and a camera play with a ticket while they are seen, and one that i
     await expect.poll(() => open.size).toBe(0);
     await page.keyboard.press("Escape");
     await expect.poll(() => open.size).toBe(1);
+    await expect(player).toBeVisible();
+    expect(await player.evaluate((node) => node.muted)).toBe(true);
+    await expect(page.getByLabel("Sound")).toHaveAttribute("aria-pressed", "false");
 
     server.show("two");
     await expect.poll(() => open.size).toBe(0);

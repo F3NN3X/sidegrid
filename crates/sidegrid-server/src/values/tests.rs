@@ -648,16 +648,21 @@ fn what_a_value_goes_to_is_read_with_it() {
     let (values, root) = server("tops");
     let plugin =
         json!({ "values": { "done": { "max": "this.all" }, "all": {}, "share": { "max": 100 } } });
-    values
-        .about
-        .brings([(&"acme.box".to_string(), &plugin)].into_iter());
     let mut known = known::Known::default();
     let names = [
         "media.position",
         "pkg.acme.box.home.done",
         "pkg.acme.box.home.share",
     ];
-    known.read(names.map(String::from).into(), &values);
+    let all: Vec<String> = names.map(String::from).into();
+    assert!(known.read_with(all.clone(), &all, &values));
+    assert_eq!(known.top(names[1]), None);
+    // The package comes only now.
+    values
+        .about
+        .brings([(&"acme.box".to_string(), &plugin)].into_iter());
+    assert!(known.read_with(all.clone(), &all, &values));
+    assert!(!known.read_with(all.clone(), &all, &values));
     let tops = names.map(|name| known.top(name));
     assert_eq!(
         tops,

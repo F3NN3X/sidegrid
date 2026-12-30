@@ -198,7 +198,9 @@ export function Island({ spec, show: told, size, isCalm, isAway, ...reads }: Giv
   const { known, units } = reads;
   const readWords = useMemo(
     // It asks for the time each second: how long until something goes on while nobody says anything new.
-    () => (look: Look) => (show ? wordsOf(show.text, known, units, look.now()) : ""),
+    // An alert keeps the time at which it came.
+    () => (look: Look) =>
+      show ? wordsOf(show.text, known, units, look.now(), show.from === "alert" ? show.since : undefined) : "",
     [show, known, units],
   );
   const words = useRead(scope, readWords);

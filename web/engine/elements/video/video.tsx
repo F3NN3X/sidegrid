@@ -33,13 +33,15 @@ export function VideoElement({ spec, scope }: { spec: Video; scope: Scope }) {
   useEffect(() => {
     if (!isSeen || !name || !node.current) return;
     const stop = new AbortController();
+    // It comes back without sound, and says so.
     hasSound.current = false;
+    if (sound) mark(node.current, "aria-pressed", "false");
     void play(name, source, node.current, setThere, () => hasSound.current, stop.signal);
     return () => {
       stop.abort();
       setThere(undefined);
     };
-  }, [isSeen, name, source]);
+  }, [isSeen, name, source, sound]);
   const start = useMemo(
     () => (picture: HTMLImageElement | null) => {
       if (!picture || still === undefined) return undefined;

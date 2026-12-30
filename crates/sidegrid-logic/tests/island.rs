@@ -372,8 +372,11 @@ fn other_seconds_count_from_what_was_shown_already() {
     set(&mut m, 20);
     assert_eq!(shows(&m.look(7 * S, &world, &[])), some("rule", "r"));
     assert_eq!(shows(&m.look(21 * S, &world, &[])), some("rule", "r"));
-    set(&mut m, 10);
-    assert_eq!(shows(&m.look(22 * S, &world, &[])), None);
+    // The rest of them doesn't come again after a shorter time.
+    for (at, seconds) in [(22, 10), (23, 3), (24, 10)] {
+        set(&mut m, seconds);
+        assert_eq!(shows(&m.look(at * S, &world, &[])), None);
+    }
 }
 
 #[test]

@@ -20,8 +20,9 @@ pub struct Known {
     of: Stands,
     /// What was asked for.
     asked: Vec<String>,
-    /// Those, and what says how high they go.
+    /// Those, and the tops.
     names: Vec<String>,
+    /// What says how high some of them go.
     tops: HashMap<String, String>,
     /// The version in which each was last copied, 0 when it wasn't there.
     seen: HashMap<String, u64>,
@@ -61,10 +62,23 @@ impl Known {
 
     /// Reads these from now on, and has the sources read them all the time. Whether they are others than before.
     pub fn read(&mut self, names: Vec<String>, values: &Values) -> bool {
-        if names == self.asked {
+        self.read_with(names, &[], values)
+    }
+
+    /// The same, with what these of them go to: `left`. That can be known only later, as of a package that comes.
+    pub fn read_with(&mut self, names: Vec<String>, left: &[String], values: &Values) -> bool {
+        let top = |name: &String| Some((name.clone(), values.top(name)?));
+        let tops: HashMap<_, _> = left.iter().filter_map(top).collect();
+        if names == self.asked && tops == self.tops {
             return false;
         }
-        self.asks(names, values);
+        self.names.clone_from(&names);
+        for top in tops.values() {
+            if !self.names.contains(top) {
+                self.names.push(top.clone());
+            }
+        }
+        (self.asked, self.tops) = (names, tops);
         let names = &self.names;
         let lists = names
             .iter()
@@ -80,22 +94,12 @@ impl Known {
         true
     }
 
-    fn asks(&mut self, names: Vec<String>, values: &Values) {
-        let top = |name: &String| Some((name.clone(), values.top(name)?));
-        self.tops = names.iter().filter_map(top).collect();
-        self.names.clone_from(&names);
-        for top in self.tops.values() {
-            if !self.names.contains(top) {
-                self.names.push(top.clone());
-            }
-        }
-        self.asked = names;
-    }
-
     /// What these are at this moment. The sources read nothing more for it than they do already.
     pub fn once(names: Vec<String>, values: &Values) -> Self {
-        let mut known = Self::default();
-        known.asks(names, values);
+        let mut known = Self {
+            names,
+            ..Self::default()
+        };
         known.look(values);
         known.call(values);
         known

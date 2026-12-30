@@ -1,7 +1,7 @@
 //! The logic with files of its own and values that are made up, at moments that are given to it.
 mod world;
 
-use super::brain::{Brain, names_of};
+use super::brain::{Brain, left_in, names_of};
 use super::files::Files;
 use super::time::{Clock, Time};
 use super::*;
@@ -39,8 +39,9 @@ impl<'a> Desk<'a> {
             clock,
             began,
         };
+        let found = &desk.files.found;
         desk.known
-            .read(names_of(&desk.files.found), &world.parts.values);
+            .read_with(names_of(found), &left_in(found), &world.parts.values);
         desk
     }
 
@@ -627,6 +628,32 @@ fn trying_out_pushes_no_alert_out_of_the_history() {
     let real: Vec<_> = rows.iter().filter(|row| row["test"] == false).collect();
     assert_eq!((rows.len(), real.len()), (11, 1));
     assert!(real[0]["seen"].is_number());
+}
+
+/// A card can't write what stands in braces, so a row of it has no text then: neither for a value nor for the time.
+#[test]
+fn a_row_of_an_alert_has_no_braces_in_it() {
+    let world = World::new("braces", &timer());
+    world.display(&json!({}));
+    let running = json!({ "value": "timer.state", "is": "running" });
+    let with = |id: &str, text: &str| {
+        let mut one = alert(id, &running);
+        one["text"] = text.into();
+        one
+    };
+    let all = [with("time", "Since {now:clock}"), with("plain", "It runs")];
+    world.alerts(&Value::Null, &json!(all));
+    world.timer("running");
+    let mut desk = Desk::new(&world);
+    desk.at(Duration::ZERO, 720);
+    let mut kept = history::History::new(Some(Vec::new()));
+    let time = desk.time(Duration::from_secs(1), 720);
+    kept.follow(desk.brain.history(), time);
+    for rows in [desk.brain.rows(time), kept.shown()] {
+        let mut texts: Vec<_> = rows.iter().filter_map(|row| row["text"].as_str()).collect();
+        texts.sort_unstable();
+        assert_eq!((rows.len(), texts), (2, vec!["It runs"]));
+    }
 }
 
 /// The one that is named changes only for one that uses clearly more. Every display with the card is told that one, and may still not read

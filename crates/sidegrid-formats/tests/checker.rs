@@ -2429,6 +2429,24 @@ fn the_state_files_are_clean_and_what_they_get_wrong_is_found() {
         ),
         (
             "alerts",
+            vec![(
+                "/alerts/0/when",
+                Some(json!({ "value": "media.title", "is": ["x", "{screen.page}"] })),
+            )],
+            "alerts[0].when.is",
+            "is display-specific",
+        ),
+        (
+            "alerts",
+            vec![(
+                "/alerts/0/when",
+                Some(json!({ "value": "media.title", "not": "{cpu.temp@max}" })),
+            )],
+            "alerts[0].when.not",
+            "is a summary of the readings",
+        ),
+        (
+            "alerts",
             vec![("/alerts/0/text", Some(json!("{notice.app}")))],
             "alerts[0].text",
             "has \"when\"",

@@ -1,6 +1,6 @@
 //! The one task that has all of the logic. It looks when a value changes that something reads, when one of the machines asked for it,
 //! and when somebody did something. It never waits for the disk itself: what it reads and writes there goes on beside it.
-use super::brain::{Act, Brain, No, decided_by, names_of};
+use super::brain::{Act, Brain, No, decided_by, left_in, names_of};
 use super::files::Files;
 use super::history::{self, History};
 use super::locks::{self, Locks};
@@ -366,7 +366,8 @@ impl Run {
         if self.brain.asks_programs() && !names.iter().any(|name| name == PROGRAMS) {
             names.push(PROGRAMS.into());
         }
-        self.known.read(names, &self.values)
+        self.known
+            .read_with(names, &left_in(&self.files.found), &self.values)
     }
 
     fn look(&mut self) {
