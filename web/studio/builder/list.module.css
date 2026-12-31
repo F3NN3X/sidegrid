@@ -7,34 +7,9 @@
   margin: -4px 0;
 }
 
-.side > [role="radiogroup"] {
-  flex: none;
-  align-self: start;
-}
-
 .goes {
   flex: none;
   color: var(--dim);
-}
-
-/* What goes with the pointer from the list to a part. */
-.carried {
-  position: fixed;
-  z-index: 9;
-  top: 0;
-  left: 0;
-  max-width: 320px;
-  padding: 5px 11px;
-  overflow: hidden;
-  border-radius: 7px;
-  background: var(--pick);
-  forced-color-adjust: none;
-  box-shadow: var(--lift);
-  color: var(--on-pick);
-  font-weight: 500;
-  pointer-events: none;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* Where a part goes when it is let go. The widget under it has colours of its own, so it has a dark rim. */

@@ -25,10 +25,7 @@
 .list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  margin: 0;
-  padding: 0;
   overflow: hidden;
-  list-style: none;
   border: 1px solid var(--hair);
   border-radius: 12px;
   background: var(--tray);
@@ -47,14 +44,8 @@
   padding: 10px 14px;
   border: 0;
   background: none;
-  color: inherit;
-  font: inherit;
   text-align: left;
   overflow-wrap: anywhere;
-}
-
-button.row {
-  cursor: default;
 }
 
 button.row:hover {

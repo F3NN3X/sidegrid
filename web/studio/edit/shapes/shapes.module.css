@@ -28,30 +28,3 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
-.pages {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.pages.upright {
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-}
-
-.pages > li {
-  display: grid;
-  align-content: start;
-  gap: 6px;
-  min-width: 0;
-}
-
-.pages > li > span {
-  overflow: hidden;
-  text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}

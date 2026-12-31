@@ -2,9 +2,6 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
   gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .small {
@@ -63,9 +60,6 @@
   overflow: hidden;
   border: 0;
   background: none;
-  color: inherit;
-  cursor: default;
-  font: inherit;
   font-weight: 600;
   text-align: left;
   text-overflow: ellipsis;

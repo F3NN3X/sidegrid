@@ -11,7 +11,6 @@
   color: var(--dim);
   font-size: 12px;
   white-space: nowrap;
-  cursor: default;
 }
 
 /* The top line of a narrow window is for what can be done there: the dot is left, and its words for a screen reader. */
@@ -58,9 +57,6 @@
 .sources {
   display: grid;
   gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 /* What is wrong with one is a sentence, which has a line of its own. */

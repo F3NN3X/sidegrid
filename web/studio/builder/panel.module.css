@@ -41,10 +41,6 @@
   min-width: 0;
 }
 
-.space {
-  flex: 1;
-}
-
 .saved {
   display: flex;
   flex: none;
@@ -56,9 +52,6 @@
 .arrangements {
   display: grid;
   gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .arrangements > li {

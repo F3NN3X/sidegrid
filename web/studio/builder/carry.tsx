@@ -5,6 +5,7 @@ import { follow, giveUp } from "../frame/follow.ts";
 import { type Goal, inWords, isBox, listAt, type Side, whyNot } from "../pick/part/move.ts";
 import { lineOf, nameOf, partAt } from "../pick/part/parts.ts";
 import { placeNow } from "../pick/part/still.ts";
+import pointer from "../pick/value/carried.module.css";
 import { isSeen, under } from "./canvas.tsx";
 import styles from "./list.module.css";
 
@@ -128,7 +129,7 @@ export function Carried() {
   return (
     <>
       {now.line && <div className={now.isIn ? `${styles.lands} ${styles.into}` : styles.lands} style={now.line} />}
-      <p className={styles.carried} style={{ translate: `${now.x + 14}px ${now.y + 12}px` }}>
+      <p className={pointer.carried} style={{ translate: `${now.x + 14}px ${now.y + 12}px` }}>
         {now.words}
       </p>
     </>

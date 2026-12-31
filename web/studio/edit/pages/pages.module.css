@@ -33,10 +33,7 @@
   display: flex;
   gap: 2px;
   min-width: 48px;
-  margin: 0;
-  padding: 0;
   overflow: auto hidden;
-  border: 0;
   scrollbar-width: none;
   --before: #000000;
   --after: #000000;
@@ -62,7 +59,6 @@
   border-radius: 7px;
   background: none;
   color: var(--dim);
-  cursor: default;
   font-weight: 500;
 }
 
@@ -79,17 +75,6 @@
 
 .tabs button:focus-visible {
   outline-offset: -2px;
-}
-
-.icon {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.75;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 .title {

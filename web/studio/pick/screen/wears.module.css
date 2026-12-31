@@ -1,0 +1,18 @@
+/* The theme that a preview wears. */
+.wears {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--dim);
+}
+
+.wears > small {
+  flex: none;
+}
+
+.wears > span {
+  min-width: 90px;
+  max-width: 220px;
+}

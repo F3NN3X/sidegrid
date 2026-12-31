@@ -14,6 +14,7 @@ import { idFor, LONGEST, MINE } from "../../files/whole.ts";
 import { go } from "../../frame/address.ts";
 import { say } from "../../frame/messages.tsx";
 import { isTyped, useUnsaved } from "../../frame/unsaved.tsx";
+import pages from "../../pick/screen/screen.module.css";
 import type { Editing } from "../editing.ts";
 import styles from "./shapes.module.css";
 import { type Shape, sizeOf } from "./sizes.tsx";
@@ -107,7 +108,7 @@ export function ArrangeQuestion({ edit, size, onClose }: { edit: Editing; size: 
             </Field>
           </form>
           <ArrangeNotes found={found} widgets={widgets} />
-          <ul className={isUpright ? `${styles.pages} ${styles.upright}` : styles.pages}>
+          <ul className={isUpright ? `${pages.after} ${pages.upright}` : pages.after}>
             {found.screen.pages.map((page) => (
               <li key={page.id}>
                 <Small name={MINE + id} screen={found.screen} page={page.id} />

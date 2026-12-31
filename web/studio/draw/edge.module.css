@@ -1,0 +1,39 @@
+/* A page on a canvas: its black edge, its name and size above it, and what lies over it. */
+.edge::before {
+  position: absolute;
+  inset: 0;
+  background: #000000;
+  box-shadow: 0 0 0 1px var(--line);
+  content: "";
+}
+
+.plate {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  left: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--dim);
+  pointer-events: none;
+}
+
+.plate > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plate > span:last-child {
+  flex: none;
+  font:
+    12px / 1.5 "Geist Mono",
+    Consolas,
+    monospace;
+}
+
+.over {
+  position: absolute;
+  inset: 0;
+}

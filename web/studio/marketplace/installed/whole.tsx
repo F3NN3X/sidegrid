@@ -202,7 +202,7 @@ export function useWhole({
       {own.needs.length > lacks.length && (
         <details className={styles.does}>
           <summary>Requirements</summary>
-          <ul className={styles.needs}>
+          <ul>
             {own.needs.map(({ id, title, version, state }) => (
               <li key={id}>{`${title} ${version} or newer${state === "ok" ? ", which is here" : ""}`}</li>
             ))}

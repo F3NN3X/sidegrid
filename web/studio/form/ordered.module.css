@@ -12,9 +12,6 @@
 .ordered > ul {
   display: grid;
   gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .ordered > ul[hidden] {
@@ -53,7 +50,6 @@
   border: 0;
   border-radius: 6px;
   background: none;
-  cursor: default;
   text-align: left;
 }
 

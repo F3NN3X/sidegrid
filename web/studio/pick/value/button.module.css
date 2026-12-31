@@ -1,50 +1,27 @@
-.button,
 .add {
   display: inline-flex;
   align-items: center;
+  justify-self: start;
   gap: 8px;
   min-width: 0;
   max-width: 100%;
   min-height: 32px;
-  padding: 0 9px 0 10px;
+  padding: 0 12px 0 9px;
   border: 1px solid var(--edge);
   border-radius: 8px;
-  background: var(--field);
-  cursor: default;
+  background: var(--key);
+  font-weight: 500;
   transition: border-color 0.12s;
 }
 
-.button {
-  width: 100%;
-}
-
-.add {
-  justify-self: start;
-  padding: 0 12px 0 9px;
-  background: var(--key);
-  font-weight: 500;
-}
-
-.button:hover,
 .add:hover {
   border-color: var(--line-up);
 }
 
-.button > span,
 .add > span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.button > span {
-  flex: 1;
-  text-align: left;
-}
-
-.button > svg {
-  color: var(--dim);
-  --icon: 14px;
 }
 
 .pop {

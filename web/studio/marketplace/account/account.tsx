@@ -4,6 +4,7 @@ import { Button } from "../../../ui/button.tsx";
 import { Dialog } from "../../../ui/dialog.tsx";
 import { Note } from "../../../ui/note.tsx";
 import { useWhen } from "../../draw/when.ts";
+import code from "../../frame/export/send/send.module.css";
 import { priceOf } from "../words.ts";
 import styles from "./account.module.css";
 import type { Account } from "./use-account.ts";
@@ -76,7 +77,7 @@ export function AccountDialog({ account, wanted, packages, onGet, onShow, onClos
       return (
         <>
           <p>Sign in on Themely and enter this code.</p>
-          <strong className={styles.code} data-copy>
+          <strong className={code.code} data-copy>
             {waits.code}
           </strong>
           <p>

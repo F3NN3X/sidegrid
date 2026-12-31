@@ -1,0 +1,19 @@
+/* What goes with the pointer from a list to where it is let go. */
+.carried {
+  position: fixed;
+  z-index: 9;
+  top: 0;
+  left: 0;
+  max-width: 320px;
+  padding: 5px 11px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: var(--pick);
+  forced-color-adjust: none;
+  box-shadow: var(--lift);
+  color: var(--on-pick);
+  font-weight: 500;
+  pointer-events: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

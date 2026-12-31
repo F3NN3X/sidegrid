@@ -10,10 +10,10 @@ import { settled } from "../../files/settled.ts";
 import { files } from "../../files/use.ts";
 import { say } from "../../frame/messages.tsx";
 import type { Editing } from "../editing.ts";
+import styles from "../several/like-question.module.css";
 import { besideIn, bring, renamed } from "./beside.ts";
 import { hasPage, layerFrom, layerOn } from "./changes.ts";
 import { railTitle } from "./items.ts";
-import styles from "./pinned.module.css";
 
 const MINE = "mine/";
 
@@ -123,7 +123,7 @@ export function Share({ edit, onClose }: { edit: Editing; onClose: () => void })
         </>
       }
     >
-      <fieldset className={styles.screens}>
+      <fieldset className={styles.all}>
         <legend>{`Your other screens of ${edit.screen.size.width} × ${edit.screen.size.height}`}</legend>
         {all.map(({ id, doc: { title, pinned = [] } }) => (
           <Tick

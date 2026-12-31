@@ -26,7 +26,6 @@
   border-radius: 14px;
   background: none;
   color: var(--dim);
-  cursor: default;
   font-weight: 500;
   white-space: nowrap;
 }

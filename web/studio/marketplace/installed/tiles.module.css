@@ -25,9 +25,6 @@ small > span.inside {
 .lines {
   display: grid;
   gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .line {
@@ -46,7 +43,6 @@ small > span.inside {
   border: 1px solid transparent;
   border-radius: 9px;
   background: none;
-  cursor: default;
   text-align: left;
 }
 

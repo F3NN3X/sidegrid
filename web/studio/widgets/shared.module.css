@@ -2,9 +2,6 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
   gap: 12px 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .shared > li {
@@ -45,4 +42,5 @@
 .used {
   margin: 0;
   padding-left: 18px;
+  list-style: revert;
 }

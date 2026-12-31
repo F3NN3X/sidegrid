@@ -3,6 +3,7 @@ import type { Scene, SceneStep, Scenes } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Dialog } from "../../../ui/dialog.tsx";
 import { Dot } from "../../../ui/dot.tsx";
+import list from "../../../ui/list.module.css";
 import { MenuButton } from "../../../ui/menu.tsx";
 import { Empty, Note } from "../../../ui/note.tsx";
 import { useAround } from "../../draw/around.ts";
@@ -306,7 +307,7 @@ function Ask({ scene, on, isAgain, onRun, onClose }: AskProps) {
     <Dialog title={`Run ${scene.title} now?`} foot={foot} onClose={onClose}>
       {isAgain && <Note kind="alert">Your scenes changed, so it wasn't run. Check the steps again.</Note>}
       <p>{on === undefined ? "These steps are done for real:" : `These steps are done for real, on ${on}:`}</p>
-      <ol>
+      <ol className={list.told}>
         {scene.steps.map((step, at) => {
           const about = aboutOf(step);
           return (

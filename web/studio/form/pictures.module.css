@@ -4,6 +4,10 @@
   gap: 10px;
 }
 
+.narrow {
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+}
+
 .wide {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -21,7 +25,6 @@
   border: 0;
   background: none;
   color: var(--dim);
-  cursor: default;
 }
 
 .pictures > button > span {

@@ -10,7 +10,6 @@
   border: 1px solid var(--edge);
   border-radius: 8px;
   background: var(--field);
-  cursor: default;
   text-align: left;
   transition: border-color 0.12s;
 }

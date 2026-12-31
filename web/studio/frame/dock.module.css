@@ -36,7 +36,6 @@
   border-radius: 11px;
   background: none;
   color: var(--dim);
-  cursor: default;
   transition: background 0.12s;
   --icon: 19px;
 }

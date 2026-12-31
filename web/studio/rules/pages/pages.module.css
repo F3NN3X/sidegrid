@@ -15,12 +15,6 @@
   color: var(--dim);
 }
 
-.pages {
-  padding: 14px 8px 4px;
-  color: var(--dim);
-  font-size: 12px;
-}
-
 .space {
   flex: 1;
 }

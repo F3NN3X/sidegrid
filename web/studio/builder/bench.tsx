@@ -61,9 +61,9 @@ import { asNormal, drawnAlone, inPlaceOf, withTake } from "../pick/part/shared.t
 import { onSeen, placeNow } from "../pick/part/still.ts";
 import { type Seen, Tree } from "../pick/part/tree.tsx";
 import { useCalled, useFields } from "../pick/part/words.ts";
+import theme from "../pick/screen/wears.module.css";
 import { CalledHere } from "../pick/value/now.ts";
 import { Arrangements } from "./arrangements.tsx";
-import canvas from "./canvas.module.css";
 import { type Arranged, Canvas, Trail } from "./canvas.tsx";
 import { Carried, carry } from "./carry.tsx";
 import file from "./file.module.css";
@@ -652,13 +652,13 @@ export function Bench(props: BenchProps) {
             >
               {!widget.script && <Trail line={line} onChoose={choose} />}
               {shown && (
-                <div className={canvas.wears}>
+                <div className={theme.wears}>
                   <small>{`Every size shows “${calledOf(shown)}”`}</small>
                   <Button onClick={() => showArrangement(undefined)}>As on a card</Button>
                 </div>
               )}
               {screens.length > 0 && (
-                <div className={canvas.wears}>
+                <div className={theme.wears}>
                   <small>Preview theme</small>
                   <Choice
                     aria-label="Preview theme"

@@ -206,13 +206,6 @@
   overflow: hidden;
   pointer-events: none;
 }
-.dot {
-  flex: none;
-  width: 0.55em;
-  height: 0.55em;
-  border-radius: 50%;
-  background: var(--shape-level);
-}
 .says {
   display: -webkit-box;
   -webkit-box-orient: vertical;

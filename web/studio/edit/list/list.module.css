@@ -68,7 +68,6 @@
   border: 0;
   border-radius: 8px;
   background: none;
-  cursor: default;
   text-align: left;
 }
 
@@ -93,7 +92,6 @@
   border-radius: 6px;
   background: none;
   color: var(--dim);
-  cursor: default;
   opacity: 0;
   --icon: 15px;
 }

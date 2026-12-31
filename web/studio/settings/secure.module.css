@@ -19,6 +19,7 @@
 .never {
   margin: 4px 0 0;
   padding-left: 18px;
+  list-style: revert;
   overflow-wrap: anywhere;
 }
 

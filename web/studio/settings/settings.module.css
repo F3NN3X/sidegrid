@@ -54,6 +54,7 @@
   gap: 6px;
   margin: 0;
   padding-left: 18px;
+  list-style: revert;
 }
 
 .page {
@@ -109,8 +110,7 @@
   border-top: 1px solid var(--hair);
 }
 
-.row > small,
-.row label {
+.row > small {
   color: var(--dim);
 }
 
@@ -195,9 +195,6 @@
 .lines > ul {
   display: grid;
   gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .lines li {
@@ -225,9 +222,6 @@
 .found {
   display: grid;
   gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .found button {
@@ -238,7 +232,6 @@
   border: 1px solid var(--hair);
   border-radius: 12px;
   background: var(--tray);
-  cursor: default;
   text-align: left;
 }
 

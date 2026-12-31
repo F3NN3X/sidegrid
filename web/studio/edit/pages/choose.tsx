@@ -8,6 +8,7 @@ import { Tick } from "../../../ui/switch.tsx";
 import { Line } from "../../form/line.tsx";
 import type { Editing } from "../editing.ts";
 import { railOf } from "../pinned/items.ts";
+import ticks from "../several/like-question.module.css";
 import { listed } from "./changes.ts";
 import { choosePages } from "./grouping.ts";
 import styles from "./groups.module.css";
@@ -86,7 +87,7 @@ export function ChoosePages({ edit, page, onClose }: Props) {
           }}
         />
       </Line>
-      <fieldset className={styles.pages}>
+      <fieldset className={ticks.all}>
         <legend>{`Together with ${top.title}`}</legend>
         {pages
           .filter(({ id }) => id !== first)
@@ -104,7 +105,7 @@ export function ChoosePages({ edit, page, onClose }: Props) {
                   setChosen((now) => (target.checked ? [...now, one.id] : now.filter((id) => id !== one.id)))
                 }
               >
-                <span className={styles.name}>
+                <span className={ticks.name}>
                   {one.title}
                   {words && <small>{words}</small>}
                 </span>

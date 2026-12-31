@@ -15,9 +15,6 @@
 .list {
   display: grid;
   gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .rule {
@@ -115,7 +112,6 @@ aside .rule {
   border-radius: 8px;
   background: none;
   color: var(--dim);
-  cursor: default;
   overflow-wrap: anywhere;
   text-align: left;
 }

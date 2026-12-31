@@ -9,10 +9,8 @@
 
 .tiles {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
 }
 
 .first > span {
@@ -46,11 +44,6 @@
   align-items: center;
   gap: 8px 14px;
   padding: 14px 16px;
-}
-
-.tiles {
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 8px;
 }
 
 .tiles > li {

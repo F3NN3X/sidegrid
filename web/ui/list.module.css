@@ -1,3 +1,9 @@
+.head {
+  padding: 14px 8px 4px;
+  color: var(--dim);
+  font-size: 12px;
+}
+
 .entry {
   display: flex;
   flex: none;
@@ -9,7 +15,6 @@
   border: 0;
   border-radius: 8px;
   background: none;
-  cursor: default;
   text-align: left;
 }
 
@@ -41,4 +46,11 @@
 .entry > small {
   color: var(--dim);
   font-variant-numeric: tabular-nums;
+}
+
+/* One in the middle of a text, as the browser has them: with dots or numbers. */
+.told {
+  margin: revert;
+  padding: revert;
+  list-style: revert;
 }

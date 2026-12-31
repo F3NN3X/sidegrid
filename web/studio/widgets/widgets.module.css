@@ -10,39 +10,12 @@
   gap: 8px;
 }
 
-.head {
-  padding: 14px 8px 4px;
-  color: var(--dim);
-  font-size: 12px;
-}
-
-.wears {
-  display: flex;
-  flex: 0 1 auto;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  color: var(--dim);
-}
-
-.wears > small {
-  flex: none;
-}
-
-.wears > span {
-  min-width: 90px;
-  max-width: 220px;
-}
-
 .broken,
 .values,
 .places {
   display: grid;
   gap: 8px;
   width: 100%;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .broken > li,
@@ -119,9 +92,6 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .pages button {
@@ -134,7 +104,6 @@
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--key);
-  cursor: default;
   text-align: left;
 }
 

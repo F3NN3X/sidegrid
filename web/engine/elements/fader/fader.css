@@ -7,9 +7,6 @@
   min-width: 44px;
   min-height: 88px;
 }
-.col > .fader[style*="flex"] {
-  min-height: 88px;
-}
 .fader > .slide {
   position: relative;
   flex: 1;

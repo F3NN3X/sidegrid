@@ -13,7 +13,6 @@
   border: 0;
   background: none;
   color: var(--dim);
-  cursor: default;
 }
 
 .buttons > button:hover {

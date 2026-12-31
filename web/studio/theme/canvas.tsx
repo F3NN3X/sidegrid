@@ -2,6 +2,7 @@ import { type CSSProperties, type ReactNode, useCallback, useLayoutEffect, useRe
 import type { Drawn } from "../../engine/source.ts";
 import type { Page } from "../../formats/types.ts";
 import { Drawing } from "../draw/drawing.tsx";
+import edge from "../draw/edge.module.css";
 import styles from "./canvas.module.css";
 import { cardOf, firstOf, PARTS, type PartName, partAt, partOf } from "./parts.ts";
 
@@ -80,14 +81,14 @@ export function Canvas({ name, drawn, page, part, onPart, children }: Props) {
   return (
     <div ref={box} className={styles.canvas}>
       {k > 0 && (
-        <div ref={frame} className={styles.frame} style={size}>
-          <p className={styles.plate}>
+        <div ref={frame} className={`${edge.edge} ${styles.frame}`} style={size}>
+          <p className={edge.plate}>
             <span>{page.title}</span>
             <span>{`${width} × ${height}`}</span>
           </p>
           <Drawing name={name} drawn={drawn} page={page.id} />
           <div
-            className={styles.over}
+            className={edge.over}
             onPointerMove={(event) => {
               const node = found(event);
               const next = node && { part: partOf(node), at: placeOf(node) };
