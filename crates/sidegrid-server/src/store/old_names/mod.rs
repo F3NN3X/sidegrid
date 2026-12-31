@@ -96,8 +96,7 @@ const GONE: [(&str, &[&str]); 3] = [
     ),
     ("format", &["Blocks", "Heat", "Rings"]),
 ];
-/// So many rows of a list are drawn, and there are so many rings.
-const MOST_ROWS: f64 = 100.0;
+/// There are so many rings.
 const MOST_RINGS: usize = 4;
 
 /// Whether anything was old.
@@ -172,13 +171,6 @@ fn without_gone(what: &str, node: &mut Node) -> bool {
         "Rings" => match node.field("roles") {
             Some(Node::List(roles)) if roles.len() > MOST_RINGS => {
                 roles.truncate(MOST_RINGS);
-                true
-            }
-            _ => false,
-        },
-        "Repeat" | "Table" => match node.field("limit") {
-            Some(Node::Plain(limit)) if limit.parse().is_ok_and(|n: f64| n > MOST_ROWS) => {
-                *limit = MOST_ROWS.to_string();
                 true
             }
             _ => false,
@@ -356,14 +348,12 @@ mod tests {
         );
     }
 
-    /// What each element had that did nothing, and no more than that: the widget is as good as before.
+    /// What each element had that did nothing, and no more than that, such as how many rows a list has: the widget is as good as before.
     /// Good test, it found this: the clean-up of old files took away a setting that was new.
     #[test]
     fn a_widget_from_an_earlier_beta_loses_what_did_nothing_and_is_drawn() {
         let folder = Folder::new("gone");
-        let widget = |[video, only, still, size, state, format, more]: [&str; 7],
-                      limit: u32,
-                      dim: &str| {
+        let widget = |[video, only, still, size, state, format, more]: [&str; 7], dim: &str| {
             format!(
                 r##"{{"format":1,"title":"Own","icon":"home","backdrop":{{"image":"media.cover"{video}}},
                     "settings":[{{"type":"action","id":"tap","title":"A","default":{{"do":"{dim}","with":{{"value":5}}}}}}],
@@ -372,7 +362,7 @@ mod tests {
                         {{"blocks":"cpu.load"{size}{state}{format}}},
                         {{"swatch":"#ff0000","size":"M"{state}}},
                         {{"rings":["cpu.load"],"roles":["lit","series-2","series-3","series-4"{more}]{size}{format}}},
-                        {{"repeat":"drives","as":{{"text":"b"}},"limit":{limit}}},
+                        {{"repeat":"drives","as":{{"text":"b"}},"limit":300}},
                         {{"fader":"screen.brightness","do":"{dim}"}}]}}}}"##
             )
         };
@@ -386,10 +376,9 @@ mod tests {
                 r#","format":"2""#,
                 r#","series-5","series-6""#,
             ],
-            200,
             "screen.dim",
         );
-        let now = widget([""; 7], 100, "screen.brightness");
+        let now = widget([""; 7], "screen.brightness");
         let file = "mine/widgets/own/widget.json";
         folder.put(file, &old);
         let store = Store::open(&folder.0, "2");
