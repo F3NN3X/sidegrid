@@ -4,6 +4,16 @@
 
 - Studio now tells you when Sidegrid can't do its work as usual, such as when another program is using a file, the disk is full or a restore didn't finish. A card in a corner says what happened and what you can do, and Settings says it too. Before, only the server knew.
 - Settings lists the files that Sidegrid couldn't use and moved out of the way: why, and where they are now.
+- A pinned widget keeps its changes when you clear its title. The screen couldn't be saved then.
+- Pinning a card that has a swipe works, and so does copying pinned items with a button that opens a page the other screen doesn't have. The swipe or that action is left out, as Studio says. Both were refused before.
+- A list in your own widget shows up to 500 rows, as you chose. Sidegrid set it back to 100 at each start.
+- A strip of blocks no longer gets more and more boxes when you change its card.
+- A device that gets no pairing code, for example because too many asked for one, says why. The page stayed empty.
+- When you share a theme, two of its pictures can no longer get the same name. One of them was lost then.
+- A backup made while the list of your packages can't be read no longer counts as complete, so older good backups stay. Putting a backup back also repairs a damaged list of what you sent to Themely.
+- Calendar: a yearly appointment on a day of every month shows in each month, and a place or title with a backslash, such as `C:\new`, is no longer broken into two lines.
+- Scripts and effects on a page that stays open for days no longer stop after three short failures that had nothing to do with each other.
+- For makers of packages: the check finds animated pictures that are called .jpg, and suggests the right field for a misspelled one in a list.
 
 ## 2026.1230.5, 30 December 2026
 
