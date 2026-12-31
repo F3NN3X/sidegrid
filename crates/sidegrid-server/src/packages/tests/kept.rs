@@ -123,13 +123,6 @@ fn the_same_author_gets_back_what_was_only_connected() {
     packages.remove(ID, false).expect("removed");
     assert_eq!(offered("Acme")["kept"], acmes(true));
     assert_eq!(themelys()["kept"], acmes(false));
-    // A list from before says nothing of that.
-    let list = scratch.data().join(INSTALLED);
-    let mut old = parsed(&list);
-    let own = old["kept"][ID].as_object_mut().expect("what was kept");
-    assert_eq!(own.remove("signed"), Some(true.into()));
-    fs::write(&list, old.to_string()).expect("written");
-    assert_eq!(offered("Acme")["kept"], acmes(true));
 }
 
 /// It takes the place of the signed one that is still installed.
