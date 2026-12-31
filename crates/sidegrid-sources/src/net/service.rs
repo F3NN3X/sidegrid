@@ -4,7 +4,7 @@ use super::plain::{ELSEWHERE, NOT_VALID};
 use super::range::Wanted;
 use super::{
     Fail, Held, Left, Net, Pace, Reach, TIMEOUT, TOO_LARGE, Turn, asked_to_wait, not_allowed,
-    not_sent, read,
+    not_sent, packed, read,
 };
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
@@ -64,6 +64,8 @@ pub struct Ask<'a> {
     pub takes_any: bool,
     /// Only this part of it. A server may give all of it instead.
     pub part: Option<Wanted>,
+    /// The host may pack the answer with gzip. Only for [`Net::service`], and not with `takes_any`: nothing else unpacks.
+    pub packed: bool,
 }
 
 impl Ask<'_> {
@@ -84,6 +86,7 @@ impl Ask<'_> {
             longest: None,
             takes_any: false,
             part: None,
+            packed: false,
         }
     }
 
@@ -164,7 +167,13 @@ impl Net {
                     _ => (Vec::new(), false),
                 }
             } else {
-                (read(&mut response, ask.largest).await?, true)
+                let mut body = read(&mut response, ask.largest).await?;
+                if ask.packed {
+                    let encoding = headers.get_all("content-encoding");
+                    let encoding: Vec<_> = encoding.iter().cloned().collect();
+                    body = packed::unpacked(body, &encoding, ask.largest).await?;
+                }
+                (body, true)
             };
             Ok(Said {
                 status,
@@ -241,6 +250,9 @@ impl Net {
         if let Some(meant) = ask.url.host_str().filter(|_| self.instead.is_some()) {
             // The stand-in is asked for every host, and hears which one was meant.
             request = request.header("X-Meant", meant);
+        }
+        if ask.packed {
+            request = request.header("Accept-Encoding", "gzip");
         }
         if let Some(part) = ask.part {
             request = request.header("Range", part.header());

@@ -258,6 +258,32 @@ async fn a_packed_answer_is_read_and_held_to_the_same_limit() {
     );
 }
 
+#[tokio::test]
+async fn a_service_reads_a_packed_answer_only_when_it_asked_for_one() {
+    let net = Net::relaxed();
+    let empty = reply("401 Unauthorized", "Content-Encoding: gzip\r\n", "");
+    let (url, seen) = serve(vec![
+        packed_reply("", &packed(b"hello")),
+        empty.into_bytes(),
+        reply("200 OK", "", "hello").into_bytes(),
+    ])
+    .await;
+    let get = async |packed: bool| {
+        let ask = Ask {
+            packed,
+            ..ask(url.as_str(), &[])
+        };
+        let said = net.service(&ask).await.expect("an answer");
+        (said.status, said.body)
+    };
+    assert_eq!(get(true).await, (200, b"hello".to_vec()));
+    assert_eq!(get(true).await, (401, Vec::new()));
+    assert_eq!(get(false).await, (200, b"hello".to_vec()));
+    let seen = seen.lock().unwrap();
+    assert!(seen[0].contains("accept-encoding: gzip"), "{}", seen[0]);
+    assert!(!seen[2].contains("accept-encoding"), "{}", seen[2]);
+}
+
 #[test]
 fn the_rule_about_redirects() {
     let url = |s: &str| Url::parse(s).unwrap();
