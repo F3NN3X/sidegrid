@@ -121,6 +121,13 @@ fn only_a_picture_that_a_screen_names_is_fetched_and_the_last_good_one_stays() {
         assert_eq!(got.header("set-cookie"), None);
     }
     assert_eq!(internet.count("/back.png?a=1&b=2"), 1);
+    let tag = get(back).header("etag").expect("a tag").to_string();
+    let had = || {
+        let with = [("Authorization", key.as_str()), ("If-None-Match", &tag)];
+        studio.server.ask("GET", &path(back), &with, b"")
+    };
+    let again = had();
+    assert_eq!((again.status, again.body), (304, Vec::new()));
     let asked = internet.asked().remove(0);
     for header in [
         "authorization",
@@ -192,4 +199,13 @@ fn only_a_picture_that_a_screen_names_is_fetched_and_the_last_good_one_stays() {
             .header("if-none-match")
             .is_some()
     );
+
+    // Off the screen it is refused, also to a display that has it.
+    let desk = "/api/files/screens/desk";
+    let found = studio.server.as_app("GET", desk, &[], b"");
+    let from = [("If-Match", found.header("etag").expect("a version"))];
+    let without = screen(other, card, page).to_string();
+    let saved = studio.server.as_app("PUT", desk, &from, without.as_bytes());
+    assert_eq!(saved.status, 200);
+    assert_eq!(had().status, 403);
 }
