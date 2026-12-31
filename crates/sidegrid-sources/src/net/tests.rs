@@ -1,6 +1,9 @@
 //! The way out against a stand-in server on this PC (the only thing a test may reach), and the rules about addresses.
 use super::service::Ask;
 use super::*;
+use flate2::Compression;
+use flate2::write::GzEncoder;
+use std::io::Write;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 
@@ -13,7 +16,10 @@ pub(super) fn ask<'a>(url: &str, headers: &'a [(&'a str, &'a str)]) -> Ask<'a> {
 }
 
 /// Answers each request with the next of `answers` (a whole response each); the requests it got come back as text.
-pub(super) async fn serve(answers: Vec<String>) -> (Url, Arc<Mutex<Vec<String>>>) {
+pub(super) async fn serve<A>(answers: Vec<A>) -> (Url, Arc<Mutex<Vec<String>>>)
+where
+    A: AsRef<[u8]> + Send + 'static,
+{
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = Url::parse(&format!(
         "http://127.0.0.1:{}/",
@@ -30,7 +36,7 @@ pub(super) async fn serve(answers: Vec<String>) -> (Url, Arc<Mutex<Vec<String>>>
             kept.lock()
                 .unwrap()
                 .push(String::from_utf8_lossy(&buffer[..n]).to_lowercase());
-            let _ = stream.write_all(answer.as_bytes()).await;
+            let _ = stream.write_all(answer.as_ref()).await;
         }
     });
     (url, seen)
@@ -41,6 +47,21 @@ pub(super) fn reply(status: &str, headers: &str, body: &str) -> String {
         "HTTP/1.1 {status}\r\n{headers}Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
         body.len()
     )
+}
+
+fn packed(text: &[u8]) -> Vec<u8> {
+    let mut all = GzEncoder::new(Vec::new(), Compression::default());
+    all.write_all(text).unwrap();
+    all.finish().unwrap()
+}
+
+/// A `reply` with a packed body.
+fn packed_reply(headers: &str, body: &[u8]) -> Vec<u8> {
+    let head = format!(
+        "HTTP/1.1 200 OK\r\n{headers}Content-Encoding: gzip\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        body.len()
+    );
+    [head.as_bytes(), body].concat()
 }
 
 #[test]
@@ -188,6 +209,52 @@ async fn a_kept_copy_is_confirmed_by_the_host_and_too_large_an_answer_is_refused
             .await
             .unwrap_err(),
         Fail::Error("the answer is too large".into())
+    );
+}
+
+#[tokio::test]
+async fn a_packed_answer_is_read_and_held_to_the_same_limit() {
+    let net = Net::relaxed();
+    let whole = packed(b"hello");
+    let (url, seen) = serve(vec![
+        packed_reply("ETag: \"v1-gzip\"\r\n", &whole),
+        reply("304 Not Modified", "", "").into_bytes(),
+        packed_reply("", &packed(&[0; 100_000])),
+        packed_reply("", &whole[..whole.len() - 4]),
+        packed_reply("", &[&whole[..], &whole, b"\n"].concat()),
+        reply("200 OK", "Content-Encoding: utf-8\r\n", "hello").into_bytes(),
+    ])
+    .await;
+    let get = async |path: &str, known: Option<&Validators>| {
+        let url = url.join(path).unwrap();
+        net.get(&url, Reach::Typed, "text/calendar", known, 1000)
+            .await
+    };
+    let Ok(Answer::New(got)) = get("/a", None).await else {
+        panic!("a new answer")
+    };
+    assert_eq!(got.body, b"hello");
+    assert!(get("/a", Some(&got.validators)).await.is_ok());
+    assert_eq!(
+        get("/bomb", None).await.unwrap_err(),
+        Fail::Error(TOO_LARGE.into())
+    );
+    assert_eq!(
+        get("/cut", None).await.unwrap_err(),
+        Fail::Error("the request failed".into())
+    );
+    for (path, text) in [("/two", "hellohello"), ("/plain", "hello")] {
+        let Ok(Answer::New(got)) = get(path, None).await else {
+            panic!("a new answer")
+        };
+        assert_eq!(got.body, text.as_bytes(), "{path}");
+    }
+    let seen = seen.lock().unwrap();
+    assert!(seen[0].contains("accept-encoding: gzip"), "{}", seen[0]);
+    assert!(
+        seen[1].contains("if-none-match: \"v1-gzip\", \"v1\""),
+        "{}",
+        seen[1]
     );
 }
 

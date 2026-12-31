@@ -22,6 +22,7 @@ mod frames;
 pub mod live;
 pub(crate) mod near;
 pub mod pace;
+mod packed;
 mod plain;
 pub mod range;
 pub mod service;
@@ -560,12 +561,17 @@ impl Net {
     ) -> Result<Answer, (Fail, Held)> {
         let failed = |why: &str| (Fail::Error(why.to_string()), Held::default());
         let mut target = self.target(url);
+        // Pictures are packed already.
+        let takes_packed = !accept.starts_with("image/");
         for hop in 0..=REDIRECTS {
             self.allow(&target, reach).await.map_err(not_allowed)?;
             let mut request = self.client.get(target.clone()).header("Accept", accept);
+            if takes_packed {
+                request = request.header("Accept-Encoding", "gzip");
+            }
             if let Some(known) = known {
                 if let Some(etag) = &known.etag {
-                    request = request.header("If-None-Match", etag);
+                    request = request.header("If-None-Match", packed::known_tags(etag));
                 }
                 if let Some(modified) = &known.modified {
                     request = request.header("If-Modified-Since", modified);
@@ -606,7 +612,12 @@ impl Net {
                 etag: header("etag"),
                 modified: header("last-modified"),
             };
-            let body = read(&mut response, largest).await?;
+            let encoding = response.headers().get_all("content-encoding");
+            let encoding: Vec<_> = encoding.iter().cloned().collect();
+            let mut body = read(&mut response, largest).await?;
+            if takes_packed {
+                body = packed::unpacked(body, &encoding, largest).await?;
+            }
             return Ok(Answer::New(Got {
                 body,
                 validators,
