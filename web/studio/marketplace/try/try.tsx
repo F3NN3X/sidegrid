@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import type { Size } from "../../../engine/grid/place.ts";
 import type { Source } from "../../../engine/source.ts";
 import type { Theme, Widget, WireMarketPackage, WireMarketTry } from "../../../formats/types.ts";
@@ -11,6 +11,7 @@ import { type Around, useAround } from "../../draw/around.ts";
 import { clashes, colorsOf } from "../../draw/behind.ts";
 import { Drawing } from "../../draw/drawing.tsx";
 import { type AsDisplay, useDrawn } from "../../draw/drawn.ts";
+import { useMeasured } from "../../draw/measured.ts";
 import { triedSourceOf } from "../../draw/source.ts";
 import { isKey } from "../../frame/keys/list.ts";
 import { TEXTS, useKeys } from "../../frame/keys.ts";
@@ -200,13 +201,7 @@ function useExamples(live: Source, { known }: Around, isWanted: boolean): Source
 /** As large as it is, or as there is room for. */
 function Fitted({ size: { width, height }, children }: { size: Size; children: React.ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
-  const [room, setRoom] = useState<Size>();
-  useLayoutEffect(() => {
-    const node = box.current as HTMLDivElement;
-    const observer = new ResizeObserver(() => setRoom({ width: node.clientWidth, height: node.clientHeight }));
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
+  const room = useMeasured(box);
   const k = room && Math.max(0.05, Math.min(1, room.width / width, room.height / height));
   return (
     <div className={styles.stand}>

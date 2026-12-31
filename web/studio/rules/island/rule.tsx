@@ -14,7 +14,7 @@ import { Line } from "../../form/line.tsx";
 import { GONE } from "../../form/settings.ts";
 import { ActionChooser } from "../../pick/action/action.tsx";
 import { wrongIn } from "../../pick/braces.ts";
-import { type Change, ConditionChooser } from "../../pick/condition/condition.tsx";
+import { ConditionChooser, useNeeded } from "../../pick/condition/condition.tsx";
 import { IconChoice } from "../../pick/icon/icon.tsx";
 import { ValueButton } from "../../pick/value/button.tsx";
 import { isMoment } from "../alerts/asks.ts";
@@ -118,20 +118,8 @@ export function RuleEditor({ rule, name, onRule, onLooked }: RuleProps) {
 
 type Part = Pick<RuleProps, "rule" | "onRule">;
 
-/** A rule always has a condition: taken away, it stays in the file until there is another one. */
 function When({ rule, onRule }: Part) {
-  const [isAway, setAway] = useState(false);
-  const set = (next: Change, how?: How) => {
-    if (!isAway && next(rule.when) === undefined) return setAway(true);
-    setAway(false);
-    onRule(
-      (now) => {
-        const when = next(isAway ? undefined : now.when);
-        return when === GONE || when === undefined ? undefined : setWhen(when)(now);
-      },
-      how && { ...how, as: how.as && `when ${how.as}` },
-    );
-  };
+  const { isAway, set, keep } = useNeeded(rule, onRule, (now, when) => setWhen(when)(now));
   return (
     <Line isTall label="When">
       <NotOfDisplay>
@@ -143,7 +131,7 @@ function When({ rule, onRule }: Part) {
           onChange={set}
         />
       </NotOfDisplay>
-      {isAway && <Button onClick={() => setAway(false)}>Keep current value</Button>}
+      {isAway && <Button onClick={keep}>Keep current value</Button>}
     </Line>
   );
 }

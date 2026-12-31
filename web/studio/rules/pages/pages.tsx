@@ -3,7 +3,7 @@ import type { Screen } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Entry, Head } from "../../../ui/list.tsx";
 import type { MenuItem } from "../../../ui/menu.tsx";
-import { Empty, Note } from "../../../ui/note.tsx";
+import { Note } from "../../../ui/note.tsx";
 import { useAround } from "../../draw/around.ts";
 import { type AsDisplay, useDrawn } from "../../draw/drawn.ts";
 import { lastOpen, type OwnScreen, ownOf } from "../../draw/own.ts";
@@ -15,10 +15,9 @@ import { useFile } from "../../files/use.ts";
 import { go, replace } from "../../frame/address.ts";
 import { Layout } from "../../frame/layout.tsx";
 import type { SectionProps } from "../../frame/sections.ts";
-import { InTop, Top } from "../../frame/top.tsx";
-import { Waiting } from "../../frame/waiting.tsx";
+import { InTop } from "../../frame/top.tsx";
 import { Rules } from "../../pick/rules/rules.tsx";
-import { Tabs } from "../tabs.tsx";
+import { Instead, Tabs } from "../tabs.tsx";
 import { UndoButtons, useUndo } from "../undo.tsx";
 import styles from "./pages.module.css";
 
@@ -34,30 +33,12 @@ export function PagesTab({ rest: [id, page] }: SectionProps) {
     if (last) replace("rules", "pages", last[0]);
   }, [id, screens]);
   if (screens && id) return <Opened key={id} id={id} asked={page} screens={screens} />;
-  if (screens?.length !== 0) return <Instead />;
+  if (screens?.length !== 0) return <Instead on="pages" />;
   return (
-    <Instead title="No screens yet">
+    <Instead on="pages" title="No screens yet">
       <p>Create a screen first. Rules can then switch pages automatically.</p>
       <Button onClick={() => go("screens")}>Go to Screens</Button>
     </Instead>
-  );
-}
-
-/** Instead of the rules, with a title. Without one they are on their way. */
-function Instead({ title, children }: { title?: string; children?: React.ReactNode }) {
-  return (
-    <>
-      <Top title="Rules" />
-      <Layout list={<Tabs on="pages" />}>
-        {title ? (
-          <Empty icon="rules" title={title}>
-            {children}
-          </Empty>
-        ) : (
-          <Waiting />
-        )}
-      </Layout>
-    </>
   );
 }
 
@@ -66,9 +47,14 @@ function Opened({ id, asked, screens }: { id: string; asked: string | undefined;
   const { doc: screen, is, why } = state;
   const drawn = useDrawn(screen, USUAL);
   useUndo(file, state);
-  if (is === "missing") return <Instead title="Screen unavailable" />;
-  if (is === "broken") return <Instead title="This screen can't be opened">{why && <p>{why}</p>}</Instead>;
-  if (!screen || !drawn) return <Instead />;
+  if (is === "missing") return <Instead on="pages" title="Screen unavailable" />;
+  if (is === "broken")
+    return (
+      <Instead on="pages" title="This screen can't be opened">
+        {why && <p>{why}</p>}
+      </Instead>
+    );
+  if (!screen || !drawn) return <Instead on="pages" />;
   const page = screen.pages.find((one) => one.id === asked);
   const { rules = [] } = screen;
   const count = (of: string) => rules.filter((rule) => rule.page === of).length;

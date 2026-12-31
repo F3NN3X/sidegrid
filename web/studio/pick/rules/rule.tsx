@@ -1,4 +1,4 @@
-import { type PointerEvent, useState } from "react";
+import type { PointerEvent } from "react";
 import type { Rule, Screen, WireRules, WireRulesDisplay } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Dot } from "../../../ui/dot.tsx";
@@ -10,8 +10,7 @@ import type { Doc, How, State } from "../../files/document.ts";
 import { put } from "../../files/fields.ts";
 import { Line } from "../../form/line.tsx";
 import { type Drawn, Pictures } from "../../form/pictures.tsx";
-import { GONE } from "../../form/settings.ts";
-import { type Change, ConditionChooser, useTell } from "../condition/condition.tsx";
+import { ConditionChooser, useNeeded, useTell } from "../condition/condition.tsx";
 import { inWords } from "../condition/sentence.ts";
 import { useWritten } from "../value/written.ts";
 import { onRule } from "./changes.ts";
@@ -165,20 +164,8 @@ export function RuleCard(props: Props) {
 
 type OnRule = (next: (rule: Rule) => Rule | undefined, how?: How) => void;
 
-/** A rule always has a condition: taken away, it stays in the file until there is another one. */
 function When({ rule, onChange }: { rule: Rule; onChange: OnRule }) {
-  const [isAway, setAway] = useState(false);
-  const set = (next: Change, how?: How) => {
-    if (!isAway && next(rule.when) === undefined) return setAway(true);
-    setAway(false);
-    onChange(
-      (now) => {
-        const when = next(isAway ? undefined : now.when);
-        return when === GONE || when === undefined ? undefined : { ...now, when };
-      },
-      how && { ...how, as: how.as && `when ${how.as}` },
-    );
-  };
+  const { isAway, set, keep } = useNeeded(rule, onChange);
   return (
     <Line isTall label="When">
       <ConditionChooser
@@ -187,7 +174,7 @@ function When({ rule, onChange }: { rule: Rule; onChange: OnRule }) {
         isPart
         onChange={set}
       />
-      {isAway && <Button onClick={() => setAway(false)}>Keep current value</Button>}
+      {isAway && <Button onClick={keep}>Keep current value</Button>}
     </Line>
   );
 }

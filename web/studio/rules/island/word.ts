@@ -2,18 +2,10 @@
 import type { Island, IslandRule, WireRules, WireRulesDisplay } from "../../../formats/types.ts";
 import type { State as Color } from "../../../ui/dot.tsx";
 import { same } from "../../files/parts.ts";
+import type { Word as OfPage, One } from "../../pick/rules/word.ts";
 import { isMoment } from "../alerts/asks.ts";
 
-interface One {
-  color: Color;
-  words: string;
-  isShown?: boolean;
-}
-export interface Word {
-  color: Color;
-  /** One for each display, when they differ. */
-  words: string[];
-  isShown?: boolean;
+export interface Word extends OfPage {
   /** Nobody says one of its values, which Data sources can change. */
   lacks?: true;
 }

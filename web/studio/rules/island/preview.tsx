@@ -1,13 +1,4 @@
-import {
-  type ComponentProps,
-  type CSSProperties,
-  type RefObject,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { type ComponentProps, type CSSProperties, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import type { Source } from "../../../engine/source.ts";
 import type { Alert, Island, IslandRule, Page, Screen, WireText } from "../../../formats/types.ts";
 import { Choice } from "../../../ui/choice.tsx";
@@ -15,6 +6,7 @@ import { Segments } from "../../../ui/segments.tsx";
 import { useAround } from "../../draw/around.ts";
 import { Drawing } from "../../draw/drawing.tsx";
 import { type AsDisplay, useDrawn } from "../../draw/drawn.ts";
+import { useMeasured } from "../../draw/measured.ts";
 import { sourceOf } from "../../draw/source.ts";
 import { put } from "../../files/fields.ts";
 import { useFormAround, useRead } from "../../form/around.tsx";
@@ -116,13 +108,7 @@ interface Props {
 export function Preview(props: Props) {
   const { name, screen, page, island, looked, onLooked, isTrue, alert = SAMPLE, picture } = props;
   const box = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
-  useLayoutEffect(() => {
-    const node = box.current as HTMLDivElement;
-    const observer = new ResizeObserver(() => setWidth(node.clientWidth));
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
+  const width = useMeasured(box)?.width ?? 0;
   const { rules = [] } = island;
   const rule = looked.at === "rule" ? (rules.find(({ id }) => id === looked.rule) ?? rules[0]) : undefined;
   const at = looked.at === "rule" && !rule ? "idle" : looked.at;

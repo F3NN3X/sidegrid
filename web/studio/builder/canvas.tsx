@@ -17,6 +17,7 @@ import type { Card, Widget } from "../../formats/types.ts";
 import { Segments } from "../../ui/segments.tsx";
 import { Drawing } from "../draw/drawing.tsx";
 import { type AsDisplay, useDrawn } from "../draw/drawn.ts";
+import { useMeasured } from "../draw/measured.ts";
 import { oneCard } from "../draw/one.ts";
 import { grown, largeOf, STEPS, sizesOf } from "../draw/sizes.ts";
 import { useFormAround } from "../form/around.tsx";
@@ -343,16 +344,8 @@ export function Canvas({ onSeen, isIdle, before, children, ...view }: Props) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: a number for each of these.
   const round = useMemo(() => ++tried.current, [still, stillCard, seat.worn]);
   const box = useRef<HTMLDivElement>(null);
-  const [room, setRoom] = useState<Size>();
+  const room = useMeasured(box);
   const [which, setWhich] = useState<Which>("page");
-  useLayoutEffect(() => {
-    const node = box.current as HTMLElement;
-    const look = () => setRoom({ width: node.clientWidth, height: node.clientHeight });
-    look();
-    const observer = new ResizeObserver(look);
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
   const { width, height, on } = seat;
   const all = useMemo(() => {
     const page = { width, height };
