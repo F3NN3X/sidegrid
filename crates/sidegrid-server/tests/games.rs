@@ -7,8 +7,7 @@ use serde_json::{Value, json};
 use sidegrid_formats::{Kind, create};
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
-use support::{PATIENCE, Page, Server, code, command, told};
+use support::{Page, Server, answered, command, own_folder, put, told, until};
 
 fn made_up(root: &Path) -> PathBuf {
     let shops = root.join("made-up shops");
@@ -40,65 +39,43 @@ fn made_up(root: &Path) -> PathBuf {
     shops
 }
 
+/// A server that finds the made-up games, and where their shops are.
+fn started(name: &str) -> (Server, PathBuf) {
+    let root = own_folder(name);
+    let _ = std::fs::remove_dir_all(&root);
+    let shops = made_up(&root);
+    let mut own = command(&root);
+    own.env("SIDEGRID_GAMES", &shops)
+        .env("SIDEGRID_SOURCES", "games");
+    (Server::by(root, own), shops)
+}
+
 fn screen(server: &Server, name: &str, widget: &str) -> String {
     let card = json!({ "id": "a", "widget": widget, "at": [0, 0, 4, 2] });
     screen_with(server, name, &json!([card]))
 }
 
-fn screen_with(server: &Server, name: &str, cards: &Value) -> String {
+pub(crate) fn screen_with(server: &Server, name: &str, cards: &Value) -> String {
     let doc = json!({
         "format": 1, "title": name, "size": { "width": 800, "height": 480 }, "grid": { "columns": 4, "rows": 2 },
         "theme": "sidegrid/classic",
         "pages": [{ "id": "one", "title": "One", "cards": cards }]
     });
-    let (path, new) = (
-        format!("/api/files/screens/{name}"),
-        [("If-None-Match", "*")],
-    );
-    let done = server.as_app("PUT", &path, &new, doc.to_string().as_bytes());
-    assert_eq!(done.status, 201, "{}", String::from_utf8_lossy(&done.body));
-    let (typed, secret) = server.wait();
+    put(server, &format!("/api/files/screens/{name}"), &doc);
     let more = json!({ "title": name, "screen": format!("mine/{name}") });
-    assert_eq!(server.let_in("displays", &typed, &more).status, 201);
-    let paired = told(&server.fetch(&secret));
-    format!("Bearer {}", paired["key"].as_str().expect("a key"))
+    format!("Bearer {}", server.pair_with("displays", &more))
 }
 
 fn allow(server: &Server, safety: Value) {
     let doc = json!({
         "format": 1, "safety": safety, "games": { "own": [{ "id": "mine", "title": "My game", "program": "gone" }] }
     });
-    let read = server.as_app("GET", "/api/files/settings", &[], b"");
-    let version = read.header("etag").map(str::to_string);
-    let from = match &version {
-        Some(version) => ("If-Match", version.as_str()),
-        None => ("If-None-Match", "*"),
-    };
-    let body = doc.to_string();
-    let done = server.as_app("PUT", "/api/files/settings", &[from], body.as_bytes());
-    assert!(done.status < 300, "{}", String::from_utf8_lossy(&done.body));
-}
-
-fn until<T>(what: &str, mut look: impl FnMut() -> Option<T>) -> T {
-    let began = Instant::now();
-    loop {
-        if let Some(found) = look() {
-            return found;
-        }
-        assert!(began.elapsed() < PATIENCE, "{what}");
-        std::thread::sleep(Duration::from_millis(20));
-    }
+    put(server, "/api/files/settings", &doc);
 }
 
 #[test]
 fn a_display_starts_a_game_that_is_here_and_nothing_else() {
-    let root = std::env::temp_dir().join(format!("sidegrid-games-server-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&root);
-    let shops = made_up(&root);
-    let mut own = command(&root);
-    own.env("SIDEGRID_GAMES", &shops)
-        .env("SIDEGRID_SOURCES", "games");
-    let server = Server::by(root, own);
+    let (server, shops) = started("games-server");
     let (wall, other) = (
         screen(&server, "wall", "sidegrid/games"),
         screen(&server, "other", "sidegrid/clock"),
@@ -106,12 +83,7 @@ fn a_display_starts_a_game_that_is_here_and_nothing_else() {
     let send = |key: &str, body: Value| {
         let headers = [("Authorization", key)];
         let done = server.ask("POST", "/api/do", &headers, body.to_string().as_bytes());
-        let why = if done.status < 400 {
-            String::new()
-        } else {
-            code(&done)
-        };
-        (done.status, why)
+        answered(&done)
     };
     let press = |key: &str, id: &str| {
         send(
@@ -263,13 +235,7 @@ fn install(server: &Server, folder: &Path) {
 /// The widgets of a package that try it, each in another way. All of them are on a screen with a wall of games, which may start any.
 #[test]
 fn nothing_of_a_package_starts_a_game() {
-    let root = std::env::temp_dir().join(format!("sidegrid-games-package-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&root);
-    let shops = made_up(&root);
-    let mut own = command(&root);
-    own.env("SIDEGRID_GAMES", &shops)
-        .env("SIDEGRID_SOURCES", "games");
-    let server = Server::by(root, own);
+    let (server, shops) = started("games-package");
     allow(&server, json!({ "commands": true, "games": true }));
 
     let made = shops.with_file_name("made packages");
@@ -406,13 +372,7 @@ fn nothing_of_a_package_starts_a_game() {
 /// A button can show another screen first and start a game then. It is the one that was chosen for it, and of the card that was touched.
 #[test]
 fn a_game_that_follows_another_screen_is_the_one_that_was_chosen() {
-    let root = std::env::temp_dir().join(format!("sidegrid-games-later-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&root);
-    let shops = made_up(&root);
-    let mut own = command(&root);
-    own.env("SIDEGRID_GAMES", &shops)
-        .env("SIDEGRID_SOURCES", "games");
-    let server = Server::by(root, own);
+    let (server, _) = started("games-later");
     allow(&server, json!({ "commands": true, "games": true }));
     screen(&server, "other", "sidegrid/clock");
     let on = json!({ "screen": "mine/other" });
@@ -441,13 +401,7 @@ fn a_game_that_follows_another_screen_is_the_one_that_was_chosen() {
 /// and beside a wall that may start any game. On the same screen of the user's own it starts the game.
 #[test]
 fn a_key_on_the_screen_of_a_package_starts_no_game_after_another_screen() {
-    let root = std::env::temp_dir().join(format!("sidegrid-games-rail-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&root);
-    let shops = made_up(&root);
-    let mut own = command(&root);
-    own.env("SIDEGRID_GAMES", &shops)
-        .env("SIDEGRID_SOURCES", "games");
-    let server = Server::by(root, own);
+    let (server, shops) = started("games-rail");
     allow(&server, json!({ "commands": true, "games": true }));
     let start = json!({ "do": "games.start", "with": { "game": "steam-10" } });
     let doc = |next: &str| {
@@ -472,18 +426,13 @@ fn a_key_on_the_screen_of_a_package_starts_no_game_after_another_screen() {
     }
     install(&server, &folder);
     for name in ["first", "next"] {
-        let new = [("If-None-Match", "*")];
-        let (path, doc) = (format!("/api/files/screens/{name}"), doc("mine/next"));
-        let done = server.as_app("PUT", &path, &new, doc.to_string().as_bytes());
-        assert_eq!(done.status, 201, "{}", String::from_utf8_lossy(&done.body));
+        let path = format!("/api/files/screens/{name}");
+        put(&server, &path, &doc("mine/next"));
     }
 
     for (of, starts) in [("acme.desk", 403), ("mine", 202)] {
-        let (typed, secret) = server.wait();
         let more = json!({ "title": of, "screen": format!("{of}/first") });
-        assert_eq!(server.let_in("displays", &typed, &more).status, 201);
-        let paired = told(&server.fetch(&secret));
-        let key = format!("Bearer {}", paired["key"].as_str().expect("a key"));
+        let key = format!("Bearer {}", server.pair_with("displays", &more));
         let headers = [("Authorization", key.as_str())];
         let on = json!({ "screen": format!("{of}/next") });
         let own = told(&server.ask("GET", "/api/screen", &headers, b""));

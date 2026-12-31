@@ -170,13 +170,8 @@ fn a_font_from_google_is_fetched_once_and_only_when_it_is_one() {
             "format": 1, "theme": "sidegrid/classic", "styles": { "number": { "text": { "font": "mine/rajdhani" } } }
         }),
     );
-    let (typed, secret) = server.wait();
     let more = json!({ "title": "Desk", "screen": "mine/desk" });
-    assert_eq!(server.let_in("displays", &typed, &more).status, 201);
-    let key = told(&server.fetch(&secret))["key"]
-        .as_str()
-        .expect("a key")
-        .to_string();
+    let key = server.pair_with("displays", &more);
     let bearer = format!("Bearer {key}");
     let ask =
         |method: &str, path: &str| server.ask(method, path, &[("Authorization", &bearer)], b"{}");

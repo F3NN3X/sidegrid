@@ -496,12 +496,7 @@ fn choices(look: &Value) -> Vec<(&str, bool)> {
 #[test]
 fn a_screen_takes_along_only_what_its_author_says_yes_to() {
     let maker = Maker::open("sending-screen");
-    let root = &maker.studio.server.root;
-    let write = |file: &str, bytes: &[u8]| {
-        let file = root.join(file);
-        fs::create_dir_all(file.parent().expect("a folder")).expect("made");
-        fs::write(file, bytes).expect("written");
-    };
+    let write = |file: &str, bytes: &[u8]| put(&maker, file, bytes);
     write(
         "mine/files/holiday.png",
         include_bytes!(
@@ -830,10 +825,7 @@ fn what_goes_with_a_screen_is_asked_about_and_told_too() {
     ] {
         assert!(texts.contains(&text), "{text} not in {texts:?}");
     }
-    let look = look(Value::Array(
-        ids.iter().map(|id| json!({ "id": id })).collect(),
-    ));
-    let (files, all) = maker.published(&look, "acme.desk");
+    let (files, all) = maker.published(&whole, "acme.desk");
     for file in [
         "screens/desk/screen.json",
         "themes/theme/images/wall-brick.png",

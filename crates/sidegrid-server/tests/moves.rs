@@ -47,11 +47,8 @@ fn settings(server: &Server) -> Value {
 }
 
 fn pair(server: &Server, title: &str) -> String {
-    let (code, secret) = server.wait();
-    let done = server.let_in("displays", &code, &json!({ "title": title }));
-    assert_eq!(done.status, 201);
-    let key = support::told(&server.fetch(&secret));
-    format!("Bearer {}", key["key"].as_str().expect("a key"))
+    let key = server.pair_with("displays", &json!({ "title": title }));
+    format!("Bearer {key}")
 }
 
 /// Whether this display is let in at this port.
@@ -60,11 +57,7 @@ fn is_known(port: u16, key: &str) -> bool {
 }
 
 fn until_free(port: u16) {
-    let began = Instant::now();
-    while there(port).is_err() {
-        assert!(began.elapsed() < PATIENCE, "port {port} is free");
-        std::thread::sleep(Duration::from_millis(50));
-    }
+    support::until(&format!("port {port} is free"), || there(port).ok());
 }
 
 #[test]
@@ -215,11 +208,8 @@ fn at_a_start_at_another_port_no_display_is_let_in_with_its_key() {
 fn a_remote_that_stays_behind_has_to_be_let_in_again() {
     let mut server = Server::start("remotes-move");
     let let_in = |server: &Server, title: &str| {
-        let (code, secret) = server.wait();
-        let done = server.let_in("remotes", &code, &json!({ "title": title }));
-        assert_eq!(done.status, 201);
-        let key = support::told(&server.fetch(&secret));
-        format!("Bearer {}", key["key"].as_str().expect("a key"))
+        let key = server.pair_with("remotes", &json!({ "title": title }));
+        format!("Bearer {key}")
     };
     let is_in = |port, key: &str| at(port, "GET", "/api/control", key).status == 200;
     let left = |server: &Server| {

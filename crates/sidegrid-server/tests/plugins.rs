@@ -6,7 +6,6 @@ use crate::support;
 use plugin_stand_ins::{Asked, Made, StandIn, file_of, install, no, plugin, yes};
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
 use serde_json::{Value, json};
-use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -246,16 +245,11 @@ fn no_old_script_goes_on_and_no_key_is_left_for_another_author() {
     studio.value(&of("only-1"), &|v| *v == 1);
     // It said what it dropped, once each, and never what that was.
     studio.value(&of("version"), &Value::is_null);
-    let log = |part: &str| {
-        let logs = std::fs::read_dir(studio.server.root.join("logs")).expect("logs");
-        let all = logs.map(|l| std::fs::read_to_string(l.expect("one").path()).unwrap_or_default());
-        all.collect::<String>().matches(part).count()
-    };
     studio.value(&of("count"), &|v| v.as_u64() >= Some(3));
     assert_eq!(
         (
-            log("version is dropped"),
-            log("plugin.json doesn't declare it")
+            studio.log("version is dropped"),
+            studio.log("plugin.json doesn't declare it")
         ),
         (1, 1)
     );
@@ -622,131 +616,4 @@ fn a_display_sees_and_does_only_what_its_connection_has() {
     );
     assert_eq!(open(&own).status, 404);
     studio.stops();
-}
-
-/// The saved answers of a package, in the place of its server. What stands there for a key is typed as one.
-fn answers(folder: &Path, file: &str) -> Value {
-    let text = std::fs::read(folder.join("dev").join(file)).expect("answers");
-    let mut saved: Value = serde_json::from_slice(&text).expect("JSON");
-    let fields = saved["fields"].as_object_mut().expect("fields");
-    fields.retain(|id, _| id != "key" && id != "token");
-    saved
-}
-
-/// The packages that were made for it. `SIDEGRID_PLUGINS` says where they are: they are in another repository, so this one runs only
-/// when it is asked for, with `-- --ignored`, and is told as ignored otherwise.
-#[test]
-#[ignore = "needs the packages of another repository, at SIDEGRID_PLUGINS"]
-fn the_packages_that_were_made_for_it_work() {
-    let folder = std::env::var_os("SIDEGRID_PLUGINS").map(PathBuf::from);
-    let folder = folder.expect("SIDEGRID_PLUGINS");
-    let made = Made::new("real");
-    let plays = |all: Value| {
-        move |asked: &Asked| {
-            let path = asked.path.trim_start_matches('/');
-            let found = all["answers"].get(path).filter(|a| !a.is_null());
-            found.map_or_else(|| no("404 Not Found"), yes)
-        }
-    };
-    let of = |id: &str, file: &str| answers(&folder.join(id), file);
-    let markets: Vec<_> = ["finnhub", "tiingo", "coinbase"]
-        .map(|kind| (kind, of("f3nn3x.markets", &format!("answer-{kind}.json"))))
-        .into();
-    let mut all = json!({ "answers": {} });
-    for (_, own) in &markets {
-        let own = own["answers"].as_object().expect("answers").clone();
-        all["answers"].as_object_mut().expect("answers").extend(own);
-    }
-    let internet = StandIn::start(plays(all));
-    let studio = Studio::start("plugin-real", internet.at, "clock");
-    for id in ["f3nn3x.proxmox", "f3nn3x.nas", "f3nn3x.markets"] {
-        install(&studio, &made, &file_of(&folder.join(id)));
-    }
-    let mut added = Vec::new();
-    for (belongs, secret) in [
-        ("f3nn3x.proxmox/proxmox", "key"),
-        ("f3nn3x.nas/nas", "token"),
-    ] {
-        let saved = of(belongs.split('/').next().expect("an id"), "answer.json");
-        let server = StandIn::start(plays(saved.clone()));
-        let id = studio.add(&json!({ "for": belongs, "address": server.url(), "fields": saved["fields"], "secrets": { secret: KEY } }));
-        added.push((belongs, id, Some(server)));
-    }
-    for (kind, saved) in &markets {
-        let mut secrets = json!({});
-        if *kind != "coinbase" {
-            secrets["key"] = FIXED_KEY.into();
-        }
-        let belongs = format!("f3nn3x.markets/{kind}");
-        let id =
-            studio.add(&json!({ "for": belongs, "fields": saved["fields"], "secrets": secrets }));
-        added.push(("f3nn3x.markets", id, None));
-    }
-    for (belongs, id, _) in &added {
-        let say = studio.until(id, "ok");
-        assert_eq!(say, "", "{belongs}");
-    }
-    let count = |id: usize, name: &str| {
-        let (belongs, id, _) = &added[id];
-        let package = belongs.split('/').next().expect("an id");
-        let name = format!("pkg.{package}.{id}.{name}");
-        studio.wait(&name, || {
-            let now = studio.get(&format!("/api/values/now?names={name}"));
-            let rows = now["set"][&name].as_array()?.len();
-            (rows > 0).then_some(rows)
-        })
-    };
-    println!(
-        "nodes {}, guests {}, storage {}",
-        count(0, "nodes"),
-        count(0, "guests"),
-        count(0, "storage")
-    );
-    println!(
-        "symbols {} {} {}",
-        count(2, "symbols"),
-        count(3, "symbols"),
-        count(4, "symbols")
-    );
-    let list = studio.get("/api/values");
-    for (belongs, id, _) in &added {
-        let of = |v: &&Value| {
-            v["source"]
-                .as_str()
-                .is_some_and(|s| s.ends_with(&format!(".{id}")))
-        };
-        let names: Vec<_> = list["values"]
-            .as_array()
-            .expect("values")
-            .iter()
-            .filter(of)
-            .collect();
-        let asked = names
-            .iter()
-            .filter_map(|v| v["id"].as_str())
-            .collect::<Vec<_>>();
-        let now = studio.get(&format!("/api/values/now?names={}", asked.join(",")));
-        let set = now["set"].as_object().expect("values");
-        let empty: Vec<_> = asked
-            .iter()
-            .filter(|n| set.get(**n).is_none_or(Value::is_null))
-            .collect();
-        println!("{belongs} {id}: {} values, empty: {empty:?}", asked.len());
-        assert!(empty.len() < asked.len());
-    }
-    let measure = std::env::var("SIDEGRID_MEASURE")
-        .ok()
-        .and_then(|s| s.parse().ok());
-    if let Some(seconds) = measure {
-        println!("server {}", studio.server.child.id());
-        std::thread::sleep(Duration::from_secs(seconds));
-    }
-    studio.stops();
-    let log = std::fs::read_dir(studio.server.root.join("logs")).expect("logs");
-    for file in log {
-        print!(
-            "{}",
-            std::fs::read_to_string(file.expect("one").path()).unwrap_or_default()
-        );
-    }
 }

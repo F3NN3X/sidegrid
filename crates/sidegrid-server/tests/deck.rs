@@ -11,7 +11,7 @@ use std::net::SocketAddr;
 use std::path::Path;
 use std::sync::Arc;
 use studio::{Studio, which, with};
-use support::{Page, told};
+use support::{Page, put, told};
 
 /// The app, on a thread of its own.
 fn app() -> (Arc<App>, SocketAddr) {
@@ -118,11 +118,7 @@ impl<'a> Display<'a> {
                 { "id": "a", "widget": "sidegrid/deck", "at": [0, 0, 2, 2], "settings": { "deck": "sidegrid-1" } }
             ] }]
         });
-        let new = [("If-None-Match", "*")];
-        let body = screen.to_string();
-        let path = "/api/files/screens/desk";
-        let put = studio.server.as_app("PUT", path, &new, body.as_bytes());
-        assert_eq!(put.status, 201, "{}", String::from_utf8_lossy(&put.body));
+        put(&studio.server, "/api/files/screens/desk", &screen);
         let key = studio.server.pair("displays");
         let display = Self(studio, format!("Bearer {key}"));
         let show = json!({ "display": "desk", "screen": "mine/desk" });
@@ -152,14 +148,9 @@ impl<'a> Display<'a> {
     /// Whether it may press keys.
     fn may_press(&self, may: bool) {
         let path = "/api/files/displays";
-        let now = self.0.server.as_app("GET", path, &[], b"");
-        let version = now.header("etag").expect("a version").to_string();
-        let mut doc = told(&now);
+        let mut doc = told(&self.0.server.as_app("GET", path, &[], b""));
         doc["displays"][0]["press"] = may.into();
-        let from = [("If-Match", version.as_str())];
-        let body = doc.to_string();
-        let done = self.0.server.as_app("PUT", path, &from, body.as_bytes());
-        assert_eq!(done.status, 200, "{}", String::from_utf8_lossy(&done.body));
+        put(&self.0.server, path, &doc);
     }
 
     /// A live connection, and its id.

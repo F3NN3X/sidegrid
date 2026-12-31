@@ -1,12 +1,14 @@
 //! Rust Panel on another PC, from the code that it shows to its readings: the key it gives is seen by nobody, and is good for one address.
+use crate::plugin_stand_ins;
 use crate::studio;
 use crate::support;
 
+use plugin_stand_ins::StandIn;
 use serde_json::{Value, json};
-use std::io::{Read, Write};
-use std::net::{SocketAddr, TcpListener};
+use std::net::SocketAddr;
 use std::sync::{Arc, Mutex, MutexGuard};
 use studio::{Studio, which, with};
+use support::put;
 
 const CODE: &str = "ABCXYZ";
 const KEY: &str = "rpk_made-up-4410-";
@@ -72,37 +74,17 @@ fn answer(gate: &mut Gate, asked: &str) -> (u16, Value) {
 }
 
 fn serve(is_far: bool) -> (SocketAddr, Shared) {
-    let listener = TcpListener::bind("127.0.0.1:0").expect("a port");
-    let at = listener.local_addr().expect("its address");
     let gate = Arc::new(Mutex::new(Gate {
         is_far,
         ..Gate::default()
     }));
     let own = Arc::clone(&gate);
-    std::thread::spawn(move || {
-        for stream in listener.incoming() {
-            let mut stream = stream.expect("a connection");
-            let mut asked = String::new();
-            while !(asked.contains("\r\n\r\n")
-                && (!asked.starts_with("POST") || asked.ends_with('}')))
-            {
-                let mut part = [0u8; 4096];
-                match stream.read(&mut part) {
-                    Ok(n) if n > 0 => asked.push_str(&String::from_utf8_lossy(&part[..n])),
-                    _ => break,
-                }
-            }
-            let (status, body) = answer(&mut held(&own), &asked);
-            held(&own).asked.push(asked);
-            let body = body.to_string();
-            let length = body.len();
-            let answer = format!(
-                "HTTP/1.1 {status} X\r\nContent-Length: {length}\r\nConnection: close\r\n\r\n{body}"
-            );
-            let _ = stream.write_all(answer.as_bytes());
-        }
+    let stand_in = StandIn::start(move |asked| {
+        let (status, body) = answer(&mut held(&own), &asked.all);
+        held(&own).asked.push(asked.all.clone());
+        Some((format!("{status} X"), body.to_string().into_bytes()))
     });
-    (at, gate)
+    (stand_in.at, gate)
 }
 
 #[test]
@@ -341,12 +323,7 @@ fn another_pc_is_added_with_a_code_and_keeps_its_names_when_it_is_called_somethi
         "grid": { "columns": 24, "rows": 8 }, "theme": { "use": "sidegrid/classic" },
         "pages": [{ "id": "main", "title": "Main", "cards": [{ "id": "load", "widget": "sidegrid/value",
             "at": [0, 0, 4, 4], "settings": { "value": name } }] }] });
-    let new = [("If-None-Match", "*")];
-    let made = "/api/files/screens/desk";
-    let made = studio
-        .server
-        .as_app("PUT", made, &new, screen.to_string().as_bytes());
-    assert_eq!(made.status, 201, "{}", String::from_utf8_lossy(&made.body));
+    put(&studio.server, "/api/files/screens/desk", &screen);
     for n in [2, 3] {
         let path = format!("/api/connections/pc-{n}");
         assert_eq!(studio.ask("DELETE", &path, &Value::Null).0, 204);
@@ -354,11 +331,7 @@ fn another_pc_is_added_with_a_code_and_keeps_its_names_when_it_is_called_somethi
     let says = json!({ "do": "obs.scene", "with": { "scene": "{sensors-pc.pc-4.libre.x}" } });
     let scenes = json!({ "format": 1, "scenes": [
         { "id": "evening", "title": "Evening", "steps": [{ "do": says }] }] });
-    let made = "/api/files/scenes";
-    let made = studio
-        .server
-        .as_app("PUT", made, &new, scenes.to_string().as_bytes());
-    assert_eq!(made.status, 201, "{}", String::from_utf8_lossy(&made.body));
+    put(&studio.server, "/api/files/scenes", &scenes);
     let uses = studio.get("/api/connections/pc-4/uses").to_string();
     assert!(!uses.contains("Desk") && uses.contains("Evening"), "{uses}");
 

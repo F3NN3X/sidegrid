@@ -2,6 +2,7 @@
 //! comes near the agents of this PC: the server gets its folder from the test, and one that gets none reads and writes nothing.
 use crate::support;
 
+use crate::studio::with;
 use serde_json::{Value, json};
 use sidegrid_agent::{Agent, home, wrap};
 use std::fs;
@@ -9,7 +10,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
-use support::{PATIENCE, Page, Server, code, command, told};
+use support::{Page, Server, answered, command, own_folder, put, told, until as wait};
 
 /// What is only said to an agent, and may be nowhere.
 const PRIVATE: [&str; 4] = [
@@ -68,6 +69,21 @@ impl Drop for Pc {
 }
 
 impl Pc {
+    /// Another Sidegrid that comes to the same files of the user.
+    fn beside(&self, name: &str) -> Self {
+        let root = own_folder(name);
+        let _ = fs::remove_dir_all(&root);
+        let mut command = command(&root);
+        command
+            .env("SIDEGRID_SOURCES", "agents")
+            .env("SIDEGRID_HOOK_PROGRAM", hook())
+            .env(home::GIVEN, &self.home);
+        Self {
+            home: self.home.clone(),
+            server: Server::by(root, command),
+        }
+    }
+
     /// `is_given`: the server is told of the folder. Without that it is only this user's own, as Windows says it.
     fn start(name: &str, is_given: bool) -> Self {
         let of = |what: &str| format!("sidegrid-agents-{name}-{what}-{}", std::process::id());
@@ -200,17 +216,9 @@ impl Pc {
     /// Changes a document of the user as the studio does.
     fn change(&self, kind: &str, change: impl Fn(&mut Value)) {
         let path = format!("/api/files/{kind}");
-        let now = self.server.as_app("GET", &path, &[], b"");
-        let mut doc = told(&now);
+        let mut doc = told(&self.server.as_app("GET", &path, &[], b""));
         change(&mut doc);
-        let from = match now.header("etag") {
-            Some(tag) => ("If-Match", tag),
-            None => ("If-None-Match", "*"),
-        };
-        let done = self
-            .server
-            .as_app("PUT", &path, &[from], doc.to_string().as_bytes());
-        assert!(done.status < 300, "{}", String::from_utf8_lossy(&done.body));
+        put(&self.server, &path, &doc);
     }
 
     fn answer(&self, key: &str, body: &Value) -> (u16, String) {
@@ -218,27 +226,11 @@ impl Pc {
         let said = self
             .server
             .ask("POST", "/api/answer", &key, body.to_string().as_bytes());
-        let why = if said.status < 300 {
-            String::new()
-        } else {
-            code(&said)
-        };
-        (said.status, why)
+        answered(&said)
     }
 
     fn answers(&self) -> Vec<Value> {
         self.view()["answers"].as_array().expect("a list").clone()
-    }
-}
-
-fn wait<T>(what: &str, look: impl Fn() -> Option<T>) -> T {
-    let began = Instant::now();
-    loop {
-        if let Some(found) = look() {
-            return found;
-        }
-        assert!(began.elapsed() < PATIENCE, "{what}");
-        std::thread::sleep(Duration::from_millis(20));
     }
 }
 
@@ -256,31 +248,10 @@ fn said(event: &str) -> Value {
     })
 }
 
-/// Everything that is in a folder, as one text for each file.
-fn all_files(folder: &Path, all: &mut Vec<(PathBuf, Vec<u8>)>) {
-    for entry in fs::read_dir(folder).expect("there").flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            all_files(&path, all);
-        } else {
-            let bytes = fs::read(&path).unwrap_or_default();
-            all.push((path, bytes));
-        }
-    }
-}
-
 fn is_nowhere(folder: &Path) {
-    let mut all = Vec::new();
-    all_files(folder, &mut all);
-    assert!(all.len() > 3);
-    for (path, bytes) in all {
-        for private in PRIVATE {
-            let is_in = bytes
-                .windows(private.len())
-                .any(|w| w == private.as_bytes());
-            assert!(!is_in, "{private} is in {}", path.display());
-        }
-    }
+    let mut found = Vec::new();
+    assert!(with(folder, &PRIVATE, &mut found) > 3);
+    assert_eq!(found, Vec::<String>::new());
 }
 
 #[test]
@@ -440,17 +411,7 @@ fn what_others_have_of_ours_or_beside_it_is_said_and_stays() {
     assert_eq!(read(), serde_json::from_str::<Value>(CLAUDE).expect("JSON"));
 
     pc.switch_on();
-    let root = std::env::temp_dir().join(format!("sidegrid-agents-second-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&root);
-    let mut command = command(&root);
-    command
-        .env("SIDEGRID_SOURCES", "agents")
-        .env("SIDEGRID_HOOK_PROGRAM", hook())
-        .env(home::GIVEN, &pc.home);
-    let second = Pc {
-        home: pc.home.clone(),
-        server: Server::by(root, command),
-    };
+    let second = pc.beside("agents-second");
     let view = second.view();
     assert_eq!(view["files"][1]["state"], "without", "{view}");
     second.switch_on();
@@ -631,17 +592,7 @@ fn taken_over_where_both_have_lines_or_another_sidegrid_did_it() {
     assert_eq!(now["statusLine"]["command"], ours);
 
     // One has taken over, and another Sidegrid comes to the same files.
-    let root = std::env::temp_dir().join(format!("sidegrid-agents-third-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&root);
-    let mut command = command(&root);
-    command
-        .env("SIDEGRID_SOURCES", "agents")
-        .env("SIDEGRID_HOOK_PROGRAM", hook())
-        .env(home::GIVEN, &pc.home);
-    let next = Pc {
-        home: pc.home.clone(),
-        server: Server::by(root, command),
-    };
+    let next = pc.beside("agents-third");
     let codex = pc.text(Agent::Codex);
     let view = next.view();
     let mut files = view["files"].as_array().expect("a list").iter();

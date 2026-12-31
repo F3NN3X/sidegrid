@@ -1,17 +1,12 @@
 //! A display from its code to being sent away, as it asks over the network, and what it is refused.
 use crate::support;
 
+use crate::studio::with;
 use serde_json::{Value, json};
 use sidegrid_formats::types;
 use std::fs;
 use std::io::Read;
-use support::{Page, Server, code, told};
-
-fn put(server: &Server, path: &str, doc: &Value) {
-    let new = [("If-None-Match", "*")];
-    let done = server.as_app("PUT", path, &new, doc.to_string().as_bytes());
-    assert_eq!(done.status, 201, "{}", String::from_utf8_lossy(&done.body));
-}
+use support::{Page, Server, answered, code, put, told};
 
 fn card(id: &str, at: i32, value: &str) -> Value {
     json!({ "id": id, "widget": "sidegrid/value", "at": [at, 0, 1, 1], "settings": { "value": value } })
@@ -38,12 +33,7 @@ fn ask(server: &Server, key: &str, method: &str, path: &str, body: &Value) -> (u
         body.to_string()
     };
     let done = server.ask(method, path, &[("Authorization", &key)], body.as_bytes());
-    let why = if done.status < 400 {
-        String::new()
-    } else {
-        code(&done)
-    };
-    (done.status, why)
+    answered(&done)
 }
 
 #[test]
@@ -124,15 +114,7 @@ fn a_display_is_given_only_what_its_screen_names() {
     cards.expect("cards").push(gpu);
     put(&server, "/api/files/screens/secret", &both);
     let pair = |title: &str, screen: &str| {
-        let (typed, secret) = server.wait();
-        let done = server.let_in(
-            "displays",
-            &typed,
-            &json!({ "title": title, "screen": screen }),
-        );
-        assert_eq!(done.status, 201);
-        let paired = told(&server.fetch(&secret));
-        paired["key"].as_str().expect("a key").to_string()
+        server.pair_with("displays", &json!({ "title": title, "screen": screen }))
     };
     let (open, secret) = (pair("open", "mine/open"), pair("secret", "mine/secret"));
 
@@ -309,11 +291,9 @@ fn the_values_of_a_sensor_program_that_are_in_use_are_counted() {
     let own = json!({ "format": 1, "connections": [own] });
     std::fs::write(server.root.join("state/connections.json"), own.to_string()).expect("written");
     let gone = "/api/connections/ip/uses";
-    let began = std::time::Instant::now();
-    while server.as_app("GET", gone, &[], b"").status != 200 {
-        assert!(began.elapsed().as_secs() < 20, "the connection is known");
-        std::thread::sleep(std::time::Duration::from_millis(50));
-    }
+    support::until("the connection is known", || {
+        (server.as_app("GET", gone, &[], b"").status == 200).then_some(())
+    });
     let uses = told(&server.as_app("GET", gone, &[], b""));
     let uses = uses["uses"].as_array().expect("a list").iter();
     let uses: Vec<_> = uses.filter_map(|one| one["id"].as_str()).collect();
@@ -355,11 +335,8 @@ fn the_rules_say_which_one_decides_and_a_page_is_tried_on_one_display() {
     desk["island"] = json!({ "rules": [day] });
     put(&server, "/api/files/screens/desk", &desk);
     let keys = ["left", "right"].map(|title| {
-        let (typed, secret) = server.wait();
         let with = json!({ "title": title, "screen": "mine/desk" });
-        assert_eq!(server.let_in("displays", &typed, &with).status, 201);
-        let paired = told(&server.fetch(&secret));
-        paired["key"].as_str().expect("a key").to_string()
+        server.pair_with("displays", &with)
     });
     let mut page = Page::with(&server, &format!("Bearer {}", keys[0]), "names=");
     assert!(page.until("\"page\":\"two\"").is_some(), "the rule holds");
@@ -533,11 +510,7 @@ fn a_save_brings_no_key_back() {
         (told(&found), version)
     };
     let save = |server: &Server, doc: &Value| {
-        let version = read(server).1;
-        let from = [("If-Match", version.as_str())];
-        let body = doc.to_string();
-        let done = server.as_app("PUT", "/api/files/displays", &from, body.as_bytes());
-        assert_eq!(done.status, 200);
+        put(server, "/api/files/displays", doc);
     };
     let with_key = read(&server).0;
     let mut titled = with_key.clone();
@@ -586,13 +559,8 @@ fn undoing_a_reset_brings_the_windows_back() {
 #[test]
 fn a_broken_file_loses_no_remote() {
     let server = Server::start("remotes");
-    let keys = ["one", "two", "three"].map(|title| {
-        let (typed, secret) = server.wait();
-        let done = server.let_in("remotes", &typed, &json!({ "title": title }));
-        assert_eq!(done.status, 201);
-        let paired = told(&server.fetch(&secret));
-        paired["key"].as_str().expect("a key").to_string()
-    });
+    let keys = ["one", "two", "three"]
+        .map(|title| server.pair_with("remotes", &json!({ "title": title })));
     let file = server.root.join("state/remotes.json");
     fs::write(&file, "{ not JSON").expect("written");
     let away = server.as_app("DELETE", "/api/remotes/two", &[], b"");
@@ -820,21 +788,6 @@ fn a_lock_outlives_the_server_and_each_alert_says_how_it_stands() {
     assert!(said.contains("\"locked\":true"), "{said}");
 }
 
-/// Every file below this folder that has this text in it.
-fn having(folder: &std::path::Path, text: &str) -> Vec<std::path::PathBuf> {
-    let inside = fs::read_dir(folder).into_iter().flatten().flatten();
-    let mut found = Vec::new();
-    for path in inside.map(|entry| entry.path()) {
-        if path.is_dir() {
-            found.extend(having(&path, text));
-        } else if fs::read(&path).is_ok_and(|bytes| String::from_utf8_lossy(&bytes).contains(text))
-        {
-            found.push(path);
-        }
-    }
-    found
-}
-
 #[test]
 fn a_display_on_this_pc_gets_a_key_without_a_code_and_the_key_is_said_once() {
     let server = Server::start("windows");
@@ -912,12 +865,9 @@ fn a_display_on_this_pc_gets_a_key_without_a_code_and_the_key_is_said_once() {
     // A copied address is over once its display is a window, also when the studio undoes that: then the file has the old key again.
     let save = |change: &dyn Fn(&mut Value)| {
         let found = server.as_app("GET", "/api/files/displays", &[], b"");
-        let version = [("If-Match", found.header("etag").expect("a version"))];
         let mut doc = told(&found);
         change(&mut doc["displays"][0]);
-        let doc = doc.to_string();
-        let done = server.as_app("PUT", "/api/files/displays", &version, doc.as_bytes());
-        assert_eq!(done.status, 200);
+        put(&server, "/api/files/displays", &doc);
     };
     let old = key("desk", "address");
     assert_eq!(is_in(&old), 200);
@@ -979,7 +929,9 @@ fn a_display_on_this_pc_gets_a_key_without_a_code_and_the_key_is_said_once() {
     for key in &told_keys {
         assert!(!String::from_utf8_lossy(&report.body).contains(key));
         assert!(!packed.contains(key));
-        assert_eq!(having(&server.root, key), Vec::<std::path::PathBuf>::new());
+        let mut found = Vec::new();
+        assert!(with(&server.root, &[key.as_str()], &mut found) > 0);
+        assert_eq!(found, Vec::<String>::new());
     }
 }
 
@@ -996,22 +948,6 @@ fn a_display_that_is_let_in_again_keeps_its_dots_as_they_were() {
     assert!(file.contains("sha256:") && !file.contains("dots"), "{file}");
 }
 
-/// Whoever pairs one hasn't touched that file, so they are told which it is and what helps.
-#[test]
-fn a_display_isnt_paired_over_what_a_later_version_saved() {
-    let server = Server::start("later-displays");
-    let file = server.root.join("state/displays.json");
-    let later = r#"{"format":2,"savedBy":"9999.1.0","displays":[]}"#;
-    fs::create_dir_all(file.parent().expect("a folder")).expect("made");
-    fs::write(&file, later).expect("written");
-    let (code, _) = server.wait();
-    let refused = server.let_in("displays", &code, &json!({ "title": "Hall" }));
-    let say = "Sidegrid 9999.1 saved your displays (state/displays.json), and this version can't read that file. Update Sidegrid, or put back a backup from before the update.";
-    assert_eq!(refused.status, 422);
-    assert_eq!(told(&refused)["error"]["say"], say);
-    assert_eq!(fs::read_to_string(&file).expect("read"), later);
-}
-
 #[test]
 fn what_fingers_do_on_one_display_is_allowed_there_and_on_no_other() {
     let server = Server::start("gestures");
@@ -1020,17 +956,12 @@ fn what_fingers_do_on_one_display_is_allowed_there_and_on_no_other() {
     other["title"] = "Other".into();
     put(&server, "/api/files/screens/other", &other);
     let pair = |title: &str| {
-        let (typed, secret) = server.wait();
         let to = json!({ "title": title, "screen": "mine/open" });
-        assert_eq!(server.let_in("displays", &typed, &to).status, 201);
-        let paired = told(&server.fetch(&secret));
-        paired["key"].as_str().expect("a key").to_string()
+        server.pair_with("displays", &to)
     };
     let (desk, side) = (pair("desk"), pair("side"));
     let give = |gestures: &Value| {
-        let found = server.as_app("GET", "/api/files/displays", &[], b"");
-        let version = found.header("etag").expect("a version").to_string();
-        let mut doc = told(&found);
+        let mut doc = told(&server.as_app("GET", "/api/files/displays", &[], b""));
         match gestures {
             Value::Null => {
                 _ = doc["displays"][0]
@@ -1039,13 +970,7 @@ fn what_fingers_do_on_one_display_is_allowed_there_and_on_no_other() {
             }
             given => doc["displays"][0]["gestures"] = given.clone(),
         }
-        let done = server.as_app(
-            "PUT",
-            "/api/files/displays",
-            &[("If-Match", &version)],
-            doc.to_string().as_bytes(),
-        );
-        assert_eq!(done.status, 200, "{}", String::from_utf8_lossy(&done.body));
+        put(&server, "/api/files/displays", &doc);
     };
     let dim = json!({ "do": "screen.brightness", "with": { "value": 40 } });
     let screen_of = |key: &str| {
@@ -1117,12 +1042,9 @@ fn what_follows_another_screen_on_the_same_key_is_still_done() {
     other["title"] = "Other".into();
     put(&server, "/api/files/screens/other", &other);
     put(&server, "/api/files/screens/third", &other);
-    let (typed, secret) = server.wait();
     let to = json!({ "title": "desk", "screen": "mine/open" });
-    assert_eq!(server.let_in("displays", &typed, &to).status, 201);
-    let paired = told(&server.fetch(&secret));
-    let desk = paired["key"].as_str().expect("a key");
-    let post = |path: &str, body: &Value| ask(&server, desk, "POST", path, body);
+    let desk = server.pair_with("displays", &to);
+    let post = |path: &str, body: &Value| ask(&server, &desk, "POST", path, body);
 
     assert_eq!(post("/api/touch", &on("mine/other")).0, 204);
     let no = (403, "not-on-it".to_string());

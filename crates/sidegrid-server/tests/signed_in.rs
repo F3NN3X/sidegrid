@@ -13,7 +13,7 @@ use sidegrid_sources::accounts::NoToken;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use studio::Studio;
-use support::{Page, ran_alone, told};
+use support::{Page, put, ran_alone};
 
 fn begin(studio: &Studio, id: &str) -> Value {
     let path = format!("/api/connections/{id}/sign-in");
@@ -227,16 +227,8 @@ fn a_button_for_streamers_needs_the_switch_the_rights_and_two_taps_and_is_for_on
     );
     assert_eq!(ad(true).0, 403, "it is off");
 
-    let settings = json!({ "format": 1, "safety": { "twitch": true } }).to_string();
-    let read = studio.server.as_app("GET", "/api/files/settings", &[], b"");
-    let from = match read.header("etag") {
-        Some(version) => ("If-Match", version),
-        None => ("If-None-Match", "*"),
-    };
-    let done = studio
-        .server
-        .as_app("PUT", "/api/files/settings", &[from], settings.as_bytes());
-    assert!(done.status < 300);
+    let settings = json!({ "format": 1, "safety": { "twitch": true } });
+    put(&studio.server, "/api/files/settings", &settings);
     assert_eq!(ad(false).0, 428, "one tap isn't enough");
     let (status, say) = ad(true);
     assert!(
@@ -317,15 +309,10 @@ fn a_button_for_streamers_needs_the_switch_the_rights_and_two_taps_and_is_for_on
             { "id": "a", "widget": "sidegrid/twitch-buttons", "at": [0, 0, 4, 1], "settings": rows },
             { "id": "b", "widget": "sidegrid/clock", "at": [0, 1, 4, 1] }] }]
     });
-    let (server, new) = (&studio.server, [("If-None-Match", "*")]);
-    let path = "/api/files/screens/desk";
-    let done = server.as_app("PUT", path, &new, screen.to_string().as_bytes());
-    assert_eq!(done.status, 201, "{}", String::from_utf8_lossy(&done.body));
-    let (typed, secret) = server.wait();
+    let server = &studio.server;
+    put(server, "/api/files/screens/desk", &screen);
     let more = json!({ "title": "Desk", "screen": "mine/desk" });
-    assert_eq!(server.let_in("displays", &typed, &more).status, 201);
-    let paired = told(&server.fetch(&secret));
-    let key = format!("Bearer {}", paired["key"].as_str().expect("a key"));
+    let key = format!("Bearer {}", server.pair_with("displays", &more));
     let tap = |card: &str, command: &str, with: Value| {
         let body = json!({ "do": command, "with": with, "confirmed": true, "card": card });
         let own = [("Authorization", key.as_str())];

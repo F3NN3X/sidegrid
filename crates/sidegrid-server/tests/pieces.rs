@@ -4,7 +4,7 @@ use crate::support;
 use serde_json::{Value, json};
 use std::fs;
 use std::io::{Cursor, Read};
-use support::{Page, Server, code, told};
+use support::{Page, Server, told};
 
 fn piece(value: &str) -> Value {
     json!({
@@ -15,12 +15,7 @@ fn piece(value: &str) -> Value {
 }
 
 fn put(server: &Server, name: &str, doc: &Value) {
-    let path = format!("/api/files/{name}");
-    let now = server.as_app("GET", &path, &[], b"");
-    let from = now.header("etag").filter(|_| now.status == 200);
-    let from = from.map_or(("If-None-Match", "*"), |version| ("If-Match", version));
-    let done = server.as_app("PUT", &path, &[from], doc.to_string().as_bytes());
-    assert!([200, 201].contains(&done.status), "{name}: {}", code(&done));
+    let done = support::put(server, &format!("/api/files/{name}"), doc);
     let findings = told(&done)["findings"].clone();
     assert_eq!(
         findings.as_array().map(Vec::len),

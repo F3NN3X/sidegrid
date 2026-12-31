@@ -63,17 +63,11 @@ fn let_edit(server: &Server, on: bool) {
     let settings = "/api/files/settings";
     let now = server.as_app("GET", settings, &[], b"");
     let mut doc = json!({ "format": 1 });
-    let version = now.header("etag").map(str::to_string);
     if now.status == 200 {
         doc = told(&now);
     }
     doc["network"]["edit"] = on.into();
-    let from = match (&version, now.status) {
-        (Some(version), 200) => ("If-Match", version.as_str()),
-        _ => ("If-None-Match", "*"),
-    };
-    let done = server.as_app("PUT", settings, &[from], doc.to_string().as_bytes());
-    assert!([200, 201].contains(&done.status));
+    support::put(server, settings, &doc);
 }
 
 struct Editor<'a> {
@@ -377,12 +371,7 @@ fn what_it_saves_gives_no_new_power() {
 
 /// Has the app save it, over what is there.
 fn put(server: &Server, name: &str, doc: &Value) {
-    let path = format!("/api/files/{name}");
-    let now = server.as_app("GET", &path, &[], b"");
-    let from = now.header("etag").filter(|_| now.status == 200);
-    let from = from.map_or(("If-None-Match", "*"), |version| ("If-Match", version));
-    let done = server.as_app("PUT", &path, &[from], doc.to_string().as_bytes());
-    assert!([200, 201].contains(&done.status), "{name}: {}", code(&done));
+    support::put(server, &format!("/api/files/{name}"), doc);
 }
 
 impl Editor<'_> {

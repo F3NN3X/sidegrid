@@ -143,6 +143,13 @@ impl Studio {
         began.elapsed()
     }
 
+    /// How often the server's logs have this.
+    pub fn log(&self, part: &str) -> usize {
+        let logs = std::fs::read_dir(self.server.root.join("logs")).expect("logs");
+        let all = logs.map(|l| std::fs::read_to_string(l.expect("one").path()).unwrap_or_default());
+        all.collect::<String>().matches(part).count()
+    }
+
     pub fn wait<T>(&self, what: &str, look: impl Fn() -> Option<T>) -> T {
         let began = Instant::now();
         loop {

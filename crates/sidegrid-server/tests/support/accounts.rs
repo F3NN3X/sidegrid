@@ -1,9 +1,10 @@
 //! In the place of Twitch, Google, Steam, Discord and Spotify, all at one address on this PC. Each refresh token works once, and each access token until the
 //! next one is given out.
 #![allow(dead_code)]
+use super::plugin_stand_ins::whole;
 use serde_json::{Value, json};
 use std::collections::HashMap;
-use std::io::{Read, Write};
+use std::io::Write;
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -58,8 +59,6 @@ pub struct State {
     pub plays: Option<&'static str>,
     /// The profile has two friends: one with a picture at Steam, and one whose picture is said to be elsewhere.
     pub has_friends: bool,
-    /// The profile is open, nothing is played now, and one of two achievements of the last game was reached.
-    pub has_played: bool,
     /// Steam doesn't take the key any more.
     pub is_key_gone: bool,
     /// What is said in YouTube's chat.
@@ -288,20 +287,6 @@ impl State {
                 json!({ "response": { "players": [{ "steamid": ME, "personaname": "Me", "personastate": 1,
                     "communityvisibilitystate": 3, "gameid": "570", "gameextrainfo": self.plays }] } })
             }
-            "/ISteamUser/GetPlayerSummaries/v2/" if self.has_played => {
-                json!({ "response": { "players": [{ "steamid": ME, "personaname": "Me", "personastate": 1,
-                    "communityvisibilitystate": 3 }] } })
-            }
-            "/IPlayerService/GetRecentlyPlayedGames/v1/" if self.has_played => {
-                json!({ "response": { "total_count": 1, "games": [{ "appid": 570, "name": "Dota 2",
-                    "playtime_2weeks": 60, "playtime_forever": 90 }] } })
-            }
-            "/ISteamUserStats/GetPlayerAchievements/v1/" if self.has_played => {
-                json!({ "playerstats": { "success": true, "achievements": [
-                    { "apiname": "A", "achieved": 1, "unlocktime": 1000, "name": "First" },
-                    { "apiname": "B", "achieved": 0, "unlocktime": 0, "name": "Second" },
-                ] } })
-            }
             // A profile that is closed: Steam says 0 for its state, and nothing at all for the rest.
             "/ISteamUser/GetPlayerSummaries/v2/" => json!({ "response": { "players": [{
                 "steamid": ME, "personaname": "Me", "personastate": 0, "communityvisibilitystate": 1 }] } }),
@@ -351,28 +336,9 @@ impl Accounts {
         {
             return self.talk(stream);
         }
-        let mut all = Vec::new();
-        let (head, body) = loop {
-            let mut buffer = [0u8; 4096];
-            let read = stream.read(&mut buffer).unwrap_or(0);
-            all.extend(&buffer[..read]);
-            let text = String::from_utf8_lossy(&all).to_string();
-            let whole = text.split_once("\r\n\r\n").filter(|(head, body)| {
-                let line = head.lines().find_map(|l| {
-                    Some(
-                        l.to_lowercase()
-                            .strip_prefix("content-length:")?
-                            .trim()
-                            .to_string(),
-                    )
-                });
-                body.len() >= line.and_then(|l| l.parse().ok()).unwrap_or(0)
-            });
-            match whole {
-                Some((head, body)) => break (head.to_string(), body.to_string()),
-                None if read == 0 => return,
-                None => {}
-            }
+        let (all, _) = whole(&mut stream);
+        let Some((head, body)) = all.split_once("\r\n\r\n") else {
+            return;
         };
         let target = head.split(' ').nth(1).unwrap_or_default();
         let (path, query) = target.split_once('?').unwrap_or((target, ""));
@@ -380,7 +346,7 @@ impl Accounts {
             let (name, value) = line.split_once(": ")?;
             name.eq_ignore_ascii_case("authorization").then_some(value)
         });
-        let form = fields(&body);
+        let form = fields(body);
         let mut state = self.state();
         state.asked.push(format!("{target} {body}"));
         let is_slow = !state.slow_at.is_empty() && path.contains(state.slow_at);

@@ -4,8 +4,7 @@ use crate::support;
 use serde_json::{Value, json};
 use sidegrid_formats::types;
 use std::path::{Path, PathBuf};
-use std::time::Instant;
-use support::{PATIENCE, Server, code, told};
+use support::{Server, answered, put, told, until};
 
 /// What is hard to give a program without a shell in between, or to one with it.
 const HARD: [&str; 8] = [
@@ -32,19 +31,7 @@ fn program() -> String {
 
 fn settings(server: &Server, safety: &Value) {
     let doc = json!({ "format": 1, "safety": safety });
-    let read = server.as_app("GET", "/api/files/settings", &[], b"");
-    let version = read.header("etag").map(str::to_string);
-    let from = match &version {
-        Some(version) => ("If-Match", version.as_str()),
-        None => ("If-None-Match", "*"),
-    };
-    let done = server.as_app(
-        "PUT",
-        "/api/files/settings",
-        &[from],
-        doc.to_string().as_bytes(),
-    );
-    assert!(done.status < 300, "{}", String::from_utf8_lossy(&done.body));
+    put(server, "/api/files/settings", &doc);
 }
 
 fn key(id: &str, at: i32, program: &str) -> Value {
@@ -53,14 +40,7 @@ fn key(id: &str, at: i32, program: &str) -> Value {
 }
 
 fn wait_for(file: &PathBuf) -> String {
-    let began = Instant::now();
-    loop {
-        if let Ok(text) = std::fs::read_to_string(file) {
-            return text;
-        }
-        assert!(began.elapsed() < PATIENCE, "it was started");
-        std::thread::sleep(std::time::Duration::from_millis(20));
-    }
+    until("it was started", || std::fs::read_to_string(file).ok())
 }
 
 #[test]
@@ -90,28 +70,13 @@ fn a_key_starts_what_the_list_has_and_nothing_else() {
             key("a", 0, "good"), key("b", 1, "script"), key("c", 2, "bare"), key("d", 3, "stranger"), from_value
         ] }]
     });
-    let new = [("If-None-Match", "*")];
-    let done = server.as_app(
-        "PUT",
-        "/api/files/screens/desk",
-        &new,
-        screen.to_string().as_bytes(),
-    );
-    assert_eq!(done.status, 201, "{}", String::from_utf8_lossy(&done.body));
-    let (typed, secret) = server.wait();
+    put(&server, "/api/files/screens/desk", &screen);
     let more = json!({ "title": "Desk", "screen": "mine/desk" });
-    assert_eq!(server.let_in("displays", &typed, &more).status, 201);
-    let paired = told(&server.fetch(&secret));
-    let display = format!("Bearer {}", paired["key"].as_str().expect("a key"));
+    let display = format!("Bearer {}", server.pair_with("displays", &more));
     let send = |body: &Value| {
         let headers = [("Authorization", display.as_str())];
         let done = server.ask("POST", "/api/do", &headers, body.to_string().as_bytes());
-        let why = if done.status < 400 {
-            String::new()
-        } else {
-            code(&done)
-        };
-        (done.status, why)
+        answered(&done)
     };
     let press = |id: &str| send(&json!({ "do": "programs.start", "with": { "program": id } }));
     let failed = (502, "failed".to_string());
@@ -212,24 +177,17 @@ fn a_scene_starts_nothing_more_once_the_server_is_to_stop() {
     let scenes = json!({ "format": 1, "scenes": [
         { "id": "late", "title": "Late", "steps": [{ "do": start, "wait": 1 }] }
     ] });
-    let scenes = scenes.to_string();
-    let new = [("If-None-Match", "*")];
-    let done = server.as_app("PUT", "/api/files/scenes", &new, scenes.as_bytes());
-    assert_eq!(done.status, 201);
+    put(&server, "/api/files/scenes", &scenes);
     std::thread::scope(|scope| {
         // Whoever waits for how it went has the server wait a little too.
         scope.spawn(|| {
             let run = json!({ "do": "scenes.run", "with": { "scene": "late" } }).to_string();
             server.as_app("POST", "/api/do", &[], run.as_bytes())
         });
-        let began = Instant::now();
-        loop {
+        until("it runs", || {
             let now = server.as_app("GET", "/api/values/now?names=scenes.list", &[], b"");
-            if told(&now)["set"]["scenes.list"][0]["state"] == "running" {
-                break;
-            }
-            assert!(began.elapsed() < PATIENCE, "it runs");
-        }
+            (told(&now)["set"]["scenes.list"][0]["state"] == "running").then_some(())
+        });
         assert_eq!(server.as_app("POST", "/api/stop", &[], b"").status, 202);
     });
     server.child.wait().expect("it ended");

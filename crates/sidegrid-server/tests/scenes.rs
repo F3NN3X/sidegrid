@@ -3,18 +3,7 @@ use crate::support;
 
 use serde_json::{Value, json};
 use std::time::{Duration, Instant};
-use support::{PATIENCE, Page, Server, code, told};
-
-fn put(server: &Server, path: &str, doc: &Value) {
-    let read = server.as_app("GET", path, &[], b"");
-    let version = read.header("etag").map(str::to_string);
-    let from = match (&version, read.status) {
-        (Some(version), 200) => ("If-Match", version.as_str()),
-        _ => ("If-None-Match", "*"),
-    };
-    let done = server.as_app("PUT", path, &[from], doc.to_string().as_bytes());
-    assert!(done.status < 300, "{}", String::from_utf8_lossy(&done.body));
-}
+use support::{PATIENCE, Page, Server, answered, put, told};
 
 /// A screen with a key for each of these, and a card with all of them.
 fn screen(title: &str, scenes: &[&str]) -> Value {
@@ -34,11 +23,8 @@ fn screen(title: &str, scenes: &[&str]) -> Value {
 
 /// A display that shows `mine/desk`: what it says who it is with.
 fn paired(server: &Server, title: &str) -> String {
-    let (typed, secret) = server.wait();
     let more = json!({ "title": title, "screen": "mine/desk" });
-    assert_eq!(server.let_in("displays", &typed, &more).status, 201);
-    let paired = told(&server.fetch(&secret));
-    format!("Bearer {}", paired["key"].as_str().expect("a key"))
+    format!("Bearer {}", server.pair_with("displays", &more))
 }
 
 /// What a display is answered on a command.
@@ -50,12 +36,7 @@ fn presses(server: &Server, key: String) -> impl Fn(&Value) -> (u16, String) + '
     move |body| {
         let headers = [("Authorization", key.as_str())];
         let done = server.ask("POST", "/api/do", &headers, body.to_string().as_bytes());
-        let why = if done.status < 400 {
-            String::new()
-        } else {
-            code(&done)
-        };
-        (done.status, why)
+        answered(&done)
     }
 }
 
@@ -108,10 +89,6 @@ fn a_scene_does_its_steps_in_order_and_stops_or_goes_on_where_one_fails() {
     let dim = json!({ "do": "screen.brightness", "with": { "value": 41 } });
     own["pages"][0]["cards"][0]["tap"] = json!([run("evening"), dim]);
     put(&server, "/api/files/screens/desk", &own);
-    let mut third = screen("Third", &[]);
-    let three = json!({ "id": "three", "title": "Three", "cards": [] });
-    third["pages"].as_array_mut().expect("pages").push(three);
-    put(&server, "/api/files/screens/third", &third);
     let press = desk(&server);
 
     let failed = (502, "failed".to_string());
@@ -312,11 +289,9 @@ fn server_press(server: &Server) -> u16 {
 
 /// Waits until a scene stands like this.
 fn until(server: &Server, id: &str, wanted: &str) {
-    let began = Instant::now();
-    while stands(server, id).0 != wanted {
-        assert!(began.elapsed() < PATIENCE, "{id} is never {wanted}");
-        std::thread::sleep(Duration::from_millis(10));
-    }
+    support::until(&format!("{id} is never {wanted}"), || {
+        (stands(server, id).0 == wanted).then_some(())
+    });
 }
 
 /// Goes to the second page, and much later to the first.
@@ -334,10 +309,6 @@ fn a_scene_that_runs_ends_when_it_is_deleted_or_stopped() {
         "id": "all", "widget": "sidegrid/scenes", "at": [0, 1, 4, 1], "settings": { "scenes": ["slow"] }
     }));
     put(&server, "/api/files/screens/desk", &own);
-    let mut third = screen("Third", &[]);
-    let three = json!({ "id": "three", "title": "Three", "cards": [] });
-    third["pages"].as_array_mut().expect("pages").push(three);
-    put(&server, "/api/files/screens/third", &third);
     let press = desk(&server);
     let ended = (502, "failed".to_string());
     std::thread::scope(|scope| {

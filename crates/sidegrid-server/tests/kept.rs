@@ -7,7 +7,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
-use support::{PATIENCE, Server, told};
+use support::{PATIENCE, Server, put, told};
 
 const FIXTURES: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -47,17 +47,6 @@ fn read(server: &Server, path: &str) -> Value {
     }
     doc.as_object_mut().expect("a document").remove("savedBy");
     doc
-}
-
-fn put(server: &Server, path: &str, doc: &Value) {
-    let before = server.as_app("GET", path, &[], b"");
-    let which = match before.header("etag") {
-        Some(tag) => ("If-Match", tag),
-        None => ("If-None-Match", "*"),
-    };
-    let done = server.as_app("PUT", path, &[which], doc.to_string().as_bytes());
-    let said = String::from_utf8_lossy(&done.body);
-    assert!(done.status < 300, "{path}: {said}");
 }
 
 /// A screen with every field there is, changes to a theme, the displays and the connections.

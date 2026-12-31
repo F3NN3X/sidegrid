@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
-use support::{PATIENCE, Server, code, command, own_folder, told};
+use support::{PATIENCE, Server, code, command, own_folder, put, told};
 use tokio::net::windows::named_pipe::{ClientOptions, NamedPipeClient, NamedPipeServer};
 
 const MONITOR: &str = r"\\?\DISPLAY#ABC1234#made-up";
@@ -145,11 +145,8 @@ impl Rig {
     /// With a display that is a window. `program` is the one that counts as Rust Panel.
     fn start(name: &str, program: &Path) -> Self {
         let rig = Self::on(name, program);
-        let doc = json!({ "format": 1, "displays": [window()] }).to_string();
-        let new = [("If-None-Match", "*")];
-        let path = "/api/files/displays";
-        let done = rig.server.as_app("PUT", path, &new, doc.as_bytes());
-        assert_eq!(done.status, 201, "{}", String::from_utf8_lossy(&done.body));
+        let doc = json!({ "format": 1, "displays": [window()] });
+        put(&rig.server, "/api/files/displays", &doc);
         rig
     }
 
@@ -429,12 +426,8 @@ fn wherever_it_breaks_off_one_of_them_shows_it() {
 
 /// As the studio saves them.
 fn save(server: &Server, displays: &[Value]) {
-    let path = "/api/files/displays";
-    let version = server.as_app("GET", path, &[], b"");
-    let version = version.header("etag").expect("a version").to_string();
-    let doc = json!({ "format": 1, "displays": displays }).to_string();
-    let done = server.as_app("PUT", path, &[("If-Match", &version)], doc.as_bytes());
-    assert_eq!(done.status, 200, "{}", String::from_utf8_lossy(&done.body));
+    let doc = json!({ "format": 1, "displays": displays });
+    put(server, "/api/files/displays", &doc);
 }
 
 #[test]

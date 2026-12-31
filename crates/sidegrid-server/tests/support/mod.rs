@@ -145,6 +145,14 @@ impl Server {
         self.ask("GET", "/api/pair", &[("Authorization", secret)], b"")
     }
 
+    /// Pairs one with `more`, and gives its key.
+    pub fn pair_with(&self, kind: &str, more: &Value) -> String {
+        let (code, secret) = self.wait();
+        assert_eq!(self.let_in(kind, &code, more).status, 201);
+        let paired = told(&self.fetch(&secret));
+        paired["key"].as_str().expect("a key").to_string()
+    }
+
     /// Pairs a new one of `displays` or `remotes`, and gives its key.
     pub fn pair(&self, kind: &str) -> String {
         let (code, secret) = self.wait();
@@ -158,6 +166,29 @@ impl Server {
 
 pub fn told(reply: &Reply) -> Value {
     serde_json::from_slice(&reply.body).expect("JSON")
+}
+
+/// Has the app save this document, over what is there.
+pub fn put(server: &Server, path: &str, doc: &Value) -> Reply {
+    let now = server.as_app("GET", path, &[], b"");
+    let from = now.header("etag").filter(|_| now.status == 200);
+    let from = from.map_or(("If-None-Match", "*"), |version| ("If-Match", version));
+    let done = server.as_app("PUT", path, &[from], doc.to_string().as_bytes());
+    let said = String::from_utf8_lossy(&done.body);
+    assert!(done.status < 300, "{path}: {said}");
+    done
+}
+
+/// Looks until it is there.
+pub fn until<T>(what: &str, mut look: impl FnMut() -> Option<T>) -> T {
+    let began = Instant::now();
+    loop {
+        if let Some(found) = look() {
+            return found;
+        }
+        assert!(began.elapsed() < PATIENCE, "{what}");
+        std::thread::sleep(Duration::from_millis(20));
+    }
 }
 
 /// A server's own folder for what only lasts a moment, beside its data: one that is ended at once doesn't tidy up.
@@ -196,6 +227,16 @@ pub fn code(reply: &Reply) -> String {
     let said = body["error"]["say"].as_str().expect("a sentence");
     assert!(!said.is_empty());
     body["error"]["code"].as_str().expect("a code").to_string()
+}
+
+/// The status, and the code when it is a refusal.
+pub fn answered(reply: &Reply) -> (u16, String) {
+    let why = if reply.status < 400 {
+        String::new()
+    } else {
+        code(reply)
+    };
+    (reply.status, why)
 }
 
 /// A live connection as a page has it: what it says is read until it has said this.

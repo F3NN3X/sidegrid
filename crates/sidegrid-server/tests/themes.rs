@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 use sidegrid_formats::types;
 use std::fs;
 use std::path::Path;
-use support::{Server, code, told};
+use support::{Server, code, put, told};
 
 const FIXTURES: &str = "../sidegrid-formats/tests/fixtures/packages/f3nn3x.anime/themes/anime";
 
@@ -84,10 +84,7 @@ fn a_display_is_given_its_themes_whole_and_only_what_is_checked() {
     let server = Server::start("themes");
     let folder = server.root.join("mine/themes/odd");
     hostile(&folder);
-    let new = [("If-None-Match", "*")];
-    let body = screen("mine/odd").to_string();
-    let put = server.as_app("PUT", "/api/files/screens/desk", &new, body.as_bytes());
-    assert_eq!(put.status, 201);
+    put(&server, "/api/files/screens/desk", &screen("mine/odd"));
     let key = format!("Bearer {}", server.pair("displays"));
     let get = |path: &str| server.ask("GET", path, &[("Authorization", &key)], b"");
     let whole = |path: &str| {

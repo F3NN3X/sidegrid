@@ -8,10 +8,9 @@ use sidegrid_formats::types;
 use sidegrid_server::client::Reply;
 use std::fs;
 use std::io::Cursor;
-use support::{Server, code, told};
+use support::{Server, code, put, told};
 
 const FONT: &[u8] = include_bytes!("../../../web/ui/fonts/geist.woff2");
-const NEW: [(&str, &str); 1] = [("If-None-Match", "*")];
 
 /// Left red, right blue.
 fn photo(width: u32, height: u32, format: ImageFormat) -> Vec<u8> {
@@ -88,12 +87,6 @@ fn screen(more: &Value) -> Value {
     let more = more.as_object().expect("an object").clone();
     doc.as_object_mut().expect("an object").extend(more);
     doc
-}
-
-fn put(server: &Server, path: &str, doc: &Value) {
-    let doc = doc.to_string();
-    let done = server.as_app("PUT", path, &NEW, doc.as_bytes());
-    assert_eq!(done.status, 201, "{}", told(&done));
 }
 
 #[test]
@@ -407,11 +400,8 @@ fn a_display_gets_only_the_files_its_screen_names() {
     let mut names = screen(&json!({ "background": { "picture": "mine/desk.png" } }));
     names["pages"][0]["background"] = json!({ "picture": "mine/sea.webm" });
     put(&server, "/api/files/screens/desk", &names);
-    let (typed, secret) = server.wait();
     let more = json!({ "title": "Desk", "screen": "mine/desk" });
-    assert_eq!(server.let_in("displays", &typed, &more).status, 201);
-    let paired = told(&server.fetch(&secret));
-    let key = format!("Bearer {}", paired["key"].as_str().expect("a key"));
+    let key = format!("Bearer {}", server.pair_with("displays", &more));
     let ask = |method: &str, path: &str| {
         let headers = [("Authorization", key.as_str()), ("If-Match", "\"1\"")];
         server.ask(method, path, &headers, b"")
