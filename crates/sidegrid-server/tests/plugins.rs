@@ -617,3 +617,68 @@ fn a_display_sees_and_does_only_what_its_connection_has() {
     assert_eq!(open(&own).status, 404);
     studio.stops();
 }
+
+#[test]
+fn a_picture_of_others_is_kept_as_long_as_its_server_says() {
+    let made = Made::new("kept");
+    let png = [0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, 7, 7, 7, 7];
+    let server = StandIn::start(move |asked| match asked.path.as_str() {
+        "/kept.png" => Some(("200 OK\r\nCache-Control: max-age=600".into(), png.to_vec())),
+        "/fresh.png" => Some(("200 OK".into(), png.to_vec())),
+        // Both break off before their end.
+        "/short.png" => Some((
+            "200 OK\r\nCache-Control: max-age=600\r\nContent-Length: 99".into(),
+            png.to_vec(),
+        )),
+        "/chunks.png" => Some((
+            "200 OK\r\nCache-Control: max-age=600\r\nTransfer-Encoding: chunked".into(),
+            [b"c\r\n", &png[..], b"\r\n"].concat(),
+        )),
+        _ => yes(&json!({ "n": 7 })),
+    });
+    let studio = Studio::start("plugin-kept", server.at, "clock");
+    let mut brings = plugin(
+        json!({ "now": { "every": 60, "get": { "now": "api/now" } } }),
+        json!({ "kept": { "type": "picture" }, "fresh": { "type": "picture" }, "short": { "type": "picture" }, "chunks": { "type": "picture" } }),
+    );
+    brings["hosts"] = json!(["https://img.example.com"]);
+    let script = "export const now = () => ({ kept: 'https://img.example.com/kept.png', fresh: 'https://img.example.com/fresh.png', short: 'https://img.example.com/short.png', chunks: 'https://img.example.com/chunks.png' });";
+    made.package("acme.box", "acme", "1.0.0", (&brings, script));
+    install(&studio, &made, &file_of(&made.folder.join("acme.box")));
+    let home = studio.add(&at_box(&server.url()));
+    studio.until(&home, "ok");
+    let address = |value: &str| {
+        let name = format!("pkg.acme.box.{home}.{value}");
+        let all = studio.get(&format!("/api/values/now?names={name}"));
+        all["set"][&name]
+            .as_str()
+            .expect("an address here")
+            .to_string()
+    };
+    let (kept, fresh) = (address("kept"), address("fresh"));
+    let (short, chunks) = (address("short"), address("chunks"));
+    for address in [
+        &kept, &kept, &fresh, &fresh, &short, &short, &chunks, &chunks,
+    ] {
+        let got = studio.server.as_app("GET", address, &[], b"");
+        assert_eq!(
+            (got.status, got.header("content-type"), &*got.body),
+            (200, Some("image/png"), &png[..])
+        );
+    }
+    assert_eq!(
+        (server.count("/kept.png"), server.count("/fresh.png")),
+        (1, 2)
+    );
+    assert_eq!(
+        (server.count("/short.png"), server.count("/chunks.png")),
+        (2, 2)
+    );
+    // A display whose screen doesn't show it gets none of what is kept.
+    let key = format!("Bearer {}", studio.server.pair("displays"));
+    let other = studio
+        .server
+        .ask("GET", &kept, &[("Authorization", &key)], b"");
+    assert_eq!(other.status, 404);
+    studio.stops();
+}

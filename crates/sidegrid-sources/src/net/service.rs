@@ -8,7 +8,7 @@ use super::{
 };
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
-use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
+use reqwest::header::{AGE, CACHE_CONTROL, HeaderMap, HeaderName, HeaderValue, VARY};
 use serde_json::Value;
 use std::time::Duration;
 use tokio::time::{Instant, timeout};
@@ -20,6 +20,9 @@ const STREAM: Duration = Duration::from_secs(6 * 3600);
 
 /// How long the rest of an answer is waited for when it counts without that too.
 const REST: Duration = Duration::from_secs(5);
+
+/// The longest something is kept without being asked for again, whatever its server says.
+const KEPT: Duration = Duration::from_secs(3600);
 
 /// The header that says what whoever asks has already. With it an answer of 304 is one.
 pub const KNOWN: &str = "If-None-Match";
@@ -136,14 +139,56 @@ pub struct Stream {
     pub length: Option<u64>,
     /// Which part it is, as the server says it, when it is only one.
     pub part: Option<String>,
+    /// How long from now its server lets it be kept. None: it is asked for each time.
+    pub keeps: Option<Duration>,
+    /// Whether it broke off: what came is then not all of it.
+    pub broke: bool,
     response: reqwest::Response,
 }
 
 impl Stream {
     /// The next bit. None at its end, and when it broke off.
     pub async fn next(&mut self) -> Option<Vec<u8>> {
-        self.response.chunk().await.ok()?.map(|bit| bit.to_vec())
+        let bit = self.response.chunk().await;
+        self.broke |= bit.is_err();
+        bit.ok()?.map(|bit| bit.to_vec())
     }
+}
+
+/// Only what says for how long, and nothing against it: whatever can't be read counts as against.
+fn keeps(headers: &HeaderMap) -> Option<Duration> {
+    // `*`: no later ask may have this answer.
+    for said in headers.get_all(VARY) {
+        if said
+            .to_str()
+            .ok()?
+            .split(',')
+            .any(|word| word.trim() == "*")
+        {
+            return None;
+        }
+    }
+    let mut most: Option<u64> = None;
+    for said in headers.get_all(CACHE_CONTROL) {
+        for word in said.to_str().ok()?.split(',') {
+            let (name, value) = word.split_once('=').unwrap_or((word, ""));
+            match name.trim().to_ascii_lowercase().as_str() {
+                "no-store" | "no-cache" | "private" => return None,
+                "max-age" => {
+                    let seconds = value.trim().parse().ok()?;
+                    most = Some(most.map_or(seconds, |other| other.min(seconds)));
+                }
+                _ => {}
+            }
+        }
+    }
+    // How long it has been on its way, when something between held it.
+    let age = match headers.get(AGE) {
+        Some(age) => age.to_str().ok()?.trim().parse().ok()?,
+        None => 0,
+    };
+    let left = Duration::from_secs(most?.saturating_sub(age)).min(KEPT);
+    (!left.is_zero()).then_some(left)
 }
 
 /// A name and a password as the `Authorization` header has them.
@@ -204,6 +249,8 @@ impl Net {
                 media_type,
                 length: response.content_length(),
                 part: (status == 206).then(|| part.to_string()),
+                keeps: keeps(response.headers()),
+                broke: false,
                 response,
             })
         };

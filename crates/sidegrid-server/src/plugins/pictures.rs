@@ -1,9 +1,11 @@
 //! The pictures, clips and streams a plugin names. A page never goes to a server for one: it asks here, and what is fetched is only what
-//! plugin.json lists. A path of the connection's own gets the sign-in, and an address of somebody else never does.
+//! plugin.json lists. A path of the connection's own gets the sign-in, and an address of somebody else never does. A picture of somebody
+//! else's is kept in memory for as long as its server says.
 use super::door::{Door, LONGEST, No};
 use super::one::lock;
 use super::waits::Waits;
 use crate::store::disk;
+use axum::body::Bytes;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use sidegrid_sources::asking::{Fail, PICTURE_LARGEST, Stream, Wanted, media_type};
@@ -19,6 +21,9 @@ const MOST: usize = 500;
 const MOST_NAMED: usize = 5000;
 /// All of a picture has to be here in this time.
 const WHOLE: Duration = Duration::from_secs(60);
+/// So many bytes of pictures a connection keeps, and no picture above the second.
+const MOST_KEPT: usize = 8 << 20;
+const LARGEST_KEPT: usize = 2 << 20;
 /// A clip is never larger. A stream has no end.
 pub const LARGEST_CLIP: u64 = 256 * 1024 * 1024;
 /// How long a server may say nothing.
@@ -34,6 +39,16 @@ struct Link {
     /// The values it was named in.
     names: BTreeSet<String>,
     seen: Instant,
+    kept: Option<Kept>,
+}
+
+/// A picture that isn't asked for again before its time is over.
+#[derive(Clone)]
+struct Kept {
+    kind: &'static str,
+    bytes: Bytes,
+    since: Instant,
+    until: Instant,
 }
 
 /// By what a page asks with.
@@ -69,7 +84,7 @@ impl Found {
 
 /// What a page gets.
 pub enum Media {
-    Picture(&'static str, Vec<u8>),
+    Picture(&'static str, Bytes),
     /// What the server says it is, and what comes, without an end.
     Stream(String, Stream),
     /// The same of a clip, which is the whole or a part of it.
@@ -109,6 +124,7 @@ impl Links {
         let mut links = lock(&self.0);
         for link in links.values_mut() {
             link.names.retain(|name| !values.contains(name));
+            link.kept.take_if(|kept| kept.until <= now);
         }
         let found = found.into_iter().filter(|one| values.contains(&one.name));
         let mut keys = HashSet::new();
@@ -122,6 +138,7 @@ impl Links {
                 own: one.own,
                 names: BTreeSet::new(),
                 seen: now,
+                kept: None,
             });
             link.names.insert(one.name);
             link.seen = now;
@@ -146,6 +163,40 @@ impl Links {
             .then(|| link.clone())
     }
 
+    /// Keeps a picture, when the link is still there. The ones kept the longest go first when it is too much.
+    fn keep(&self, key: &str, kind: &'static str, bytes: Bytes, until: Instant) {
+        if bytes.len() > LARGEST_KEPT {
+            return;
+        }
+        let since = Instant::now();
+        let mut links = lock(&self.0);
+        let Some(link) = links.get_mut(key) else {
+            return;
+        };
+        link.kept = Some(Kept {
+            kind,
+            bytes,
+            since,
+            until,
+        });
+        for link in links.values_mut() {
+            link.kept.take_if(|kept| kept.until <= since);
+        }
+        let size = |link: &Link| link.kept.as_ref().map_or(0, |kept| kept.bytes.len());
+        while links.values().map(size).sum::<usize>() > MOST_KEPT {
+            let all = links.values_mut().filter(|link| link.kept.is_some());
+            let oldest = all.min_by_key(|link| link.kept.as_ref().map(|kept| kept.since));
+            oldest.map(|link| link.kept.take());
+        }
+    }
+
+    /// What is kept of it, while its time isn't over.
+    fn kept(&self, key: &str) -> Option<Media> {
+        let links = lock(&self.0);
+        let kept = links.get(key)?.kept.as_ref()?;
+        (kept.until > Instant::now()).then(|| Media::Picture(kept.kind, kept.bytes.clone()))
+    }
+
     pub fn has(&self, key: &str, may: impl Fn(&str) -> bool) -> bool {
         self.find(key, may).is_some()
     }
@@ -164,14 +215,22 @@ impl Links {
         if link.own && waits.all_wait() {
             return Err(No::Waits);
         }
+        let kept = || wanted.is_none().then(|| self.kept(key)).flatten();
+        if let Some(picture) = kept() {
+            return Ok(picture);
+        }
         // Held until all of a picture is here, and until a stream has begun.
         let _turn = door.turn().await?;
+        // It may have come while this waited.
+        if let Some(picture) = kept() {
+            return Ok(picture);
+        }
         let stream = if link.own {
             door.stream(link.url, wanted).await
         } else {
             door.stream_of_others(link.url, wanted).await
         };
-        let stream = match stream {
+        let mut stream = match stream {
             Err(No::Net(Fail::Error(why))) if wanted.is_some() && why == "HTTP 416" => {
                 return Ok(Media::Beyond);
             }
@@ -192,13 +251,21 @@ impl Links {
             // Half a picture is none.
             return Err(No::Form);
         }
+        // The connection's own can be another one each time, and so can a part.
+        let keeps = stream.keeps.filter(|_| !link.own && wanted.is_none());
+        let until = keeps.map(|keeps| Instant::now() + keeps);
         let late = |_| No::Net(Fail::Error("it did not answer in time".into()));
-        timeout(WHOLE, whole(stream)).await.map_err(late)?
+        let media = timeout(WHOLE, whole(&mut stream)).await.map_err(late)??;
+        let until = until.filter(|_| !stream.broke);
+        if let (Media::Picture(kind, bytes), Some(until)) = (&media, until) {
+            self.keep(key, kind, bytes.clone(), until);
+        }
+        Ok(media)
     }
 }
 
 /// A picture, once all of it is here.
-async fn whole(mut stream: Stream) -> Result<Media, No> {
+async fn whole(stream: &mut Stream) -> Result<Media, No> {
     let mut bytes = Vec::new();
     while let Some(bit) = stream.next().await {
         bytes.extend(bit);
@@ -208,7 +275,8 @@ async fn whole(mut stream: Stream) -> Result<Media, No> {
         }
     }
     let kind = media_type(&bytes).ok_or(No::Form)?;
-    Ok(Media::Picture(kind, bytes))
+    // No larger in memory than it is counted.
+    Ok(Media::Picture(kind, bytes.into_boxed_slice().into()))
 }
 
 #[cfg(test)]
