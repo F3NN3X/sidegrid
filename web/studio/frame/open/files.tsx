@@ -1,25 +1,17 @@
-import { lazy, type ReactNode, Suspense, useSyncExternalStore } from "react";
+import { lazy, type ReactNode, Suspense } from "react";
 import { Icon } from "../../../ui/icon.tsx";
 import { useDrop } from "../drop.ts";
+import { held } from "../held.ts";
 import styles from "./files.module.css";
 
 const Opening = lazy(() => import("./opening.tsx"));
 
-let waiting: readonly { id: number; file: File }[] = [];
+const waiting = held<readonly { id: number; file: File }[]>([]);
 let ids = 0;
-const listeners = new Set<() => void>();
-function put(next: typeof waiting) {
-  waiting = next;
-  for (const call of listeners) call();
-}
-const listen = (call: () => void) => {
-  listeners.add(call);
-  return () => listeners.delete(call);
-};
 
 /** Opens them one after the other: each says what it is first. */
 export const openFiles = (files: Iterable<File>) =>
-  put([...waiting, ...[...files].map((file) => ({ id: ++ids, file }))]);
+  waiting.set([...waiting.get(), ...[...files].map((file) => ({ id: ++ids, file }))]);
 
 /** Has the user choose a file, as if it was dropped. */
 export function chooseFile() {
@@ -43,7 +35,7 @@ export const DropHere = ({ title, children }: { title: string; children: ReactNo
 
 /** What opens files, for the whole window. */
 export function Files() {
-  const [first, ...rest] = useSyncExternalStore(listen, () => waiting);
+  const [first, ...rest] = waiting.use();
   const isOver = useDrop(openFiles, true);
   return (
     <>
@@ -58,7 +50,7 @@ export function Files() {
             key={first.id}
             file={first.file}
             more={rest.length}
-            onClose={() => put(waiting.filter((one) => one !== first))}
+            onClose={() => waiting.set(waiting.get().filter((one) => one !== first))}
           />
         </Suspense>
       )}

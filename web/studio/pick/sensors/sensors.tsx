@@ -9,7 +9,7 @@ import { isPlain } from "../../frame/keys/list.ts";
 import { say } from "../../frame/messages.tsx";
 import { leave } from "../../frame/unsaved.tsx";
 import { theLive } from "../../live.ts";
-import { send, whyNot } from "../../server.ts";
+import { send, whyNotDone } from "../../server.ts";
 import type { OpenForm } from "./form.tsx";
 import { type How, howIs, PAIR, readOf, TITLES, type Which, whichOf } from "./how.ts";
 import { addressFor, choose, usePick } from "./programs.ts";
@@ -116,10 +116,7 @@ export function Sensors({ infopanel, isUnknown = false, count, said, open, onOpe
       onOpen(undefined);
       if (which === "infopanel" && infopanel?.state === "off") {
         const path = `/api/connections/${infopanel.id}/off`;
-        const why = await send("PUT", path, { off: false }).then(
-          (answer) => (answer.ok ? undefined : whyNot(answer)),
-          () => "Server not responding. Check that Sidegrid is running.",
-        );
+        const why = await whyNotDone(send("PUT", path, { off: false }));
         if (why) return say(`InfoPanel 2 isn't turned on: ${why}`);
       }
       await choose(

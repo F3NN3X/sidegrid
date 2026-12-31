@@ -3,7 +3,7 @@ import type { WireConnection, WireConnectionKind, WireRemovedConnection } from "
 import { Ask } from "../../../ui/ask.tsx";
 import { Note } from "../../../ui/note.tsx";
 import { Uses } from "../../draw/uses.tsx";
-import { ask, whyNot } from "../../server.ts";
+import { ask, NOT_THERE, whyNot } from "../../server.ts";
 import { useUses } from "./known.ts";
 
 interface Props {
@@ -31,7 +31,7 @@ export function RemoveQuestion({ connection, kind, by, onKeep, onGone }: Props) 
       if (answer.ok) return onGone(answer.status === 200 ? ((await answer.json()) as WireRemovedConnection).say : "");
       setSaid(await whyNot(answer));
     } catch {
-      setSaid("Server not responding. Check that Sidegrid is running.");
+      setSaid(NOT_THERE);
     }
     setRemoving(false);
   };

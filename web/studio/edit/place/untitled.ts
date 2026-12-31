@@ -1,27 +1,21 @@
 // The cards whose title has no room on the page that is drawn, by the word of the engine: what is said beside the title in the panel.
 import { useLayoutEffect, useSyncExternalStore } from "react";
-import type { Fitted } from "../../../engine/fit/card.ts";
+import { FITTED, type Fitted } from "../../../engine/fit/card.ts";
+import { held } from "../../frame/held.ts";
 import type { DeskApi } from "../desk/api.ts";
-import { FITTED } from "./small.ts";
 
-let now: ReadonlySet<string> = new Set();
-const listeners = new Set<() => void>();
+const now = held<ReadonlySet<string>>(new Set());
 
 function put(card: string, isUntitled: boolean) {
-  if (now.has(card) === isUntitled) return;
-  const next = new Set(now);
+  if (now.get().has(card) === isUntitled) return;
+  const next = new Set(now.get());
   if (isUntitled) next.add(card);
   else next.delete(card);
-  now = next;
-  for (const call of listeners) call();
+  now.set(next);
 }
 
-const listen = (call: () => void) => {
-  listeners.add(call);
-  return () => listeners.delete(call);
-};
 /** Whether the title that somebody gave this card isn't shown, as nothing else would have room beside it. */
-export const useUntitled = (card: string) => useSyncExternalStore(listen, () => now.has(card));
+export const useUntitled = (card: string) => useSyncExternalStore(now.listen, () => now.get().has(card));
 
 /** Hears it of the cards of the canvas, and of no other picture of them. */
 export function useHearUntitled({ node }: Pick<DeskApi, "node">) {

@@ -73,10 +73,8 @@ function matches(pattern: string, text: string): boolean {
 export function hold(value: unknown, shape: Shape, path: Path, walk: Walk, given: Partial<Leaf> = {}): void {
   const ways = shape.anyOf ?? shape.oneOf;
   if (shape.$ref === "Element") element(value, path, walk);
-  else if (shape.$ref) {
-    notOld(value, shape.$ref, path);
-    hold(value, shapes[shape.$ref], path, walk, { ...given, is: shape.$ref });
-  } else if (ways) oneOf(value, ways, path, walk, given);
+  else if (shape.$ref) hold(value, shapes[shape.$ref], path, walk, { ...given, is: shape.$ref });
+  else if (ways) oneOf(value, ways, path, walk, given);
   else one(value, shape, path, walk, given);
 }
 
@@ -117,24 +115,6 @@ function fields(value: Thing, shape: Shape, path: Path, walk: Walk) {
   }
 }
 
-/** What was called something else before the first beta, by what it is in. Whoever wrote a script then finds the word to change. It goes out when no beta is left that has them. */
-const BEFORE: Record<string, Record<string, string>> = {
-  Action: { set: "remember" },
-  Meter: { hold: "linger", scale: "axis" },
-  Spectrum: { hold: "linger" },
-  Web: { every: "minutes" },
-  Share: { by: "of" },
-  Clock: { seconds: "showSeconds" },
-};
-
-class Old extends Wrong {}
-
-function notOld(value: unknown, is: string, path: Path) {
-  if (!isThing(value)) return;
-  for (const [old, now] of Object.entries(own(BEFORE, is) ?? {}))
-    if (Object.hasOwn(value, old)) throw new Old(`${at(path)} uses "${old}". Replace it with "${now}"`);
-}
-
 /** The first of them that fits, and what is wrong with the one that came nearest. */
 function oneOf(value: unknown, ways: Shape[], path: Path, walk: Walk, given: Partial<Leaf>) {
   let nearest: Error | undefined;
@@ -146,7 +126,7 @@ function oneOf(value: unknown, ways: Shape[], path: Path, walk: Walk, given: Par
       walk.leaves.push(...tried.leaves);
       return;
     } catch (error) {
-      if (!(error instanceof Wrong) || error instanceof Old) throw error;
+      if (!(error instanceof Wrong)) throw error;
       walk.elements.length = had;
       nearest ??= error;
     }
@@ -168,6 +148,5 @@ function element(value: unknown, path: Path, walk: Walk) {
   // Each lies in a field of the one round it, and most in a list there.
   if (path.length > DEEPEST * 2) throw new Wrong("element nesting exceeds the limit");
   const kind = KINDS.get(name) as string;
-  notOld(value, kind, path);
   fields(value, shapes[kind], path, walk);
 }

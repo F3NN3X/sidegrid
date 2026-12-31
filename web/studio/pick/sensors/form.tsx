@@ -18,7 +18,7 @@ import { troubleOf } from "../../files/trouble.ts";
 import { useFile } from "../../files/use.ts";
 import { say } from "../../frame/messages.tsx";
 import { isTyped, leave, useUnsaved } from "../../frame/unsaved.tsx";
-import { send, whyNot } from "../../server.ts";
+import { NOT_THERE, send, whyNot } from "../../server.ts";
 import { ConnectionForm } from "../connection/form.tsx";
 import { isFar, PAIR, type Which } from "./how.ts";
 import { choose, saidOf, useKept } from "./programs.ts";
@@ -27,7 +27,6 @@ import { SENSORS, useStates } from "./states.ts";
 
 /** What is typed for Rust Panel, among what isn't saved. */
 const FORM = "sensors";
-const GONE = "Server not responding. Check that Sidegrid is running.";
 const NOT_SAVED = "Server not responding. Changes weren't saved. Try again.";
 const no = (say: string) => ({ ok: false, say });
 
@@ -129,7 +128,7 @@ function Filled({ kept, onDone }: { kept: WireRustPanel; onDone: () => void }) {
       if (tried.pairs) setPairs(true);
       setSaid(tried);
     } catch {
-      setSaid(no(GONE));
+      setSaid(no(NOT_THERE));
     }
     setDoing(undefined);
   };

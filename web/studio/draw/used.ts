@@ -1,8 +1,7 @@
 // Which of the user's screens have something, and on which of their pages.
 import type { Page, Screen, WireUse } from "../../formats/types.ts";
+import { MINE } from "../files/names.ts";
 import type { Around } from "./around.ts";
-
-const MINE = "mine/";
 
 /** A screen that has it. */
 export interface Place {

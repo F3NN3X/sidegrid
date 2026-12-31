@@ -71,6 +71,8 @@ export interface Answer {
   isSought?: boolean;
 }
 
+/** What each card says when its size is found, and when it has none, for whoever shows the stage, such as an editor. */
+export const FITTED = "sidegrid-fitted";
 /** What is told of a card when its size is found. `isUntitled`: the title that somebody gave it has no room. */
 export interface Fitted {
   isTooSmall: boolean;
@@ -134,9 +136,8 @@ export function put(parts: Parts, answer: Answer) {
   });
   mark(body, "data-too-small", isTooSmall ? "" : undefined);
   mark(body, "data-sought", isSought ? "" : undefined);
-  // For whoever shows the stage, such as an editor.
   const detail: Fitted = { isTooSmall: isTooSmall === true, isUntitled: gone.includes(TITLE) };
-  if (!isSought) body.dispatchEvent(new CustomEvent("sidegrid-fitted", { detail, bubbles: true, composed: true }));
+  if (!isSought) body.dispatchEvent(new CustomEvent(FITTED, { detail, bubbles: true, composed: true }));
 }
 
 /** Parts that came into a card later, drawn as those that were there. Lists show as many rows as before. */

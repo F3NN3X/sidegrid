@@ -6,7 +6,7 @@ import type { Scope } from "../../scope";
 import { overOf } from "../../theme/over";
 import { TINTED, tinted } from "../../theme/tint";
 import type { Look } from "../../values/readers";
-import { mark, states } from "../../write";
+import { dressing, mark, states } from "../../write";
 import { BackdropLayer } from "../backdrop/backdrop";
 import { common } from "../common";
 import { wordOf } from "../sound/given";
@@ -19,7 +19,7 @@ const BOXES = ["tile", "plain"] as const;
 function tinting(node: HTMLElement, tint: string, scope: Scope) {
   const read = scope.raw(tint);
   let worn: unknown[] = [];
-  let names: string[] = [];
+  const dress = dressing(node);
   return (look: Look, isTile: boolean) => {
     const [{ value }, outfit, palette] = [read(look), scope.worn(look), scope.palette(look)];
     const over = overOf(scope, look);
@@ -27,10 +27,8 @@ function tinting(node: HTMLElement, tint: string, scope: Scope) {
     if (now.every((one, i) => one === worn[i])) return;
     worn = now;
     const rules = (outfit && palette && tinted(outfit.whole, palette, value, isTile, over)) ?? {};
-    for (const name of names) if (!Object.hasOwn(rules, name)) node.style.removeProperty(name);
-    names = Object.keys(rules);
-    for (const [name, one] of Object.entries(rules)) node.style.setProperty(name, one);
-    if (mark(node, "data-tint", names.length > 0 ? String(value) : undefined)) scope.changed([TINTED]);
+    dress(rules);
+    if (mark(node, "data-tint", Object.keys(rules).length > 0 ? String(value) : undefined)) scope.changed([TINTED]);
   };
 }
 

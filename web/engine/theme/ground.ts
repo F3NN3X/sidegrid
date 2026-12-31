@@ -1,6 +1,6 @@
 // What the cards of a page stand on, as colours: so the text on a card that can be seen through moves to where it can be read.
 import type { ScreenBackground } from "../../formats/types";
-import { contrast, luminance, mix, type Palette, readOnAll } from "./colors";
+import { contrast, hex, luminance, mix, type Palette, readOnAll } from "./colors";
 import { behind, within } from "./paint";
 import { behindCards, type Whole } from "./whole";
 
@@ -22,15 +22,6 @@ function colored([red, green, blue]: number[], strength: number): number[] {
   const grey = 0.213 * red + 0.715 * green + 0.072 * blue;
   return [red, green, blue].map((part) => Math.min(Math.max(grey + (part - grey) * strength, 0), 255));
 }
-
-const hex = (parts: number[]) =>
-  `#${parts
-    .map((part) =>
-      Math.round(part ?? 0)
-        .toString(16)
-        .padStart(2, "0"),
-    )
-    .join("")}`;
 
 interface Way {
   /** So many px wide and high it is looked at. Fewer for one that is blurred. */

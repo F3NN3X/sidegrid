@@ -1,13 +1,12 @@
 // Where a part of a widget is by now, when somebody else changed the file since it was seen. A part has no id, so it is known by what it is
 // and by what is beside it. Pure.
+import { isFields } from "../../../engine/piece.ts";
 import type { Widget } from "../../../formats/types.ts";
 import type { Change } from "../../files/document.ts";
 import { same } from "../../files/parts.ts";
 import { kindOf, onPart, partAt, partsOf, type Spec } from "./parts.ts";
 
 type Fields = Record<string, unknown>;
-const isFields = (value: unknown): value is Fields =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 const isOneKind = (a: unknown, b: unknown) => isFields(a) && isFields(b) && kindOf(a) === kindOf(b);
 const placesOf = (list: readonly unknown[], one: unknown) => [...list.keys()].filter((i) => same(list[i], one));
 

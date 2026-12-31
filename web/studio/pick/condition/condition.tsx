@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
+  useState,
 } from "react";
 import type { Get } from "../../../engine/logic/condition.ts";
 import { filled } from "../../../engine/logic/filled.ts";
@@ -57,6 +58,30 @@ import {
 /** Undefined: there is none any more. */
 export type Change = (now: Condition | undefined) => Condition | undefined | typeof GONE;
 type OnChange = (change: Change, how?: How) => void;
+
+/**
+ * For what always has a condition: taken away, it stays in the file until there is another one. `write`: how another is put in, when more
+ * changes with it.
+ */
+export function useNeeded<T extends { when?: Condition }>(
+  of: T,
+  onChange: (next: (now: T) => T | undefined, how?: How) => void,
+  write: (now: T, when: Condition) => T | undefined = (now, when) => ({ ...now, when }),
+) {
+  const [isAway, setAway] = useState(false);
+  const set: OnChange = (next, how) => {
+    if (!isAway && next(of.when) === undefined) return setAway(true);
+    setAway(false);
+    onChange(
+      (now) => {
+        const when = next(isAway ? undefined : now.when);
+        return when === GONE || when === undefined ? undefined : write(now, when);
+      },
+      how && { ...how, as: how.as && `when ${how.as}` },
+    );
+  };
+  return { isAway, set, keep: () => setAway(false) };
+}
 
 const TYPED: How = { as: "typed", isTyped: true };
 const LONGEST = 200;

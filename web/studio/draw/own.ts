@@ -1,8 +1,9 @@
 // The user's own screens, and which of them was open last: Edit and Theme show the same one.
+
+import { MINE } from "../files/names.ts";
 import { keep, kept } from "../frame/kept.ts";
 import type { Around } from "./around.ts";
 
-const MINE = "mine/";
 const [SCREEN, PAGE] = ["edit", "edit.page"];
 
 export interface OwnScreen {

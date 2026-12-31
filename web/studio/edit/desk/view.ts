@@ -1,6 +1,7 @@
 // How the screen lies on the canvas: as large as there is room for, or zoomed and moved by the user.
-import { type RefObject, useCallback, useLayoutEffect, useMemo, useState } from "react";
+import { type RefObject, useCallback, useMemo, useState } from "react";
 import type { Box, Size } from "../../../engine/grid/place.ts";
+import { useMeasured } from "../../draw/measured.ts";
 
 /** How much smaller it is shown, and where its top left is. */
 interface View {
@@ -51,16 +52,8 @@ const labelsIn = ({ x, y }: View, room: Size, beside: number, under: number) => 
  * to stand at its left side, and `beside` how much of that has room there: all or nothing. `under` is what lies over the bars at the bottom.
  */
 export function useView(box: RefObject<HTMLElement | null>, { width, height }: Size, wide: number, under = 0) {
-  const [room, setRoom] = useState<Size>();
+  const room = useMeasured(box);
   const [own, setOwn] = useState<View>();
-  useLayoutEffect(() => {
-    const node = box.current as HTMLElement;
-    const look = () => setRoom({ width: node.clientWidth, height: node.clientHeight });
-    look();
-    const observer = new ResizeObserver(look);
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [box]);
   const size = useMemo(() => ({ width, height }), [width, height]);
   const beside = room && room.width - DOCK - wide - ROUND * 2 >= LEFT ? wide : 0;
   const now = room && (own ? inView(own, room, size) : fitted(room, size, beside, under));

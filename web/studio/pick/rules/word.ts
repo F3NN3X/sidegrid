@@ -3,7 +3,7 @@ import type { Rule, Screen, WireRules, WireRulesDisplay } from "../../../formats
 import type { State as Color } from "../../../ui/dot.tsx";
 import { same } from "../../files/parts.ts";
 
-interface One {
+export interface One {
   color: Color;
   words: string;
   isShown?: boolean;

@@ -24,7 +24,6 @@ export type MenuItem =
 interface Props {
   label: string;
   by: Element | Place;
-  side?: "below" | "right";
   items: readonly MenuItem[];
   onClose: () => void;
 }
@@ -44,7 +43,7 @@ function useRows(by: Element | Place, items: readonly MenuItem[]): readonly Menu
 }
 
 /** What can be done with something, as a list that opens beside it. */
-export function Menu({ label, by, side, items, onClose }: Props) {
+export function Menu({ label, by, items, onClose }: Props) {
   const rows = useRows(by, items);
   const list = useRef<HTMLDivElement>(null);
   const buttons = () => [...(list.current?.querySelectorAll<HTMLButtonElement>("button:enabled") ?? [])];
@@ -62,7 +61,7 @@ export function Menu({ label, by, side, items, onClose }: Props) {
     all[(to + all.length) % all.length]?.focus();
   };
   return (
-    <Pop by={by} side={side} onClose={onClose}>
+    <Pop by={by} onClose={onClose}>
       <div ref={list} role="menu" aria-label={label} className={styles.menu} onKeyDown={onKeyDown}>
         {rows.map((item, i) =>
           item === "line" ? (

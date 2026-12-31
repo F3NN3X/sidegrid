@@ -1,10 +1,10 @@
 // Shared parts of the user's own: what of a part may differ from widget to widget, how one is made of it, and how it becomes a part of the
 // widget's own again. While one is changed it is a widget with nothing but it, which has its takes beside it. Pure.
-import { isShared, type Pieces, placed, replaceShared } from "../../../engine/piece.ts";
+import { isFields, isShared, type Pieces, placed, replaceShared } from "../../../engine/piece.ts";
 import type { Element, IconName, Piece, PieceElement, Take, Widget } from "../../../formats/types.ts";
 import { idFor } from "../../files/names.ts";
 import { fieldsOf } from "./fields.ts";
-import { kindOf, onPart, partsOf, type Spec } from "./parts.ts";
+import { HOLDS, kindOf, LISTS, onPart, partsOf, type Spec } from "./parts.ts";
 import { typesFor } from "./put.ts";
 import { onSeen } from "./still.ts";
 
@@ -30,13 +30,9 @@ const WORDS = ["text", "heading", "label", "note", "button"];
 const IN_BRACES = [...WORDS, "symbol", "icon", "empty", "letters", "web", "with"];
 /** Names that aren't those of a value, or that only a list or a setting can stand for. */
 const NEVER = ["do", "sort", "of", "at", "to", "format"];
-const LISTS = ["repeat", "table", "timeline"];
 const IN_LIST = ["as", "columns", "where", "state", "tap", "hold"];
-const HOLDS = ["col", "row", "as", "middle", "columns", "cell"];
 
 type Fields = Record<string, unknown>;
-const isFields = (value: unknown): value is Fields =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const ofOwnItem = (name: string) => /(^|\{)(item|up)(\.|[}@]|$)|(^|\{)n([}@]|$)/.test(name);
 /** Whether it is of the item that the whole part is drawn for. `inside`: in so many lists of the part's own. */

@@ -5,8 +5,8 @@ import { Dialog } from "../../ui/dialog.tsx";
 import { Field, Text, useField } from "../../ui/field.tsx";
 import { Note } from "../../ui/note.tsx";
 import type { Around } from "../draw/around.ts";
+import { LONGEST } from "../files/names.ts";
 import { useUnsaved } from "../frame/unsaved.tsx";
-import { LONGEST } from "./copy.tsx";
 import styles from "./dialogs.module.css";
 import { readyFor, startNew, textFor } from "./make.ts";
 

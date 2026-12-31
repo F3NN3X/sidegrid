@@ -1,6 +1,7 @@
 // Nothing is lost when parts come, go and move: in every widget there is, all other parts are the same, and undo gives the file back.
 import { expect, it } from "vitest";
 import type { Screen, Widget } from "../../formats/types.ts";
+import { numbers } from "../files/made-up.ts";
 import { back, diff, put } from "../files/parts.ts";
 import { fitted, losing, onCards } from "../pick/part/lost.ts";
 import { add, copy, type Goal, isBox, isNot, move, type Placed, remove, type Side, whyNot } from "../pick/part/move.ts";
@@ -16,14 +17,6 @@ const widgets = Object.entries(FILES)
   .filter(([, { script }]) => !script);
 const SIDES: Side[] = ["before", "after", "above", "below", "left", "right", "in"];
 
-/** The same row of numbers each time. */
-function dice(seed: number) {
-  let now = seed;
-  return (below: number) => {
-    now = (now * 48271) % 2147483647;
-    return now % below;
-  };
-}
 const undone = (before: Widget, after: Widget) => JSON.stringify(put(back(diff(before, after)), after, true).doc);
 /** All that isn't a row or a column, as it stands, by what is in it. */
 const things = (widget: Widget) => partsOf(widget).flatMap(({ spec }) => (isBox(spec) ? [] : [JSON.stringify(spec)]));
@@ -34,7 +27,7 @@ function less(all: readonly string[], some: readonly string[]): string[] {
 }
 
 it.each(widgets)("%s: parts move, go and are copied, and nothing else is another", (name, first) => {
-  const roll = dice(name.length * 7919 + 1);
+  const roll = numbers(name.length * 7919 + 1);
   let widget = first;
   let done = 0;
   for (let i = 0; i < 60; i++) {

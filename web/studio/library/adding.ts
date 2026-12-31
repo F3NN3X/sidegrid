@@ -1,9 +1,8 @@
 // Files on their way into the library, one after the other. They go on when the user goes to another section.
-import type { WireAddedFile } from "../../formats/types.ts";
-import { ask, whyNot } from "../server.ts";
+import { held } from "../frame/held.ts";
+import { add as send } from "../pick/picture/mine.ts";
 import { isBack } from "./deleted.ts";
 import { readAgain } from "./files.ts";
-import { held } from "./kept.ts";
 
 /** Such as 1920 by 550: a picture is made no larger than it has to be to fill this. */
 export interface Size {
@@ -29,27 +28,15 @@ const adding = held(NOTHING);
 export const useAdding = adding.use;
 export const forgetFailed = () => adding.set({ ...adding.get(), failed: [] });
 
-/** The most the server takes. Of one that is larger it only says so when all of it was sent. */
-const LARGEST = 70 * 1024 * 1024;
+const UNREAD = "Couldn't add the file. For a folder, add the files inside it.";
 interface Waiting {
-  file: Blob & { name: string };
+  file: File;
   fills: Size;
   /** Called with what it is called in the library, or with nothing when it wasn't added. */
   done: (name?: string) => void;
 }
 const waiting: Waiting[] = [];
 let ids = 0;
-
-async function send({ file, fills }: Waiting): Promise<WireAddedFile | string> {
-  if (file.size > LARGEST) return "It is larger than 70 MB.";
-  const query = new URLSearchParams({ name: file.name, fills: `${fills.width}x${fills.height}` });
-  try {
-    const answer = await ask(`/api/library?${query}`, { method: "POST", body: file });
-    return answer.ok ? ((await answer.json()) as WireAddedFile) : await whyNot(answer);
-  } catch {
-    return "Couldn't add the file. For a folder, add the files inside it.";
-  }
-}
 
 /** Adds these. Once all of them are done it says what those that were added are called, also the ones that were there already. */
 export async function add(files: Iterable<File>, fills: Size): Promise<string[]> {
@@ -66,7 +53,7 @@ export async function add(files: Iterable<File>, fills: Size): Promise<string[]>
 
 async function sendAll() {
   for (let one = waiting.shift(); one; one = waiting.shift()) {
-    const done = await send(one);
+    const done = await send(one.file, one.fills, UNREAD);
     if (typeof done !== "string") {
       isBack(done.name);
       await readAgain();

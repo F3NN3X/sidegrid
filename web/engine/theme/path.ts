@@ -1,20 +1,6 @@
 // The shapes of a drawing as the pieces they are made of. Pure.
 
 export type Point = [x: number, y: number];
-/** a, b, c, d, e, f, as SVG has them. */
-type Matrix = [number, number, number, number, number, number];
-const SAME: Matrix = [1, 0, 0, 1, 0, 0];
-
-const times = (a: Matrix, b: Matrix): Matrix => [
-  a[0] * b[0] + a[2] * b[1],
-  a[1] * b[0] + a[3] * b[1],
-  a[0] * b[2] + a[2] * b[3],
-  a[1] * b[2] + a[3] * b[3],
-  a[0] * b[4] + a[2] * b[5] + a[4],
-  a[1] * b[4] + a[3] * b[5] + a[5],
-];
-const put = ([a, b, c, d, e, f]: Matrix, [x, y]: Point): Point => [a * x + c * y + e, b * x + d * y + f];
-
 const RADIANS = Math.PI / 180;
 /** Numbers with white space or commas between them. */
 export const numbers = (text: string | null | undefined): number[] =>
@@ -23,25 +9,10 @@ export const numbers = (text: string | null | undefined): number[] =>
     .filter(Boolean)
     .map(Number);
 
-/** A transform list as one matrix. */
-function matrix(text: string | null): Matrix {
-  let total = SAME;
-  for (const [, name, args] of (text ?? "").matchAll(/([a-zA-Z]+)\s*\(([^)]*)\)/g)) {
-    const v = numbers(args);
-    const [first = 0, second = 0, third = 0] = v;
-    const [sin, cos] = [Math.sin(first * RADIANS), Math.cos(first * RADIANS)];
-    const ways: Record<string, () => Matrix> = {
-      matrix: () => [0, 1, 2, 3, 4, 5].map((i) => v[i] ?? 0) as Matrix,
-      translate: () => [1, 0, 0, 1, first, second],
-      scale: () => [first, 0, 0, v[1] ?? first, 0, 0],
-      rotate: () =>
-        times(times([1, 0, 0, 1, second, third], [cos, sin, -sin, cos, 0, 0]), [1, 0, 0, 1, -second, -third]),
-      skewX: () => [1, 0, Math.tan(first * RADIANS), 1, 0, 0],
-      skewY: () => [1, Math.tan(first * RADIANS), 0, 1, 0, 0],
-    };
-    if (Object.hasOwn(ways, name)) total = times(total, ways[name]());
-  }
-  return total;
+/** Where a point is once all is turned by so many degrees. */
+function turned([x, y]: Point, degrees: number): Point {
+  const [sin, cos] = [Math.sin(degrees * RADIANS), Math.cos(degrees * RADIANS)];
+  return [cos * x - sin * y, sin * x + cos * y];
 }
 
 /** A piece of a line, from where the one before it ends. `by` are what bends it: the points of a curve, or how an arc goes. */
@@ -133,8 +104,7 @@ export function piecesOf(data: string): Piece[] {
 function alongArc({ from, to, arc }: Piece, count: number): Point[] {
   const { turn, isLarge, isSweeping } = arc as NonNullable<Piece["arc"]>;
   let { across, down } = arc as NonNullable<Piece["arc"]>;
-  const back = matrix(`rotate(${-turn})`);
-  const [x, y] = put(back, [(from[0] - to[0]) / 2, (from[1] - to[1]) / 2]);
+  const [x, y] = turned([(from[0] - to[0]) / 2, (from[1] - to[1]) / 2], -turn);
   if (across === 0 || down === 0 || (x === 0 && y === 0)) return [to];
   const least = Math.sqrt((x / across) ** 2 + (y / down) ** 2);
   if (least > 1) [across, down] = [across * least, down * least];
@@ -146,10 +116,10 @@ function alongArc({ from, to, arc }: Piece, count: number): Point[] {
   let way = angle(-x, -y) - first;
   if (isSweeping && way < 0) way += 2 * Math.PI;
   if (!isSweeping && way > 0) way -= 2 * Math.PI;
-  const on = matrix(`translate(${(from[0] + to[0]) / 2} ${(from[1] + to[1]) / 2}) rotate(${turn})`);
   return Array.from({ length: count }, (_, i) => {
     const at = first + (way * (i + 1)) / count;
-    return put(on, [middle[0] + across * Math.cos(at), middle[1] + down * Math.sin(at)]);
+    const [px, py] = turned([middle[0] + across * Math.cos(at), middle[1] + down * Math.sin(at)], turn);
+    return [px + (from[0] + to[0]) / 2, py + (from[1] + to[1]) / 2];
   });
 }
 

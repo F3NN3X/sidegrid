@@ -5,7 +5,6 @@ import { goesOut, meets, onPage, pinnedOn } from "../../draw/cards.ts";
 import { idsOf, newId } from "../../draw/ids.ts";
 import { WEB_PAGE } from "../../editor.ts";
 import type { Change } from "../../files/document.ts";
-import { addPage } from "../pages/changes.ts";
 import type { At, Lying } from "./rules.ts";
 
 /** Whether none of these cards lies on anything now, or sticks out of the page further than it did. */
@@ -68,12 +67,3 @@ export const addCard = (
     const ids = [card.id, ...others.map(({ id }) => id)];
     return areFree(doc, was, next, ids) ? next : undefined;
   });
-
-/** The same on a new page behind the others. */
-export const onNewPage =
-  (card: Added): Change<Screen> =>
-  (doc) => {
-    const next = addPage(doc);
-    const id = next?.pages.at(-1)?.id;
-    return next && id ? addCard(id, card)(next) : undefined;
-  };

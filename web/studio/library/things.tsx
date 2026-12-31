@@ -8,11 +8,11 @@ import type { Around, Part } from "../draw/around.ts";
 import { Small } from "../draw/small.tsx";
 import { asUse, placesOfTheme, placesOfWidget } from "../draw/used.ts";
 import { Uses } from "../draw/uses.tsx";
+import { MINE } from "../files/names.ts";
 import { go } from "../frame/address.ts";
 import { Thing, Things } from "./tiles.tsx";
 import { count } from "./words.ts";
 
-const MINE = "mine/";
 /** What a theme is shown on. */
 const STARTER = "sidegrid/starter";
 const USUAL = { width: 400, height: 300 };

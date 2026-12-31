@@ -3,6 +3,7 @@ import type { Drawn } from "../../engine/source.ts";
 import type { Page } from "../../formats/types.ts";
 import { Drawing } from "../draw/drawing.tsx";
 import edge from "../draw/edge.module.css";
+import { useMeasured } from "../draw/measured.ts";
 import styles from "./canvas.module.css";
 import { cardOf, firstOf, PARTS, type PartName, partAt, partOf } from "./parts.ts";
 
@@ -29,15 +30,7 @@ export function Canvas({ name, drawn, page, part, onPart, children }: Props) {
   const { width, height } = drawn.own.screen?.size ?? { width: 1, height: 1 };
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
-  const [room, setRoom] = useState<{ width: number; height: number }>();
-  useLayoutEffect(() => {
-    const node = box.current as HTMLDivElement;
-    const look = () => setRoom({ width: node.clientWidth, height: node.clientHeight });
-    look();
-    const observer = new ResizeObserver(look);
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
+  const room = useMeasured(box);
   const across = room ? (room.width - ROUND * 2) / width : 0;
   const k = room ? Math.max(0.05, Math.min(1, across, (room.height - HIGH - LOW) / height)) : 0;
 

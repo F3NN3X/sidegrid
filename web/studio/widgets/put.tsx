@@ -7,6 +7,7 @@ import { Field } from "../../ui/field.tsx";
 import { Note } from "../../ui/note.tsx";
 import type { Around } from "../draw/around.ts";
 import { boxesOn } from "../draw/boxes.ts";
+import { MOST_PAGES } from "../draw/ids.ts";
 import type { OwnScreen } from "../draw/own.ts";
 import { roomOn } from "../draw/room.ts";
 import { Small } from "../draw/small.tsx";
@@ -15,8 +16,6 @@ import { go } from "../frame/address.ts";
 import { bring, type Thing } from "../pick/widget/thing.ts";
 import styles from "./widgets.module.css";
 
-/** As many pages as a screen can have. */
-const MOST_PAGES = 60;
 const NEW: Page = { id: "", title: "A new page", cards: [] };
 
 interface Props {

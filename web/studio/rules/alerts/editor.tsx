@@ -14,7 +14,7 @@ import { Fold } from "../../form/fold.tsx";
 import { Line } from "../../form/line.tsx";
 import { GONE } from "../../form/settings.ts";
 import { wrongIn } from "../../pick/braces.ts";
-import { type Change, ConditionChooser } from "../../pick/condition/condition.tsx";
+import { type Change, ConditionChooser, useNeeded } from "../../pick/condition/condition.tsx";
 import { asked } from "../../pick/condition/sentence.ts";
 import { ValueButton } from "../../pick/value/button.tsx";
 import styles from "./alerts.module.css";
@@ -95,7 +95,7 @@ function TitleField({ alert, onChange }: Part) {
 
 function WhenFields({ alert, onChange }: Part) {
   const { when, until } = alert;
-  const [isAway, setAway] = useState(false);
+  const { isAway, set: setWhen, keep } = useNeeded(alert, onChange);
   const box = useRef<HTMLDivElement>(null);
   const isAdded = useRef(false);
   useLayoutEffect(() => {
@@ -103,18 +103,6 @@ function WhenFields({ alert, onChange }: Part) {
     isAdded.current = false;
     box.current?.querySelector("input")?.select();
   });
-  /** An alert always has what it waits for: taken away, it stays in the file until there is another one. */
-  const setWhen = (next: Change, how?: How) => {
-    if (!isAway && next(when) === undefined) return setAway(true);
-    setAway(false);
-    onChange(
-      (now) => {
-        const other = next(isAway ? undefined : now.when);
-        return other === GONE || other === undefined ? undefined : { ...now, when: other };
-      },
-      how && { ...how, as: how.as && `when ${how.as}` },
-    );
-  };
   const setUntil = (next: Change, how?: How) =>
     onChange(
       (now) => {
@@ -136,7 +124,7 @@ function WhenFields({ alert, onChange }: Part) {
           isPart
           onChange={setWhen}
         />
-        {isAway && <Button onClick={() => setAway(false)}>Keep current value</Button>}
+        {isAway && <Button onClick={keep}>Keep current value</Button>}
       </Line>
       {(lasts || alert.for !== undefined) && (
         <Line

@@ -119,7 +119,8 @@ export function manner(info: Info, differs: Differs = {}, change: ValueChange = 
   };
 }
 
-const STARTS = ["lit", "warning", "danger"] as const;
+/** The levels there are, from the lowest on. */
+export const STARTS = ["lit", "warning", "danger"] as const;
 
 /** The same with a number for each level that has the name of a value, such as set.hot. One that nobody knows is none. */
 export function startsOf(how: Manner, get: (name: string) => unknown): Manner {

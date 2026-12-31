@@ -19,5 +19,15 @@ export function say(node: Element, text: string): boolean {
   return true;
 }
 
+/** Gives a node these properties, and takes away those it had before. */
+export function dressing(node: HTMLElement) {
+  let had: Record<string, string> = {};
+  return (rules: Record<string, string>) => {
+    for (const name of Object.keys(had)) if (!Object.hasOwn(rules, name)) node.style.removeProperty(name);
+    for (const [name, value] of Object.entries(rules)) if (had[name] !== value) node.style.setProperty(name, value);
+    had = rules;
+  };
+}
+
 /** The words of a state, as the theme's rules look for them. */
 export const states = (...words: (string | undefined)[]) => words.filter(Boolean).join(" ") || undefined;

@@ -1,16 +1,17 @@
 // The fonts of the page: that of one part, that of all text in a theme, and that of the screen alone.
-import { type CSSProperties, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useMemo, useRef } from "react";
 import type { Screen, Theme, ThemeChanges } from "../../formats/types.ts";
 import { Group } from "../../ui/details.tsx";
 import { Drawing } from "../draw/drawing.tsx";
+import { useMeasured } from "../draw/measured.ts";
 import { sourceOf } from "../draw/source.ts";
 import type { Change } from "../files/document.ts";
 import { put } from "../files/fields.ts";
+import { MINE } from "../files/names.ts";
 import { Line } from "../form/line.tsx";
 import { inWords } from "../form/words.ts";
 import { FontButton } from "../pick/font/button.tsx";
 import { FontDialog, type OfTheme } from "../pick/font/dialog.tsx";
-import { MINE } from "../pick/font/mine.ts";
 import { noChanges, setStyle } from "./changes.ts";
 import type { Theming } from "./editing.ts";
 import styles from "./font.module.css";
@@ -48,13 +49,7 @@ function fontsOf(theme: Theme, use: string, version: string | undefined): OfThem
 function Page({ theming, of, font }: { theming: Theming; of: For; font: string | undefined }) {
   const { drawn, page, id, choice } = theming;
   const box = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
-  useLayoutEffect(() => {
-    const node = box.current as HTMLDivElement;
-    const observer = new ResizeObserver(() => setWidth(node.clientWidth));
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
+  const width = useMeasured(box)?.width ?? 0;
   // biome-ignore lint/correctness/useExhaustiveDependencies: `of` is made anew each time, and is the same as long as the dialog is there.
   const shown = useMemo(() => {
     const { own } = drawn;

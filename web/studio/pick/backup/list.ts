@@ -1,10 +1,11 @@
 // The backups there are, for the three rows that are about them, and what the server is told to do with one.
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect } from "react";
 import type { WireBackup, WireBackupFile, WireBackups, WireError } from "../../../formats/types.ts";
 import { files } from "../../files/use.ts";
 import { settingsChanged } from "../../frame/app.ts";
+import { held } from "../../frame/held.ts";
 import { saveAs } from "../../frame/save-as.ts";
-import { ask, onServer, send, whyNot } from "../../server.ts";
+import { ask, NOT_THERE, onServer, send, whyNot } from "../../server.ts";
 
 interface State {
   /** Undefined until the server says. */
@@ -17,20 +18,11 @@ interface State {
   last?: string;
 }
 
-export const GONE = "Server not responding. Check that Sidegrid is running.";
 /** More than that no backup is (LIMITS in store/backup.rs). */
 const LARGEST = 4_000_000_000;
 
-let state: State = {};
-const listeners = new Set<() => void>();
-const put = (more: Partial<State>) => {
-  state = { ...state, ...more };
-  for (const call of listeners) call();
-};
-const listen = (call: () => void) => {
-  listeners.add(call);
-  return () => listeners.delete(call);
-};
+const state = held<State>({});
+const put = (more: Partial<State>) => state.set({ ...state.get(), ...more });
 
 async function read() {
   try {
@@ -38,20 +30,20 @@ async function read() {
     if (answer.ok) put({ all: (await answer.json()) as WireBackups, why: undefined });
     else put({ why: await whyNot(answer) });
   } catch {
-    put({ why: GONE });
+    put({ why: NOT_THERE });
   }
 }
 
 export function useBackups(): State {
   useEffect(() => onServer(read), []);
-  return useSyncExternalStore(listen, () => state);
+  return state.use();
 }
 
 /** Does one thing, and gives why it wasn't done. */
 async function during(doing: NonNullable<State["doing"]>, work: () => Promise<string | undefined>) {
-  if (state.doing) return "Another operation is in progress. Wait and try again.";
+  if (state.get().doing) return "Another operation is in progress. Wait and try again.";
   put({ doing });
-  const why = await work().catch(() => GONE);
+  const why = await work().catch(() => NOT_THERE);
   put({ doing: undefined });
   await read();
   return why;

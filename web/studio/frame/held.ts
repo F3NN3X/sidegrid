@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-/** Something of this section that stays while the user is somewhere else in the window. */
+/** Something that stays while the user is somewhere else in the window. Who listens hears each time it is set. */
 export function held<T>(value: T) {
   let now = value;
   const listeners = new Set<() => void>();

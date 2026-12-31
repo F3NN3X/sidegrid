@@ -116,8 +116,8 @@ export function SetUp({ own, file, touchscreens, free: others, from, onGiveBack,
 
   const all = file.state().doc?.displays ?? [];
   /** The one that is read. None as long as it can be any of several. */
-  const read = steps.isAny(now) ? undefined : free.find((one) => one.port === now.ports[now.at]);
-  const its = now.panel?.usb ? { port: now.panel.port, usb: now.panel.usb } : read;
+  const touchscreen = steps.isAny(now) ? undefined : free.find((one) => one.port === now.ports[now.at]);
+  const its = now.panel?.usb ? { port: now.panel.port, usb: now.panel.usb } : touchscreen;
   const had = its && steps.hadPlace(all, id, its);
   const costs = had !== undefined;
   const known = steps.kept(now, costs);
@@ -143,7 +143,6 @@ export function SetUp({ own, file, touchscreens, free: others, from, onGiveBack,
 
   const { step, ports, isWindows } = now;
   const { say, about, at: circle } = steps.shown(now, how);
-  const touchscreen = read;
   const mistaken = steps.mistaken(now, free);
   const taken = touchscreens.flatMap((one) => {
     const holder = all.find(({ id: other, panel }) => other !== id && steps.isAt(panel, one));

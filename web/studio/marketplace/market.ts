@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { WireMarket, WireMarketPackage, WirePackage } from "../../formats/types.ts";
 import { whyNot } from "../frame/open/offer.ts";
-import { ask, onServer } from "../server.ts";
+import { ask, NOT_THERE, onServer } from "../server.ts";
 
 const NOTHING: WireMarket = { packages: [], old: false };
 
@@ -22,7 +22,7 @@ export function useMarket(): Market {
     const mine = ++last.current;
     setAsking(true);
     let told: WireMarket | undefined;
-    let say = "Server not responding. Check that Sidegrid is running.";
+    let say = NOT_THERE;
     try {
       const answer = await ask(isNow ? "/api/market?now=true" : "/api/market");
       if (answer.ok) told = (await answer.json()) as WireMarket;

@@ -7,6 +7,7 @@ import { Icon } from "../../../ui/icon.tsx";
 import { Note } from "../../../ui/note.tsx";
 import { Segments } from "../../../ui/segments.tsx";
 import { isEditor, NO_ADDRESS } from "../../editor.ts";
+import { MINE } from "../../files/names.ts";
 import { useDrop } from "../../frame/drop.ts";
 import { useUnsaved } from "../../frame/unsaved.tsx";
 import { ValueButton } from "../value/button.tsx";
@@ -19,7 +20,6 @@ type From = "library" | "pc" | "value" | "address" | "program";
 /** What not every place for a picture takes. */
 export type Takes = "video" | "value" | "program";
 
-const MINE = "mine/";
 const FILES = { still: ".png,.jpg,.jpeg,.webp,.svg", moving: ",.mp4,.webm" };
 
 const fromOf = (picture = ""): From =>

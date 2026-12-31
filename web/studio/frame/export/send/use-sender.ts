@@ -2,12 +2,11 @@
 // it only until Sidegrid closes.
 import { useCallback, useEffect, useState } from "react";
 import type { WireSend } from "../../../../formats/types.ts";
-import { ask } from "../../../server.ts";
+import { ask, NOT_THERE } from "../../../server.ts";
 import { whyNot } from "../../open/offer.ts";
 
 /** While the user is at a sign-in the server is asked this often. That asks nothing of Themely. */
 const WAITS = 2000;
-const GONE = "Server not responding. Check that Sidegrid is running.";
 
 export interface Sender {
   /** Undefined until it is known. */
@@ -35,7 +34,7 @@ export function useSender(): Sender {
       setNow((await answer.json()) as WireSend);
       return undefined;
     } catch {
-      return GONE;
+      return NOT_THERE;
     }
   }, []);
   const press = async (path: string, method?: string) => {

@@ -1,7 +1,8 @@
 // Opens Help: the panel beside the section, or the window of its own when the user tore it off. And what leads from Help into the studio.
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect } from "react";
 import { go } from "../frame/address.ts";
 import { goInStudio, leaveToStudio, openHelpWindow, openSettings, studioIsThere } from "../frame/app.ts";
+import { held } from "../frame/held.ts";
 import { keep, kept } from "../frame/kept.ts";
 import { isKey } from "../frame/keys/list.ts";
 import { say } from "../frame/messages.tsx";
@@ -15,25 +16,12 @@ const BACK = "help.back";
 
 /** `over`: over the dialog that was open. Nothing beside that one can be used, so Help lies on it as another. */
 type Is = "shut" | "open" | "over";
-let is: Is = "shut";
+const is = held<Is>("shut");
 /** What had the focus before. */
 let before: Element | null = null;
-const listeners = new Set<() => void>();
-
-function set(next: Is) {
-  is = next;
-  for (const call of listeners) call();
-}
-
-const listen = (call: () => void) => {
-  listeners.add(call);
-  return () => {
-    listeners.delete(call);
-  };
-};
 
 /** In the studio it is there, or not. */
-export const useHelpIs = () => useSyncExternalStore(listen, () => is);
+export const useHelpIs = is.use;
 
 /** What is Help itself: its keys are its own. */
 const isInHelp = (e: Element | null) => e?.closest("[data-help-panel]") !== null && e !== null;
@@ -41,7 +29,7 @@ const isInHelp = (e: Element | null) => e?.closest("[data-help-panel]") !== null
 function openPanel(to: string) {
   if (!isInHelp(document.activeElement)) before = document.activeElement;
   show(to);
-  set(document.querySelector("dialog[open]:not([data-help-panel])") ? "over" : "open");
+  is.set(document.querySelector("dialog[open]:not([data-help-panel])") ? "over" : "open");
 }
 
 /** Shows an article, or the list. */
@@ -57,7 +45,7 @@ export async function openHelp(to = "") {
 /** The focus goes back to where it was, unless the user is somewhere else already. */
 export function closeHelp() {
   const isIn = isInHelp(document.activeElement);
-  set("shut");
+  is.set("shut");
   // Gone from the page by the time the next thing happens.
   queueMicrotask(() => {
     if (isIn && before instanceof HTMLElement && before.isConnected) before.focus();
@@ -84,7 +72,7 @@ export function goTo(kind: "studio" | "settings", to: string) {
   if (kind === "settings") return openSettings(to);
   if (windowIs !== null) return goInStudio(to);
   // Where Help lies over it nothing of it would be seen.
-  if (is === "over" || document.querySelector("[data-help-panel][data-over]")) closeHelp();
+  if (is.get() === "over" || document.querySelector("[data-help-panel][data-over]")) closeHelp();
   const [section = "", ...rest] = to.split("/");
   go(section, ...rest);
 }

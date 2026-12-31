@@ -10,12 +10,14 @@ import {
   useState,
 } from "react";
 import { arrange } from "../../engine/arrange.ts";
+import { FITTED } from "../../engine/fit/card.ts";
 import type { Size } from "../../engine/grid/place.ts";
 import type { Drawn } from "../../engine/source.ts";
 import type { Card, Widget } from "../../formats/types.ts";
 import { Segments } from "../../ui/segments.tsx";
 import { Drawing } from "../draw/drawing.tsx";
 import { type AsDisplay, useDrawn } from "../draw/drawn.ts";
+import { useMeasured } from "../draw/measured.ts";
 import { oneCard } from "../draw/one.ts";
 import { grown, largeOf, STEPS, sizesOf } from "../draw/sizes.ts";
 import { useFormAround } from "../form/around.tsx";
@@ -25,8 +27,6 @@ import styles from "./canvas.module.css";
 import { calledOf } from "./layouts.ts";
 import type { Seat } from "./seat.ts";
 
-/** What the engine tells of each card when it has found its size: see engine/fit/card.ts. */
-const FITTED = "sidegrid-fitted";
 const PLAIN: AsDisplay = { effects: "none" };
 /** After so long without a change it is looked for what the smallest is now, in ms. */
 const REST = 400;
@@ -344,16 +344,8 @@ export function Canvas({ onSeen, isIdle, before, children, ...view }: Props) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: a number for each of these.
   const round = useMemo(() => ++tried.current, [still, stillCard, seat.worn]);
   const box = useRef<HTMLDivElement>(null);
-  const [room, setRoom] = useState<Size>();
+  const room = useMeasured(box);
   const [which, setWhich] = useState<Which>("page");
-  useLayoutEffect(() => {
-    const node = box.current as HTMLElement;
-    const look = () => setRoom({ width: node.clientWidth, height: node.clientHeight });
-    look();
-    const observer = new ResizeObserver(look);
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
   const { width, height, on } = seat;
   const all = useMemo(() => {
     const page = { width, height };

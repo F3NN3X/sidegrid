@@ -1,6 +1,6 @@
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { pressKey, type SendCommand } from "../../engine/actions/press.ts";
-import { connectLive, type Live } from "../../engine/values/live.ts";
+import type { Live } from "../../engine/values/live.ts";
 import type { WireConnection, WireDeck } from "../../formats/types.ts";
 import { Ask } from "../../ui/ask.tsx";
 import { Button } from "../../ui/button.tsx";
@@ -8,7 +8,8 @@ import { Dot, type State } from "../../ui/dot.tsx";
 import { Field, Text } from "../../ui/field.tsx";
 import { Note } from "../../ui/note.tsx";
 import { isTyped, useUnsaved } from "../frame/unsaved.tsx";
-import { ask, onServer, send, whyNot } from "../server.ts";
+import { theLive } from "../live.ts";
+import { ask, send, whyNotDone } from "../server.ts";
 import styles from "./decks.module.css";
 import part from "./part.module.css";
 
@@ -205,21 +206,9 @@ type Act = (asked: () => Promise<Response>) => Promise<void>;
 
 /** All values of the Stream Deck, as they are now. */
 function useDecks() {
-  const [live, setLive] = useState<Live>();
   const [values, setValues] = useState<ReadonlyMap<string, unknown>>(new Map());
-  useEffect(() => {
-    let own: Live | undefined;
-    const stop = onServer(() => {
-      if (own) return;
-      own = connectLive({ url: "/api/live", fetch: (path, options) => ask(String(path), options) });
-      own.listen("deck.*", (name, value) => setValues((now) => new Map(now).set(name, value)));
-      setLive(own);
-    });
-    return () => {
-      stop();
-      own?.close();
-    };
-  }, []);
+  const live = theLive();
+  useEffect(() => live.listen("deck.*", (name, value) => setValues((now) => new Map(now).set(name, value))), [live]);
   return { live, values };
 }
 
@@ -229,12 +218,8 @@ export function Decks({ connection, onChange }: { connection: WireConnection; on
   const [said, setSaid] = useState("");
   const act: Act = async (asked) => {
     setSaid("");
-    try {
-      const answer = await asked();
-      if (!answer.ok) setSaid(await whyNot(answer));
-    } catch {
-      setSaid("Server not responding. Check that Sidegrid is running.");
-    }
+    const why = await whyNotDone(asked());
+    if (why) setSaid(why);
     onChange();
   };
   // Saved again as it is, the app is asked again.
@@ -252,17 +237,16 @@ export function Decks({ connection, onChange }: { connection: WireConnection; on
       </div>
       {said && <Note kind="alert">{said}</Note>}
       <ul className={styles.decks}>
-        {live &&
-          decks.map((deck) => (
-            <OneDeck
-              // What was changed somewhere else is in its fields too.
-              key={JSON.stringify([deck.id, deck.name, deck.columns, deck.rows])}
-              deck={deck}
-              keys={(values.get(`deck.${deck.id}.keys`) as Key[] | null) ?? []}
-              live={live}
-              onAct={act}
-            />
-          ))}
+        {decks.map((deck) => (
+          <OneDeck
+            // What was changed somewhere else is in its fields too.
+            key={JSON.stringify([deck.id, deck.name, deck.columns, deck.rows])}
+            deck={deck}
+            keys={(values.get(`deck.${deck.id}.keys`) as Key[] | null) ?? []}
+            live={live}
+            onAct={act}
+          />
+        ))}
       </ul>
     </section>
   );

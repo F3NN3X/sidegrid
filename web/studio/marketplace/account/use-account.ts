@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { WireMarketAccount, WireMarketPackage } from "../../../formats/types.ts";
 import { say } from "../../frame/messages.tsx";
 import { whyNot } from "../../frame/open/offer.ts";
-import { ask, onServer } from "../../server.ts";
+import { ask, NOT_THERE, onServer } from "../../server.ts";
 
 /** While the user is at a sign-in the server is asked this often. That asks nothing of Themely. */
 const WAITS = 2000;
@@ -45,7 +45,7 @@ export function useAccount(): Account {
 
   const get = useCallback(async (path: string, method = "GET") => {
     const mine = ++count.current;
-    let why = "Server not responding. Check that Sidegrid is running.";
+    let why = NOT_THERE;
     try {
       const answer = await ask(`/api/market-account${path}`, { method });
       if (answer.ok) {

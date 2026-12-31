@@ -1,7 +1,7 @@
 // What letting go would do now, as it is shown over the page. There is one for the window: what is dragged can come from the page or from
 // the list of widgets, and only what shows it is drawn again.
-import { useSyncExternalStore } from "react";
 import type { Box } from "../../../engine/grid/place.ts";
+import { held } from "../../frame/held.ts";
 import { type Editing, titleOf } from "../editing.ts";
 import type { AllLand, At, Lands, Lying, Pulled } from "./rules.ts";
 
@@ -18,20 +18,12 @@ export interface Shown {
   is?: "stopped" | "refused";
 }
 
-let now: Shown | undefined;
-const listeners = new Set<() => void>();
+const now = held<Shown | undefined>(undefined);
+export const useShown = now.use;
 
 export function show(next: Shown | undefined) {
-  if (JSON.stringify(next) === JSON.stringify(now)) return;
-  now = next;
-  for (const call of listeners) call();
+  if (JSON.stringify(next) !== JSON.stringify(now.get())) now.set(next);
 }
-
-const listen = (call: () => void) => {
-  listeners.add(call);
-  return () => listeners.delete(call);
-};
-export const useShown = () => useSyncExternalStore(listen, () => now);
 
 const sizeOf = ([, , w, h]: At) => `${w} × ${h}`;
 

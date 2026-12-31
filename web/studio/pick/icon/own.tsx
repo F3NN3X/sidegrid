@@ -1,9 +1,8 @@
 // The pictures in the user's library, as icons.
 import { useEffect, useState } from "react";
-import type { WireLibrary, WireLibraryFile } from "../../../formats/types.ts";
+import type { WireLibraryFile } from "../../../formats/types.ts";
 import { Icon } from "../../../ui/icon.tsx";
-import { ask, whyNot } from "../../server.ts";
-import { smallOf, useSmall } from "../picture/mine.ts";
+import { readFiles, smallOf, useSmall } from "../picture/mine.ts";
 import styles from "./icon.module.css";
 
 interface Library {
@@ -17,16 +16,12 @@ export function useOwnIcons(isAsked: boolean): Library {
   useEffect(() => {
     if (!isAsked) return;
     let isOver = false;
-    const read = async (): Promise<Library> => {
-      const answer = await ask("/api/library");
-      if (!answer.ok) return { why: await whyNot(answer) };
-      const { files } = (await answer.json()) as WireLibrary;
+    void readFiles().then((files) => {
+      if (isOver) return;
+      if (typeof files === "string") return setLibrary({ why: files });
       const of = (kind: string) => files.filter((one) => one.kind === kind && !one.problem);
-      return { files: [...of("icon"), ...of("picture")] };
-    };
-    read()
-      .catch(() => ({ why: "Server not responding. Check that Sidegrid is running." }))
-      .then((found) => !isOver && setLibrary(found));
+      setLibrary({ files: [...of("icon"), ...of("picture")] });
+    });
     return () => {
       isOver = true;
     };

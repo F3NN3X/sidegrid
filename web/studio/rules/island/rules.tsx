@@ -5,6 +5,7 @@ import { Dot } from "../../../ui/dot.tsx";
 import { Switch } from "../../../ui/switch.tsx";
 import type { How } from "../../files/document.ts";
 import { put } from "../../files/fields.ts";
+import { LONGEST } from "../../files/names.ts";
 import { useFormAround } from "../../form/around.tsx";
 import { go } from "../../frame/address.ts";
 import { say } from "../../frame/messages.tsx";
@@ -72,7 +73,7 @@ export function RulesPart(props: Props) {
     say("Rule deleted. Press Ctrl+Z to undo.");
   };
   const make = (value: string) => {
-    const title = tell.name(value).slice(0, 60);
+    const title = tell.name(value).slice(0, LONGEST);
     const canBeRead = IN_TEXT.includes(names.info(value).type ?? "number");
     const when: Condition = first(value, tell.sort(value), tell.over(value));
     // Off until somebody has looked at it: half a rule would be on a display at once.

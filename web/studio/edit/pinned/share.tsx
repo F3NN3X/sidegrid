@@ -6,6 +6,7 @@ import { Note } from "../../../ui/note.tsx";
 import { Tick } from "../../../ui/switch.tsx";
 import { overlapsOf } from "../../draw/cards.ts";
 import type { State } from "../../files/document.ts";
+import { MINE } from "../../files/names.ts";
 import { settled } from "../../files/settled.ts";
 import { files } from "../../files/use.ts";
 import { say } from "../../frame/messages.tsx";
@@ -14,8 +15,6 @@ import styles from "../several/like-question.module.css";
 import { besideIn, bring, renamed } from "./beside.ts";
 import { hasPage, layerFrom, layerOn } from "./changes.ts";
 import { railTitle } from "./items.ts";
-
-const MINE = "mine/";
 
 /** The user's other screens that are as large as this one. */
 export function othersOf({ id, screen, around }: Editing): { id: string; doc: Screen }[] {

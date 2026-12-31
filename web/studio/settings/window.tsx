@@ -19,7 +19,7 @@ import { useServerStatus } from "../frame/server-status.ts";
 import { useUnsaved } from "../frame/unsaved.tsx";
 import { UpdateCard } from "../frame/update/card.tsx";
 import { useWrong } from "../frame/wrong.ts";
-import { ask, whyNot } from "../server.ts";
+import { ask, NOT_THERE, whyNot } from "../server.ts";
 import { ROWS as ALL, GROUPS, type Row, search } from "./rows.ts";
 import styles from "./settings.module.css";
 import { valueAt, withValue } from "./values.ts";
@@ -306,7 +306,7 @@ function Why({ state, data }: { state: State<Settings>; data: WireData | undefin
       setWhy(answer.ok ? undefined : await whyNot(answer));
       if (answer.ok) say("Previous working settings restored.");
     } catch {
-      setWhy("Server not responding. Check that Sidegrid is running.");
+      setWhy(NOT_THERE);
     }
     files.again();
   };

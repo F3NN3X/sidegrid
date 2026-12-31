@@ -3,7 +3,7 @@ import type { Drawn } from "../../../engine/source.ts";
 import type { Island, Screen, Widget, WireDisplay } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Entry } from "../../../ui/list.tsx";
-import { Empty, Note } from "../../../ui/note.tsx";
+import { Note } from "../../../ui/note.tsx";
 import { Switch } from "../../../ui/switch.tsx";
 import { useAround } from "../../draw/around.ts";
 import { type AsDisplay, useDrawn } from "../../draw/drawn.ts";
@@ -19,11 +19,10 @@ import { go, replace } from "../../frame/address.ts";
 import { lookUntil, useDisplays } from "../../frame/displays.ts";
 import { Layout } from "../../frame/layout.tsx";
 import type { SectionProps } from "../../frame/sections.ts";
-import { InTop, Top } from "../../frame/top.tsx";
-import { Waiting } from "../../frame/waiting.tsx";
+import { InTop } from "../../frame/top.tsx";
 import { useStands } from "../../pick/rules/stands.ts";
 import { NONE } from "../alerts/changes.ts";
-import { Tabs } from "../tabs.tsx";
+import { Instead, Tabs } from "../tabs.tsx";
 import { UndoButtons, useUndo } from "../undo.tsx";
 import { AlertsPart, comeTo } from "./alerts.tsx";
 import { type OnIsland, onIsland, setOn } from "./changes.ts";
@@ -53,30 +52,12 @@ export function IslandTab({ rest: [id] }: SectionProps) {
     if (last) replace("rules", "island", last[0]);
   }, [id, screens]);
   if (screens && id) return <Opened key={id} id={id} screens={screens} />;
-  if (screens?.length !== 0) return <Instead />;
+  if (screens?.length !== 0) return <Instead on="island" />;
   return (
-    <Instead title="No screens yet">
+    <Instead on="island" title="No screens yet">
       <p>The island is a compact status area for live data and alerts. Create a screen to use it.</p>
       <Button onClick={() => go("screens")}>Go to Screens</Button>
     </Instead>
-  );
-}
-
-/** Instead of the island, with a title. Without one it is on its way. */
-function Instead({ title, children }: { title?: string; children?: ReactNode }) {
-  return (
-    <>
-      <Top title="Rules" />
-      <Layout list={<Tabs on="island" />}>
-        {title ? (
-          <Empty icon="dock" title={title}>
-            {children}
-          </Empty>
-        ) : (
-          <Waiting />
-        )}
-      </Layout>
-    </>
   );
 }
 
@@ -85,9 +66,14 @@ function Opened({ id, screens }: { id: string; screens: OwnScreen[] }) {
   const { doc: screen, is, why } = state;
   const drawn = useDrawn(screen, USUAL);
   useUndo(file, state);
-  if (is === "missing") return <Instead title="Screen unavailable" />;
-  if (is === "broken") return <Instead title="This screen can't be opened">{why && <p>{why}</p>}</Instead>;
-  if (!screen || !drawn) return <Instead />;
+  if (is === "missing") return <Instead on="island" title="Screen unavailable" />;
+  if (is === "broken")
+    return (
+      <Instead on="island" title="This screen can't be opened">
+        {why && <p>{why}</p>}
+      </Instead>
+    );
+  if (!screen || !drawn) return <Instead on="island" />;
   const trouble = troubleOf(state);
   return (
     <>

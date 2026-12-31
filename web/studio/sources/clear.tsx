@@ -4,7 +4,7 @@ import { Button, Buttons } from "../../ui/button.tsx";
 import { Dialog } from "../../ui/dialog.tsx";
 import { Note } from "../../ui/note.tsx";
 import { say } from "../frame/messages.tsx";
-import { ask, whyNot } from "../server.ts";
+import { ask, whyNotDone } from "../server.ts";
 
 /** Clears the history of one value, or of all when none is named. What is wrong is said where it was asked. */
 function useClear(name: string | undefined, onCleared: () => void) {
@@ -13,14 +13,8 @@ function useClear(name: string | undefined, onCleared: () => void) {
   const clear = async () => {
     setBusy(true);
     setWrong(undefined);
-    let why: string | undefined;
-    try {
-      const of = name === undefined ? "" : `?${new URLSearchParams({ name })}`;
-      const answer = await ask(`/api/history${of}`, { method: "DELETE" });
-      why = answer.ok ? undefined : await whyNot(answer);
-    } catch {
-      why = "Server not responding. Check that Sidegrid is running.";
-    }
+    const of = name === undefined ? "" : `?${new URLSearchParams({ name })}`;
+    const why = await whyNotDone(ask(`/api/history${of}`, { method: "DELETE" }));
     setBusy(false);
     setWrong(why);
     if (!why) onCleared();

@@ -2,9 +2,9 @@
 // what uses a file is in the documents, and files can be put there by hand.
 import { useEffect } from "react";
 import type { WireLibrary, WireLibraryFile } from "../../formats/types.ts";
+import { held } from "../frame/held.ts";
 import { onAgain, theLive } from "../live.ts";
-import { ask, onServer, whyNot } from "../server.ts";
-import { held } from "./kept.ts";
+import { ask, NOT_THERE, onServer, whyNot } from "../server.ts";
 
 export type File = WireLibraryFile;
 
@@ -18,7 +18,7 @@ export async function readAgain(): Promise<void> {
     const next = answer.ok ? { now: (await answer.json()) as WireLibrary } : { why: await whyNot(answer) };
     if (mine === last) library.set({ now: library.get().now, ...next });
   } catch {
-    if (mine === last) library.set({ ...library.get(), why: "Server not responding. Check that Sidegrid is running." });
+    if (mine === last) library.set({ ...library.get(), why: NOT_THERE });
   }
 }
 

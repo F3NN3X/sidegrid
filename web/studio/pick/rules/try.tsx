@@ -2,7 +2,7 @@ import type { Screen, WireRules, WireRulesDisplay } from "../../../formats/types
 import { Button } from "../../../ui/button.tsx";
 import { MenuButton, type MenuItem } from "../../../ui/menu.tsx";
 import { Note } from "../../../ui/note.tsx";
-import { send, whyNot } from "../../server.ts";
+import { NOT_THERE, send, whyNot } from "../../server.ts";
 
 /** Shows a page on one display for a moment, or, without one, ends that. Why it can't, in a sentence. */
 export async function tryOut(display: string, show?: { screen: string; page: string }): Promise<string | undefined> {
@@ -12,7 +12,7 @@ export async function tryOut(display: string, show?: { screen: string; page: str
     if (answer.status === 404) return "Page unavailable. Check which screen this display shows.";
     return await whyNot(answer);
   } catch {
-    return "Server not responding. Check that Sidegrid is running.";
+    return NOT_THERE;
   }
 }
 

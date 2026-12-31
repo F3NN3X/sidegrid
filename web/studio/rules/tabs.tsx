@@ -1,6 +1,11 @@
+import type { ReactNode } from "react";
 import type { IconName } from "../../ui/icon.tsx";
 import { Entry } from "../../ui/list.tsx";
+import { Empty } from "../../ui/note.tsx";
 import { go } from "../frame/address.ts";
+import { Layout } from "../frame/layout.tsx";
+import { Top } from "../frame/top.tsx";
+import { Waiting } from "../frame/waiting.tsx";
 import styles from "./tabs.module.css";
 
 /** What Rules has, in the order of its list. */
@@ -26,5 +31,23 @@ export function Tabs({ on, count }: { on: (typeof TABS)[number]["id"]; count?: n
         />
       ))}
     </div>
+  );
+}
+
+/** What stands there instead of the rules of a screen, with a title. Without one they are on their way. */
+export function Instead({ on, title, children }: { on: "pages" | "island"; title?: string; children?: ReactNode }) {
+  return (
+    <>
+      <Top title="Rules" />
+      <Layout list={<Tabs on={on} />}>
+        {title ? (
+          <Empty icon={on === "pages" ? "rules" : "dock"} title={title}>
+            {children}
+          </Empty>
+        ) : (
+          <Waiting />
+        )}
+      </Layout>
+    </>
   );
 }

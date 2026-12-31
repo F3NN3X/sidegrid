@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import type { WireMarketTry } from "../../../formats/types.ts";
 import { whyNot } from "../../frame/open/offer.ts";
-import { ask, onServer } from "../../server.ts";
+import { ask, NOT_THERE, onServer } from "../../server.ts";
 
 /** Milliseconds after which it is asked whether it is still there: it ends after a day, and when Themely takes it back. */
 const EVERY = 60_000;
@@ -26,7 +26,7 @@ async function got(id: string, signal: AbortSignal): Promise<Trying> {
     if (answer.ok) return { is: "here", tried: (await answer.json()) as WireMarketTry };
     return { is: "not", say: (await whyNot(answer)).say };
   } catch {
-    return { is: "not", say: "Server not responding. Check that Sidegrid is running." };
+    return { is: "not", say: NOT_THERE };
   }
 }
 

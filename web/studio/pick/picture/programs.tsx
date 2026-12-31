@@ -2,28 +2,16 @@ import { useEffect, useState } from "react";
 import type { WireAddedFile, WirePrograms } from "../../../formats/types.ts";
 import { Text } from "../../../ui/field.tsx";
 import { Icon } from "../../../ui/icon.tsx";
-import { ask, whyNot } from "../../server.ts";
-import { GONE } from "./mine.ts";
+import { useBytes } from "../../draw/bytes.ts";
+import { ask, NOT_THERE, whyNot } from "../../server.ts";
 import styles from "./programs.module.css";
 
 /** The icon of a program, small. */
 export function Sign({ id }: { id: string }) {
-  const [url, setUrl] = useState<string>();
-  useEffect(() => {
-    let [isOver, made] = [false, ""];
-    const read = async () => {
-      const answer = await ask(`/api/programs/${id}/icon`);
-      if (isOver || !answer.ok) return;
-      made = URL.createObjectURL(await answer.blob());
-      if (isOver) URL.revokeObjectURL(made);
-      else setUrl(made);
-    };
-    read().catch(() => {});
-    return () => {
-      isOver = true;
-      URL.revokeObjectURL(made);
-    };
-  }, [id]);
+  const url = useBytes(async (stop) => {
+    const answer = await ask(`/api/programs/${id}/icon`, { signal: stop });
+    return answer.ok ? answer.blob() : undefined;
+  }, id)?.url;
   return url ? <img src={url} alt="" draggable={false} /> : <Icon name="image" />;
 }
 
@@ -40,7 +28,7 @@ export function Programs({ onChoose }: { onChoose: (picture: string) => void }) 
       if (answer.ok) setAll(((await answer.json()) as WirePrograms).programs);
       else setWhy(await whyNot(answer));
     };
-    read().catch(() => setWhy(GONE));
+    read().catch(() => setWhy(NOT_THERE));
     return () => {
       isOver = true;
     };
@@ -52,7 +40,7 @@ export function Programs({ onChoose }: { onChoose: (picture: string) => void }) 
       if (answer.ok) onChoose(`mine/${((await answer.json()) as WireAddedFile).name}`);
       else setWhy(answer.status === 404 ? "Can't read the program icon. Choose another icon." : await whyNot(answer));
     } catch {
-      setWhy(GONE);
+      setWhy(NOT_THERE);
     }
   };
   const found = all?.filter(({ title }) => title.toLowerCase().includes(asked.trim().toLowerCase()));

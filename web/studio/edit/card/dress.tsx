@@ -9,7 +9,6 @@ import { Fold } from "../../form/fold.tsx";
 import { Line } from "../../form/line.tsx";
 import type { Editing } from "../editing.ts";
 import { orNone, put } from "./changes.ts";
-import { usePalette } from "./palette.ts";
 import type { SetCard } from "./panel.tsx";
 
 /** Those that are seen on every card. The others are asked for. */
@@ -34,7 +33,7 @@ const NONE: ReadonlySet<string> = new Set();
 export const DIFFER = "Mixed values";
 
 function Colors({ edit, card: { colors = {} }, setCard, differs = NONE }: DressProps) {
-  const palette = usePalette(edit);
+  const palette = useWorn(edit.page.theme ?? edit.screen.theme, edit.drawn).worn?.whole.palette;
   const set = (role: string, color: string | undefined, as?: string) =>
     setCard((now) => put(now, "colors", orNone(put(now.colors ?? {}, role, color))), { as });
   // One that this version has no words for is shown by its name.

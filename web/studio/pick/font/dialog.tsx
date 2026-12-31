@@ -6,13 +6,14 @@ import { Text } from "../../../ui/field.tsx";
 import { Note } from "../../../ui/note.tsx";
 import { Segments } from "../../../ui/segments.tsx";
 import { isEditor } from "../../editor.ts";
+import { MINE } from "../../files/names.ts";
 import { useDrop } from "../../frame/drop.ts";
 import { add } from "../picture/mine.ts";
 import { Facts, weightsInWords } from "./facts.tsx";
 import styles from "./font.module.css";
 import { type GoogleFont, KINDS, useGoogle } from "./google.ts";
 import { type Row, Rows } from "./list.tsx";
-import { discard, fetchFont, fontBy, MINE, type OwnFont, useFonts } from "./mine.ts";
+import { discard, fetchFont, fontBy, type OwnFont, useFonts } from "./mine.ts";
 import { type Letters, lettersOf } from "./sample.tsx";
 
 type From = "theme" | "mine" | "google";
