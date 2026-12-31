@@ -31,6 +31,8 @@ pub(crate) const SILENT: Duration = Duration::from_secs(10);
 pub(crate) const RETRY: Duration = Duration::from_secs(30);
 #[cfg(test)]
 pub(crate) const RETRY: Duration = Duration::from_millis(300);
+/// The same for a program on this PC that isn't running: it is started when it is started, and only looking costs next to nothing.
+pub(crate) const ABSENT: Duration = Duration::from_millis(if cfg!(test) { 300 } else { 10_000 });
 /// The same for what somebody has to put right first, here or there: a VPN that isn't on yet, or a setting of the program.
 pub(crate) const SLOWLY: Duration = Duration::from_millis(if cfg!(test) { 300 } else { 120_000 });
 /// The same right after a line that was good: most often the program was closed, and that is known with the next try.
@@ -236,6 +238,7 @@ async fn run<P: Program>(ctx: &Context, air: &Air, saved: Option<&Connection>) {
             tell(stopped(reason));
         }
         Err(Fail::NotRunning) => {
+            retry = ABSENT;
             air.not_running(P::WHICH);
             tell(not_running());
         }

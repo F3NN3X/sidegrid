@@ -7,7 +7,9 @@ use crate::connection::{Connection, Secret};
 use crate::host::{Context, Run, Source};
 use crate::net::pace;
 use crate::obs::auth;
-use crate::onair::link::{Fail, LIMIT, RETRY, SLOWLY, Socket, again, open_at, send, url_of};
+use crate::onair::link::{
+    ABSENT, Fail, LIMIT, RETRY, SLOWLY, Socket, again, open_at, send, url_of,
+};
 use crate::reading::{Asked, Command, NOT_RUNNING, Reading, State, Stop, Went};
 use crate::ticker::every;
 use crate::words::{MESSAGE, clean};
@@ -335,6 +337,7 @@ async fn one(context: &Context, saved: Option<&Connection>) {
         Fail::Stays(WRONG | NO_TLS) => context.refuse(NOT_CONNECTED, std::future::pending()).await,
         // This can be put right in Streamer.bot, or by a VPN that comes on.
         Fail::Stays(_) => context.refuse(NOT_CONNECTED, sleep(slowly)).await,
+        Fail::NotRunning => context.refuse(NOT_CONNECTED, sleep(ABSENT)).await,
         _ => context.refuse(NOT_CONNECTED, sleep(retry)).await,
     }
 }
