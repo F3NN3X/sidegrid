@@ -266,9 +266,7 @@ impl Store {
                 None => None,
                 Some(found) => match (&found.version, &found.doc) {
                     (None, Some(doc)) => {
-                        let own = self.own(doc);
-                        let _own = lock(&own);
-                        match self.bytes(doc) {
+                        match self.bytes_alone(doc) {
                             Ok(bytes) => bytes.as_deref().map(disk::version),
                             // Another program holds it. The next look finds it as new as this one.
                             Err(_) => continue,

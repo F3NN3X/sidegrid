@@ -13,9 +13,7 @@ const MOST: usize = 200;
 
 /// All that are known to be touchscreens.
 pub fn read(root: &Path) -> BTreeSet<String> {
-    let bytes = disk::read(root, &root.join(FILE)).ok().flatten();
-    let known = bytes.and_then(|bytes| serde_json::from_slice(&bytes).ok());
-    known.unwrap_or_default()
+    disk::cached(root, FILE)
 }
 
 /// These are touchscreens. Gives all that are known to be.
@@ -37,10 +35,7 @@ pub fn touchscreens(root: &Path, now: impl IntoIterator<Item = String>) -> BTree
 /// What was seen of the touchscreens that are plugged in: whether each has WinUSB. Of the others what was seen last stays.
 pub fn drivers(root: &Path, seen: impl IntoIterator<Item = (String, bool)>) {
     let file = root.join(DRIVERS);
-    let bytes = disk::read(root, &file).ok().flatten();
-    let before: BTreeSet<String> = bytes
-        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        .unwrap_or_default();
+    let before: BTreeSet<String> = disk::cached(root, DRIVERS);
     let mut all = before.clone();
     for (usb, has) in seen {
         if !has {

@@ -37,7 +37,7 @@ fn kept() -> Kept {
 /// Whether a browser that trusts this root alone goes on when it asked for this name.
 fn is_taken(root: &str, own: &Own, name: &str) -> bool {
     let mut roots = RootCertStore::empty();
-    let root = CertificateDer::from(bytes(root).expect("bytes"));
+    let root = CertificateDer::from(disk::from_hex(root).expect("bytes"));
     roots.add(root).expect("a root");
     #[allow(deprecated)]
     let provider = Arc::new(rustls::crypto::ring::default_provider());

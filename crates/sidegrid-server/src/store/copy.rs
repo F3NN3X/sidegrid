@@ -124,9 +124,7 @@ impl Store {
         if disk::is_missing(&to.whole(&self.root)) {
             return Ok(());
         }
-        let own = self.own(to);
-        let _own = lock(&own);
-        let now = self.bytes(to)?;
+        let now = self.bytes_alone(to)?;
         Err(Refused::Stale(now.as_deref().map(disk::version)))
     }
 
