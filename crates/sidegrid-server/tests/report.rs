@@ -1,5 +1,4 @@
 //! The report that the user gives to somebody else: whatever is connected and whatever was written down, nothing of the user's is in it.
-#[allow(dead_code)]
 use crate::stand_ins;
 use crate::studio;
 

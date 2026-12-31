@@ -308,6 +308,14 @@ fn install(server: &Server, id: &str, change: impl FnOnce(&Path)) {
     let _ = fs::remove_dir_all(&made);
     let folder = made.join(id);
     all_files(&Path::new(FIXTURES).join(id), &folder);
+    // These read a source that only the checker's own tests have.
+    for widget in ["all", "drawn"] {
+        fs::remove_dir_all(folder.join("widgets").join(widget)).expect("away");
+    }
+    let file = folder.join("sidegrid.json");
+    let mut doc: Value = serde_json::from_slice(&fs::read(&file).expect("read")).expect("JSON");
+    doc["needs"] = json!({ "sidegrid": "2.0.0" });
+    fs::write(file, doc.to_string()).expect("written");
     change(&folder);
     // Its plugin is signed by nobody, so it goes in from its folder.
     let body = json!({ "folder": folder }).to_string();
@@ -333,10 +341,6 @@ fn built_in(kind: &str) -> usize {
 fn everything_there_is_can_be_copied_and_still_names_the_same() {
     let server = Server::start("parts");
     install(&server, "f3nn3x.everything", |folder| {
-        // These read a source that only the checker's own tests have.
-        for widget in ["all", "drawn"] {
-            fs::remove_dir_all(folder.join("widgets").join(widget)).expect("away");
-        }
         let file = folder.join("screens/all/screen.json");
         let mut doc: Value = serde_json::from_slice(&fs::read(&file).expect("read")).expect("JSON");
         doc["pages"][0]["cards"][0] = json!({
@@ -344,10 +348,6 @@ fn everything_there_is_can_be_copied_and_still_names_the_same() {
             "settings": { "value": "pkg.f3nn3x.everything.*.cpu" },
             "hold": [{ "screen": "f3nn3x.everything/all" }, { "page": "main" }]
         });
-        fs::write(file, doc.to_string()).expect("written");
-        let file = folder.join("sidegrid.json");
-        let mut doc: Value = serde_json::from_slice(&fs::read(&file).expect("read")).expect("JSON");
-        doc["needs"] = json!({ "sidegrid": "2.0.0" });
         fs::write(file, doc.to_string()).expect("written");
     });
     // One connection of each of the two kinds the plugin has.
@@ -837,9 +837,6 @@ fn every_change_is_told_once_whoever_made_it_and_never_to_a_display() {
 fn the_alerts_of_a_screen_come_when_they_are_asked_for_and_each_page_has_its_own_connection() {
     let server = Server::start("alerts-come");
     install(&server, "f3nn3x.everything", |folder| {
-        for widget in ["all", "drawn"] {
-            fs::remove_dir_all(folder.join("widgets").join(widget)).expect("away");
-        }
         let file = folder.join("screens/all/screen.json");
         let mut doc: Value = serde_json::from_slice(&fs::read(&file).expect("read")).expect("JSON");
         let shows = json!({ "value": "pkg.f3nn3x.everything.*.cpu" });
@@ -858,10 +855,6 @@ fn the_alerts_of_a_screen_come_when_they_are_asked_for_and_each_page_has_its_own
         let mut unsure = of_box("unsure", "");
         unsure.as_object_mut().map(|own| own.remove("highlight"));
         alerts.push(unsure);
-        fs::write(file, doc.to_string()).expect("written");
-        let file = folder.join("sidegrid.json");
-        let mut doc: Value = serde_json::from_slice(&fs::read(&file).expect("read")).expect("JSON");
-        doc["needs"] = json!({ "sidegrid": "2.0.0" });
         fs::write(file, doc.to_string()).expect("written");
     });
     let state = |file: &str, doc: Value| {

@@ -108,10 +108,6 @@ fn a_scene_does_its_steps_in_order_and_stops_or_goes_on_where_one_fails() {
     let dim = json!({ "do": "screen.brightness", "with": { "value": 41 } });
     own["pages"][0]["cards"][0]["tap"] = json!([run("evening"), dim]);
     put(&server, "/api/files/screens/desk", &own);
-    let mut third = screen("Third", &[]);
-    let three = json!({ "id": "three", "title": "Three", "cards": [] });
-    third["pages"].as_array_mut().expect("pages").push(three);
-    put(&server, "/api/files/screens/third", &third);
     let press = desk(&server);
 
     let failed = (502, "failed".to_string());
@@ -334,10 +330,6 @@ fn a_scene_that_runs_ends_when_it_is_deleted_or_stopped() {
         "id": "all", "widget": "sidegrid/scenes", "at": [0, 1, 4, 1], "settings": { "scenes": ["slow"] }
     }));
     put(&server, "/api/files/screens/desk", &own);
-    let mut third = screen("Third", &[]);
-    let three = json!({ "id": "three", "title": "Three", "cards": [] });
-    third["pages"].as_array_mut().expect("pages").push(three);
-    put(&server, "/api/files/screens/third", &third);
     let press = desk(&server);
     let ended = (502, "failed".to_string());
     std::thread::scope(|scope| {

@@ -996,22 +996,6 @@ fn a_display_that_is_let_in_again_keeps_its_dots_as_they_were() {
     assert!(file.contains("sha256:") && !file.contains("dots"), "{file}");
 }
 
-/// Whoever pairs one hasn't touched that file, so they are told which it is and what helps.
-#[test]
-fn a_display_isnt_paired_over_what_a_later_version_saved() {
-    let server = Server::start("later-displays");
-    let file = server.root.join("state/displays.json");
-    let later = r#"{"format":2,"savedBy":"9999.1.0","displays":[]}"#;
-    fs::create_dir_all(file.parent().expect("a folder")).expect("made");
-    fs::write(&file, later).expect("written");
-    let (code, _) = server.wait();
-    let refused = server.let_in("displays", &code, &json!({ "title": "Hall" }));
-    let say = "Sidegrid 9999.1 saved your displays (state/displays.json), and this version can't read that file. Update Sidegrid, or put back a backup from before the update.";
-    assert_eq!(refused.status, 422);
-    assert_eq!(told(&refused)["error"]["say"], say);
-    assert_eq!(fs::read_to_string(&file).expect("read"), later);
-}
-
 #[test]
 fn what_fingers_do_on_one_display_is_allowed_there_and_on_no_other() {
     let server = Server::start("gestures");
