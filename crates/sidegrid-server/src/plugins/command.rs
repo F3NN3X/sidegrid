@@ -59,10 +59,14 @@ pub async fn send(
     let url = one.door.url(path, &from).map_err(failed)?;
     let method = what["method"].as_str().unwrap_or_default();
     let sends = Sends::new(method, what, &from);
+    one.acts();
     let said = tokio::select! {
         () = one.ends() => return Err(NotDone::Stopped),
-        done = one.door.command(url, &sends) => done.map_err(failed)?,
+        done = one.door.command(url, &sends) => done,
     };
+    // A slow device can take seconds to answer, and may have done it whatever it says.
+    one.acts();
+    let said = said.map_err(failed)?;
     if let Some(done) = def.get("done") {
         was_done(done, &said, one)?;
     }

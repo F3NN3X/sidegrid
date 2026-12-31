@@ -118,6 +118,8 @@ pub struct Worker {
     opens: Vec<Open>,
     /// The script reads nothing of any of them before this, so all of them together take no more than their part of the time.
     next_call: Instant,
+    /// Nor before this, which is later, while nobody waits for what it says.
+    calm_call: Instant,
     /// The one that is looked at first the next time.
     turn: usize,
     /// What came back the last time, by the ask.
@@ -137,6 +139,7 @@ impl Worker {
             due: all(&one.brought.plugin, kind, Instant::now()),
             opens: open::all(&one.brought.plugin, kind, Instant::now()),
             next_call: Instant::now(),
+            calm_call: Instant::now(),
             turn: 0,
             one,
             last: Map::new(),

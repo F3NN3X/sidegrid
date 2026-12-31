@@ -306,6 +306,52 @@ fn a_flood_loses_nothing_and_holds_nobody_and_a_removed_one_is_closed() {
     studio.stops();
 }
 
+/// A slow script reads seldom while much comes and nobody waits. What a command does is read as soon as a script may read again.
+#[test]
+fn what_a_command_does_is_not_held_up_by_a_slow_script() {
+    let made = Made::new("live-slow");
+    let is_open = Arc::<AtomicBool>::default();
+    let kept = Arc::clone(&is_open);
+    let at = serve(move |path, _, stream| {
+        if path == "/api/open" {
+            kept.store(true, Ordering::SeqCst);
+            return says(stream, "200 OK", "{}");
+        }
+        let mut socket = tungstenite::accept(stream).expect("a websocket");
+        while tell(&mut socket, &json!({ "open": kept.load(Ordering::SeqCst) })) {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    });
+    let studio = Studio::start("plugin-live-slow", at, "clock");
+    let mut brings = with_live(
+        json!({ "first": { "every": 3600 } }),
+        json!({ "changes": { "kind": "websocket", "path": "api/changes" } }),
+        json!({ "rested": {}, "opened": {} }),
+    );
+    brings["commands"] =
+        json!({ "open": { "title": "Open", "send": { "method": "POST", "path": "api/open" } } });
+    // It says itself how long it wasn't run: that is so on a busy PC too.
+    let script = "
+        export const first = () => ({});
+        export function changes({ messages }, { kept }) {
+          const began = Date.now();
+          const rested = began - (kept.ended ?? began);
+          if (messages.some(({ open }) => open)) kept.opened ??= rested;
+          while (Date.now() - began < 60);
+          kept.ended = Date.now();
+          return kept.opened === undefined ? { rested } : { rested, opened: kept.opened };
+        }";
+    let id = begin(&studio, &made, "acme.box", (&brings, script), at);
+    let name = |value: &str| format!("pkg.acme.box.{id}.{value}");
+    studio.value(&name("rested"), &|v| v.as_u64() >= Some(900));
+    let open = json!({ "do": name("open"), "with": {} });
+    assert_eq!(studio.ask("POST", "/api/do", &open).0, 202);
+    studio.value(&name("opened"), &|v| {
+        v.as_u64().is_some_and(|rested| rested < 900)
+    });
+    studio.stops();
+}
+
 /// Server-sent events that only say that something is another one: the ask is done again then, and rests else.
 #[test]
 fn an_event_has_an_ask_done_again() {
