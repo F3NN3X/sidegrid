@@ -1,11 +1,11 @@
 //! `/api/library`: the user's own pictures, videos and fonts. Only the app lists and changes them. A display gets those its screen names,
 //! and is told of no other.
-use super::answer::{Answer, Wrong, json};
+use super::answer::{Answer, Wrong, json, unless_had};
 use super::live::not_on_it;
 use super::{Shared, asked, editors, fonts, pages};
 use crate::clock;
 use crate::displays::Caller;
-use crate::store::{InLibrary, Kind, LARGEST_SIDE, Use, disk};
+use crate::store::{InLibrary, Kind, LARGEST_SIDE, Use};
 use axum::body::Bytes;
 use axum::extract::{Extension, Path, State};
 use axum::http::{HeaderMap, StatusCode, Uri, header};
@@ -194,19 +194,9 @@ pub async fn one(
         return Err(not_on_it());
     }
     let read = shared.files(move |store| {
-        let file = store.library_file(&name)?;
-        Ok((format!("\"{}\"", disk::version(&file.1)), file))
+        let (ending, bytes) = store.library_file(&name)?;
+        let kind = pages::kind(&format!(".{ending}"));
+        Ok(unless_had(&headers, kind, bytes))
     });
-    let (tag, file) = read.await?;
-    let has = headers.get(header::IF_NONE_MATCH);
-    let mut answer = if has.is_some_and(|has| has.as_bytes() == tag.as_bytes()) {
-        let headers = [(header::CACHE_CONTROL, "no-cache")];
-        (StatusCode::NOT_MODIFIED, headers).into_response()
-    } else {
-        drawn(file)
-    };
-    if let Ok(tag) = tag.parse() {
-        answer.headers_mut().insert(header::ETAG, tag);
-    }
-    Ok(answer)
+    read.await
 }

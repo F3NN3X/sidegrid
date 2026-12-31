@@ -4,7 +4,7 @@ use super::answer::{Answer, Wrong, json};
 use super::display::data_file;
 use crate::store::{Kind, Refused, Store, beside, built_in_files, disk};
 use axum::extract::{Path, State};
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use serde_json::{Map, Value, json as value};
 use sidegrid_formats::installed::{self, Use};
 use sidegrid_formats::screen::part_folder;
@@ -116,11 +116,12 @@ fn commands(packages: &[Known]) -> Vec<Value> {
 pub async fn screen_file(
     State(shared): App,
     Path((package, screen, file)): Path<(String, String, String)>,
+    headers: HeaderMap,
 ) -> Answer {
     let name = format!("{package}/{screen}");
     let root = shared.store.root();
     let can_use = package == "mine" || installed::state(root, &package) == Use::Yes;
     let folder = part_folder(root, &name, "screens");
     let folder = folder.filter(|_| can_use && file.starts_with("files/"));
-    data_file(&shared, folder.ok_or_else(Wrong::missing)?, file).await
+    data_file(&shared, folder.ok_or_else(Wrong::missing)?, file, headers).await
 }

@@ -434,6 +434,15 @@ fn a_display_gets_only_the_files_its_screen_names() {
     fs::write(folder.join("sea.webm"), &other).expect("written");
     let new = again("sea.webm");
     assert_eq!((new.status, new.body), (200, other));
+    // So it is with a file beside a screen.
+    let beside = server.root.join("mine/screens/desk/files");
+    fs::create_dir_all(&beside).expect("made");
+    fs::write(beside.join("desk.png"), &png).expect("written");
+    let path = "/api/screens/mine/desk/files/desk.png";
+    let first = server.as_app("GET", path, &[], b"");
+    let tag = first.header("etag").expect("a version");
+    let had = server.as_app("GET", path, &[("If-None-Match", tag)], b"");
+    assert_eq!((had.status, had.body.len()), (304, 0));
     for (method, path) in [
         ("GET", "/api/library/other.png"),
         ("GET", "/api/library/run.svg"),

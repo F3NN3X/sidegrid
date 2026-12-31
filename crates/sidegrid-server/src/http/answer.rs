@@ -1,7 +1,7 @@
 //! What the server says: JSON, and one shape for everything that is refused or goes wrong.
 use crate::logic::No;
-use crate::store::{Refused, TOLD};
-use axum::http::{HeaderValue, StatusCode, header};
+use crate::store::{Refused, TOLD, disk};
+use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
 use sidegrid_formats::types::{WireError, WireFinding, WireFindingLevel, WireProblem};
@@ -9,6 +9,26 @@ use sidegrid_formats::{Finding, Level};
 use std::num::NonZeroU64;
 
 pub type Answer = Result<Response, Wrong>;
+
+/// A file's bytes, or only that the page has them already, as they are now. Whether it may have them is settled before.
+pub fn unless_had(headers: &HeaderMap, kind: &'static str, bytes: Vec<u8>) -> Response {
+    let tag = format!("\"{}\"", disk::version(&bytes));
+    let has = headers.get(header::IF_NONE_MATCH);
+    let mut answer = if has.is_some_and(|has| has.as_bytes() == tag.as_bytes()) {
+        let headers = [(header::CACHE_CONTROL, "no-cache")];
+        (StatusCode::NOT_MODIFIED, headers).into_response()
+    } else {
+        let headers = [
+            (header::CONTENT_TYPE, kind),
+            (header::CACHE_CONTROL, "no-cache"),
+        ];
+        (headers, bytes).into_response()
+    };
+    if let Ok(tag) = tag.parse() {
+        answer.headers_mut().insert(header::ETAG, tag);
+    }
+    answer
+}
 
 /// A refusal or a failure: a code that stays the same, and a sentence for a person.
 #[derive(Debug)]
