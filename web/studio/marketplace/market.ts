@@ -9,6 +9,8 @@ const NOTHING: WireMarket = { packages: [], old: false };
 export interface Market {
   /** Undefined until something is known. */
   now?: WireMarket;
+  /** That is what was heard last, and Themely hasn't answered since this was opened. */
+  isKept: boolean;
   isAsking: boolean;
   /** `isNow`: somebody pressed for it, so Themely is asked however it went before. */
   look: (isNow?: boolean) => Promise<void>;
@@ -16,6 +18,7 @@ export interface Market {
 
 export function useMarket(): Market {
   const [now, setNow] = useState<WireMarket>();
+  const [isKept, setKept] = useState(true);
   const [isAsking, setAsking] = useState(false);
   const last = useRef(0);
   const look = useCallback(async (isNow = false) => {
@@ -32,10 +35,29 @@ export function useMarket(): Market {
     }
     if (mine !== last.current) return;
     setNow((before) => told ?? { ...(before ?? NOTHING), say });
+    setKept(false);
     setAsking(false);
   }, []);
-  useEffect(() => onServer(() => void look()), [look]);
-  return { now, isAsking, look };
+  /** Themely can be long in answering, so what was heard last is shown until it has. */
+  const lookAtKept = useCallback(async () => {
+    try {
+      const answer = await ask("/api/market?kept=true");
+      const kept = answer.ok && ((await answer.json()) as WireMarket);
+      // Nothing yet, or past its date: only Themely can say more.
+      if (kept && kept.asked !== undefined && !kept.old) setNow((before) => before ?? kept);
+    } catch {
+      // The other answer says it.
+    }
+  }, []);
+  useEffect(
+    () =>
+      onServer(() => {
+        void look();
+        void lookAtKept();
+      }),
+    [look, lookAtKept],
+  );
+  return { now, isKept, isAsking, look };
 }
 
 const inOrder = new Intl.Collator("en", { numeric: true });

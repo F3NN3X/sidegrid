@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { WireMarketPackage, WirePackage } from "../../formats/types.ts";
 import { Button } from "../../ui/button.tsx";
 import { Dialog } from "../../ui/dialog.tsx";
@@ -42,7 +42,7 @@ const JUST = 60_000;
  */
 export default function Marketplace({ rest: [asked, one] }: SectionProps) {
   const here = usePackages();
-  const { now: market, isAsking, look } = useMarket();
+  const { now: market, isKept, isAsking, look } = useMarket();
   const account = useAccount();
   /** The account is open. With one in it, because that is to be bought. */
   const [signing, setSigning] = useState<{ wanted?: WireMarketPackage }>();
@@ -72,20 +72,26 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
   const isKnown = market !== undefined && packages !== undefined;
   const isOnThemely = market?.packages.some(({ id }) => id === brought);
   const isHere = brought !== undefined && mine.has(brought) && mine.get(brought)?.state !== "missing";
+  /** The one that is open for that. The address says it until Themely has: it can have been withdrawn since. */
+  const led = useRef<string>(undefined);
   useEffect(() => {
+    if (brought === undefined) led.current = undefined;
     if (brought === undefined || !isKnown) return;
     if (isOnThemely) {
-      setFilter((before) => ({ ...before, typed: "", of: "all" }));
-      choose(brought);
-      replace("marketplace");
-    } else if (isHere) replace("marketplace", INSTALLED, brought);
-  }, [brought, isKnown, isOnThemely, isHere]);
+      if (led.current !== brought) {
+        setFilter((before) => ({ ...before, typed: "", of: "all" }));
+        choose(brought);
+      }
+      led.current = brought;
+      if (!isKept) replace("marketplace");
+    } else if (isHere && !isKept) replace("marketplace", INSTALLED, brought);
+  }, [brought, isKnown, isKept, isOnThemely, isHere]);
 
   const triedId = asked === TRY ? one : undefined;
   const tried = market?.packages.find(({ id, tries }) => id === triedId && tries);
   const isTriedHere = triedId !== undefined && mine.has(triedId) && mine.get(triedId)?.state !== "missing";
   // Once it is installed it isn't tried any more, and one that can't be tried never is.
-  const isOver = triedId !== undefined && isKnown && !got && (!tried || isTriedHere);
+  const isOver = triedId !== undefined && isKnown && !got && (isTriedHere || (!tried && !isKept));
   useEffect(() => {
     if (isOver) replace("marketplace", triedId);
   }, [isOver, triedId]);
@@ -176,7 +182,8 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
       ) : (
         <Waiting />
       );
-    if (!market || !packages) return <Waiting />;
+    // One that isn't among what was heard last can still come, and where it leads is only known then.
+    if (!market || !packages || (isKept && brought !== undefined && !isOnThemely)) return <Waiting />;
     return (
       <Browse
         {...{ market, mine, kind, chosen, onAsked }}
