@@ -13514,18 +13514,6 @@ export interface WireSecureOn {
   on: boolean;
 }
 /**
- * That the user has seen a text that was written by hand.
- *
- * This interface was referenced by `Formats`'s JSON-Schema
- * via the `definition` "WireSeen".
- */
-export interface WireSeen {
-  /**
-   * Where the text is, as the status says it.
-   */
-  copy: string;
-}
-/**
  * The body of POST /api/seen: somebody has seen this alert.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -14110,7 +14098,7 @@ export interface WireData {
    */
   folder: string;
   /**
-   * What the user should know, each in a sentence: a restore that isn't finished, a file that is in use.
+   * What the user should know, each in a sentence: a restore that isn't finished, a file that is in use. What the studio says in its own place, as of the connections, is not here.
    */
   notes: string[];
   backup?: WireBackupTrouble;
@@ -14118,10 +14106,6 @@ export interface WireData {
    * Files that could not be used and were put aside, the newest first.
    */
   aside: WireAside[];
-  /**
-   * Texts that were written by hand while the document was saved, until the user has seen them.
-   */
-  copies: WireCopy[];
   /**
    * Files that a later Sidegrid saved and this one can't read. They stay as they are.
    */
@@ -14151,16 +14135,6 @@ export interface WireAside {
   why: string;
   /**
    * Where it is now, in the data folder.
-   */
-  now: string;
-}
-export interface WireCopy {
-  /**
-   * The document it was written to.
-   */
-  file: string;
-  /**
-   * Where the text is now, in the data folder.
    */
   now: string;
 }

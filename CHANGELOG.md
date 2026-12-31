@@ -1,5 +1,10 @@
 # What's new in Sidegrid
 
+## Next
+
+- Studio now tells you when Sidegrid can't do its work as usual, such as when another program is using a file, the disk is full or a restore didn't finish. A card in a corner says what happened and what you can do, and Settings says it too. Before, only the server knew.
+- Settings lists the files that Sidegrid couldn't use and moved out of the way: why, and where they are now.
+
 ## 2026.1230.5, 30 December 2026
 
 - A YouTube page in Sidegrid's own browser may go to Google by itself to renew your sign-in. Sidegrid stopped that before. When you have to sign in yourself, the card now says where: **Sign in…** in Edit.

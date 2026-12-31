@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { Settings, WireStatus } from "../../formats/types.ts";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { Settings, WireAside, WireData } from "../../formats/types.ts";
 import { Button, Buttons } from "../../ui/button.tsx";
 import { Text } from "../../ui/field.tsx";
 import { Entry } from "../../ui/list.tsx";
@@ -15,10 +15,11 @@ import { TEXTS, useKeys } from "../frame/keys.ts";
 import { wearLook } from "../frame/look.ts";
 import { say } from "../frame/messages.tsx";
 import { isChosen } from "../frame/network.ts";
+import { useServerStatus } from "../frame/server-status.ts";
 import { useUnsaved } from "../frame/unsaved.tsx";
 import { UpdateCard } from "../frame/update/card.tsx";
 import { useWrong } from "../frame/wrong.ts";
-import { ask, onServer, whyNot } from "../server.ts";
+import { ask, whyNot } from "../server.ts";
 import { ROWS as ALL, GROUPS, type Row, search } from "./rows.ts";
 import styles from "./settings.module.css";
 import { valueAt, withValue } from "./values.ts";
@@ -242,28 +243,63 @@ const FILE = "state/settings.json";
 /** What there is without a file: what may be done with this PC stays as it was last. */
 const WITHOUT = ["format", "savedBy", "safety"];
 
+const folder = inApp && <Button onClick={() => openFolder("data")}>Open folder</Button>;
+
 /** Seen wherever the page is scrolled to. */
-function Trouble(props: { state: State<Settings> }) {
+function Trouble({ state }: { state: State<Settings> }) {
+  const data = useServerStatus();
+  const notes = data?.notes ?? [];
+  const aside = data?.aside.filter(({ file }) => file !== FILE) ?? [];
   return (
     <div className={styles.trouble}>
-      <Why {...props} />
+      <Why state={state} data={data} />
+      {notes.length > 0 && (
+        <Note kind="alert">
+          {notes.map((note) => (
+            <p key={note}>{note}</p>
+          ))}
+        </Note>
+      )}
+      {aside.length > 0 && <Moved files={aside} />}
     </div>
   );
 }
 
+/** What the server couldn't use, and where it is now. */
+const Moved = ({ files }: { files: WireAside[] }) => (
+  <Note>
+    <details>
+      <summary>
+        <b>
+          Sidegrid couldn't use {files.length === 1 ? "a file" : `${files.length} files`} and moved{" "}
+          {files.length === 1 ? "it" : "them"} out of the way.
+        </b>{" "}
+        Nothing was deleted.
+      </summary>
+      <ul className={styles.moved}>
+        {files.map(({ file, why, now }) => (
+          <li key={now}>
+            <code>{file}</code>: {why}
+            <br />
+            Now in <code data-copy>{now}</code>
+          </li>
+        ))}
+      </ul>
+      <p>
+        To use one again, quit Sidegrid, repair the file and put it back where it was. Delete those you don't need, and
+        they are no longer listed here.
+      </p>
+      {folder}
+    </details>
+  </Note>
+);
+
 /** Why the settings can't be read or saved now, and what helps. */
-function Why({ state }: { state: State<Settings> }) {
+function Why({ state, data }: { state: State<Settings>; data: WireData | undefined }) {
   const [why, setWhy] = useState<string>();
   const wrong = useWrong();
-  const [aside, setAside] = useState<{ why: string; now: string }>();
-  const [isLater, setLater] = useState(false);
-  const look = useCallback(async () => {
-    const answer = await ask("/api/status").catch(() => undefined);
-    const status = answer?.ok ? ((await answer.json()) as WireStatus) : undefined;
-    setAside(status?.data?.aside.find(({ file }) => file === FILE));
-    setLater(status?.data?.later.some(({ file }) => file === FILE) === true);
-  }, []);
-  useEffect(() => onServer(look), [look]);
+  const aside = data?.aside.find(({ file }) => file === FILE);
+  const isLater = data?.later.some(({ file }) => file === FILE);
   const back = async () => {
     try {
       const answer = await ask("/api/settings/back", { method: "POST" });
@@ -275,7 +311,6 @@ function Why({ state }: { state: State<Settings> }) {
     files.again();
   };
   const again = <Button onClick={back}>Restore last working settings</Button>;
-  const folder = inApp && <Button onClick={() => openFolder("data")}>Open folder</Button>;
   if (state.is === "broken" && isLater)
     return (
       <Note kind="alert">

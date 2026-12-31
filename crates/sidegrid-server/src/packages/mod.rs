@@ -54,6 +54,8 @@ const UNKNOWN: &str =
     "It wasn't installed here, so it isn't used. Install it from its file, or remove it.";
 /// In the status, about the list.
 const NOTE: &str = "packages";
+/// The studio says this one in its Marketplace.
+const UNREAD: &str = "packages-unread";
 const CONNECTED: &str = "packages-connected";
 
 /// Why nothing was installed or removed.
@@ -354,8 +356,7 @@ impl Packages {
         if let Err(why) = &done {
             log::say(&format!("connections of a removed package stay: {why:?}"));
         }
-        let say =
-            "The connections of a removed package couldn't be deleted yet. Sidegrid tries again.";
+        let say = "The connections of a removed package couldn't be deleted yet. Sidegrid tries again by itself.";
         self.store.note(CONNECTED, done.is_err().then_some(say));
     }
 
@@ -791,11 +792,12 @@ impl Packages {
     pub fn told(&self) -> Result<Value, Not> {
         let list = match self.store.within(list::found) {
             Err(Refused::Unusable(_)) => {
-                self.store.note(NOTE, Some(BROKEN));
+                self.store.note(UNREAD, Some(BROKEN));
                 return Ok(json!({ "packages": [], "broken": BROKEN }));
             }
             found => found?,
         };
+        self.store.note(UNREAD, None);
         if list.is_some() {
             // It can be read, whatever was said of the one before it.
             self.store.note(NOTE, None);

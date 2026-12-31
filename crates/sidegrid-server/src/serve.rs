@@ -52,9 +52,8 @@ const BACKUP_LOOK: Duration = Duration::from_secs(30);
 /// How often it is looked whether the connections are others than the server wrote.
 const CONNECTIONS_LOOK: Duration = Duration::from_secs(2);
 const SECURE_LOOK: Duration = Duration::from_secs(30);
-const SETTINGS_IN_USE: &str =
-    "Another program holds the settings, so the last ones that were read are used.";
-const NETWORK_LATER: &str = "The network settings were changed while another program held them. They count when Sidegrid starts again.";
+const SETTINGS_IN_USE: &str = "Sidegrid can't read your settings now, so the last ones that worked are used. Another program is probably using the file. Close it, and Sidegrid reads them by itself.";
+const NETWORK_LATER: &str = "Your new network settings aren't used yet, because another program was using the file when Sidegrid started. Quit Sidegrid and open it again to use them.";
 
 /// How a start can end, as the exit code says it.
 pub const CANNOT: u8 = 2;
