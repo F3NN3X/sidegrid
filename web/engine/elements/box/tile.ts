@@ -2,13 +2,13 @@
 // box of the format, so that a theme that draws its tiles itself has it too: see painter.ts.
 import type { Box, TileLook } from "../../../formats/types";
 import type { Scope } from "../../scope";
-import { boxRules, isDrawn, type Rules, styled } from "../../theme/box";
+import { boxRules, isDrawn, styled } from "../../theme/box";
 import { rounded } from "../../theme/look";
 import { within } from "../../theme/paint";
 import { cornersOf } from "../../theme/shape";
 import type { Outfit } from "../../theme/wardrobe";
 import type { Look } from "../../values/readers";
-import { mark } from "../../write";
+import { dressing, mark } from "../../write";
 import { wordOf } from "../sound/given";
 
 /** The line and the room inside it, in px. */
@@ -51,12 +51,7 @@ export function tiling(node: HTMLElement, spec: TileLook, scope: Scope) {
     const value = raw ? raw(look).value : corners;
     return value === "pill" ? value : within(value, 0, MOST);
   };
-  let names: string[] = [];
-  const put = (rules: Rules) => {
-    for (const name of names) if (!Object.hasOwn(rules, name)) node.style.removeProperty(name);
-    names = Object.keys(rules);
-    for (const [name, rule] of Object.entries(rules)) node.style.setProperty(name, rule);
-  };
+  const put = dressing(node);
   let last = "";
   return (look: Look, isTile: boolean, states: string[]): boolean => {
     const [frame, own, outfit] = [readFrame(look), readCorners(look), scope.worn(look)];

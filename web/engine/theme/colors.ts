@@ -23,7 +23,7 @@ function parse(hex: string): Rgb | undefined {
 
 const whole = (v: number) => Math.round(Math.min(Math.max(v, 0), 255));
 const byte = (v: number) => whole(v).toString(16).padStart(2, "0");
-const hex = ([r, g, b]: Rgb) => `#${byte(r)}${byte(g)}${byte(b)}`;
+export const hex = ([r, g, b]: readonly number[]) => `#${byte(r)}${byte(g)}${byte(b)}`;
 const parsed = (color: string): Rgb => parse(color) ?? [0, 0, 0];
 
 function mixed(x: Rgb, y: Rgb, by: number): Rgb {

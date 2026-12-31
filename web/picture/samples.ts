@@ -74,7 +74,6 @@ const OWN: Record<string, [usual: number, largest: number]> = {
   "drives.total": [1e12, 9.9e14],
   "drives.hours": [3.1e7, 3.5e8],
   "deck.sidegrid-1.columns": [3.75, 8],
-  "deck.sidegrid-1.rows": [2, 4],
   "deck.sidegrid-1.page": [1, 10],
   "deck.sidegrid-1.pages": [3, 10],
   "temps.limit": [95, 105],

@@ -1,4 +1,4 @@
-// Where things lie on a rail, and that one without anything to show takes no room.
+// Which page of the rail is under which.
 import { expect, it } from "vitest";
 import type { Page } from "../../formats/types";
 import { pageOver, together } from "./together";

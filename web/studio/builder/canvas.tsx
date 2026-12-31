@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import { arrange } from "../../engine/arrange.ts";
+import { FITTED } from "../../engine/fit/card.ts";
 import type { Size } from "../../engine/grid/place.ts";
 import type { Drawn } from "../../engine/source.ts";
 import type { Card, Widget } from "../../formats/types.ts";
@@ -25,8 +26,6 @@ import styles from "./canvas.module.css";
 import { calledOf } from "./layouts.ts";
 import type { Seat } from "./seat.ts";
 
-/** What the engine tells of each card when it has found its size: see engine/fit/card.ts. */
-const FITTED = "sidegrid-fitted";
 const PLAIN: AsDisplay = { effects: "none" };
 /** After so long without a change it is looked for what the smallest is now, in ms. */
 const REST = 400;

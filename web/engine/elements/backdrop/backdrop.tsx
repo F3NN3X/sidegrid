@@ -9,7 +9,7 @@ import { Shown, valueIn } from "../../theme/pictures";
 import { readable } from "../../theme/sheet";
 import type { Whole } from "../../theme/whole";
 import type { Look } from "../../values/readers";
-import { mark } from "../../write";
+import { dressing, mark } from "../../write";
 import { shows } from "../image/image";
 import { numberOf, switchOf } from "../sound/given";
 
@@ -62,16 +62,6 @@ function looking(found: () => void) {
       if (last === mine) found();
     });
     return mine;
-  };
-}
-
-/** Gives a node these properties, and takes away those it had before. */
-function dressing(node: HTMLElement) {
-  let had: Record<string, string> = {};
-  return (rules: Record<string, string>) => {
-    for (const name of Object.keys(had)) if (!Object.hasOwn(rules, name)) node.style.removeProperty(name);
-    for (const [name, value] of Object.entries(rules)) if (had[name] !== value) node.style.setProperty(name, value);
-    had = rules;
   };
 }
 

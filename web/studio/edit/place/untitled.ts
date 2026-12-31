@@ -1,8 +1,7 @@
 // The cards whose title has no room on the page that is drawn, by the word of the engine: what is said beside the title in the panel.
 import { useLayoutEffect, useSyncExternalStore } from "react";
-import type { Fitted } from "../../../engine/fit/card.ts";
+import { FITTED, type Fitted } from "../../../engine/fit/card.ts";
 import type { DeskApi } from "../desk/api.ts";
-import { FITTED } from "./small.ts";
 
 let now: ReadonlySet<string> = new Set();
 const listeners = new Set<() => void>();

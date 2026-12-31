@@ -46,22 +46,15 @@ const ROOM = {
 export class Guest {
   readonly #runtime: QuickJSRuntime;
   readonly #context: QuickJSContext;
-  readonly #clock: () => number;
   #step: QuickJSHandle | undefined;
   #end = Number.POSITIVE_INFINITY;
 
   /** `kit` makes `begin`, which is given what the script exports, and `step`, out of `given`. Throws why the script can't begin. */
-  constructor(
-    quickjs: QuickJSWASMModule,
-    source: string,
-    { kit, given }: { kit: string; given: object },
-    clock = () => performance.now(),
-  ) {
-    this.#clock = clock;
+  constructor(quickjs: QuickJSWASMModule, source: string, { kit, given }: { kit: string; given: object }) {
     this.#runtime = quickjs.newRuntime();
     this.#runtime.setMemoryLimit(MEMORY);
     this.#runtime.setMaxStackSize(STACK);
-    this.#runtime.setInterruptHandler(() => clock() > this.#end);
+    this.#runtime.setInterruptHandler(() => performance.now() > this.#end);
     this.#context = this.#runtime.newContext({ intrinsics: ROOM });
     try {
       this.#begin(source, kit, JSON.stringify(given));
@@ -80,7 +73,7 @@ export class Guest {
     this.#step = context.getProp(tools, "step");
     const begin = context.getProp(tools, "begin");
     tools.dispose();
-    this.#end = this.#clock() + LOAD_MS;
+    this.#end = performance.now() + LOAD_MS;
     try {
       const module = this.#read(source, "script.js");
       const said = context.callFunction(begin, context.undefined, module);
@@ -141,7 +134,7 @@ export class Guest {
     const context = this.#context;
     if (!this.#step) return { isOver: false, fault: "it is over" };
     const told = context.newString(JSON.stringify(given));
-    this.#end = this.#clock() + ms;
+    this.#end = performance.now() + ms;
     const result = context.callFunction(this.#step, context.undefined, told);
     told.dispose();
     // What an error says can be a script of its own, so there is no more time for that either.
