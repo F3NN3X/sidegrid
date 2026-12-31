@@ -5,6 +5,8 @@ use super::{infopanel, units, wire};
 use crate::connection::Secret;
 use crate::host::Context;
 use crate::reading::{State, Stop};
+use futures_util::StreamExt;
+use std::pin::pin;
 use std::sync::Arc;
 
 /// The program that is read.
@@ -40,18 +42,19 @@ pub(super) enum Body {
 }
 
 /// The first that has readings: the one in the settings, or else those that the programs use, and then InfoPanel 2. One that answers
-/// and has none is taken when nobody has any.
+/// and has none is taken when nobody has any. `is_quick`: a port that nothing takes at once is passed over.
 pub(super) async fn find(
     context: &Context,
     client: &Client,
     stand_ins: &infopanel::StandIns,
+    is_quick: bool,
 ) -> Result<(Found, Body), Stop> {
     let chosen = chosen(context);
     let is_infopanel = chosen.as_deref() == Some(infopanel::PLACE);
     let mut found = Not::Nobody;
     let mut empty = None;
-    let bases = candidates(chosen.as_ref()).into_iter();
-    for base in bases.filter(|_| !is_infopanel) {
+    let mut bases = pin!(candidates(chosen.as_ref(), is_quick));
+    while !is_infopanel && let Some(base) = bases.next().await {
         let key = key_at(chosen.as_deref(), context);
         let not = match readings(client, &base, key.as_ref()).await {
             Ok(body) => {
