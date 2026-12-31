@@ -172,7 +172,8 @@ fn names(top: &Node, way: &[usize]) -> String {
     names
 }
 
-fn swap(text: &str, place: Range<usize>, new: &str) -> String {
+/// Puts another value in the place of the one here.
+pub fn change(text: &str, place: Range<usize>, new: &str) -> String {
     [&text[..place.start], new, &text[place.end..]].concat()
 }
 
@@ -191,7 +192,11 @@ pub fn put(text: &str, way: &[usize], what: &str, empty: &mut Empty) -> Option<S
     let into = at(&top, way)?;
     if let Some(last) = into.parts().last() {
         let blanks = blanks_before(text, last.start);
-        return Some(swap(text, last.end..last.end, &format!(",{blanks}{what}")));
+        return Some(change(
+            text,
+            last.end..last.end,
+            &format!(",{blanks}{what}"),
+        ));
     }
     let inside = into.inside();
     empty.insert(names(&top, way), text[inside.clone()].to_string());
@@ -206,7 +211,7 @@ pub fn put(text: &str, way: &[usize], what: &str, empty: &mut Empty) -> Option<S
             format!("{end}{indent}{one}{what}{end}{indent}")
         }
     };
-    Some(swap(text, inside, &new))
+    Some(change(text, inside, &new))
 }
 
 /// How much further in each level of the file is.
@@ -229,16 +234,11 @@ pub fn take(text: &str, way: &[usize], empty: &Empty) -> Option<String> {
             Some(before) => parts[before].end..part.end,
             None => part.start..parts[1].start,
         };
-        return Some(swap(text, place, ""));
+        return Some(change(text, place, ""));
     }
     match empty.get(&names(&top, above)) {
-        Some(before) => Some(swap(text, around.inside(), before)),
-        None if above.is_empty() => Some(swap(text, around.inside(), "")),
+        Some(before) => Some(change(text, around.inside(), before)),
+        None if above.is_empty() => Some(change(text, around.inside(), "")),
         None => take(text, above, empty),
     }
-}
-
-/// Puts another value in the place of the one here.
-pub fn change(text: &str, place: Range<usize>, new: &str) -> String {
-    swap(text, place, new)
 }

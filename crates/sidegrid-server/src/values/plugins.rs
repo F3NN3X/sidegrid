@@ -1,5 +1,5 @@
 //! The values of the plugins. Each connection of one is a source of its own, that comes and goes while the server runs.
-use super::about::{fits, named};
+use super::about::{command_of, fits, named};
 use super::commands::declared;
 use super::held::{Held, Told};
 use super::pattern::Asked;
@@ -236,9 +236,7 @@ impl Values {
         };
         let brought = lock(&self.of_plugins).brought.get(name.package).cloned();
         let kind = brought.and_then(|own| {
-            let all = own.plugin["commands"].as_object()?;
-            let mut like = all.iter().filter(|(pattern, _)| fits(pattern, name.path));
-            let def = all.get(name.path).or_else(|| Some(like.next()?.1))?;
+            let def = command_of(&own.plugin, name.path)?;
             def["connection"].as_str().map(str::to_string)
         });
         let all = self.saved.of_plugins();
@@ -255,11 +253,7 @@ impl Values {
         let one = |name: &&str| {
             let def = match named(name) {
                 None => declared(name)?.1.clone(),
-                Some(of) => {
-                    let all = brings.get(of.package)?.plugin["commands"].as_object()?;
-                    let mut like = all.iter().filter(|(pattern, _)| fits(pattern, of.path));
-                    all.get(of.path).or_else(|| Some(like.next()?.1))?.clone()
-                }
+                Some(of) => command_of(&brings.get(of.package)?.plugin, of.path)?.clone(),
             };
             let mut told = json!({ "title": def["title"] });
             for key in ["confirm", "ask", "tells"] {

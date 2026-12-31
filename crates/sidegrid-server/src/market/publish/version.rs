@@ -17,18 +17,9 @@ pub(super) fn next(version: &str) -> Option<String> {
 
 /// As `sidegrid.json` has it, and nothing that would be more than that in an address.
 pub(super) fn is_version(version: &str) -> bool {
-    let (numbers, word) = version.split_once('-').unwrap_or((version, "a"));
-    let is_number = |n: &str| {
-        (1..=MOST_DIGITS).contains(&n.len())
-            && n.bytes().all(|b| b.is_ascii_digit())
-            && (n == "0" || !n.starts_with('0'))
-    };
-    let is_letter = |b: u8| b.is_ascii_alphanumeric() || b == b'.' || b == b'-';
-    version.len() <= 40
-        && numbers.split('.').count() == 3
-        && numbers.split('.').all(is_number)
-        && !word.is_empty()
-        && word.bytes().all(is_letter)
+    let numbers = version.split('-').next().unwrap_or_default();
+    sidegrid_formats::signed::is_version(version)
+        && numbers.split('.').all(|n| n.len() <= MOST_DIGITS)
 }
 
 /// Whether Themely takes this version now. One it refused is not higher than any, and still can't be used again.

@@ -177,7 +177,7 @@ fn time<'de, D: Deserializer<'de>>(from: D) -> Result<Timestamp, D::Error> {
 }
 
 /// Three numbers, and perhaps a word after a dash: `Package.version` in the schema.
-fn is_version(text: &str) -> bool {
+pub fn is_version(text: &str) -> bool {
     let (numbers, word) = match text.split_once('-') {
         Some((numbers, word)) => (numbers, Some(word)),
         None => (text, None),

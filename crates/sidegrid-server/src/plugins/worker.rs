@@ -147,11 +147,11 @@ impl Worker {
         }
     }
 
-    /// Reads until the connection is over.
     pub fn is_over(&self) -> bool {
         self.one.is_over()
     }
 
+    /// Reads until the connection is over.
     pub fn run(mut self, helper: Helper, net: Handle) {
         let one = Arc::clone(&self.one);
         let mut runs = Runs::new(&one, helper, net);

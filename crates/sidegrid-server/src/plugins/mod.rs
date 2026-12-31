@@ -27,7 +27,7 @@ pub use pictures::{LARGEST_CLIP, Media, SILENT};
 use crate::log;
 use crate::store::Store;
 use crate::values::Values;
-use crate::values::about::named;
+use crate::values::about::{command_of, named};
 use crate::values::commands::NotDone;
 use door::Door;
 use limit::Limit;
@@ -363,7 +363,7 @@ impl Plugins {
             return command::listed(&one, name.path).cloned();
         }
         let brought = lock(&self.packages).brought.get(name.package).cloned()?;
-        command::any(&brought.plugin, name.path).cloned()
+        command_of(&brought.plugin, name.path).cloned()
     }
 
     /// Does what a plugin lists as a command, and waits for its server to say yes or no.

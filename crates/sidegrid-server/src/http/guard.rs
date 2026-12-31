@@ -169,7 +169,7 @@ mod tests {
         done.err().map_or(200, |w| w.status.as_u16())
     }
 
-    /// The cases of 1.x: on this PC alone, with names of its own, and open to others.
+    /// On this PC alone, with names of its own, and open to others.
     #[test]
     fn only_the_names_of_this_pc_are_answered() {
         for (host, want) in [
@@ -208,7 +208,7 @@ mod tests {
         assert!(mine().check(&Method::GET, None, None, None, false).is_err());
     }
 
-    /// The cases of 1.x, but for a foreign page that only reads: it was let in there.
+    /// Also when it only reads.
     #[test]
     fn a_page_of_another_place_is_refused() {
         for (method, host, origin, want) in [

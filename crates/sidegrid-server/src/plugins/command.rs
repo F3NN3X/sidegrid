@@ -3,7 +3,7 @@
 use super::door::{No, whole as plain};
 use super::one::One;
 use super::sending::{Sends, at, holds};
-use crate::values::about::fits;
+use crate::values::about::command_of;
 use crate::values::commands::{NotDone, check_with};
 use serde_json::{Map, Value};
 use sidegrid_scripts::clean;
@@ -13,21 +13,10 @@ const LONGEST: usize = 200;
 
 /// The command a plugin lists under this name, for this kind of connection.
 pub fn listed<'a>(one: &'a One, name: &str) -> Option<&'a Value> {
-    let own = any(&one.brought.plugin, name)?;
+    let own = command_of(&one.brought.plugin, name)?;
     let kind = own["connection"].as_str();
     kind.is_none_or(|kind| one.kind["id"] == kind)
         .then_some(own)
-}
-
-/// The same for whichever kind it is.
-pub fn any<'a>(plugin: &'a Value, name: &str) -> Option<&'a Value> {
-    let all = plugin["commands"].as_object()?;
-    let own = all.get(name);
-    own.or_else(|| {
-        let mut all = all.iter();
-        all.find(|(pattern, _)| fits(pattern, name))
-            .map(|(_, def)| def)
-    })
 }
 
 /// Whether it was done, when the server says so only in what it answers. Else why not, as far as that may be shown.

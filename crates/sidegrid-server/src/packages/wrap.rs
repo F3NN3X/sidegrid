@@ -6,7 +6,7 @@ use super::offer::setup;
 use super::sent::Names;
 use super::swap::PACKAGES;
 use crate::store::{Refused, Store, disk};
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use sidegrid_formats::names::{device, is_id, is_package};
 use sidegrid_formats::{Known, Level, Report, check_with, packed};
@@ -268,9 +268,4 @@ impl Wrapped {
 pub fn errors(report: &Report) -> impl Iterator<Item = (&str, &str)> {
     let all = report.findings.iter().filter(|f| f.level == Level::Error);
     all.map(|f| (f.file.as_str(), f.problem.as_str()))
-}
-
-/// The user's own things as one can look something up in them.
-pub fn object(value: &Value) -> Map<String, Value> {
-    value.as_object().cloned().unwrap_or_default()
 }

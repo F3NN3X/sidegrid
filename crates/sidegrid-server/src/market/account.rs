@@ -86,12 +86,23 @@ pub(super) struct Code {
 }
 
 /// The same while Themely is asked whether they did.
-struct Waits {
-    code: String,
-    page: String,
-    until: Instant,
+pub(super) struct Waits {
+    pub(super) code: String,
+    pub(super) page: String,
+    pub(super) until: Instant,
     /// The same by the clock, in milliseconds since 1970.
-    until_clock: u64,
+    pub(super) until_clock: u64,
+}
+
+impl Waits {
+    pub(super) fn of(code: &Code) -> Self {
+        Self {
+            code: code.code.clone(),
+            page: code.page.clone(),
+            until: Instant::now() + code.lasts,
+            until_clock: clock::millis() + code.lasts.as_millis() as u64,
+        }
+    }
 }
 
 #[derive(Default)]
@@ -381,12 +392,7 @@ impl Account {
             if now.number != number {
                 return Ok(());
             }
-            now.waits = Some(Waits {
-                code: code.code.clone(),
-                page: code.page.clone(),
-                until: Instant::now() + code.lasts,
-                until_clock: clock::millis() + code.lasts.as_millis() as u64,
-            });
+            now.waits = Some(Waits::of(&code));
         }
         let own = Arc::clone(self);
         tokio::spawn(async move { own.until_typed_in(number, code).await });

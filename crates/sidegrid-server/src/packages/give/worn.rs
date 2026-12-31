@@ -1,8 +1,8 @@
 //! The pictures in a theme of the user's own that goes to everybody. Each is asked about as those of a screen are, under a name that says
 //! nothing where that can be, and what the theme doesn't use stays here.
-use super::theme::is_called;
+use super::theme::bare_as;
 use super::{Line, Made, Making, NOBODY, count};
-use crate::store::{Kind, bare};
+use crate::store::Kind;
 use serde_json::Value;
 use sidegrid_formats::{drawing, theme};
 use std::collections::{BTreeMap, BTreeSet};
@@ -176,11 +176,7 @@ impl Making<'_> {
             let new = if keeps { picture } else { neutral.as_str() };
             let clean = match self.why_not("images", new, &own) {
                 Some(why) => Err(why.to_string()),
-                None => match bare(&own) {
-                    Ok((ending, bytes)) if is_called(picture, ending) => Ok(bytes),
-                    Ok(_) => Err("File contents don't match the file type.".into()),
-                    Err(why) => Err(why),
-                },
+                None => bare_as(picture, &own),
             };
             let clean = match clean {
                 Ok(clean) => clean,

@@ -3,7 +3,7 @@ use super::Left;
 use super::common::is_common;
 use super::text::{Kind, has_link, has_words, kind};
 use crate::known::Known;
-use crate::names::SCOPES;
+use crate::names::{SCOPES, row_of};
 use crate::package::{embedded_catalog, embedded_sources};
 use serde_json::Value;
 use std::collections::BTreeSet;
@@ -161,13 +161,6 @@ impl Parts {
         }
         (left, has_thing)
     }
-}
-
-/// The list, the key of the row, and the field.
-fn row_of(name: &str) -> Option<(&str, &str, &str)> {
-    let (front, field) = name.rsplit_once('.')?;
-    let (list, key) = front.rsplit_once('.')?;
-    Some((list, key, field))
 }
 
 impl Own {

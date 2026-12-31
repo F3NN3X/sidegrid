@@ -4,16 +4,10 @@ use super::held::Held;
 use super::pattern::Pattern;
 use super::{Stands, Values};
 use serde_json::Value;
+pub use sidegrid_formats::names::row_of;
 use sidegrid_formats::names::safe;
 use sidegrid_logic::Called;
 use std::collections::HashMap;
-
-/// A name that is a field of one row of a list: the list, the key of the row, and the field.
-pub fn row_of(name: &str) -> Option<(&str, &str, &str)> {
-    let (front, field) = name.rsplit_once('.')?;
-    let (list, key) = front.rsplit_once('.')?;
-    Some((list, key, field))
-}
 
 #[derive(Default)]
 pub struct Known {

@@ -13,7 +13,7 @@ use axum::extract::{ConnectInfo, Extension, State};
 use axum::http::StatusCode;
 use futures_util::stream;
 use serde_json::{Value, json as value};
-use sidegrid_formats::types::TouchPanel;
+use sidegrid_formats::types::{TouchPanel, TouchPoint};
 use sidegrid_sources::Host;
 use sidegrid_touch::{
     Finger, Found, Is, Mapping, NotOpen, Point, Reader, Reports, State as Goes, Told, Touchscreens,
@@ -72,25 +72,22 @@ fn panel_of(shared: &Shared, display: &str) -> Option<Panel> {
 }
 
 pub(super) fn panel_from(panel: &Value) -> Option<Panel> {
-    serde_json::from_value::<TouchPanel>(panel.clone()).ok()?;
-    let share = |of: &Value, i: usize| of[i].as_f64().unwrap_or_default() as f32;
-    let point = |i: usize| {
-        let [touch, at] = [&panel["points"][i]["touch"], &panel["points"][i]["at"]];
-        Point {
-            touch: [share(touch, 0), share(touch, 1)],
-            at: [share(at, 0), share(at, 1)],
-        }
+    let panel = serde_json::from_value::<TouchPanel>(panel.clone()).ok()?;
+    let shares = |of: [f64; 2]| of.map(|share| share as f32);
+    let point = |point: TouchPoint| Point {
+        touch: shares(point.touch),
+        at: shares(point.at),
     };
     Some(Panel {
-        port: panel["port"].as_str()?.to_string(),
-        usb: panel["usb"].as_str().map(str::to_string),
+        port: panel.port.into(),
+        usb: panel.usb.map(Into::into),
         mapping: Mapping {
-            turn: panel["turn"].as_u64().unwrap_or_default() as u16,
-            flip_x: panel["flipX"] == true,
-            flip_y: panel["flipY"] == true,
-            points: panel["points"].is_array().then(|| [0, 1, 2, 3].map(point)),
+            turn: panel.turn.map_or(0, |turn| *turn as u16),
+            flip_x: panel.flip_x == Some(true),
+            flip_y: panel.flip_y == Some(true),
+            points: panel.points.map(|points| points.map(point)),
         },
-        size: ["width", "height"].map(|key| panel[key].as_f64()),
+        size: [panel.width, panel.height],
         among: Vec::new(),
         is_off: false,
     })

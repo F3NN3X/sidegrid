@@ -8,7 +8,7 @@ mod said;
 mod sign_in;
 mod version;
 
-use super::account::{Asked, Code, LATE, Wish};
+use super::account::{Asked, Code, LATE, Waits, Wish};
 use super::ask::{self, How};
 use super::get::By;
 use super::{Not, Seen, Shop, lock};
@@ -27,7 +27,7 @@ use sidegrid_formats::names::is_package;
 use sidegrid_formats::{Access, CHECKS, Finding, Known, Level, Rule};
 use sidegrid_sources::Secret;
 use sidegrid_sources::asking::{Pace, Said};
-use sign_in::{Waits, Who};
+use sign_in::Who;
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};

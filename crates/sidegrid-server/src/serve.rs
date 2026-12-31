@@ -267,11 +267,22 @@ async fn until_stopped(listeners: Listeners, shared: Arc<Shared>) -> Result<(), 
             stop.begin();
         }
     });
-    tokio::spawn(clear_daily(Arc::clone(&shared)));
+    // What is past its time goes at the start, and then once a day.
+    tokio::spawn(every(DAY, Arc::clone(&shared), |shared| {
+        shared.store.clear()
+    }));
     tokio::spawn(look_at_ages(Arc::clone(&shared)));
     tokio::spawn(look_at_backups(Arc::clone(&shared)));
-    tokio::spawn(look_at_secure(Arc::clone(&shared)));
-    tokio::spawn(look_at_connections(Arc::clone(&shared)));
+    // This PC can have another address at any time, and its certificate has to say which.
+    tokio::spawn(every(
+        SECURE_LOOK,
+        Arc::clone(&shared),
+        Shared::look_at_secure,
+    ));
+    // Apart from the ages: Windows opens the secrets, and nothing else waits for that.
+    tokio::spawn(every(CONNECTIONS_LOOK, Arc::clone(&shared), |shared| {
+        shared.values.saved.look()
+    }));
     tokio::spawn(look_at_files(Arc::clone(&shared)));
     tokio::spawn(Scenes::follow(Arc::clone(&shared)));
     tokio::spawn(scenes::by_themselves(Arc::clone(&shared)));
@@ -306,14 +317,14 @@ fn say_ready(run: &Run, written: bool) {
     log::say(&format!("listening on port {}", run.port));
 }
 
-/// What is past its time goes at the start, and then once a day.
-async fn clear_daily(shared: Arc<Shared>) {
-    let mut days = tokio::time::interval(DAY);
-    days.set_missed_tick_behavior(MissedTickBehavior::Delay);
+/// Looks at something now, and then again and again with this much time in between.
+async fn every(period: Duration, shared: Arc<Shared>, look: fn(&Shared)) {
+    let mut looks = tokio::time::interval(period);
+    looks.set_missed_tick_behavior(MissedTickBehavior::Delay);
     loop {
-        days.tick().await;
+        looks.tick().await;
         let shared = Arc::clone(&shared);
-        let _ = tokio::task::spawn_blocking(move || shared.store.clear()).await;
+        let _ = tokio::task::spawn_blocking(move || look(&shared)).await;
     }
 }
 
@@ -331,28 +342,6 @@ async fn look_at_backups(shared: Arc<Shared>) {
                 .keep_schedule(clock::now(), |why| Wrong::from(why).into_say())
         };
         let _ = tokio::task::spawn_blocking(look).await;
-    }
-}
-
-/// This PC can have another address at any time, and its certificate has to say which.
-async fn look_at_secure(shared: Arc<Shared>) {
-    let mut looks = tokio::time::interval(SECURE_LOOK);
-    looks.set_missed_tick_behavior(MissedTickBehavior::Delay);
-    loop {
-        looks.tick().await;
-        let shared = Arc::clone(&shared);
-        let _ = tokio::task::spawn_blocking(move || shared.look_at_secure()).await;
-    }
-}
-
-/// Apart from the ages: Windows opens the secrets, and nothing else waits for that.
-async fn look_at_connections(shared: Arc<Shared>) {
-    let mut looks = tokio::time::interval(CONNECTIONS_LOOK);
-    looks.set_missed_tick_behavior(MissedTickBehavior::Delay);
-    loop {
-        looks.tick().await;
-        let shared = Arc::clone(&shared);
-        let _ = tokio::task::spawn_blocking(move || shared.values.saved.look()).await;
     }
 }
 

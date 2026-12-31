@@ -577,10 +577,7 @@ impl Packages {
 
     fn look_at(&self, bytes: &[u8], from: Came<'_>) -> Result<Value, Not> {
         let here = Here::now(&self.store)?;
-        self.keep_all(vec![offer::look(&self.store, &here, bytes, from)?])
-    }
-
-    fn keep_all(&self, looked: Vec<(Part, Ask, Value)>) -> Result<Value, Not> {
+        let looked = vec![offer::look(&self.store, &here, bytes, from)?];
         let (offer, told) = offer::all(looked)?;
         self.keep(offer);
         Ok(told)
