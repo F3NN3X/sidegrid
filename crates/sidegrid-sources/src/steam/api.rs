@@ -91,6 +91,7 @@ impl Steam {
                 Pace::Waits
             },
             largest: LARGEST,
+            packed: true,
             ..Ask::of(url)
         };
         let net = Net::shared().map_err(|why| No::Not(Not::Said(why)))?;
