@@ -531,6 +531,13 @@ impl Door {
             takes_any,
             largest: LARGEST,
             whose: Some(&self.whose),
+            // Only a plain ask of the plugin's own address. A server somebody typed, a session and whatever is sent are answered
+            // as they are, and only what is read whole is unpacked.
+            packed: self.reach == Reach::Public
+                && sends.is_none()
+                && signed.is_none()
+                && !aside
+                && !takes_any,
             ..Ask::of(url)
         };
         Ok(go(&self.net, &ask).await?)
@@ -828,6 +835,54 @@ mod tests {
         assert!(!fits("api/*/now", "b/x/api/a/now"));
         assert!(fits("api/{folder}/now", "*/x/api/%2A/now"));
         assert!(!fits("api/{folder}/now", "*/x/api/a/now"));
+    }
+
+    /// Gzip is asked for only where the answer is the plugin's own service's, and decides nothing about who is signed in.
+    #[tokio::test]
+    async fn only_a_plain_ask_of_the_plugins_own_address_may_come_packed() {
+        let mut connection = Connection::new("a", "A");
+        connection.origin = origin("https://api.good.example");
+        let fixed = json!({ "address": "https://api.good.example" });
+        let door = Door::new((&fixed, &Value::Null), &connection, None).expect("a door");
+        let packed = async |sends: Option<&Sends>, how: (bool, bool), signed: Option<&Signed>| {
+            let url = door.url("now", &Map::new()).expect("an address");
+            let told = door.ask(url, sends, how, signed, async |_, ask| Ok(ask.packed));
+            told.await.expect("told")
+        };
+        assert!(packed(None, (false, false), None).await);
+        let sends = Sends::new("POST", &json!({}), &Map::new());
+        assert!(!packed(Some(&sends), (false, false), None).await);
+        // What goes on once it has begun, and a sign-in.
+        assert!(!packed(None, (true, false), None).await);
+        assert!(!packed(None, (false, true), None).await);
+        let (signs_in, _) = at(|_, _| Some("200 OK\r\nSet-Cookie: SID=one".into()));
+        let session = signs_in.session.as_ref().expect("a session");
+        let signed = session.get(&signs_in).await.expect("signed in");
+        assert!(!packed(None, (false, false), Some(&signed)).await);
+    }
+
+    #[tokio::test]
+    async fn a_server_that_somebody_typed_isnt_asked_for_gzip() {
+        let server = TcpListener::bind("127.0.0.1:0").expect("a port");
+        let address = format!("http://{}", server.local_addr().expect("its address"));
+        let heard = std::thread::spawn(move || {
+            let mut stream = server.accept().expect("a request").0;
+            let mut asked = String::new();
+            while !asked.contains("\r\n\r\n") {
+                let mut some = [0; 4096];
+                let n = stream.read(&mut some).expect("its head");
+                assert!(n > 0, "{asked}");
+                asked.push_str(&String::from_utf8_lossy(&some[..n]));
+            }
+            let _ = write!(stream, "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{{}}");
+            asked.to_ascii_lowercase()
+        });
+        let connection = Connection::new("a", "A").with_address(&address);
+        let mut door = door(&json!({ "address": "yours" }), &connection);
+        door.net = Net::relaxed();
+        assert_eq!(asks(&door, "now").await, Ok(b"{}".to_vec()));
+        let asked = heard.join().expect("what was asked");
+        assert!(!asked.contains("accept-encoding"), "{asked}");
     }
 
     /// A door that signs in by a session at a server on this PC. `answers` gets the path and the cookie of each request; none hangs.
