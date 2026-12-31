@@ -1,8 +1,8 @@
 // How the installed packages stand to what is on Themely, as the server says it.
 import type { WireMarketUpdates } from "../../formats/types.ts";
 import { isEditor } from "../editor.ts";
-import { ask, NOT_THERE, onServer, whyNot } from "../server.ts";
-import { watched } from "./every.ts";
+import { ask, NOT_THERE, whyNot } from "../server.ts";
+import { everySeen, watched } from "./every.ts";
 import { say } from "./messages.tsx";
 
 const EVERY = 5000;
@@ -34,14 +34,5 @@ export async function lookNow() {
 function begin() {
   // Another PC isn't told which packages there are.
   if (isEditor) return () => {};
-  let isThere = false;
-  const stop = onServer(() => {
-    isThere = true;
-    void lookAgain();
-  });
-  const timer = setInterval(() => isThere && lookAgain(), EVERY);
-  return () => {
-    stop();
-    clearInterval(timer);
-  };
+  return everySeen(EVERY, lookAgain);
 }
