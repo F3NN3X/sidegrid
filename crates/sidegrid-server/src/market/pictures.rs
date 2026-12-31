@@ -1,5 +1,5 @@
 //! The icons and pictures of the packages on Themely. No page goes there itself: they are fetched here, read, made again no larger than they
-//! are shown, and kept for a day. Only those that Themely shows now.
+//! are shown, and kept for 30 days. Only those that Themely shows now.
 use super::{Not, Shop, ask};
 use crate::outside::Picture;
 use crate::store::{Store, disk, made_again, picture};
@@ -11,7 +11,7 @@ use std::time::Duration;
 
 const FOLDER: &str = "cache/market/pictures";
 const LARGEST: usize = 10 * 1024 * 1024;
-const FRESH: Duration = Duration::from_secs(86_400);
+const FRESH: Duration = Duration::from_secs(30 * 86_400);
 /// So many are fetched at once.
 pub const AT_ONCE: usize = 4;
 
@@ -29,7 +29,7 @@ fn kind(bytes: Vec<u8>) -> Option<Picture> {
     Some((kind, bytes))
 }
 
-/// The one that is kept, and whether it is from today.
+/// The one that is kept, and whether it is still fresh.
 fn kept(store: &Store, file: &PathBuf) -> Option<(Picture, bool)> {
     let bytes = disk::read(store.root(), file).ok()??;
     let changed = std::fs::metadata(file).and_then(|about| about.modified());

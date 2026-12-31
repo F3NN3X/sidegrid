@@ -21,7 +21,7 @@ Each service sees your IP address. Most also receive the Sidegrid name, version 
 
 [Themely](packages.md) is asked when you open the Marketplace, install from it or bring a package as a file, which it may know. It is asked by itself only as above.
 
-- **Pictures** of packages are downloaded by your PC when you view them, from `themely.dev` and `storage.themely.dev`, and kept for a day. Themely learns which package it is.
+- **Pictures** of packages are downloaded by your PC when you view them, from `themely.dev` and `storage.themely.dev`, and kept for 30 days. Themely learns which package it is.
 - **Preview, Install and Update** download the package. Themely learns which one. A preview download doesn't use your sign-in.
 - **Buy on Themely** opens its page in your browser. Sidegrid sees no card and no password.
 - **Sign in** requests a code from `themely.dev`. Enter it there to allow downloads and access to purchases, favourites and download history. Sidegrid sends credentials only to Themely for these checks, installations and updates that require them. Installs appear in download history. Free updates need no sign-in.
