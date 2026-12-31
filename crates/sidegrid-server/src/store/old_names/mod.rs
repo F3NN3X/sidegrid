@@ -3,13 +3,12 @@
 //!
 //! At a start, and after a backup is put back, each document is read once. One that has a name from before is written again with only
 //! its names changed, the way a save does it: a write that is cut off is finished at the next start, and the text as it was is kept in
-//! `state/replaced/`, a draft too. What is no JSON, or has nothing old in it, isn't touched. A draft goes before its document, and says which
-//! version it is of by then: cut off between the two, the next start comes to the same.
+//! `state/replaced/`. What is no JSON, or has nothing old in it, isn't touched.
 mod scripts;
 mod walk;
 
 use super::tree::{Node, read, written};
-use super::{Doc, Kind, MadeFrom, Refused, disk, drafts, replaced, text};
+use super::{Doc, Kind, MadeFrom, Refused, disk, replaced, text};
 use crate::log;
 use serde_json::Value;
 use sidegrid_formats::foreign::is_gone;
@@ -32,38 +31,6 @@ pub fn renamed(root: &Path, kind: Kind, json: &[u8]) -> Option<Vec<u8>> {
 /// One of a later version has the names of that, and what it calls by a name from before is something new.
 fn is_later(kind: Kind, doc: &Value) -> bool {
     sidegrid_formats::later(kind.format(), doc).is_some() || saved_by_later(doc).is_some()
-}
-
-/// Whether this draft, or the document in it, is of a later version.
-pub fn is_draft_of_later(kind: Kind, json: &[u8]) -> bool {
-    let draft = serde_json::from_slice::<Value>(text::without_mark(json));
-    draft.is_ok_and(|draft| is_later(kind, &draft) || is_later(kind, &draft["doc"]))
-}
-
-/// A draft by the names of now, and the version it says it was made from.
-fn renamed_draft(
-    root: &Path,
-    kind: Kind,
-    json: &[u8],
-    doc: Option<&(String, String)>,
-) -> Option<Vec<u8>> {
-    if is_draft_of_later(kind, json) {
-        return None;
-    }
-    let mut draft = read(&mut std::str::from_utf8(json).ok()?);
-    let mut is_old = draft
-        .field("doc")
-        .is_some_and(|doc| rename(root, kind, doc));
-    if let (Some(Node::Plain(from)), Some((before, now))) = (draft.field("from"), doc)
-        && *from == format!("\"{before}\"")
-    {
-        *from = format!("\"{now}\"");
-        is_old = true;
-    }
-    is_old.then(|| {
-        draft.sign();
-        written(&draft)
-    })
 }
 
 /// Whether one of these has a name from before.
@@ -94,10 +61,6 @@ pub fn rename_all(root: &Path, docs: &[Doc]) -> Vec<Doc> {
         let said = scripts::say(root, &doc.whole(root), &name);
         said.iter().for_each(|said| log::say(said));
     }
-    for draft in drafts::docs(root) {
-        // Those of a document that was renamed are done.
-        many += usize::from(rename_draft(root, &draft, None).unwrap_or_default());
-    }
     if many > 0 {
         log::say(&format!(
             "documents written again by the names of now: {many}"
@@ -115,32 +78,9 @@ fn rename_one(root: &Path, doc: &Doc) -> Result<bool, Refused> {
     let Some(new) = renamed(root, doc.kind, &old) else {
         return Ok(false);
     };
-    let versions = (disk::version(&old), disk::version(&new));
-    if doc.kind.many() {
-        rename_draft(root, doc, Some(&versions))?;
-    }
     let new = disk::make_new(root, &file, &new).map_err(refused)?;
-    replaced::put(root, doc, &new, &MadeFrom::Version(versions.0))?;
+    replaced::put(root, doc, &new, &MadeFrom::Version(disk::version(&old)))?;
     Ok(true)
-}
-
-fn rename_draft(
-    root: &Path,
-    doc: &Doc,
-    versions: Option<&(String, String)>,
-) -> Result<bool, Refused> {
-    let old = match drafts::read(root, doc) {
-        Err(Refused::Missing) => return Ok(false),
-        old => old?,
-    };
-    match renamed_draft(root, doc.kind, &old, versions) {
-        Some(new) => {
-            // With no backup this is the only one there is.
-            replaced::keep_draft(root, doc, &old).map_err(|e| disk::refused(&e))?;
-            drafts::write(root, doc, &new).map(|()| true)
-        }
-        None => Ok(false),
-    }
 }
 
 /// What the settings of the widgets that come with Sidegrid were called.
@@ -695,17 +635,12 @@ mod tests {
 
     fn stays(later: &str) {
         let folder = Folder::new("later");
-        let draft = format!(r#"{{"from":"x","doc":{later}}}"#);
         folder.put("state/program.json", r#"{"version":"1"}"#);
         folder.put("mine/screens/desk/screen.json", later);
         folder.put("mine/screens/hall/screen.json", SCREEN);
-        folder.put("drafts/screens/desk.json", &draft);
-        folder.put("drafts/screens/gone.json", &draft);
         let store = Store::open(&folder.0, "2");
         store.settle(|| {});
         assert_eq!(folder.text("mine/screens/desk/screen.json"), later);
-        assert_eq!(folder.text("drafts/screens/desk.json"), draft);
-        assert_eq!(folder.text("drafts/screens/gone.json"), draft);
         let hall = folder.text("mine/screens/hall/screen.json");
         assert_eq!(hall, laid_out(SCREEN_NOW));
         assert!(store.aside().is_empty());
@@ -716,11 +651,6 @@ mod tests {
         let folder = Folder::new("start");
         folder.put("state/program.json", r#"{"version":"1"}"#);
         folder.put("mine/screens/desk/screen.json", SCREEN);
-        let before = disk::version(SCREEN.as_bytes());
-        folder.put(
-            "drafts/screens/desk.json",
-            &format!(r#"{{"from":"{before}","doc":{SCREEN}}}"#),
-        );
         let settings = r#"{"format":1,"look":{"quiet":true},"network":{"port":4000}}"#;
         folder.put("state/settings.json", settings);
         // The server asks for its port before anything is renamed.
@@ -737,16 +667,6 @@ mod tests {
             assert_eq!(now, laid_out(SCREEN_NOW), "before anyone reads it");
         });
         assert_eq!((folder.backups(), folder.replaced()), (1, 1));
-        let desk = Doc::new(Kind::Screens, Some("desk")).expect("a document");
-        let version = store.read(&desk).expect("it can be used").version;
-        let draft: Value =
-            serde_json::from_str(&folder.text("drafts/screens/desk.json")).expect("a draft");
-        assert_eq!(draft["from"].as_str(), version.as_deref());
-        let kept = folder.0.join("state/replaced/screens/desk/draft");
-        let kept = disk::names(&folder.0, &kept).expect("a folder");
-        let kept = folder.text(&format!("state/replaced/screens/desk/draft/{}", kept[0]));
-        assert!(kept.contains(SCREEN), "as it was");
-        assert_eq!(draft["doc"]["island"]["every"], 8);
         assert!(!folder.text("state/settings.json").contains("quiet"));
         assert_eq!(port(&folder.0), Some(4000));
         drop(store);
@@ -805,13 +725,8 @@ mod tests {
         assert_eq!(now, laid_out(SCREEN_NOW));
         drop((held, store));
 
-        // Cut off after its draft.
-        let new = renamed(Path::new(""), Kind::Screens, SCREEN.as_bytes()).expect("it is old");
-        let draft = format!(r#"{{"from":"{}","doc":{{}}}}"#, disk::version(&new));
-        folder.put("drafts/screens/desk.json", &draft);
         drop(Store::open(&folder.0, "2"));
         let now = folder.text("mine/screens/desk/screen.json");
         assert_eq!(now, laid_out(SCREEN_NOW));
-        assert_eq!(folder.text("drafts/screens/desk.json"), draft);
     }
 }

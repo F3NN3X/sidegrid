@@ -31,22 +31,16 @@ fn a_card_uses_what_it_was_given_and_not_what_it_could_be() {
         json!({}),
     );
     assert_eq!(values(&one), ["gpu.temp"]);
-    assert!(!one.uses.private && one.uses.commands.is_empty());
+    assert!(one.uses.commands.is_empty());
     assert!(one.widgets.contains_key("sidegrid/value") && one.themes.len() == 1);
 
     let private = of(
         json!([card("sidegrid/value", json!({ "value": "calendar.next" }))]),
         json!({}),
     );
-    assert_eq!(
-        (values(&private), private.uses.private),
-        (vec!["calendar.next"], true)
-    );
+    assert_eq!(values(&private), ["calendar.next"]);
     let island = of(json!([]), json!({ "island": { "idle": ["time", "next"] } }));
-    assert_eq!(
-        (values(&island), island.uses.private),
-        (vec!["calendar.next", "calendar.next.at"], true)
-    );
+    assert_eq!(values(&island), ["calendar.next", "calendar.next.at"]);
 
     // Without the value that a card waits for, its display could never show it.
     let mut waits = card("sidegrid/clock", json!({}));
@@ -160,7 +154,7 @@ fn what_is_off_and_what_only_the_server_reads_is_not_in_it() {
         }),
     );
     assert_eq!(values(&screen), ["mem.load"]);
-    assert!(!screen.uses.private && screen.uses.files.contains("files/desk.webp"));
+    assert!(screen.uses.files.contains("files/desk.webp"));
     assert_eq!(screen.uses.commands[0].command, "media.next");
 }
 

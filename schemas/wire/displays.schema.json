@@ -90,10 +90,6 @@
         ],
         "additionalProperties": false
       }
-    },
-    "muted": {
-      "type": "integer",
-      "description": "Until when the alerts are muted, in milliseconds since 1970. Left out: they are not."
     }
   },
   "required": [

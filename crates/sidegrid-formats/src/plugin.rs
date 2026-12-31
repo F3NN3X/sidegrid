@@ -789,21 +789,18 @@ fn command(
         return;
     };
     let fields = kinds.fields_of(connection);
-    let given: BTreeSet<&str> = command
-        .get("with")
-        .and_then(Value::as_object)
+    let with = command.get("with").and_then(Value::as_object);
+    let given: BTreeSet<&str> = with
         .into_iter()
         .flat_map(|w| w.keys().map(String::as_str))
         .collect();
     let mut texts = Vec::new();
-    if let Some(path) = send.get("path").and_then(Value::as_str) {
-        texts.push((join(&at, "send.path"), path));
-    }
     sent_fits(send, &join(&at, "send"), sink);
-    texts.extend(texts_of(send, &join(&at, "send")));
     if let Some(path) = send.get("path").and_then(Value::as_str) {
         path_fits(path, &join(&at, "send.path"), sink);
+        texts.push((join(&at, "send.path"), path));
     }
+    texts.extend(texts_of(send, &join(&at, "send")));
     // A name the command is given that is also a field would let a widget pick what the user filled in.
     for name in given.iter().filter(|g| fields.contains_key(*g)) {
         sink.error(
@@ -813,7 +810,6 @@ fn command(
             "give it another name",
         );
     }
-    let with = command.get("with").and_then(Value::as_object);
     // A field of a body or a form that has nothing to say is left out, and in a longer text nothing is written there. Whether the server
     // still does what was meant only its author knows, so they say it.
     let unsaid: BTreeSet<&str> = with

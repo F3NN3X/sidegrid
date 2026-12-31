@@ -2,10 +2,10 @@
 use super::answer::Wrong;
 use super::{
     Shared, agents, alerts, backups, connections, control, control_values, copy, decks, display,
-    displays, drafts, export, files, first_start, fonts, history, library, live, logs, market,
-    monitors, network, outside_picture, own, packages, pages, pair, panel, parts, plugin_picture,
-    programs, report, reset, rules, rust_panel, secure, send, sensors, setup, shown_by,
-    shown_twice, sites, starts, status, ticket, uses, values, web_page,
+    displays, export, files, first_start, fonts, history, library, live, logs, market, monitors,
+    network, outside_picture, own, packages, pages, pair, panel, parts, plugin_picture, programs,
+    report, reset, rules, rust_panel, secure, send, sensors, setup, shown_by, shown_twice, sites,
+    starts, status, ticket, uses, values, web_page,
 };
 use crate::connections::{BACK, DONE};
 use crate::displays::keys::same;
@@ -111,7 +111,6 @@ const FIRST_START: &str = "/api/first-start";
 const NETWORK: &str = "/api/network";
 const SECURE: &str = "/api/secure";
 const LOG: &str = "/api/logs/{program}";
-const DRAFT: &str = "/api/drafts/{kind}/{id}";
 const BACKUPS: &str = "/api/backups";
 const BACKUP: &str = "/api/backups/{name}";
 const RESTORE: &str = "/api/backups/{name}/restore";
@@ -219,9 +218,6 @@ pub fn table() -> Vec<Route> {
         route(Method::GET, secure::HELLO, Anyone, secure::hello),
         route(Method::GET, "/certificate.crt", Anyone, secure::certificate),
         route(Method::GET, LOG, ThisPc, logs::read),
-        route(Method::GET, DRAFT, ThisPc, drafts::read).and_editors(),
-        route(Method::PUT, DRAFT, ThisPc, drafts::keep).and_editors(),
-        route(Method::DELETE, DRAFT, ThisPc, drafts::remove).and_editors(),
         route(Method::GET, BACKUPS, ThisPc, backups::all),
         route(Method::POST, BACKUPS, ThisPc, backups::make),
         route(Method::GET, BACKUP, ThisPc, backups::one),

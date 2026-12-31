@@ -13,18 +13,6 @@
           "id": {
             "type": "string",
             "description": "Its name in the folder. Of the changes to a theme it is the package and the theme, like sidegrid/classic. In an address its / is written %2F."
-          },
-          "title": {
-            "type": "string",
-            "description": "The name people see. Left out when the file cannot be read."
-          },
-          "version": {
-            "type": "string",
-            "description": "Changes with every byte of the file. Left out when it is busy."
-          },
-          "busy": {
-            "type": "boolean",
-            "description": "Another program holds it for now."
           }
         },
         "required": [

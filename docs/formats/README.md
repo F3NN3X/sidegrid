@@ -144,12 +144,6 @@ It takes `true` or `false` or [ValueName](#valuename).
 
 Text with values in braces: "{this.name}", "{item.at:ago}", "{this.used of this.total}".
 
-### Tunable
-
-A number, or "{depth}" for one the user sets under options.
-
-It takes number or `{option}`.
-
 ### Unit
 
 The base unit of a number. Always this one, never a multiple: B/s and not KB/s, m and not km, Wh and not kWh. What is large or small is written in a unit that fits: 1500 m as 1.5 km, 0.4 m as 40 cm. B counts in thousands, iB in 1024. mm stays mm, as for rain.

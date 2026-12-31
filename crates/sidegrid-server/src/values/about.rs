@@ -2,7 +2,7 @@
 //! source finds out while it runs.
 use serde_json::{Map, Value, json};
 use sidegrid_formats::embedded_sources;
-use sidegrid_formats::names::is_microphone;
+use sidegrid_formats::names::{self, is_microphone};
 use sidegrid_sources::{Described, Kind, other_pcs};
 use std::collections::HashMap;
 use std::sync::{Arc, PoisonError, RwLock};
@@ -188,12 +188,7 @@ fn for_places(values: &Value) -> Value {
 
 /// Whether a name fits one in which `*` stands for one part. The sound of a microphone fits only one that says so itself.
 pub fn fits(pattern: &str, name: &str) -> bool {
-    is_microphone(pattern) == is_microphone(name)
-        && pattern.split('.').count() == name.split('.').count()
-        && pattern
-            .split('.')
-            .zip(name.split('.'))
-            .all(|(a, b)| a == "*" || a == b)
+    is_microphone(pattern) == is_microphone(name) && names::fits(pattern, name)
 }
 
 /// The source.json that declares a value: also one row of a list, and a value of one of several places.

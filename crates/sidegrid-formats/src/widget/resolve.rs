@@ -950,27 +950,16 @@ fn find(scope: &Scope<'_>, name: &str) -> Option<Result<Info, Miss>> {
     if let Some(def) = scope.resolve(name) {
         return Some(Ok(Info::of(def)));
     }
-    let parts: Vec<&str> = name.split('.').collect();
-    for cut in (1..parts.len().saturating_sub(1)).rev() {
-        if parts.len() - cut != 2 {
-            continue;
-        }
-        let list = parts[..cut].join(".");
-        if let Some(def) = scope.resolve(&list) {
-            let info = Info::of(def);
-            if info.kind == Kind::List {
-                return Some(match info.field(parts[cut + 1]) {
-                    Some(field) => Ok(field.clone()),
-                    None => Err(Miss::Near(
-                        info.field_names()
-                            .map(|f| format!("{list}.{}.{f}", parts[cut]))
-                            .collect(),
-                    )),
-                });
-            }
-        }
+    let (rest, field) = name.rsplit_once('.')?;
+    let (list, key) = rest.rsplit_once('.')?;
+    let info = Info::of(scope.resolve(list)?);
+    if info.kind != Kind::List {
+        return None;
     }
-    None
+    Some(info.field(field).cloned().ok_or_else(|| {
+        let all = info.field_names();
+        Miss::Near(all.map(|f| format!("{list}.{key}.{f}")).collect())
+    }))
 }
 
 /// The split of a name at the @ that starts a summary, outside any braces.

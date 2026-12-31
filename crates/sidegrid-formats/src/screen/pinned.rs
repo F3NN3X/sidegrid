@@ -1,6 +1,6 @@
 //! What stays while the pages change: how each is put, the rail, and how much room they take together.
-use super::grid::{Place, crossing, inside, overlap, place};
-use super::{Run, items, text};
+use super::grid::{Place, inside, overlap, place};
+use super::{Run, items, text, unique};
 use crate::explain::join;
 use crate::finding::Rule;
 use crate::widget;
@@ -52,7 +52,7 @@ impl Run<'_> {
                 }
             }
         }
-        self.unique("rail item", &rail_ids);
+        unique("rail item", &rail_ids, self.sink);
         self.crossing(&placed);
         self.under(&placed);
         self.room();
@@ -179,8 +179,7 @@ impl Run<'_> {
                     (Some(x), Some(y)) => x.iter().any(|p| y.contains(p)),
                     _ => true,
                 };
-                let pair = [(a.name.clone(), a.place), (b.name.clone(), b.place)];
-                if together && !crossing(&pair).is_empty() {
+                if together && overlap(a.place, b.place) {
                     self.sink.error(
                         Rule::Meaning,
                         &format!("pinned[{}]", b.index),

@@ -4,7 +4,7 @@ use crate::drawing::{self, Kind};
 use crate::effect;
 use crate::finding::{Rule, Sink};
 use crate::limit::is_over;
-use crate::package::{Entry, Setup, entries, is_classics, is_link};
+use crate::package::{Entry, Setup, entries, is_classics, real_folder};
 use crate::theme;
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
@@ -208,9 +208,8 @@ impl Files<'_> {
             return listed.clone();
         }
         let path = self.dir.join(folder);
-        let real = fs::symlink_metadata(&path).is_ok_and(|m| m.is_dir() && !is_link(&m));
         let mut files = Vec::new();
-        if real {
+        if real_folder(&path) {
             match entries(&path) {
                 Err(why) => {
                     let mut sink = self.sink(&path);
@@ -305,13 +304,7 @@ impl Files<'_> {
     }
 
     fn icons(&mut self) {
-        let named: Vec<&str> = crate::bundle::definition("IconName")
-            .and_then(|d| d.get("enum"))
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-            .filter_map(Value::as_str)
-            .collect();
+        let named = crate::bundle::words("IconName");
         for entry in self.files("icons").into_iter().take_while(|_| !is_over()) {
             let mut sink = self.sink(&entry.path);
             icon(&entry, &named, &self.colours, &mut sink);
@@ -334,18 +327,9 @@ impl Files<'_> {
             .map(|n| (n.clone(), "#808080".to_string()))
             .collect();
         colours.extend(contrast::standard(self.doc));
-        let options: Map<String, Value> = self
-            .doc
-            .get("options")
-            .and_then(Value::as_array)
+        let options: Map<String, Value> = theme::option_values(self.doc)
             .into_iter()
-            .flatten()
-            .filter_map(|o| {
-                Some((
-                    o.get("id")?.as_str()?.to_string(),
-                    o.get("default")?.clone(),
-                ))
-            })
+            .filter_map(|(id, option)| Some((id, option.default?)))
             .collect();
         let pictures: BTreeSet<String> = self.files("images").into_iter().map(|e| e.name).collect();
         for entry in self.files("effects").into_iter().take_while(|_| !is_over()) {

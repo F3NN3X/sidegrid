@@ -23,7 +23,7 @@ const SECONDS: f64 = 8.0;
 /// Milliseconds a one-off stays in the list after its seconds, whether a display showed it or not.
 const LINGER: u64 = 60_000;
 /// Milliseconds an alert without `until` waits for a value that is not known any more, before it is over.
-const UNKNOWN: u64 = 60_000;
+pub const UNKNOWN: u64 = 60_000;
 /// Milliseconds a one-off that a stage has not finished with is kept, after its time, whatever the stage says.
 const WAITED: u64 = 600_000;
 /// Milliseconds between two changes of what an open alert says, at least.

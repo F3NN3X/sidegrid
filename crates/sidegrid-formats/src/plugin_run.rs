@@ -1,8 +1,8 @@
 //! Runs a plugin's script on the answers saved in `dev/`, and holds what it returns against plugin.json.
 use crate::effect::limits;
-use crate::explain::join;
+use crate::explain::{join, kind_of};
 use crate::finding::{Level, Rule, Sink};
-use crate::names::{nearest, safe};
+use crate::names::{fits, nearest, safe};
 use crate::package::{entries, exact_file, exact_folder, read_json};
 use crate::path::{fill_path, holds};
 use serde::Serialize;
@@ -13,8 +13,8 @@ use std::fs;
 use std::path::Path;
 use url::Url;
 
-const SCRIPT: &str = "plugin/plugin.js";
-const PLUGIN: &str = "plugin/plugin.json";
+pub(crate) const SCRIPT: &str = "plugin/plugin.js";
+pub(crate) const PLUGIN: &str = "plugin/plugin.json";
 const LARGEST_SCRIPT: u64 = 1024 * 1024;
 /// A time before the year 2000 or after 2100 is not in milliseconds since 1970.
 const EARLIEST: f64 = 946_684_800_000.0;
@@ -641,11 +641,7 @@ impl Trial<'_> {
             let found = values
                 .iter()
                 .find(|(pattern, _)| pattern.as_str() == name)
-                .or_else(|| {
-                    values
-                        .iter()
-                        .find(|(pattern, _)| pattern_fits(pattern, name))
-                });
+                .or_else(|| values.iter().find(|(pattern, _)| fits(pattern, name)));
             let at = join(ask, name);
             match found {
                 Some((pattern, def)) => {
@@ -675,12 +671,6 @@ impl Trial<'_> {
             }
         }
     }
-}
-
-/// A declared name with `*` for a part fits any name that has something there.
-fn pattern_fits(pattern: &str, name: &str) -> bool {
-    let (p, n): (Vec<&str>, Vec<&str>) = (pattern.split('.').collect(), name.split('.').collect());
-    p.len() == n.len() && p.iter().zip(&n).all(|(p, n)| *p == "*" || p == n)
 }
 
 /// A path as the checker fills it in: under an address nobody will ever have.
@@ -731,7 +721,7 @@ impl Fit<'_> {
                 at,
                 format!(
                     "expected {kind} as declared in plugin.json, got {}",
-                    describe(got)
+                    kind_of(got)
                 ),
                 format!("return {} here", wanted(kind)),
             );
@@ -807,7 +797,7 @@ impl Fit<'_> {
                 self.sink.error(
                     Rule::Meaning,
                     &here,
-                    format!("expected a list item object, got {}", describe(item)),
+                    format!("expected a list item object, got {}", kind_of(item)),
                     "make each item an object",
                 );
                 continue;
@@ -854,17 +844,6 @@ impl Fit<'_> {
                 }
             }
         }
-    }
-}
-
-fn describe(value: &Value) -> &'static str {
-    match value {
-        Value::Null => "null",
-        Value::Bool(_) => "true or false",
-        Value::Number(_) => "a number",
-        Value::String(_) => "text",
-        Value::Array(_) => "a list",
-        Value::Object(_) => "an object",
     }
 }
 

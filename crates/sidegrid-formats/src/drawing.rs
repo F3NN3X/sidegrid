@@ -30,9 +30,9 @@ const NUMBER_SHARE: f64 = 0.14;
 const SHORTEST_DASH: f64 = 0.5;
 /// A dash list has no more numbers than this: each shape it holds for is worked out with all of them.
 const MOST_IN_DASH: usize = 16;
-/// Masks and clip paths together.
 /// An element has no more attributes than this.
 const MOST_ATTRIBUTES: usize = 200;
+/// Masks and clip paths together.
 const MOST_CLIPS: usize = 20;
 const SVG: &str = "http://www.w3.org/2000/svg";
 const XLINK: &str = "http://www.w3.org/1999/xlink";
@@ -87,14 +87,12 @@ enum Grammar {
     Opacity,
     /// `none`, or lengths that draw something.
     Dashes,
-    /// A number from 0 to 1, or a per cent.
-    Offset,
     Aspect,
     ViewBox,
     Id,
 }
 use Grammar::{
-    Aspect, ClipRef, Dashes, Id, Length, LengthPct, MaskRef, Num, NumList, Offset, Opacity, Paint,
+    Aspect, ClipRef, Dashes, Id, Length, LengthPct, MaskRef, Num, NumList, Opacity, Paint,
     PathData, StopColor, Transform, ViewBox, WordSet, Words,
 };
 
@@ -186,7 +184,7 @@ const TABLE: &[(&str, &str, Grammar)] = &[
         "spreadMethod",
         Words(&["pad", "reflect", "repeat"]),
     ),
-    ("stop", "offset", Offset),
+    ("stop", "offset", Opacity),
     ("stop", "stop-color", StopColor),
     ("stop", "stop-opacity", Opacity),
     ("pattern", "x", LengthPct),
@@ -574,7 +572,6 @@ struct Check<'a, 'i> {
     lines: std::cell::OnceCell<Vec<usize>>,
     /// Whether the file holds what an editor made for itself.
     editor: bool,
-    /// What it costs to draw: shapes in masks and clip paths by where they are used, and dashes.
     /// The attributes that are kept, by element, as they are written clean.
     kept: HashMap<NodeId, Vec<(String, String)>>,
 }
@@ -809,14 +806,7 @@ impl Check<'_, '_> {
         }
         self.root(root);
         let mut stack = vec![(root, 1usize, false)];
-        let mut count = 0usize;
         while let Some((node, depth, special)) = stack.pop() {
-            count += 1;
-            if count > MOST_ELEMENTS {
-                let problem = format!("the drawing has more than {MOST_ELEMENTS} elements");
-                self.whole("", Rule::Format, problem, "make it simpler");
-                return;
-            }
             if depth > DEEPEST {
                 let problem = format!("elements lie more than {DEEPEST} deep");
                 self.error(
@@ -1158,7 +1148,7 @@ impl Check<'_, '_> {
                     kept.push((key.to_string(), value.to_string()));
                 }
             } else if let Some(g) = grammar(name, key) {
-                if let Some(clean) = self.value(node, name, key, value, g, special, &at) {
+                if let Some(clean) = self.value(node, key, value, g, special, &at) {
                     kept.push((key.to_string(), clean));
                 }
             } else {
@@ -1237,11 +1227,9 @@ impl Check<'_, '_> {
     }
 
     /// One attribute by its grammar. Gives the value as it is written clean.
-    #[allow(clippy::too_many_arguments)]
     fn value(
         &mut self,
         node: Node<'_, '_>,
-        element: &str,
         key: &str,
         value: &str,
         g: Grammar,
@@ -1299,7 +1287,7 @@ impl Check<'_, '_> {
                     )
                 })
             }
-            Opacity | Offset => {
+            Opacity => {
                 let n = value
                     .strip_suffix('%')
                     .and_then(|p| number(p).map(|n| n / 100.0))
@@ -1358,9 +1346,7 @@ impl Check<'_, '_> {
                 }
                 self.reference(node, at, value, &[want])
             }
-            Paint | StopColor => {
-                self.paint(node, element, key, value, matches!(g, Paint), special, at)
-            }
+            Paint | StopColor => self.paint(node, key, value, matches!(g, Paint), special, at),
         }
     }
 
@@ -1411,11 +1397,9 @@ impl Check<'_, '_> {
         }
     }
 
-    #[allow(clippy::too_many_arguments)]
     fn paint(
         &mut self,
         node: Node<'_, '_>,
-        _element: &str,
         key: &str,
         value: &str,
         may_link: bool,

@@ -85,39 +85,7 @@
       "description": "How this card is shaped, and how its graphs and bars are drawn, where that differs from the theme. Not for a rail."
     },
     "backdrop": {
-      "type": "object",
-      "properties": {
-        "picture": {
-          "$ref": "picture.schema.json",
-          "description": "A picture of your own, in place of the widget's."
-        },
-        "dim": {
-          "type": "number",
-          "description": "How much of the picture the card covers, in per cent. 80 when left out.",
-          "minimum": 0,
-          "maximum": 100
-        },
-        "blur": {
-          "type": "number",
-          "description": "In px.",
-          "minimum": 0,
-          "maximum": 60
-        },
-        "middle": {
-          "type": "array",
-          "items": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 100
-          },
-          "minItems": 2,
-          "maxItems": 2,
-          "description": "The point of the picture that stays in view when it is cut off, in per cent from its left and from its top. [50, 50] when left out."
-        }
-      },
-      "additionalProperties": false,
-      "title": "CardBackdrop",
-      "minProperties": 1,
+      "$ref": "card-backdrop.schema.json",
       "description": "The picture behind the card. Without picture it is about the widget's own."
     },
     "scale": {

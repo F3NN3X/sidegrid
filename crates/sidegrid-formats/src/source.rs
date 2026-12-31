@@ -19,25 +19,12 @@ pub fn check(doc: &Value, sink: &mut Sink) {
                 "start it with another word",
             );
         }
-        value(
-            def,
-            &join("values", name),
-            &Declared {
-                values,
-                fields: None,
-            },
-            sink,
-        );
+        value(def, &join("values", name), false, sink);
     }
 }
 
-/// The names a scale may point at: the values of the source and, inside a list, the fields of an item.
-struct Declared<'a> {
-    values: &'a Map<String, Value>,
-    fields: Option<&'a Map<String, Value>>,
-}
-
-fn value(def: &Value, at: &str, declared: &Declared<'_>, sink: &mut Sink) {
+/// `in_list`: it is a field of an item of a list.
+fn value(def: &Value, at: &str, in_list: bool, sink: &mut Sink) {
     let Some(def) = def.as_object() else { return };
     let kind = def.get("type").and_then(Value::as_str).unwrap_or("number");
     let has = |key: &str| def.contains_key(key);
@@ -85,7 +72,7 @@ fn value(def: &Value, at: &str, declared: &Declared<'_>, sink: &mut Sink) {
         }
         if let Some(fields) = fields {
             for (name, field) in fields {
-                if declared.fields.is_some() && field.get("history") == Some(&Value::Bool(true)) {
+                if in_list && field.get("history") == Some(&Value::Bool(true)) {
                     sink.error(
                         Rule::Meaning,
                         &join(&join(&join(at, "fields"), name), "history"),
@@ -93,15 +80,7 @@ fn value(def: &Value, at: &str, declared: &Declared<'_>, sink: &mut Sink) {
                         "use a separate list or remove \"history\"",
                     );
                 }
-                value(
-                    field,
-                    &join(&join(at, "fields"), name),
-                    &Declared {
-                        values: declared.values,
-                        fields: Some(fields),
-                    },
-                    sink,
-                );
+                value(field, &join(&join(at, "fields"), name), true, sink);
             }
         }
     } else {
@@ -133,7 +112,7 @@ fn value(def: &Value, at: &str, declared: &Declared<'_>, sink: &mut Sink) {
             misplaced(sink, key, "words and true-or-false values");
         }
     }
-    if declared.fields.is_none() && !has("label") {
+    if !in_list && !has("label") {
         sink.error(
             Rule::Complete,
             at,

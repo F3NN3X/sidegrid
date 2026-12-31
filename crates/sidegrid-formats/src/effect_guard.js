@@ -10,14 +10,12 @@ Object.preventExtensions(Array.prototype);
 Object.freeze(Object.getPrototypeOf(Float32Array.prototype));
 Object.freeze(Float32Array.prototype);
 export const K = Object.freeze({
-  Arr: Array,
   Floats: Float32Array,
   Prox: Proxy,
   Err: Error,
   Num: Number,
   Str: String,
   create: Object.create,
-  freeze: Object.freeze,
   isArray: Array.isArray,
   hasOwn: uncurry(Object.prototype.hasOwnProperty),
   indexOf: uncurry(String.prototype.indexOf),

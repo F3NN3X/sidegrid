@@ -3,6 +3,7 @@ use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
+use sidegrid_formats::names::fits;
 use sidegrid_formats::worn::{Files, Held, builtin_files, palettes, worn};
 use sidegrid_formats::{Example, Helper, Known, examples};
 use std::collections::BTreeSet;
@@ -205,12 +206,6 @@ struct Other {
 pub struct Beside<'a> {
     pub with: &'a [PathBuf],
     pub helper: &'a Helper,
-}
-
-/// Whether a name a plugin gave is this one of plugin.json, where a * stands for one part.
-fn fits(pattern: &str, name: &str) -> bool {
-    let (p, n): (Vec<&str>, Vec<&str>) = (pattern.split('.').collect(), name.split('.').collect());
-    p.len() == n.len() && p.iter().zip(&n).all(|(p, n)| *p == "*" || p == n)
 }
 
 fn text<'a>(value: &'a Value, key: &str) -> &'a str {

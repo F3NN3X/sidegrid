@@ -63,13 +63,7 @@ fn ornaments(value: &Value, found: &mut BTreeSet<String>) {
 
 impl Has {
     fn of(theme: &Value) -> Self {
-        let roles = bundle::definition("ColorRole")
-            .and_then(|d| d.get("enum"))
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-            .filter_map(Value::as_str)
-            .map(str::to_string);
+        let roles = bundle::words("ColorRole").into_iter().map(str::to_string);
         let mut colors: BTreeSet<String> = roles.chain(keys(theme.get("colors"))).collect();
         let mut palettes = BTreeSet::new();
         for palette in theme

@@ -721,13 +721,6 @@ export type Setting =
  */
 export type Underline = null | UnderlineStyle;
 /**
- * A number, or "{depth}" for one the user sets under options.
- *
- * This interface was referenced by `Formats`'s JSON-Schema
- * via the `definition` "Tunable".
- */
-export type Tunable = number | string;
-/**
  * Turns to the page after this one, or before it, all the way round.
  */
 export type WireControlTurn = "next" | "back";
@@ -2411,6 +2404,9 @@ export interface CardLook {
 }
 /**
  * The picture behind the card. Without picture it is about the widget's own.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "CardBackdrop".
  */
 export interface CardBackdrop {
   picture?: Picture;
@@ -6643,7 +6639,7 @@ export interface Pinned {
    */
   opacity?: number;
   look?: CardLook;
-  backdrop?: CardBackdrop1;
+  backdrop?: CardBackdrop;
   /**
    * Larger or smaller than the app would make it. Larger only as far as it has room: nothing goes for it, and no text gets smaller or is cut. What is drawn beside the text, such as a gauge or a bar, can get smaller. A card that is full stays as it is.
    */
@@ -6727,27 +6723,6 @@ export interface Pinned {
    * @minItems 1
    */
   pages?: [Id, ...Id[]];
-}
-/**
- * The picture behind the card. Without picture it is about the widget's own.
- */
-export interface CardBackdrop1 {
-  picture?: Picture;
-  /**
-   * How much of the picture the card covers, in per cent. 80 when left out.
-   */
-  dim?: number;
-  /**
-   * In px.
-   */
-  blur?: number;
-  /**
-   * The point of the picture that stays in view when it is cut off, in per cent from its left and from its top. [50, 50] when left out.
-   *
-   * @minItems 2
-   * @maxItems 2
-   */
-  middle?: [number, number];
 }
 export interface RailPages {
   /**
@@ -10391,7 +10366,7 @@ export interface WireBackupCounts {
    */
   pieces?: number;
   /**
-   * The same.
+   * Of the user's own.
    */
   themes: number;
   /**
@@ -10918,10 +10893,6 @@ export interface WireDeck {
  */
 export interface WireDisplays {
   displays: WireDisplay[];
-  /**
-   * Until when the alerts are muted, in milliseconds since 1970. Left out: they are not.
-   */
-  muted?: number;
 }
 export interface WireDisplay {
   id: string;
@@ -11006,23 +10977,6 @@ export interface WireDo {
    * The page's own live connection, as WireLiveOpen has it. A finger needs one.
    */
   connection?: string;
-}
-/**
- * Work that is not saved yet.
- *
- * This interface was referenced by `Formats`'s JSON-Schema
- * via the `definition` "WireDraft".
- */
-export interface WireDraft {
-  /**
-   * The version it was made from. Left out for something new.
-   */
-  from?: string;
-  /**
-   * The document as it is now, finished or not.
-   */
-  doc: {};
-  savedBy?: SavedBy;
 }
 /**
  * What the server answers when it refuses or cannot do something.
@@ -11119,18 +11073,6 @@ export interface WireFile {
    * Its name in the folder. Of the changes to a theme it is the package and the theme, like sidegrid/classic. In an address its / is written %2F.
    */
   id: string;
-  /**
-   * The name people see. Left out when the file cannot be read.
-   */
-  title?: string;
-  /**
-   * Changes with every byte of the file. Left out when it is busy.
-   */
-  version?: string;
-  /**
-   * Another program holds it for now.
-   */
-  busy?: boolean;
 }
 /**
  * GET /api/fonts/<name>: the files of a font in the library, for whoever draws with it. Each is at /api/fonts/<name>/<file>.
@@ -12033,7 +11975,6 @@ export interface WireMakeCopy {
    * What people see. Left out: as it was.
    */
   title?: string;
-  size?: WireCopySize;
   /**
    * For a screen of a package: which connection it shows of a kind, by the package and its kind as a connection says it, such as f3nn3x.proxmox/server, or by the source of Sidegrid's own, such as weather. Left out: the only one of that kind. A card gets one when the kind it reads can be told (the plugin has one kind, or the widget's commands are all for one); for the rest, the one that was named, if one alone was named for that package. Otherwise it has none yet.
    */
@@ -12052,19 +11993,6 @@ export interface WireMakeCopy {
    * The alerts that go with a screen of a package are added to the user's, each switched off that needs something that isn't here. When that can't be done the screen is made all the same, and the refusal has the code alerts. Left out: false.
    */
   alerts?: boolean;
-}
-/**
- * For a screen: the display it is for. Left out: as it was.
- */
-export interface WireCopySize {
-  /**
-   * In px.
-   */
-  width: number;
-  /**
-   * In px.
-   */
-  height: number;
 }
 /**
  * POST /api/export: puts a screen, a page, a theme or a widget of the user's own into a package, with all of theirs that it uses.
@@ -12578,7 +12506,7 @@ export interface WireOfferNeeded {
    * What it may do. For a newer one of what is installed: only what is new. The yes is for this too.
    */
   asks: WireMay[];
-  before?: WireOfferNeededBefore;
+  before?: WireOfferBefore;
   kept?: WireOfferNeededKept;
   /**
    * The titles of those that go in after it, and that aren't used with it until they do.
@@ -12587,8 +12515,11 @@ export interface WireOfferNeeded {
 }
 /**
  * What it takes the place of.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireOfferBefore".
  */
-export interface WireOfferNeededBefore {
+export interface WireOfferBefore {
   version: string;
   author: string;
   /**
@@ -12612,17 +12543,6 @@ export interface WireOfferNeededKept {
    * It goes when this is installed.
    */
   delete: boolean;
-}
-/**
- * What it takes the place of.
- */
-export interface WireOfferBefore {
-  version: string;
-  author: string;
-  /**
-   * The one that was chosen is older than that.
-   */
-  older: boolean;
 }
 /**
  * An earlier package of its name kept something that is still here. The user says whether that goes.
@@ -13206,7 +13126,7 @@ export interface WireRules {
   /**
    * In the order of the file.
    */
-  rules: WireRule[];
+  rules: WireRulesRule[];
   /**
    * Each display that shows the screen now.
    */
@@ -13214,9 +13134,13 @@ export interface WireRules {
   /**
    * The rules of its island, in the order of the file.
    */
-  island: WireIslandRule[];
+  island: WireRulesRule[];
 }
-export interface WireRule {
+/**
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireRulesRule".
+ */
+export interface WireRulesRule {
   /**
    * As the file has it. One of another version can have more in it, or something else.
    */
@@ -13345,26 +13269,6 @@ export interface WireIslandHolding {
    * When it was last put on this display, in milliseconds since 1970. Left out: not since the server started or the screen came.
    */
   last?: number;
-}
-export interface WireIslandRule {
-  /**
-   * As the file has it. One of another version can have more in it, or something else.
-   */
-  rule: {
-    [k: string]: unknown;
-  };
-  /**
-   * It is true now.
-   */
-  holds: boolean;
-  /**
-   * Why it is never true. page: it asks for what only a display knows. unread: it can't be read. Left out: it can be true.
-   */
-  never?: "page" | "unread";
-  /**
-   * The values it asks for that nobody knows now. Left out: it is never true.
-   */
-  lacks?: string[];
 }
 /**
  * GET /api/rust-panel: the address that Rust Panel had last, when that isn't its usual one on this PC. It is kept while the sensors come from another program. Which one they come from is network.data.address in the settings, and nothing here.
@@ -14633,16 +14537,4 @@ export interface WireOpenWindow {
    * It is on its monitor. false: it is hidden until it is known where it belongs.
    */
   seen: boolean;
-}
-/**
- * The answer to PUT /api/windows.
- *
- * This interface was referenced by `Formats`'s JSON-Schema
- * via the `definition` "WireWindowsAway".
- */
-export interface WireWindowsAway {
-  /**
-   * The displays that may have no window now, as Rust Panel is taking them over. The app closes theirs, and says so when it has.
-   */
-  away: string[];
 }

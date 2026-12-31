@@ -148,7 +148,7 @@ fn check_file(name: &str, doc: &Value, ctx: &Ctx<'_>, sink: &mut Sink) {
 }
 
 /// A name used twice among things that each need their own.
-fn unique(noun: &str, found: &[(String, String)], sink: &mut Sink) {
+pub(crate) fn unique(noun: &str, found: &[(String, String)], sink: &mut Sink) {
     for (i, (at, id)) in found.iter().enumerate() {
         if let Some((first, _)) = found[..i].iter().find(|(_, other)| other == id) {
             sink.error(
@@ -175,10 +175,10 @@ fn repeats(noun: &str, list: &[(String, String)], sink: &mut Sink) {
     }
 }
 
-fn items(value: Option<&Value>) -> &[Value] {
+pub(crate) fn items(value: Option<&Value>) -> &[Value] {
     value.and_then(Value::as_array).map_or(&[], Vec::as_slice)
 }
 
-fn text<'v>(value: &'v Value, key: &str) -> &'v str {
+pub(crate) fn text<'v>(value: &'v Value, key: &str) -> &'v str {
     value.get(key).and_then(Value::as_str).unwrap_or_default()
 }

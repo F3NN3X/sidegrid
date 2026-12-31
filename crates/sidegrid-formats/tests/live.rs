@@ -1,27 +1,9 @@
 //! A plugin with a connection that stays open: what it has to say, what the user is asked, and its function on saved messages.
+use crate::{Scratch, change as write, helper};
 use serde_json::{Value, json};
-use sidegrid_formats::{Helper, Kind, Report, Setup, VERSION, check_package, create, examples};
+use sidegrid_formats::{Kind, Report, Setup, VERSION, check_package, create, examples};
 use std::fs;
 use std::path::{Path, PathBuf};
-
-fn helper() -> Helper {
-    let program = env!("CARGO_BIN_EXE_sidegrid-formats-helper");
-    Helper::new("sidegrid check in live", program, [""; 0]).passing()
-}
-
-struct Scratch(PathBuf);
-
-impl Drop for Scratch {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
-}
-
-fn write(file: &Path, change: impl FnOnce(&mut Value)) {
-    let mut doc = serde_json::from_slice(&fs::read(file).expect("read")).expect("JSON");
-    change(&mut doc);
-    fs::write(file, doc.to_string()).expect("written");
-}
 
 const SCRIPT: &str = "
 export const status = ({ status }) => ({ online: status.up, load: status.load });
@@ -35,10 +17,8 @@ fn package(
     name: &str,
     change: impl FnOnce(&mut Value, &mut Value, &mut Value),
 ) -> (Scratch, PathBuf) {
-    let root = std::env::temp_dir().join(format!("sidegrid-live-{name}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&root);
-    fs::create_dir_all(&root).expect("made");
-    let folder = create(Kind::Plugin, "acme.door", &root).expect("a package");
+    let root = Scratch::new(name);
+    let folder = create(Kind::Plugin, "acme.door", &root.0).expect("a package");
     let mut plugin = json!(null);
     write(&folder.join("plugin/plugin.json"), |doc| {
         doc["asks"]["other"] = json!({ "every": 5, "connection": "main", "whenDown": "changes" });
@@ -68,7 +48,7 @@ fn package(
     }
     let script = format!("{SCRIPT}\nexport const other = () => ({{}});\n");
     fs::write(folder.join("plugin/plugin.js"), script).expect("written");
-    (Scratch(root), folder)
+    (root, folder)
 }
 
 fn check(folder: &Path) -> Report {

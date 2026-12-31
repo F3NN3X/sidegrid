@@ -1,4 +1,5 @@
 //! `sidegrid pack`, `sidegrid new` and reading a `.sidegrid` file back: the same bytes everywhere, and no archive trusted.
+use crate::Scratch;
 use sidegrid_formats::{Helper, Kind, Refused, Setup, check_file, check_package, create, pack};
 use std::fs;
 use std::io::{Cursor, Read, Write};
@@ -12,34 +13,11 @@ fn setup() -> Setup {
     Setup::new(Helper::new("sidegrid check in pack", program, [""; 0]).passing())
 }
 
-/// A folder of its own for one test, which is removed with it.
-struct Scratch(PathBuf);
-
-impl Scratch {
-    fn new() -> Self {
-        static MADE: AtomicUsize = AtomicUsize::new(0);
-        let path = std::env::temp_dir().join(format!(
-            "sidegrid-pack-test-{}-{}",
-            std::process::id(),
-            MADE.fetch_add(1, Ordering::Relaxed)
-        ));
-        let _ = fs::remove_dir_all(&path);
-        fs::create_dir_all(&path).expect("scratch folder");
-        Self(path)
-    }
-}
-
-impl Drop for Scratch {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
-}
-
 /// The same package twice gives the same bytes, and what is read back is what was in the folder: without `dev/`, hidden files and
 /// what the format has no place for.
 #[test]
 fn packing_is_the_same_everywhere_and_reads_back_as_it_was() {
-    let scratch = Scratch::new();
+    let scratch = Scratch::new("pack");
     let folder = create(Kind::Plugin, "acme.demo", &scratch.0).expect("a new plugin");
     fs::write(folder.join("dev/notes.txt"), "not packed").expect("a note");
     fs::write(folder.join(".hidden"), "not packed").expect("a hidden file");
@@ -102,7 +80,7 @@ fn packing_is_the_same_everywhere_and_reads_back_as_it_was() {
 /// A package with errors in it is not packed, and what a new package starts from passes the strictest check.
 #[test]
 fn a_package_with_errors_is_refused_and_a_new_one_is_clean() {
-    let scratch = Scratch::new();
+    let scratch = Scratch::new("pack");
     for (kind, id) in [
         (Kind::Plugin, "acme.a-plugin"),
         (Kind::Widget, "acme.a-widget"),
@@ -227,7 +205,7 @@ fn with_more(mut bytes: Vec<u8>, inside: bool) -> Vec<u8> {
 
 #[test]
 fn an_archive_made_to_hurt_is_refused_and_unpacks_nothing_that_stays() {
-    let scratch = Scratch::new();
+    let scratch = Scratch::new("pack");
     let manifest =
         br#"{"format":1,"title":"A","version":"1.0.0","author":"a","license":"MIT"}"#.to_vec();
     let file = |name: &'static str| (name, b"x".to_vec(), 0o644u32);
@@ -453,7 +431,7 @@ fn an_archive_made_to_hurt_is_refused_and_unpacks_nothing_that_stays() {
 /// A folder that spells a part of a package with other letters is an error, and its listing is what decides.
 #[test]
 fn a_folder_is_held_to_the_names_it_lists_and_a_file_that_is_not_taken_is_named() {
-    let scratch = Scratch::new();
+    let scratch = Scratch::new("pack");
     let folder = scratch.0.join("acme.demo");
     fs::create_dir_all(folder.join("PLUGIN")).expect("a folder");
     fs::write(folder.join("PLUGIN/plugin.json"), "{}").expect("a file");
@@ -507,7 +485,7 @@ fn a_folder_is_held_to_the_names_it_lists_and_a_file_that_is_not_taken_is_named(
 /// it is hidden.
 #[test]
 fn a_notice_goes_in_and_a_needed_hidden_file_is_never_left_out() {
-    let scratch = Scratch::new();
+    let scratch = Scratch::new("pack");
     let folder = create(Kind::Theme, "acme.looks", &scratch.0).expect("a new theme");
     fs::write(folder.join("LICENSE-fonts.txt"), "A font, by someone.").expect("a notice");
     fs::write(folder.join("LICENSE-bad name.txt"), "x").expect("not a notice");
@@ -543,7 +521,7 @@ fn a_notice_goes_in_and_a_needed_hidden_file_is_never_left_out() {
 /// folder still gives the same bytes. The package's own icon and an SVG in a widget's files are checked like any picture.
 #[test]
 fn svgs_are_packed_clean_and_checked_wherever_they_lie() {
-    let scratch = Scratch::new();
+    let scratch = Scratch::new("pack");
     let folder = create(Kind::Plugin, "acme.pic", &scratch.0).expect("a new plugin");
     fs::create_dir_all(folder.join("widgets/one/files")).expect("a widget");
     fs::copy(

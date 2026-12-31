@@ -1,21 +1,9 @@
 //! A plugin that reads a device over SNMP: what it may ask for, what the user is asked, and its function on saved answers.
+use crate::{Scratch, helper};
 use serde_json::{Value, json};
-use sidegrid_formats::{Helper, Kind, Report, Setup, VERSION, check_package, create, examples};
+use sidegrid_formats::{Kind, Report, Setup, VERSION, check_package, create, examples};
 use std::fs;
 use std::path::{Path, PathBuf};
-
-fn helper() -> Helper {
-    let program = env!("CARGO_BIN_EXE_sidegrid-formats-helper");
-    Helper::new("sidegrid check in snmp", program, [""; 0]).passing()
-}
-
-struct Scratch(PathBuf);
-
-impl Drop for Scratch {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
-}
 
 fn read(file: &Path) -> Value {
     serde_json::from_slice(&fs::read(file).expect("read")).expect("JSON")
@@ -47,10 +35,8 @@ fn good() -> Value {
 }
 
 fn package(name: &str, plugin: &Value, needs: Option<&str>) -> (Scratch, PathBuf) {
-    let root = std::env::temp_dir().join(format!("sidegrid-snmp-{name}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&root);
-    fs::create_dir_all(&root).expect("made");
-    let folder = create(Kind::Plugin, "acme.nas", &root).expect("a package");
+    let root = Scratch::new(name);
+    let folder = create(Kind::Plugin, "acme.nas", &root.0).expect("a package");
     let mut manifest = read(&folder.join("sidegrid.json"));
     if let Some(needs) = needs {
         manifest["needs"] = json!({ "sidegrid": needs });
@@ -70,7 +56,7 @@ fn package(name: &str, plugin: &Value, needs: Option<&str>) -> (Scratch, PathBuf
     ] {
         fs::write(folder.join(file), text).expect("written");
     }
-    (Scratch(root), folder)
+    (root, folder)
 }
 
 fn checked(folder: &Path) -> Report {

@@ -2,7 +2,8 @@
 use crate::access::Access;
 use crate::names::is_package;
 use crate::pack::{digest, digest_with};
-use crate::package::is_link;
+use crate::package::{is_link, real_folder};
+use crate::plugin_run::{PLUGIN, SCRIPT};
 use crate::signed::{MARKET, Market, Off, State};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -166,10 +167,6 @@ fn looked() -> MutexGuard<'static, BTreeMap<PathBuf, Looked>> {
     LOOKED.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-fn is_dir(path: &Path) -> bool {
-    fs::symlink_metadata(path).is_ok_and(|m| m.is_dir() && !is_link(&m))
-}
-
 /// The bytes of one of the two files. None: there is none. Busy: another program holds it.
 fn bytes(root: &Path, file: &str) -> Result<Option<Vec<u8>>, Use> {
     let file = root.join(file);
@@ -266,7 +263,7 @@ fn found<'a>(root: &Path, written: &'a Written, id: &str) -> Result<(&'a Record,
     let own = written.list.packages.get(id).filter(|own| own.was_here());
     let own = own.ok_or(Use::Missing)?;
     let folder = root.join("packages").join(id);
-    if !is_dir(&folder) {
+    if !real_folder(&folder) {
         return Err(Use::Missing);
     }
     match written.market.off(id, &own.file).map(|off| off.state) {
@@ -311,7 +308,7 @@ pub fn is_untouched(root: &Path, id: &str) -> Result<bool, Use> {
     let own = written.list.packages.get(id).filter(|own| own.was_here());
     let own = own.ok_or(Use::Missing)?;
     let folder = root.join("packages").join(id);
-    if !is_dir(&folder) {
+    if !real_folder(&folder) {
         return Err(Use::Missing);
     }
     match digest(&folder) {
@@ -320,9 +317,6 @@ pub fn is_untouched(root: &Path, id: &str) -> Result<bool, Use> {
         Err(_) => Err(Use::Later),
     }
 }
-
-const PLUGIN: &str = "plugin/plugin.json";
-const SCRIPT: &str = "plugin/plugin.js";
 
 /// What a package's plugin is, as the user said yes to it.
 #[derive(Debug, Clone, PartialEq)]

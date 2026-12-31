@@ -1,33 +1,13 @@
 //! What a package may do, when it does it with something of another package. Nothing of that may be missing from what the user is asked.
+use crate::{Scratch, change};
 use serde_json::{Value, json};
 use sidegrid_formats::{Access, Helper, Kind, Known, Setup, check_with, create, names};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-struct Scratch(PathBuf);
-
-impl Drop for Scratch {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
-}
-
-fn scratch(name: &str) -> Scratch {
-    let root = std::env::temp_dir().join(format!("sidegrid-asks-{name}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&root);
-    fs::create_dir_all(&root).expect("made");
-    Scratch(root)
-}
-
 fn setup() -> Setup {
     Setup::new(Helper::new("", "", [""; 0])).answers(false)
-}
-
-fn change(file: &Path, change: impl FnOnce(&mut Value)) {
-    let mut doc = serde_json::from_slice(&fs::read(file).expect("read")).expect("JSON");
-    change(&mut doc);
-    fs::write(file, doc.to_string()).expect("written");
 }
 
 /// A package with a plugin that has something private and a command, and a widget that takes whatever a card gives it.
@@ -86,7 +66,7 @@ fn asked(folder: &Path, given: &[Known], card: &Value, more: &Value) -> Vec<Acce
 
 #[test]
 fn a_screen_hides_nothing_behind_the_widget_of_another_package() {
-    let scratch = scratch("behind");
+    let scratch = Scratch::new("behind");
     let given = Known::load(&other(&scratch.0));
     let folder = create(Kind::Screen, "acme.desk", &scratch.0).expect("a package");
     change(&folder.join("sidegrid.json"), |doc| {
@@ -208,7 +188,7 @@ fn a_screen_hides_nothing_behind_the_widget_of_another_package() {
 
 #[test]
 fn a_screen_of_a_package_shows_the_call_and_hands_it_to_nobody() {
-    let scratch = scratch("call");
+    let scratch = Scratch::new("call");
     let folder = create(Kind::Screen, "acme.desk", &scratch.0).expect("a package");
     let call = json!({ "widget": "sidegrid/call" });
     let all = asked(&folder, &[], &call, &json!({}));
@@ -249,7 +229,7 @@ fn a_screen_of_a_package_shows_the_call_and_hands_it_to_nobody() {
 
 #[test]
 fn a_widget_says_which_screens_of_others_it_opens() {
-    let scratch = scratch("opens");
+    let scratch = Scratch::new("opens");
     let folder = create(Kind::Widget, "acme.key", &scratch.0).expect("a package");
     let file = folder.join("widgets/key/widget.json");
     change(&file, |doc| {
@@ -289,7 +269,7 @@ fn no_package_is_called_like_what_is_sidegrids() {
         "acme.a.b",
     ] {
         assert!(!names::is_package(name), "{name}");
-        let scratch = scratch("names");
+        let scratch = Scratch::new("names");
         let folder = scratch.0.join(name);
         fs::create_dir_all(&folder).expect("made");
         let doc = json!({ "format": 1, "title": "A", "version": "1.0.0", "author": "a", "license": "MIT" });
@@ -329,7 +309,7 @@ fn no_package_is_called_like_what_is_sidegrids() {
 /// What a widget is told by a way round is in its own list, which is all the user is asked for on a screen of their own.
 #[test]
 fn a_widget_hides_nothing_in_its_memory_or_in_a_scale() {
-    let scratch = scratch("round");
+    let scratch = Scratch::new("round");
     let folder = other(&scratch.0);
     let ids = || {
         let report = check_with(&folder, &[], &[], &setup());
@@ -369,7 +349,7 @@ fn a_widget_hides_nothing_in_its_memory_or_in_a_scale() {
 
 #[test]
 fn a_theme_with_something_that_moves_says_so() {
-    let scratch = scratch("moves");
+    let scratch = Scratch::new("moves");
     let folder = create(Kind::Theme, "acme.dusk", &scratch.0).expect("a package");
     let theme = folder.join("themes/dusk");
     let moves = || {

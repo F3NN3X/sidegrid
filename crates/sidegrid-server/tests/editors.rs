@@ -14,11 +14,9 @@ const SECRET: &str = "Call the doctor";
 
 /// All that another PC may do. Another one here is another thing that whoever has its key can do.
 const MAY: &[&str] = &[
-    "DELETE /api/drafts/{kind}/{id}",
     "DELETE /api/files/{kind}/{id}",
     "DELETE /api/library/{name}",
     "GET /api/displays",
-    "GET /api/drafts/{kind}/{id}",
     "GET /api/files/{kind}",
     "GET /api/files/{kind}/{id}",
     "GET /api/files/{kind}/{id}/script",
@@ -44,7 +42,6 @@ const MAY: &[&str] = &[
     "POST /api/library/{name}/back",
     "POST /api/live/{connection}/names",
     "PUT /api/displays/{id}/screen",
-    "PUT /api/drafts/{kind}/{id}",
     "PUT /api/files/{kind}",
     "PUT /api/files/{kind}/{id}",
 ];
@@ -307,11 +304,6 @@ fn what_it_saves_gives_no_new_power() {
             editor.ask("PUT", "/api/files/widgets/box", doc),
             no(403, "this-pc")
         );
-        let draft = json!({ "doc": doc });
-        assert_eq!(
-            editor.ask("PUT", "/api/drafts/widgets/box", &draft),
-            no(403, "this-pc")
-        );
     }
     let plain = editor.ask("PUT", "/api/files/widgets/box", &widget(json!({})));
     assert_eq!(plain.0, 201, "{plain:?}");
@@ -411,21 +403,9 @@ impl Editor<'_> {
 
     fn may_not_say(&self, name: &str, doc: &Value) {
         assert_eq!(self.save(name, doc), no(403, "this-pc"), "{name}: {doc}");
-        let draft = self.ask(
-            "PUT",
-            &format!("/api/drafts/{name}"),
-            &json!({ "doc": doc }),
-        );
-        assert_eq!(draft, no(403, "this-pc"), "the draft of {name}: {doc}");
     }
 
     fn may_say(&self, name: &str, doc: &Value) {
-        let draft = self.ask(
-            "PUT",
-            &format!("/api/drafts/{name}"),
-            &json!({ "doc": doc }),
-        );
-        assert_eq!(draft.0, 204, "the draft of {name}: {draft:?}");
         let saved = self.save(name, doc);
         assert!(saved.0 < 300, "{name}: {saved:?}");
     }

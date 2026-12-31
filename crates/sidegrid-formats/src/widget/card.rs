@@ -376,20 +376,8 @@ pub(crate) fn swipe(
     bare(scope, sink, used, scene).swipe(card, at);
 }
 
-/// The value a picture follows, as `{media.cover}` says it.
+/// A value by its name: one a picture follows, as `{media.cover}` says it, or one the island shows.
 pub(crate) fn value_name(
-    name: &str,
-    scope: &Scope<'_>,
-    scene: &Scene<'_>,
-    at: &str,
-    used: &mut Used,
-    sink: &mut Sink,
-) {
-    bare(scope, sink, used, scene).name(name, at);
-}
-
-/// A value the island shows.
-pub(crate) fn island_value(
     name: &str,
     scope: &Scope<'_>,
     scene: &Scene<'_>,

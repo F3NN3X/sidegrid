@@ -1533,39 +1533,7 @@
           "description": "How this card is shaped, and how its graphs and bars are drawn, where that differs from the theme."
         },
         "backdrop": {
-          "type": "object",
-          "properties": {
-            "picture": {
-              "$ref": "#/$defs/Picture",
-              "description": "A picture of your own, in place of the widget's."
-            },
-            "dim": {
-              "type": "number",
-              "description": "How much of the picture the card covers, in per cent. 80 when left out.",
-              "minimum": 0,
-              "maximum": 100
-            },
-            "blur": {
-              "type": "number",
-              "description": "In px.",
-              "minimum": 0,
-              "maximum": 60
-            },
-            "middle": {
-              "type": "array",
-              "items": {
-                "type": "number",
-                "minimum": 0,
-                "maximum": 100
-              },
-              "minItems": 2,
-              "maxItems": 2,
-              "description": "The point of the picture that stays in view when it is cut off, in per cent from its left and from its top. [50, 50] when left out."
-            }
-          },
-          "additionalProperties": false,
-          "title": "CardBackdrop",
-          "minProperties": 1,
+          "$ref": "#/$defs/CardBackdrop",
           "description": "The picture behind the card. Without picture it is about the widget's own."
         },
         "scale": {
@@ -1649,6 +1617,42 @@
         "widget",
         "at"
       ],
+      "additionalProperties": false
+    },
+    "CardBackdrop": {
+      "title": "CardBackdrop",
+      "description": "The picture behind the card. Without picture it is about the widget's own.",
+      "type": "object",
+      "minProperties": 1,
+      "properties": {
+        "picture": {
+          "$ref": "#/$defs/Picture",
+          "description": "A picture of your own, in place of the widget's."
+        },
+        "dim": {
+          "type": "number",
+          "description": "How much of the picture the card covers, in per cent. 80 when left out.",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "blur": {
+          "type": "number",
+          "description": "In px.",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "middle": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "The point of the picture that stays in view when it is cut off, in per cent from its left and from its top. [50, 50] when left out."
+        }
+      },
       "additionalProperties": false
     },
     "CardLook": {
@@ -6972,39 +6976,7 @@
           "description": "How this card is shaped, and how its graphs and bars are drawn, where that differs from the theme. Not for a rail."
         },
         "backdrop": {
-          "type": "object",
-          "properties": {
-            "picture": {
-              "$ref": "#/$defs/Picture",
-              "description": "A picture of your own, in place of the widget's."
-            },
-            "dim": {
-              "type": "number",
-              "description": "How much of the picture the card covers, in per cent. 80 when left out.",
-              "minimum": 0,
-              "maximum": 100
-            },
-            "blur": {
-              "type": "number",
-              "description": "In px.",
-              "minimum": 0,
-              "maximum": 60
-            },
-            "middle": {
-              "type": "array",
-              "items": {
-                "type": "number",
-                "minimum": 0,
-                "maximum": 100
-              },
-              "minItems": 2,
-              "maxItems": 2,
-              "description": "The point of the picture that stays in view when it is cut off, in per cent from its left and from its top. [50, 50] when left out."
-            }
-          },
-          "additionalProperties": false,
-          "title": "CardBackdrop",
-          "minProperties": 1,
+          "$ref": "#/$defs/CardBackdrop",
           "description": "The picture behind the card. Without picture it is about the widget's own."
         },
         "scale": {
@@ -12755,19 +12727,6 @@
       ],
       "additionalProperties": false
     },
-    "Tunable": {
-      "title": "Tunable",
-      "description": "A number, or \"{depth}\" for one the user sets under options.",
-      "oneOf": [
-        {
-          "type": "number"
-        },
-        {
-          "type": "string",
-          "pattern": "^\\{[a-z0-9-]+\\}$"
-        }
-      ]
-    },
     "Underline": {
       "title": "Underline",
       "description": "A line under the text. null takes it away.",
@@ -14445,7 +14404,7 @@
         "themes": {
           "type": "integer",
           "minimum": 0,
-          "description": "The same."
+          "description": "Of the user's own."
         },
         "changes": {
           "type": "integer",
@@ -15398,10 +15357,6 @@
             ],
             "additionalProperties": false
           }
-        },
-        "muted": {
-          "type": "integer",
-          "description": "Until when the alerts are muted, in milliseconds since 1970. Left out: they are not."
         }
       },
       "required": [
@@ -15465,29 +15420,6 @@
       },
       "required": [
         "do"
-      ],
-      "additionalProperties": false
-    },
-    "WireDraft": {
-      "title": "WireDraft",
-      "description": "Work that is not saved yet.",
-      "type": "object",
-      "properties": {
-        "from": {
-          "type": "string",
-          "description": "The version it was made from. Left out for something new."
-        },
-        "doc": {
-          "type": "object",
-          "description": "The document as it is now, finished or not."
-        },
-        "savedBy": {
-          "$ref": "#/$defs/SavedBy",
-          "description": "The version of Sidegrid that kept it. The server writes it."
-        }
-      },
-      "required": [
-        "doc"
       ],
       "additionalProperties": false
     },
@@ -15608,18 +15540,6 @@
               "id": {
                 "type": "string",
                 "description": "Its name in the folder. Of the changes to a theme it is the package and the theme, like sidegrid/classic. In an address its / is written %2F."
-              },
-              "title": {
-                "type": "string",
-                "description": "The name people see. Left out when the file cannot be read."
-              },
-              "version": {
-                "type": "string",
-                "description": "Changes with every byte of the file. Left out when it is busy."
-              },
-              "busy": {
-                "type": "boolean",
-                "description": "Another program holds it for now."
               }
             },
             "required": [
@@ -16976,30 +16896,6 @@
           "pattern": "\\S",
           "description": "What people see. Left out: as it was."
         },
-        "size": {
-          "type": "object",
-          "properties": {
-            "width": {
-              "type": "integer",
-              "description": "In px.",
-              "minimum": 100,
-              "maximum": 16384
-            },
-            "height": {
-              "type": "integer",
-              "description": "In px.",
-              "minimum": 100,
-              "maximum": 16384
-            }
-          },
-          "required": [
-            "width",
-            "height"
-          ],
-          "additionalProperties": false,
-          "title": "WireCopySize",
-          "description": "For a screen: the display it is for. Left out: as it was."
-        },
         "connections": {
           "type": "object",
           "additionalProperties": {
@@ -17916,27 +17812,7 @@
                 "description": "What it may do. For a newer one of what is installed: only what is new. The yes is for this too."
               },
               "before": {
-                "type": "object",
-                "description": "What it takes the place of.",
-                "properties": {
-                  "version": {
-                    "type": "string"
-                  },
-                  "author": {
-                    "type": "string"
-                  },
-                  "older": {
-                    "type": "boolean",
-                    "description": "The one that was chosen is older than that."
-                  }
-                },
-                "required": [
-                  "version",
-                  "author",
-                  "older"
-                ],
-                "additionalProperties": false,
-                "title": "WireOfferNeededBefore"
+                "$ref": "#/$defs/WireOfferBefore"
               },
               "kept": {
                 "type": "object",
@@ -17989,27 +17865,7 @@
           "description": "It is what is installed here, as somebody has changed it since."
         },
         "before": {
-          "type": "object",
-          "title": "WireOfferBefore",
-          "description": "What it takes the place of.",
-          "properties": {
-            "version": {
-              "type": "string"
-            },
-            "author": {
-              "type": "string"
-            },
-            "older": {
-              "type": "boolean",
-              "description": "The one that was chosen is older than that."
-            }
-          },
-          "required": [
-            "version",
-            "author",
-            "older"
-          ],
-          "additionalProperties": false
+          "$ref": "#/$defs/WireOfferBefore"
         },
         "kept": {
           "type": "object",
@@ -18053,6 +17909,29 @@
         "asks",
         "others",
         "inside"
+      ],
+      "additionalProperties": false
+    },
+    "WireOfferBefore": {
+      "title": "WireOfferBefore",
+      "type": "object",
+      "description": "What it takes the place of.",
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "author": {
+          "type": "string"
+        },
+        "older": {
+          "type": "boolean",
+          "description": "The one that was chosen is older than that."
+        }
+      },
+      "required": [
+        "version",
+        "author",
+        "older"
       ],
       "additionalProperties": false
     },
@@ -18919,39 +18798,7 @@
         "rules": {
           "type": "array",
           "items": {
-            "type": "object",
-            "title": "WireRule",
-            "properties": {
-              "rule": {
-                "type": "object",
-                "additionalProperties": true,
-                "description": "As the file has it. One of another version can have more in it, or something else."
-              },
-              "holds": {
-                "type": "boolean",
-                "description": "It is true now."
-              },
-              "never": {
-                "type": "string",
-                "enum": [
-                  "page",
-                  "unread"
-                ],
-                "description": "Why it is never true. page: it asks for what only a display knows. unread: it can't be read. Left out: it can be true."
-              },
-              "lacks": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                },
-                "description": "The values it asks for that nobody knows now. Left out: it is never true."
-              }
-            },
-            "required": [
-              "rule",
-              "holds"
-            ],
-            "additionalProperties": false
+            "$ref": "#/$defs/WireRulesRule"
           },
           "description": "In the order of the file."
         },
@@ -19144,39 +18991,7 @@
         "island": {
           "type": "array",
           "items": {
-            "type": "object",
-            "title": "WireIslandRule",
-            "properties": {
-              "rule": {
-                "type": "object",
-                "additionalProperties": true,
-                "description": "As the file has it. One of another version can have more in it, or something else."
-              },
-              "holds": {
-                "type": "boolean",
-                "description": "It is true now."
-              },
-              "never": {
-                "type": "string",
-                "enum": [
-                  "page",
-                  "unread"
-                ],
-                "description": "Why it is never true. page: it asks for what only a display knows. unread: it can't be read. Left out: it can be true."
-              },
-              "lacks": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                },
-                "description": "The values it asks for that nobody knows now. Left out: it is never true."
-              }
-            },
-            "required": [
-              "rule",
-              "holds"
-            ],
-            "additionalProperties": false
+            "$ref": "#/$defs/WireRulesRule"
           },
           "description": "The rules of its island, in the order of the file."
         }
@@ -19185,6 +19000,41 @@
         "rules",
         "displays",
         "island"
+      ],
+      "additionalProperties": false
+    },
+    "WireRulesRule": {
+      "title": "WireRulesRule",
+      "type": "object",
+      "properties": {
+        "rule": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "As the file has it. One of another version can have more in it, or something else."
+        },
+        "holds": {
+          "type": "boolean",
+          "description": "It is true now."
+        },
+        "never": {
+          "type": "string",
+          "enum": [
+            "page",
+            "unread"
+          ],
+          "description": "Why it is never true. page: it asks for what only a display knows. unread: it can't be read. Left out: it can be true."
+        },
+        "lacks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The values it asks for that nobody knows now. Left out: it is never true."
+        }
+      },
+      "required": [
+        "rule",
+        "holds"
       ],
       "additionalProperties": false
     },
@@ -21326,24 +21176,6 @@
         "app",
         "number",
         "windows"
-      ],
-      "additionalProperties": false
-    },
-    "WireWindowsAway": {
-      "title": "WireWindowsAway",
-      "description": "The answer to PUT /api/windows.",
-      "type": "object",
-      "properties": {
-        "away": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "The displays that may have no window now, as Rust Panel is taking them over. The app closes theirs, and says so when it has."
-        }
-      },
-      "required": [
-        "away"
       ],
       "additionalProperties": false
     },

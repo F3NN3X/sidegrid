@@ -7,39 +7,7 @@
     "rules": {
       "type": "array",
       "items": {
-        "type": "object",
-        "title": "WireRule",
-        "properties": {
-          "rule": {
-            "type": "object",
-            "additionalProperties": true,
-            "description": "As the file has it. One of another version can have more in it, or something else."
-          },
-          "holds": {
-            "type": "boolean",
-            "description": "It is true now."
-          },
-          "never": {
-            "type": "string",
-            "enum": [
-              "page",
-              "unread"
-            ],
-            "description": "Why it is never true. page: it asks for what only a display knows. unread: it can't be read. Left out: it can be true."
-          },
-          "lacks": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "The values it asks for that nobody knows now. Left out: it is never true."
-          }
-        },
-        "required": [
-          "rule",
-          "holds"
-        ],
-        "additionalProperties": false
+        "$ref": "#/$defs/rule"
       },
       "description": "In the order of the file."
     },
@@ -232,39 +200,7 @@
     "island": {
       "type": "array",
       "items": {
-        "type": "object",
-        "title": "WireIslandRule",
-        "properties": {
-          "rule": {
-            "type": "object",
-            "additionalProperties": true,
-            "description": "As the file has it. One of another version can have more in it, or something else."
-          },
-          "holds": {
-            "type": "boolean",
-            "description": "It is true now."
-          },
-          "never": {
-            "type": "string",
-            "enum": [
-              "page",
-              "unread"
-            ],
-            "description": "Why it is never true. page: it asks for what only a display knows. unread: it can't be read. Left out: it can be true."
-          },
-          "lacks": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "The values it asks for that nobody knows now. Left out: it is never true."
-          }
-        },
-        "required": [
-          "rule",
-          "holds"
-        ],
-        "additionalProperties": false
+        "$ref": "#/$defs/rule"
       },
       "description": "The rules of its island, in the order of the file."
     }
@@ -274,5 +210,42 @@
     "displays",
     "island"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "rule": {
+      "title": "WireRulesRule",
+      "type": "object",
+      "properties": {
+        "rule": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "As the file has it. One of another version can have more in it, or something else."
+        },
+        "holds": {
+          "type": "boolean",
+          "description": "It is true now."
+        },
+        "never": {
+          "type": "string",
+          "enum": [
+            "page",
+            "unread"
+          ],
+          "description": "Why it is never true. page: it asks for what only a display knows. unread: it can't be read. Left out: it can be true."
+        },
+        "lacks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The values it asks for that nobody knows now. Left out: it is never true."
+        }
+      },
+      "required": [
+        "rule",
+        "holds"
+      ],
+      "additionalProperties": false
+    }
+  }
 }

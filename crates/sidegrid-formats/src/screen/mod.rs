@@ -14,7 +14,7 @@ use crate::finding::{Level, Rule, Sink};
 use crate::known::Known;
 use crate::names::Scope;
 use crate::outside;
-use crate::state;
+use crate::state::{self, items, text, unique};
 use crate::used::Used;
 use crate::widget;
 use grid::{crossing, inside, place};
@@ -76,20 +76,12 @@ pub(crate) fn check(
     run.island();
     state::with_screen(items(doc.get("alerts")), (&own, &scene), run.used, run.sink);
     let ids = std::mem::take(&mut run.ids);
-    run.unique("card or pinned item", &ids);
+    unique("card or pinned item", &ids, run.sink);
     run.pictures(doc, "");
     run.packages();
     if around.in_package {
         uses::reach(doc, scope, around, run.used);
     }
-}
-
-fn items(value: Option<&Value>) -> &[Value] {
-    value.and_then(Value::as_array).map_or(&[], Vec::as_slice)
-}
-
-fn text<'v>(value: &'v Value, key: &str) -> &'v str {
-    value.get(key).and_then(Value::as_str).unwrap_or_default()
 }
 
 impl<'r> Run<'r> {
@@ -135,7 +127,7 @@ impl<'r> Run<'r> {
                 );
             }
         }
-        self.unique("page", &pages);
+        unique("page", &pages, self.sink);
         self.belonging();
     }
 
@@ -207,7 +199,7 @@ impl<'r> Run<'r> {
             }
             self.page(text(rule, "page"), &join(&at, "page"));
         }
-        self.unique("rule", &ids);
+        unique("rule", &ids, self.sink);
     }
 
     /// The cells have to be large enough to hold something.
@@ -243,20 +235,6 @@ impl<'r> Run<'r> {
         }
     }
 
-    /// A name used twice among things that each need their own.
-    fn unique(&mut self, noun: &str, found: &[(String, String)]) {
-        for (i, (at, id)) in found.iter().enumerate() {
-            if let Some((first, _)) = found[..i].iter().find(|(_, other)| other == id) {
-                self.sink.error(
-                    Rule::Names,
-                    at,
-                    format!("\"{id}\" is used twice among the {noun}s, first at {first}"),
-                    format!("give each {noun} its own id"),
-                );
-            }
-        }
-    }
-
     /// A card, a pinned widget or a rail widget: the widget has to be there, and the card fits it.
     fn card(&mut self, card: &Value, at: &str) {
         let name = card.get("widget").and_then(Value::as_str);
@@ -278,20 +256,17 @@ impl<'r> Run<'r> {
 
     /// What a card of a widget that isn't here does by itself. What names the widget's own settings or memory can't be told.
     fn touches(&mut self, card: &Value, at: &str) {
+        let own = |action: &Value| {
+            let text = action.to_string();
+            ["set", "my.", "item."].iter().any(|own| text.contains(own))
+        };
         for key in ["tap", "hold"] {
-            let action = card.get(key).filter(|action| {
-                let text = action.to_string();
-                !["set", "my.", "item."].iter().any(|own| text.contains(own))
-            });
+            let action = card.get(key).filter(|action| !own(action));
             if let Some(action) = action {
                 let (scope, scene) = (self.scope, self.scene);
                 widget::action(action, scope, scene, &join(at, key), self.used, self.sink);
             }
         }
-        let own = |swipe: &Value| {
-            let text = swipe.to_string();
-            ["set", "my.", "item."].iter().any(|own| text.contains(own))
-        };
         if card.get("swipe").is_some_and(|swipe| !own(swipe)) {
             widget::swipe(card, self.scope, self.scene, at, self.used, self.sink);
         }

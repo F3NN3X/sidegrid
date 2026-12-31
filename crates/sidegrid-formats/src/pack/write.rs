@@ -3,8 +3,8 @@ use super::{EXTENSION, LARGEST_FILE, MOST_BYTES, MOST_FILES, read};
 use crate::drawing;
 use crate::finding::{Report, Sink};
 use crate::package::{
-    Folder, MOST_FOLDERS, Setup, belongs, belongs_folder, check_package, entries, folder_name,
-    read_json,
+    Folder, MOST_FOLDERS, Setup, WRITER_FILES, belongs, belongs_folder, check_package, entries,
+    folder_name, read_json,
 };
 use serde_json::Value;
 use std::fs;
@@ -17,8 +17,6 @@ use zip::{CompressionMethod, DateTime, ZipWriter, result::ZipError};
 const LEVEL: i64 = 6;
 /// What every entry says about itself, so nothing about the PC it was packed on is in the file.
 const MODE: u32 = 0o644;
-/// What lies in a package's folder for whoever writes it: not packed, and not worth naming.
-const WRITER_FILES: [&str; 1] = ["AGENTS.md"];
 
 /// What was written.
 #[derive(Debug)]
