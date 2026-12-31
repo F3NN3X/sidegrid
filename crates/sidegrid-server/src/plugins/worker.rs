@@ -29,7 +29,10 @@ const AWAY: Duration = Duration::from_secs(60);
 /// One that is done seldom isn't waited for that long when it failed.
 pub(super) const SOON: Duration = Duration::from_secs(30);
 /// What watches the pages isn't done again sooner than this, however fast they turn.
-const APART: Duration = Duration::from_secs(3);
+const APART: Duration = Duration::from_secs(1);
+/// And in the long run no more often than this: a few come sooner, up to so much ahead of that. What it asks is somebody else's server.
+const USUAL: Duration = Duration::from_secs(3);
+const AHEAD: Duration = Duration::from_secs(6);
 /// So many different lines one connection writes in the log.
 const MOST_LINES: usize = 200;
 /// What stands in for a connection that is closed because nobody looks is done at most this often, and its values last until the next time.
@@ -51,6 +54,8 @@ struct Due {
     watches: Vec<String>,
     watched: Watched,
     began: Option<Instant>,
+    /// When all that it did would be over, had each been `USUAL` after the one before.
+    used: Instant,
     next: Instant,
     failures: Failures,
     /// How it went the last time, and what there is to say of it when it went well.
@@ -84,6 +89,7 @@ fn all(plugin: &Value, kind: &str, now: Instant) -> Vec<Due> {
             watches: names(&ask["watches"]),
             watched: Watched::new(),
             began: None,
+            used: now,
             next: now,
             failures: Failures::default(),
             went: None,
@@ -204,12 +210,14 @@ impl Worker {
 
     /// Has what watches the pages be done soon when they show something that it wasn't told of. One that failed waits its time.
     fn look_at_pages(&mut self) {
+        let now = Instant::now();
         let works = |due: &&mut Due| due.went.as_ref().is_none_or(Result::is_ok);
         let watching = self.due.iter_mut().filter(|d| !d.watches.is_empty());
         for due in watching.filter(works) {
             if !is_told(&self.one, &due.watches, &due.watched) {
+                let free = now + due.used.saturating_duration_since(now + AHEAD);
                 let soon = due.began.map_or(due.next, |began| began + APART);
-                due.next = due.next.min(soon);
+                due.next = due.next.min(soon.max(free));
             }
         }
     }
@@ -258,6 +266,7 @@ impl Worker {
         let name = self.due[at].name.clone();
         let due = &mut self.due[at];
         due.began = Some(began);
+        due.used = due.used.max(began) + USUAL;
         due.watched = match due.watches.is_empty() {
             true => Watched::new(),
             false => self.one.watched(&due.watches),
