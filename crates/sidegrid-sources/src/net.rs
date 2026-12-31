@@ -10,6 +10,7 @@
 //! - What somebody typed goes by http only to their own network: on the way to a public address anybody could read it.
 //! - One request at a time to a host. After a failure the address that failed waits longer each time (up to an hour), longer still
 //!   when the host says so; only a 429, a 503 and no connection at all hold the whole host, so one dead link stops no other.
+//!   While Windows says that this PC has no internet, the wait stays under a minute.
 //!   What a person asks for doesn't wait for that, unless the host asked for the wait. It is at most one ask in 2 s per address.
 //!   Signing in and staying signed in have a [`Pace`] of their own.
 //! - The certificate of a server is held against Windows' list. One that a server on the user's own network signed itself is taken
@@ -54,6 +55,9 @@ const FIRST_WAIT: Duration = Duration::from_secs(30);
 const LONGEST_WAIT: Duration = Duration::from_secs(3600);
 /// The longest wait when there was no connection at all.
 const LONGEST_NO_CONNECTION: Duration = Duration::from_secs(900);
+/// The wait while this PC itself has no internet, any of these: then no service is asked, whatever is tried. By chance, so that a street
+/// that gets its internet back doesn't ask all at once. A service that is down has the longer waits above.
+const OFFLINE: std::ops::RangeInclusive<u64> = 30_000..=60_000;
 /// A wait that ended this long ago is forgotten, so that the addresses of links that were removed do not stay.
 const FORGET_AFTER: Duration = Duration::from_secs(7200);
 
@@ -183,6 +187,16 @@ impl Spot {
         self.not_before = self.named.max(Some(now + wait));
         self.asked = before.is_some();
     }
+
+    /// This PC has no internet. That is no failure of the host, so it makes no later wait longer.
+    fn offline(&mut self) {
+        self.asked &= self.wait().is_some();
+        let mut bytes = [0; 8];
+        let any = getrandom::fill(&mut bytes).map_or(0, |()| u64::from_ne_bytes(bytes));
+        let wait = OFFLINE.start() + any % (OFFLINE.end() - OFFLINE.start() + 1);
+        let until = Instant::now() + Duration::from_millis(wait);
+        self.not_before = self.not_before.max(Some(until));
+    }
 }
 
 #[derive(Default)]
@@ -262,6 +276,8 @@ pub struct Net {
     names: Mutex<HashMap<String, Vec<Vec<IpAddr>>>>,
     /// Only a test turns the rules about http and this PC off, to reach a stand-in server on it.
     relaxed: bool,
+    /// Whether this PC has no internet. Windows says it, or a test.
+    is_offline: fn() -> bool,
     /// Where a test has everything go that isn't on this PC.
     #[cfg(feature = "stand-in")]
     instead: Option<SocketAddr>,
@@ -342,6 +358,7 @@ impl Net {
             #[cfg(test)]
             names: Mutex::default(),
             relaxed,
+            is_offline: crate::win::internet::is_away,
             #[cfg(feature = "stand-in")]
             instead: None,
         })
@@ -438,6 +455,8 @@ impl Net {
                     Held::default(),
                 ))
             });
+        let is_offline =
+            matches!(&sent, Err((_, held)) if held.no_connection) && (self.is_offline)();
         let mut hosts = self.hosts.lock().unwrap_or_else(PoisonError::into_inner);
         let mut spots = self.spots.lock().unwrap_or_else(PoisonError::into_inner);
         match &sent {
@@ -449,6 +468,9 @@ impl Net {
                 if let Some(origin) = origin.filter(|origin| origin.held.named().is_none()) {
                     origin.held = Spot::default();
                 }
+            }
+            Err((Fail::Error(_), _)) if is_offline => {
+                hosts.entry(host).or_default().held.offline();
             }
             Err((Fail::Error(_), held)) if held.host => {
                 let longest = if held.no_connection {
