@@ -1,6 +1,6 @@
 # What's new in Sidegrid
 
-## Next
+## 2026.1231.1-beta, 31 December 2026
 
 - Studio now tells you when Sidegrid can't do its work as usual, such as when another program is using a file, the disk is full or a restore didn't finish. A card in a corner says what happened and what you can do, and Settings says it too. Before, only the server knew.
 - Settings lists the files that Sidegrid couldn't use and moved out of the way: why, and where they are now.
