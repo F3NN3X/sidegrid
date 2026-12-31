@@ -41,13 +41,8 @@ pub struct Record {
 pub struct Kept {
     pub title: String,
     pub author: String,
-    /// Whether Themely signed that package. One that doesn't say so counts as signed.
-    #[serde(default = "yes")]
+    /// Whether Themely signed that package.
     pub signed: bool,
-}
-
-fn yes() -> bool {
-    true
 }
 
 impl Record {
