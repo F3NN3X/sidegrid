@@ -32,6 +32,15 @@ function signed(all, wanted, isSignature, header, asked) {
   return asked === etag ? { status: 304, headers, body: "" } : { status: 200, headers, body };
 }
 
+/** What is shown of them all. Its `ETag` is of the whole text, so a change to any one makes it new. */
+function shelf(packages, here, asked) {
+  const shown = packages.filter((own) => own.latest && !own.isDraft).map((own) => own.shelf(here));
+  const body = JSON.stringify({ packages: shown });
+  const etag = `"${sha256(body)}"`;
+  const headers = { "content-type": "application/json", "cache-control": MINUTE, etag };
+  return asked === etag ? { status: 304, headers, body: "" } : { status: 200, headers, body };
+}
+
 /** A plain picture in a colour of its own. */
 function picture(name, width, height) {
   const colour = Buffer.from(sha256(name).slice(0, 6), "hex");
@@ -206,10 +215,7 @@ export function answer(themely, asking) {
       ? signed(themely.lists, wanted, isSignature, "x-key-list-sequence", asked)
       : signed(themely.catalogs, wanted, isSignature, "x-catalog-sequence", asked);
   }
-  if (path === "/api/v2/shelf.json")
-    return json({ packages: packages.filter((own) => own.latest && !own.isDraft).map((own) => own.shelf(here)) }, 200, {
-      "cache-control": MINUTE,
-    });
+  if (path === "/api/v2/shelf.json") return shelf(packages, here, asked);
   if (path === "/api/v2/purchases")
     return token(themely, headers) ? json({ packages: themely.purchases() }) : unauthorized();
   if (path === "/api/v2/library") return library(themely, headers);

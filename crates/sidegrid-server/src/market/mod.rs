@@ -313,12 +313,7 @@ impl Shop {
             token: None,
             is_file: false,
         };
-        let highest = numbers.keys;
-        let read = |bytes: &[u8], minisig: &str| Keys::read(bytes, minisig, highest);
-        let (keys, own) = ask::signed(KEYS, how, read).await?.ok_or(Not::Failed)?;
-        let keys = Arc::new(keys);
-        numbers.keys = keys.sequence;
-        kept.keys = own;
+        let keys = Arc::new(ask_keys(kept, numbers, how).await?);
         let how = How {
             largest: LARGEST,
             ..how
@@ -515,6 +510,29 @@ impl Shop {
     }
 }
 
+/// The keys. What the kept ones are known by is only sent while they are still believed: they are used when Themely says that they are
+/// still right.
+async fn ask_keys(kept: &mut Kept, numbers: &mut Market, how: How<'_>) -> Result<Keys, Not> {
+    let highest = numbers.keys;
+    let read = |bytes: &[u8], minisig: &str| Keys::read(bytes, minisig, highest);
+    let own = &kept.keys;
+    let believed = read(own.body.as_bytes(), &own.minisig).ok();
+    let known = own.etag.clone().filter(|_| believed.is_some());
+    let how_new = How {
+        known: known.as_deref(),
+        ..how
+    };
+    let keys = match ask::signed(KEYS, how_new, read).await? {
+        Some((keys, own)) => {
+            kept.keys = own;
+            keys
+        }
+        None => believed.ok_or(Not::Failed)?,
+    };
+    numbers.keys = keys.sequence;
+    Ok(keys)
+}
+
 /// The catalog, and what is shown of it. What is kept stays when it can't be had, or isn't believed.
 async fn ask_catalog(
     kept: &mut Kept,
@@ -537,11 +555,23 @@ async fn ask_catalog(
     }
     kept.asked = clock::millis();
     // Without it there are no pictures and prices, and all the rest is as it was.
-    if let Ok(said) = ask::get(SHELF, how).await
-        && let Ok(shelf) = String::from_utf8(said.body)
-        && shelf::read(shelf.as_bytes()).is_some()
+    // A kept one that can't be read is asked for whole, or "still right" would keep it.
+    let is_read = shelf::read(kept.shelf.as_bytes()).is_some();
+    let known = kept.shelf_etag.clone().filter(|_| is_read);
+    let how_new = How {
+        known: known.as_deref(),
+        ..how
+    };
+    if let Ok(said) = ask::get(SHELF, how_new).await
+        && said.status == 200
     {
-        kept.shelf = shelf;
+        let etag = said.header("etag").map(str::to_string);
+        if let Ok(shelf) = String::from_utf8(said.body)
+            && shelf::read(shelf.as_bytes()).is_some()
+        {
+            kept.shelf = shelf;
+            kept.shelf_etag = etag;
+        }
     }
     Ok(())
 }

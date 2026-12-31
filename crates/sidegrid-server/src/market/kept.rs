@@ -19,6 +19,9 @@ pub struct Kept {
     pub keys: Signed,
     pub catalog: Signed,
     pub shelf: String,
+    /// What the shelf is known by at Themely. A file from before has none.
+    #[serde(default)]
+    pub shelf_etag: Option<String>,
     /// When all of it was heard, in milliseconds since 1970.
     pub asked: u64,
 }
