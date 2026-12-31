@@ -1,8 +1,8 @@
-//! The user's own documents from an earlier version, by the names the formats have now, and without what did nothing or is gone. It goes out when no beta is left that has the old ones, with the line in `mod.rs` that says it is here and those that call it,
+//! The user's own documents from an earlier version, by the names the formats have now, and without what did nothing or is gone. It goes out when nobody has a version up to 2026.1230.3 left, with the line in `mod.rs` that says it is here and those that call it,
 //! one of them in `settings.rs`, one in `backup.rs` and one in `copy.rs`.
 //!
 //! At a start, and after a backup is put back, each document is read once. One that has a name from before is written again with only
-//! its names changed, the way a save does it: a write that is cut off is finished at the next start, and the text as it was is kept in
+//! that changed, the way a save does it: a write that is cut off is finished at the next start, and the text as it was is kept in
 //! `state/replaced/`. What is no JSON, or has nothing old in it, isn't touched.
 mod walk;
 

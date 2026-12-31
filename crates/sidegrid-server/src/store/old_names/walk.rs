@@ -75,8 +75,8 @@ fn ways(schema: &'static Value) -> impl Iterator<Item = &'static Value> {
     ways.into_iter().flatten().flatten()
 }
 
-/// Whether this is the one of several things that is meant: by its first word, as the element of a widget says it, or by its type. An
-/// action with a name from before fits none of the actions there are, so between a list and an action only their kind counts.
+/// Whether this is the one of several things that is meant: by its first word, as the element of a widget says it, or by its type. Of
+/// a list and an action only their kind counts.
 fn fits(node: &Node, way: &'static Value) -> bool {
     let way = named(way);
     if ways(way).next().is_some() {
