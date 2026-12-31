@@ -221,6 +221,8 @@ async fn a_packed_answer_is_read_and_held_to_the_same_limit() {
         reply("304 Not Modified", "", "").into_bytes(),
         packed_reply("", &packed(&[0; 100_000])),
         packed_reply("", &whole[..whole.len() - 4]),
+        packed_reply("", &[&whole[..], &whole, b"\n"].concat()),
+        reply("200 OK", "Content-Encoding: utf-8\r\n", "hello").into_bytes(),
     ])
     .await;
     let get = async |path: &str, known: Option<&Validators>| {
@@ -241,6 +243,12 @@ async fn a_packed_answer_is_read_and_held_to_the_same_limit() {
         get("/cut", None).await.unwrap_err(),
         Fail::Error("the request failed".into())
     );
+    for (path, text) in [("/two", "hellohello"), ("/plain", "hello")] {
+        let Ok(Answer::New(got)) = get(path, None).await else {
+            panic!("a new answer")
+        };
+        assert_eq!(got.body, text.as_bytes(), "{path}");
+    }
     let seen = seen.lock().unwrap();
     assert!(seen[0].contains("accept-encoding: gzip"), "{}", seen[0]);
     assert!(
