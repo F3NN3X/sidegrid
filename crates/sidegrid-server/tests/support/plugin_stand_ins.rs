@@ -91,8 +91,12 @@ impl StandIn {
             let _ = stream.read(&mut [0]);
             return;
         };
-        let length = body.len();
-        let head = format!("HTTP/1.1 {status}\r\nContent-Length: {length}\r\nConnection: close");
+        // One that says a length of its own can break off.
+        let length = match status.contains("Content-Length") {
+            true => String::new(),
+            false => format!("\r\nContent-Length: {}", body.len()),
+        };
+        let head = format!("HTTP/1.1 {status}{length}\r\nConnection: close");
         let _ = stream.write_all(format!("{head}\r\n\r\n").as_bytes());
         let _ = stream.write_all(&body);
     }

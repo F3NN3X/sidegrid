@@ -625,15 +625,24 @@ fn a_picture_of_others_is_kept_as_long_as_its_server_says() {
     let server = StandIn::start(move |asked| match asked.path.as_str() {
         "/kept.png" => Some(("200 OK\r\nCache-Control: max-age=600".into(), png.to_vec())),
         "/fresh.png" => Some(("200 OK".into(), png.to_vec())),
+        // Both break off before their end.
+        "/short.png" => Some((
+            "200 OK\r\nCache-Control: max-age=600\r\nContent-Length: 99".into(),
+            png.to_vec(),
+        )),
+        "/chunks.png" => Some((
+            "200 OK\r\nCache-Control: max-age=600\r\nTransfer-Encoding: chunked".into(),
+            [b"c\r\n", &png[..], b"\r\n"].concat(),
+        )),
         _ => yes(&json!({ "n": 7 })),
     });
     let studio = Studio::start("plugin-kept", server.at, "clock");
     let mut brings = plugin(
         json!({ "now": { "every": 60, "get": { "now": "api/now" } } }),
-        json!({ "kept": { "type": "picture" }, "fresh": { "type": "picture" } }),
+        json!({ "kept": { "type": "picture" }, "fresh": { "type": "picture" }, "short": { "type": "picture" }, "chunks": { "type": "picture" } }),
     );
     brings["hosts"] = json!(["https://img.example.com"]);
-    let script = "export const now = () => ({ kept: 'https://img.example.com/kept.png', fresh: 'https://img.example.com/fresh.png' });";
+    let script = "export const now = () => ({ kept: 'https://img.example.com/kept.png', fresh: 'https://img.example.com/fresh.png', short: 'https://img.example.com/short.png', chunks: 'https://img.example.com/chunks.png' });";
     made.package("acme.box", "acme", "1.0.0", (&brings, script));
     install(&studio, &made, &file_of(&made.folder.join("acme.box")));
     let home = studio.add(&at_box(&server.url()));
@@ -647,7 +656,10 @@ fn a_picture_of_others_is_kept_as_long_as_its_server_says() {
             .to_string()
     };
     let (kept, fresh) = (address("kept"), address("fresh"));
-    for address in [&kept, &kept, &fresh, &fresh] {
+    let (short, chunks) = (address("short"), address("chunks"));
+    for address in [
+        &kept, &kept, &fresh, &fresh, &short, &short, &chunks, &chunks,
+    ] {
         let got = studio.server.as_app("GET", address, &[], b"");
         assert_eq!(
             (got.status, got.header("content-type"), &*got.body),
@@ -657,6 +669,10 @@ fn a_picture_of_others_is_kept_as_long_as_its_server_says() {
     assert_eq!(
         (server.count("/kept.png"), server.count("/fresh.png")),
         (1, 2)
+    );
+    assert_eq!(
+        (server.count("/short.png"), server.count("/chunks.png")),
+        (2, 2)
     );
     // A display whose screen doesn't show it gets none of what is kept.
     let key = format!("Bearer {}", studio.server.pair("displays"));

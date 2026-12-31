@@ -5,11 +5,12 @@ use super::door::{Door, LONGEST, No};
 use super::one::lock;
 use super::waits::Waits;
 use crate::store::disk;
+use axum::body::Bytes;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use sidegrid_sources::asking::{Fail, PICTURE_LARGEST, Stream, Wanted, media_type};
 use std::collections::{BTreeSet, HashMap, HashSet};
-use std::sync::{Arc, Mutex};
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tokio::time::timeout;
 use url::Url;
@@ -45,7 +46,7 @@ struct Link {
 #[derive(Clone)]
 struct Kept {
     kind: &'static str,
-    bytes: Arc<[u8]>,
+    bytes: Bytes,
     since: Instant,
     until: Instant,
 }
@@ -83,7 +84,7 @@ impl Found {
 
 /// What a page gets.
 pub enum Media {
-    Picture(&'static str, Vec<u8>),
+    Picture(&'static str, Bytes),
     /// What the server says it is, and what comes, without an end.
     Stream(String, Stream),
     /// The same of a clip, which is the whole or a part of it.
@@ -163,7 +164,7 @@ impl Links {
     }
 
     /// Keeps a picture, when the link is still there. The ones kept the longest go first when it is too much.
-    fn keep(&self, key: &str, kind: &'static str, bytes: &[u8], until: Instant) {
+    fn keep(&self, key: &str, kind: &'static str, bytes: Bytes, until: Instant) {
         if bytes.len() > LARGEST_KEPT {
             return;
         }
@@ -172,7 +173,6 @@ impl Links {
         let Some(link) = links.get_mut(key) else {
             return;
         };
-        let bytes = bytes.into();
         link.kept = Some(Kept {
             kind,
             bytes,
@@ -188,6 +188,13 @@ impl Links {
             let oldest = all.min_by_key(|link| link.kept.as_ref().map(|kept| kept.since));
             oldest.map(|link| link.kept.take());
         }
+    }
+
+    /// What is kept of it, while its time isn't over.
+    fn kept(&self, key: &str) -> Option<Media> {
+        let links = lock(&self.0);
+        let kept = links.get(key)?.kept.as_ref()?;
+        (kept.until > Instant::now()).then(|| Media::Picture(kept.kind, kept.bytes.clone()))
     }
 
     pub fn has(&self, key: &str, may: impl Fn(&str) -> bool) -> bool {
@@ -208,18 +215,22 @@ impl Links {
         if link.own && waits.all_wait() {
             return Err(No::Waits);
         }
-        let kept = link.kept.filter(|kept| kept.until > Instant::now());
-        if let Some(kept) = kept.filter(|_| wanted.is_none()) {
-            return Ok(Media::Picture(kept.kind, kept.bytes.to_vec()));
+        let kept = || wanted.is_none().then(|| self.kept(key)).flatten();
+        if let Some(picture) = kept() {
+            return Ok(picture);
         }
         // Held until all of a picture is here, and until a stream has begun.
         let _turn = door.turn().await?;
+        // It may have come while this waited.
+        if let Some(picture) = kept() {
+            return Ok(picture);
+        }
         let stream = if link.own {
             door.stream(link.url, wanted).await
         } else {
             door.stream_of_others(link.url, wanted).await
         };
-        let stream = match stream {
+        let mut stream = match stream {
             Err(No::Net(Fail::Error(why))) if wanted.is_some() && why == "HTTP 416" => {
                 return Ok(Media::Beyond);
             }
@@ -244,16 +255,17 @@ impl Links {
         let keeps = stream.keeps.filter(|_| !link.own && wanted.is_none());
         let until = keeps.map(|keeps| Instant::now() + keeps);
         let late = |_| No::Net(Fail::Error("it did not answer in time".into()));
-        let media = timeout(WHOLE, whole(stream)).await.map_err(late)??;
+        let media = timeout(WHOLE, whole(&mut stream)).await.map_err(late)??;
+        let until = until.filter(|_| !stream.broke);
         if let (Media::Picture(kind, bytes), Some(until)) = (&media, until) {
-            self.keep(key, kind, bytes, until);
+            self.keep(key, kind, bytes.clone(), until);
         }
         Ok(media)
     }
 }
 
 /// A picture, once all of it is here.
-async fn whole(mut stream: Stream) -> Result<Media, No> {
+async fn whole(stream: &mut Stream) -> Result<Media, No> {
     let mut bytes = Vec::new();
     while let Some(bit) = stream.next().await {
         bytes.extend(bit);
@@ -263,7 +275,8 @@ async fn whole(mut stream: Stream) -> Result<Media, No> {
         }
     }
     let kind = media_type(&bytes).ok_or(No::Form)?;
-    Ok(Media::Picture(kind, bytes))
+    // No larger in memory than it is counted.
+    Ok(Media::Picture(kind, bytes.into_boxed_slice().into()))
 }
 
 #[cfg(test)]

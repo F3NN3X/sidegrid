@@ -8,7 +8,7 @@ use super::{
 };
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
-use reqwest::header::{AGE, CACHE_CONTROL, HeaderMap, HeaderName, HeaderValue};
+use reqwest::header::{AGE, CACHE_CONTROL, HeaderMap, HeaderName, HeaderValue, VARY};
 use serde_json::Value;
 use std::time::Duration;
 use tokio::time::{Instant, timeout};
@@ -138,18 +138,33 @@ pub struct Stream {
     pub part: Option<String>,
     /// How long from now its server lets it be kept. None: it is asked for each time.
     pub keeps: Option<Duration>,
+    /// Whether it broke off: what came is then not all of it.
+    pub broke: bool,
     response: reqwest::Response,
 }
 
 impl Stream {
     /// The next bit. None at its end, and when it broke off.
     pub async fn next(&mut self) -> Option<Vec<u8>> {
-        self.response.chunk().await.ok()?.map(|bit| bit.to_vec())
+        let bit = self.response.chunk().await;
+        self.broke |= bit.is_err();
+        bit.ok()?.map(|bit| bit.to_vec())
     }
 }
 
 /// Only what says for how long, and nothing against it: whatever can't be read counts as against.
 fn keeps(headers: &HeaderMap) -> Option<Duration> {
+    // `*`: no later ask may have this answer.
+    for said in headers.get_all(VARY) {
+        if said
+            .to_str()
+            .ok()?
+            .split(',')
+            .any(|word| word.trim() == "*")
+        {
+            return None;
+        }
+    }
     let mut most: Option<u64> = None;
     for said in headers.get_all(CACHE_CONTROL) {
         for word in said.to_str().ok()?.split(',') {
@@ -226,6 +241,7 @@ impl Net {
                 length: response.content_length(),
                 part: (status == 206).then(|| part.to_string()),
                 keeps: keeps(response.headers()),
+                broke: false,
                 response,
             })
         };
