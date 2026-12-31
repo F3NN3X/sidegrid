@@ -103,6 +103,8 @@ Send a `body` in place of `form` when the server wants JSON. When the session co
 "pictures": ["api/items/*/cover?size=300"]
 ```
 
+**A picture from `hosts` can be kept.** When its server says for how long it may be, it isn't fetched again in that time, an hour at most. Give a picture that changes another address.
+
 **A question has to be sent.** Some servers take a search or a report only with POST. Name it under `get`, and only when it changes nothing there: whoever installs the plugin reads that you say so. Whatever changes something is a command. In `dev/answer.json` its answer stands under its path, or under its own name such as `report.top`, the ask and the name under `get`, when several are sent to one path.
 
 ```json

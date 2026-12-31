@@ -1,5 +1,6 @@
 //! The pictures, clips and streams a plugin names. A page never goes to a server for one: it asks here, and what is fetched is only what
-//! plugin.json lists. A path of the connection's own gets the sign-in, and an address of somebody else never does.
+//! plugin.json lists. A path of the connection's own gets the sign-in, and an address of somebody else never does. A picture of somebody
+//! else's is kept in memory for as long as its server says.
 use super::door::{Door, LONGEST, No};
 use super::one::lock;
 use super::waits::Waits;
@@ -8,7 +9,7 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 use sidegrid_sources::asking::{Fail, PICTURE_LARGEST, Stream, Wanted, media_type};
 use std::collections::{BTreeSet, HashMap, HashSet};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tokio::time::timeout;
 use url::Url;
@@ -19,6 +20,9 @@ const MOST: usize = 500;
 const MOST_NAMED: usize = 5000;
 /// All of a picture has to be here in this time.
 const WHOLE: Duration = Duration::from_secs(60);
+/// So many bytes of pictures a connection keeps, and no picture above the second.
+const MOST_KEPT: usize = 8 << 20;
+const LARGEST_KEPT: usize = 2 << 20;
 /// A clip is never larger. A stream has no end.
 pub const LARGEST_CLIP: u64 = 256 * 1024 * 1024;
 /// How long a server may say nothing.
@@ -34,6 +38,16 @@ struct Link {
     /// The values it was named in.
     names: BTreeSet<String>,
     seen: Instant,
+    kept: Option<Kept>,
+}
+
+/// A picture that isn't asked for again before its time is over.
+#[derive(Clone)]
+struct Kept {
+    kind: &'static str,
+    bytes: Arc<[u8]>,
+    since: Instant,
+    until: Instant,
 }
 
 /// By what a page asks with.
@@ -109,6 +123,7 @@ impl Links {
         let mut links = lock(&self.0);
         for link in links.values_mut() {
             link.names.retain(|name| !values.contains(name));
+            link.kept.take_if(|kept| kept.until <= now);
         }
         let found = found.into_iter().filter(|one| values.contains(&one.name));
         let mut keys = HashSet::new();
@@ -122,6 +137,7 @@ impl Links {
                 own: one.own,
                 names: BTreeSet::new(),
                 seen: now,
+                kept: None,
             });
             link.names.insert(one.name);
             link.seen = now;
@@ -146,6 +162,34 @@ impl Links {
             .then(|| link.clone())
     }
 
+    /// Keeps a picture, when the link is still there. The ones kept the longest go first when it is too much.
+    fn keep(&self, key: &str, kind: &'static str, bytes: &[u8], until: Instant) {
+        if bytes.len() > LARGEST_KEPT {
+            return;
+        }
+        let since = Instant::now();
+        let mut links = lock(&self.0);
+        let Some(link) = links.get_mut(key) else {
+            return;
+        };
+        let bytes = bytes.into();
+        link.kept = Some(Kept {
+            kind,
+            bytes,
+            since,
+            until,
+        });
+        for link in links.values_mut() {
+            link.kept.take_if(|kept| kept.until <= since);
+        }
+        let size = |link: &Link| link.kept.as_ref().map_or(0, |kept| kept.bytes.len());
+        while links.values().map(size).sum::<usize>() > MOST_KEPT {
+            let all = links.values_mut().filter(|link| link.kept.is_some());
+            let oldest = all.min_by_key(|link| link.kept.as_ref().map(|kept| kept.since));
+            oldest.map(|link| link.kept.take());
+        }
+    }
+
     pub fn has(&self, key: &str, may: impl Fn(&str) -> bool) -> bool {
         self.find(key, may).is_some()
     }
@@ -163,6 +207,10 @@ impl Links {
         // It would take the key along.
         if link.own && waits.all_wait() {
             return Err(No::Waits);
+        }
+        let kept = link.kept.filter(|kept| kept.until > Instant::now());
+        if let Some(kept) = kept.filter(|_| wanted.is_none()) {
+            return Ok(Media::Picture(kept.kind, kept.bytes.to_vec()));
         }
         // Held until all of a picture is here, and until a stream has begun.
         let _turn = door.turn().await?;
@@ -192,8 +240,15 @@ impl Links {
             // Half a picture is none.
             return Err(No::Form);
         }
+        // The connection's own can be another one each time, and so can a part.
+        let keeps = stream.keeps.filter(|_| !link.own && wanted.is_none());
+        let until = keeps.map(|keeps| Instant::now() + keeps);
         let late = |_| No::Net(Fail::Error("it did not answer in time".into()));
-        timeout(WHOLE, whole(stream)).await.map_err(late)?
+        let media = timeout(WHOLE, whole(stream)).await.map_err(late)??;
+        if let (Media::Picture(kind, bytes), Some(until)) = (&media, until) {
+            self.keep(key, kind, bytes, until);
+        }
+        Ok(media)
     }
 }
 
