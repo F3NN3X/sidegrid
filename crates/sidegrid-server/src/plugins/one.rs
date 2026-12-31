@@ -20,6 +20,9 @@ use tokio::sync::{Notify, watch};
 /// Notes are written at most this often: a script can change them at every call.
 const WRITTEN: Duration = Duration::from_secs(60);
 
+/// So long after a command somebody waits to see what it did.
+const ACTED: Duration = Duration::from_secs(3);
+
 /// What says that a connection is still the same one. When any of it is another, a new script takes the place of the old one.
 #[derive(Clone, PartialEq)]
 pub struct Same {
@@ -57,6 +60,8 @@ pub struct One {
     /// The asks to do again at once.
     again: Mutex<BTreeSet<String>>,
     pub hurry: Notify,
+    /// When something was last asked to be done.
+    acted: Mutex<Option<Instant>>,
     values: Arc<Values>,
     store: Arc<Store>,
 }
@@ -105,6 +110,7 @@ impl One {
             over: watch::Sender::new(false),
             again: Mutex::default(),
             hurry: Notify::new(),
+            acted: Mutex::default(),
             values,
             store,
         }
@@ -225,6 +231,16 @@ impl One {
     pub fn do_again(&self, ask: &str) {
         lock(&self.again).insert(ask.to_string());
         self.hurry.notify_one();
+    }
+
+    /// Something is asked to be done: what comes now is read sooner.
+    pub fn acts(&self) {
+        *lock(&self.acted) = Some(Instant::now());
+        self.hurry.notify_one();
+    }
+
+    pub fn has_just_acted(&self) -> bool {
+        lock(&self.acted).is_some_and(|at| at.elapsed() < ACTED)
     }
 
     pub fn take_again(&self) -> BTreeSet<String> {

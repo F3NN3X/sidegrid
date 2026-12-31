@@ -32,6 +32,9 @@ fn unseen() -> Duration {
 /// A script reads at most this often, and takes no more than a fifth of the time.
 const APART: Duration = Duration::from_millis(250);
 const REST: u32 = 4;
+/// While nobody waits for it, a slow one takes no more than a twentieth, as long as nothing is seen more than this later for it.
+const CALM_REST: u32 = 19;
+const CALM: Duration = Duration::from_secs(1);
 /// An ask that a message has done again isn't done sooner than this after the last time.
 const REFRESHED: Duration = Duration::from_secs(1);
 /// How often it is said that its values are still so, and how long they last when that isn't said any more.
@@ -91,6 +94,8 @@ pub(super) struct Open {
     /// Nobody was there the last time, so nothing but time stands in the way of the next.
     is_lost: bool,
     refreshed: Option<Instant>,
+    /// The script reads nothing of it before this while nobody waits. Its own: else one that is read often would keep the others waiting.
+    calm_call: Instant,
     tries: usize,
     refused: Duration,
     quiet: Duration,
@@ -136,6 +141,7 @@ pub(super) fn all(plugin: &Value, kind: &str, now: Instant) -> Vec<Open> {
             is_stale: false,
             is_lost: false,
             refreshed: None,
+            calm_call: now,
             tries: 0,
             refused: REFUSED,
             quiet: QUIET,
@@ -402,7 +408,7 @@ impl Worker {
                 self.begins_to_work(at);
             }
         } else if seen.has_messages || (open.works() && open.has_new_names(&self.one)) {
-            let next = self.next_call;
+            let next = self.next_read(at);
             if next > now {
                 soon.push(next);
             } else if let Err(why) = self.call(at, line, runs) {
@@ -410,7 +416,7 @@ impl Worker {
                 return Some(Instant::now());
             } else {
                 self.turn = at + 1;
-                soon.push(self.next_call);
+                soon.push(self.next_read(at));
             }
         }
         if self.one.is_over() {
@@ -427,6 +433,17 @@ impl Worker {
             soon.push(self.opens[at].stilled + STILL);
         }
         soon.into_iter().min()
+    }
+
+    /// When the script may read what came. Sooner when somebody waits: for its first values, a page for its own, or for what a command does.
+    fn next_read(&self, at: usize) -> Instant {
+        let open = &self.opens[at];
+        let is_waited_for =
+            !open.works() || open.has_new_names(&self.one) || self.one.has_just_acted();
+        match is_waited_for {
+            true => self.next_call,
+            false => self.next_call.max(open.calm_call),
+        }
     }
 
     /// Does the ask in `refresh` again when something came. When to look at that again.
@@ -475,7 +492,9 @@ impl Worker {
         let beside = beside.fold(Size::default(), Size::and);
         let done = runs.hear(&open.name, line.take(beside), &given);
         let took = began.elapsed();
-        self.next_call = Instant::now() + (took * REST).max(APART.saturating_sub(took));
+        let now = Instant::now();
+        self.next_call = now + (took * REST).max(APART.saturating_sub(took));
+        open.calm_call = now + (took * CALM_REST).min(CALM);
         if self.one.is_over() {
             return Ok(());
         }
@@ -608,8 +627,11 @@ impl Worker {
     /// The PC woke up. The other side let go of what was open long ago, and that isn't always heard here: some would wait for it without an
     /// end. So each is opened again, but for those that wait because of a key or their own mistake.
     pub(super) fn open_again(&mut self, now: Instant) {
+        // A call that it slept through seems to have taken hours, and the next one would wait for four times as long.
+        self.next_call = now;
         for at in 0..self.opens.len() {
             let open = &mut self.opens[at];
+            open.calm_call = now;
             if !open.goes_again() {
                 continue;
             }
