@@ -10,6 +10,11 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::watch;
 
+/// What `power` says of a display that shows nothing.
+fn is_off(power: &Value) -> bool {
+    power["brightness"].as_f64() == Some(0.0)
+}
+
 pub struct Hearing {
     told: watch::Receiver<Arc<Told>>,
     /// It sees nothing but what its screen names. The app sees everything, also when it asks for a display.
@@ -95,6 +100,18 @@ impl Hearing {
         let now: Vec<Value> = all.iter().map(|asked| one(asked)).collect();
         event(to, NAME, &json!({ "asks": now }));
         self.said.insert(NAME, shown);
+    }
+
+    /// Its display is dark. Never for the app that looks at one.
+    pub fn is_dark(&self) -> bool {
+        let told = self.told.borrow();
+        let is_dark = |(name, data): &(_, Value)| *name == "power" && is_off(data);
+        self.is_shut_in && told.events.iter().any(is_dark)
+    }
+
+    /// It was told last that it is dark, and it isn't any more.
+    pub fn lights(&self) -> bool {
+        self.is_shut_in && self.said.get("power").is_some_and(is_off) && !self.is_dark()
     }
 
     /// Writes what is new. `is_on`: an agent may be answered on a display at all.

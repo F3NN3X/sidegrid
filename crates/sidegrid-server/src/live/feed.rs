@@ -19,6 +19,9 @@ use tokio::time::{Instant, sleep_until};
 pub(super) const VERSION: u32 = 1;
 pub(super) const SLOW: Duration = Duration::from_millis(250);
 const FAST: Duration = Duration::from_millis(50);
+/// Both of them on a display that is dark. Under the time after which a graph takes the PC to have slept and asks for its history again
+/// (`past.ts`, 10 s), and after which a block of a condition shows that nobody knows (`log.ts`, 5 s).
+const DARK: Duration = Duration::from_secs(4);
 /// It says something at least this often.
 pub(super) const EVERY: Duration = Duration::from_secs(10);
 
@@ -189,10 +192,10 @@ impl Feed {
                 due = Instant::now();
             }
             if self.has_slow {
-                due = due.min(self.said_slow + SLOW);
+                due = due.min(self.said_slow + self.pace(SLOW));
             }
             if self.has_fast {
-                due = due.min(self.said_fast + FAST);
+                due = due.min(self.said_fast + self.pace(FAST));
             }
             let (stop, is_fast) = (self.stop.clone(), self.listener.is_fast());
             // The sender of the two is held by the values, so neither ends.
@@ -273,7 +276,9 @@ impl Feed {
                 }
             }
             let now = Instant::now();
-            let slow = self.has_slow && now >= self.said_slow + SLOW;
+            // What lights a display has the values of now in it, however short ago they were said.
+            let lights = self.display.as_ref().is_some_and(Hearing::lights);
+            let slow = lights || (self.has_slow && now >= self.said_slow + self.pace(SLOW));
             let message = self.message(slow, now >= heartbeat);
             self.said_fast = now;
             self.has_fast = false;
@@ -286,6 +291,13 @@ impl Feed {
                 return message;
             }
         }
+    }
+
+    /// The time between two messages that are `lit` apart on a display that can be seen. Looked up each time: it can have been lit
+    /// while something was waited for.
+    fn pace(&self, lit: Duration) -> Duration {
+        let is_dark = self.display.as_ref().is_some_and(Hearing::is_dark);
+        if is_dark { DARK } else { lit }
     }
 
     fn open(&mut self) -> Vec<u8> {

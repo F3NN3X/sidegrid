@@ -1,12 +1,16 @@
 //! What a page hears of values that change, grow old and come back.
 use super::*;
 use crate::displays::Caller;
+use crate::displays::may::May;
 use crate::http::Writing;
 use crate::live;
+use crate::logic::told::Told;
 use crate::stop::Stop;
 use pattern::Asked;
 use serde_json::Map;
+use sidegrid_formats::screen::{Shown, Uses};
 use sidegrid_formats::types::{WireLiveSources, WireLiveValues};
+use tokio::sync::watch;
 
 const AT: u64 = 1_000_000;
 
@@ -322,6 +326,75 @@ async fn whoever_reads_slowly_gets_one_message_with_all_it_missed() {
             .ask(&connection, &Caller::App, Some(2), Vec::new())
             .is_err()
     );
+    values.history.close();
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_dark_display_is_told_the_values_seldom_and_everything_else_at_once() {
+    let (values, root) = server("dark");
+    let uses = Uses {
+        values: ["cpu.load".to_string()].into(),
+        ..Uses::default()
+    };
+    let shown = Shown {
+        screen: Value::Null,
+        uses,
+        widgets: Default::default(),
+        themes: Default::default(),
+        gone: Default::default(),
+        lacks: Default::default(),
+    };
+    let may = Arc::new(May::of(&shown, &Map::new()));
+    let lit = |brightness: u8, page: &str| {
+        Arc::new(Told {
+            may: Arc::clone(&may),
+            events: vec![
+                ("page", json!({ "page": page })),
+                ("power", json!({ "brightness": brightness })),
+            ],
+            ..Told::default()
+        })
+    };
+    let (told, hears) = watch::channel(lit(0, "one"));
+    let caller = Caller::Display {
+        id: "desk".into(),
+        key: "key".into(),
+    };
+    let names = Pattern::read_all(["cpu.load"].into_iter()).expect("names");
+    let line = (Arc::new(Writing::default()), 1);
+    let stop = Stop::default();
+    let mut feed = live::connect(
+        &values,
+        names,
+        (caller, Some(hears)),
+        false,
+        None,
+        line,
+        stop,
+    )
+    .expect("room");
+    feed.next().await.expect("open");
+    let load = |n: i64| values.publish("sensor-api", vec![Reading::new("cpu.load", n)]);
+    let began = tokio::time::Instant::now();
+
+    load(1);
+    let said = feed.next().await.expect("news");
+    assert_eq!(events(&said, "values")[0]["set"]["cpu.load"], 1);
+    assert_eq!(began.elapsed(), Duration::from_secs(4));
+
+    load(2);
+    told.send_replace(lit(0, "two"));
+    let said = feed.next().await.expect("an event");
+    assert_eq!(events(&said, "page")[0]["page"], "two");
+    assert!(events(&said, "values").is_empty());
+    assert_eq!(began.elapsed(), Duration::from_secs(4), "at once");
+
+    told.send_replace(lit(100, "two"));
+    let said = feed.next().await.expect("lit");
+    assert_eq!(events(&said, "power")[0]["brightness"], 100);
+    assert_eq!(events(&said, "values")[0]["set"]["cpu.load"], 2);
+    assert_eq!(began.elapsed(), Duration::from_secs(4), "with it");
     values.history.close();
     let _ = std::fs::remove_dir_all(&root);
 }
