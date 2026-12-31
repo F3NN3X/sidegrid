@@ -1,5 +1,5 @@
 // Files: giving one away, and opening one that somebody gave.
-import { button, LONG, text } from "../made-up.mjs";
+import { button, LONG, places, text } from "../made-up.mjs";
 import { hills, lay } from "./library.mjs";
 
 const card = (id, at, more) => ({ id, widget: `sidegrid/${id}`, at, ...more });
@@ -58,13 +58,6 @@ const alerts = [
   { id: "mail", title: "Mail", severity: "info", notice: { apps: ["Mail"], has: "invoice" }, text: "{notice.title}" },
   { id: "full", title: "Memory is almost full", severity: "danger", when: { value: "mem.load", above: 90 } },
 ];
-const places = {
-  "/api/connections": {
-    connections: ["Oslo", LONG.slice(0, 40)].map((title, i) => ({
-      ...{ id: `place-${i}`, title, for: "weather", state: "ok", fields: {}, secrets: [], version: "1" },
-    })),
-  },
-};
 const outside = {
   ...loose("Outside"),
   pages: ["Morning", "Evening"].map((title) => ({

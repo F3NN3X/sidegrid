@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { crc32, deflateSync } from "node:zlib";
 import { expect, test } from "@playwright/test";
+import { png } from "../../tools/png.mjs";
 import { giveToken, ownServer, savedDoc } from "./server.mjs";
 
 /** The one who gives a screen away, and the one who gets it. */
@@ -58,26 +58,13 @@ const drop = (page, name, data) =>
 
 /** A picture of noise with so many pixels a side, which takes three bytes each. */
 function noise(side) {
-  const part = (kind, data) => {
-    const [size, end] = [Buffer.alloc(4), Buffer.alloc(4)];
-    const body = Buffer.concat([Buffer.from(kind), data]);
-    size.writeUInt32BE(data.length);
-    end.writeUInt32BE(crc32(body));
-    return Buffer.concat([size, body, end]);
-  };
-  const head = Buffer.alloc(13);
-  head.writeUInt32BE(side, 0);
-  head.writeUInt32BE(side, 4);
-  head.set([8, 2], 8);
   const rows = Buffer.alloc(side * (side * 3 + 1));
   let seed = 1;
   for (let i = 0; i < rows.length; i++) {
     seed = (Math.imul(seed, 1103515245) + 12345) >>> 0;
     if (i % (side * 3 + 1) !== 0) rows[i] = seed >>> 16;
   }
-  const mark = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-  const all = [part("IHDR", head), part("IDAT", deflateSync(rows, { level: 1 })), part("IEND", Buffer.alloc(0))];
-  return Buffer.concat([mark, ...all]);
+  return png(side, side, 2, rows, { level: 1 });
 }
 
 const connections = {

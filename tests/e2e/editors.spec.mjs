@@ -37,11 +37,7 @@ test("another PC is let in by its code, edits, and is out at once", async ({ pag
   const { origin, port } = new URL(server.display());
   const headers = { Authorization: `Bearer ${token}` };
   const read = async (path) => (await page.request.get(origin + path, { headers })).json();
-  const put = async (path, data) => {
-    const etag = (await page.request.get(origin + path, { headers })).headers().etag;
-    const which = etag ? { "If-Match": etag } : { "If-None-Match": "*" };
-    expect((await page.request.put(origin + path, { headers: { ...headers, ...which }, data })).ok()).toBe(true);
-  };
+  const put = server.put(page.request, () => token);
   const letEdit = (edit) => put("/api/files/settings", { ...settings, network: { ...settings.network, edit } });
   await put("/api/files/screens/desk", screen);
 

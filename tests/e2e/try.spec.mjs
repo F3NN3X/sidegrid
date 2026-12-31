@@ -74,12 +74,7 @@ test("Preview sends nothing whatever is touched, and a copy for another size is 
   const settings = { format: 1, units: { clock: "24" } };
   writeFileSync(join(server.folder, "state/settings.json"), JSON.stringify(settings));
   const token = await server.start();
-  const api = (method, path, more = {}) =>
-    context.request.fetch(new URL(path, server.display()).href, {
-      ...more,
-      method,
-      headers: { Authorization: `Bearer ${token}`, ...more.headers },
-    });
+  const api = server.api(context, () => token);
   for (const [path, data] of [
     ["widgets/pad", pad],
     ["screens/desk", screen],

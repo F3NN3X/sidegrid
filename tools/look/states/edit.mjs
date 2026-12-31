@@ -1,18 +1,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { button, LONG, range, text } from "../made-up.mjs";
+import { button, LONG, places, range, barScreen as screen, text } from "../made-up.mjs";
 
 const card = (id, widget, at, settings) => ({ id, widget: `sidegrid/${widget}`, at, ...(settings && { settings }) });
-const screen = (title, pages, more) => ({
-  format: 1,
-  title,
-  size: { width: 1920, height: 550 },
-  grid: { columns: 12, rows: 12, gap: 8, pad: 8 },
-  theme: "sidegrid/classic",
-  pages,
-  pinned: [{ id: "rail", edge: "left", size: 72, rail: [{ pages: true }] }],
-  ...more,
-});
 const main = {
   id: "main",
   title: "Main",
@@ -135,13 +125,6 @@ const weather = screen("Porch", [
     ],
   },
 ]);
-const places = {
-  "/api/connections": {
-    connections: ["Oslo", LONG.slice(0, 40)].map((title, i) => ({
-      ...{ id: `place-${i}`, title, for: "weather", state: "ok", fields: {}, secrets: [], version: "1" },
-    })),
-  },
-};
 /** On each edge, in place, over the page, on one page only and hidden. The island is where something is pinned. */
 const layered = screen(
   "Study",

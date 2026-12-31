@@ -44,11 +44,7 @@ async function lookAt(section, folder) {
 test("a package is asked about, held when it has code, and goes", async ({ page }) => {
   await openInstalled(page, "details");
   const section = page.locator("section", { has: page.getByRole("heading", { name: "Packages" }) });
-  const choose = async (folder) => {
-    await lookAt(section, folder);
-  };
-
-  await choose(made("plugin", "acme.box"));
+  await lookAt(section, made("plugin", "acme.box"));
   const question = section.getByRole("region", { name: "Install Box" });
   await expect(question).toContainText("not signed");
   const hold = question.getByRole("button", { name: "Hold to install" });
@@ -77,7 +73,7 @@ test("a package is asked about, held when it has code, and goes", async ({ page 
     return folder;
   };
   // Nobody signed it, so a newer one asks again. A screen reader does it with two clicks.
-  await choose(newer("acme.box"));
+  await lookAt(section, newer("acme.box"));
   const newerBox = section.getByRole("region", { name: "Update Box" });
   await expect(newerBox).toContainText("No new permissions requested.");
   const replace = newerBox.getByRole("button", { name: "Hold to update" });
@@ -86,11 +82,11 @@ test("a package is asked about, held when it has code, and goes", async ({ page 
   await expect(row).toContainText("0.2.0");
 
   // One without code that does nothing more goes in as it is.
-  await choose(made("widget", "acme.tile"));
+  await lookAt(section, made("widget", "acme.tile"));
   await section.getByRole("region", { name: "Install Tile" }).getByRole("button", { name: "Install" }).click();
   const tile = section.getByRole("row", { name: "Tile" });
   await expect(tile).toContainText("0.1.0");
-  await choose(newer("acme.tile"));
+  await lookAt(section, newer("acme.tile"));
   await expect(tile).toContainText("0.2.0");
 
   await section.getByLabel("Install from a file").setInputFiles({
@@ -131,7 +127,7 @@ test("a package is asked about, held when it has code, and goes", async ({ page 
   await row.getByRole("button", { name: "Remove" }).click();
   await row.getByRole("button", { name: "Remove" }).click();
   await expect(row).toBeHidden();
-  await choose(join(server.folder, "made/acme.box"));
+  await lookAt(section, join(server.folder, "made/acme.box"));
   await expect(question).toContainText("There is data here from Box by acme.");
   await expect(question.getByLabel("Keep data")).toBeChecked();
   await question.getByLabel("Delete data").check();

@@ -1,12 +1,5 @@
-/** Runs in the page: what is cut off, what sticks out, and text with too little contrast. Each once, as a line to read. */
-export function findings() {
-  const said = new Set();
-  const nameOf = (e) => {
-    const text = (e.textContent || e.getAttribute("aria-label") || e.value || "").trim().replace(/\s+/g, " ");
-    return `${e.localName} “${text.slice(0, 40)}”`;
-  };
-  const isSeen = (e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true });
-
+/** Runs in each page before its own code: colours, what lies behind, and how light that is. */
+export function colours() {
   // Colours as numbers, whatever they are written as.
   const brush = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
   const known = new Map();
@@ -34,6 +27,19 @@ export function findings() {
     const [r, g, b] = color.map((c) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4));
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
+  window.looking = { numbers, over, behind, light };
+}
+
+/** Runs in the page: what is cut off, what sticks out, and text with too little contrast. Each once, as a line to read. */
+export function findings() {
+  const said = new Set();
+  const nameOf = (e) => {
+    const text = (e.textContent || e.getAttribute("aria-label") || e.value || "").trim().replace(/\s+/g, " ");
+    return `${e.localName} “${text.slice(0, 40)}”`;
+  };
+  const isSeen = (e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+
+  const { numbers, over, behind, light } = window.looking;
 
   /** What is in a list that scrolls sideways can be brought into view. */
   const isScrolled = (e) => {

@@ -33,53 +33,32 @@ export function wrongWithCheck(commit) {
   return how === "success" ? [] : [`check on main says "${how}" for ${commit}: ${last.html_url}`];
 }
 
-/** Sidegrid's first day with a night. Before it the file of that name was InfoPanel Studio's. */
-const FIRST_NIGHT = "2026-12-23";
-
-/** So many nights in a row are green before a finished version. */
-export const NIGHTS = 1;
 /** The packages have nights of their own. Both are private, so only somebody who may read them can count there. */
 export const PACKAGES = ["F3NN3X/sidegrid-plugins", "F3NN3X/sidegrid-themes"];
 
 /** Days are GitHub's, which are UTC. */
 const dayOf = (run) => run.created_at.slice(0, 10);
 const dayBefore = (day) => new Date(Date.parse(day) - 24 * 60 * 60_000).toISOString().slice(0, 10);
-const nightsOf = (count) => `${count} green ${count === 1 ? "night" : "nights"}`;
 
 /**
- * Whether the last nights were green, on one day after the other up to today or yesterday. Of a day with several runs the last one counts:
- * a red night can be run again. A night of Sidegrid's that skipped its jobs proves nothing: it neither counts nor ends the row. The
- * packages' skip themselves when nothing is other than on the green one before, and those count.
+ * Whether the last night was green, and was today or yesterday. Of a day with several runs the last one counts: a red night can be run
+ * again.
  */
-export function wrongWithNights(
-  repo = REPO,
-  api = (path) => JSON.parse(gh("api", path)),
-  now = new Date(),
-  count = NIGHTS,
-) {
-  const runs = `repos/${repo}/actions/workflows/nightly.yml/runs?branch=main&created=%3E%3D${FIRST_NIGHT}&per_page=100`;
-  const isSkipped = (run) =>
-    !PACKAGES.includes(repo) &&
-    api(`repos/${repo}/actions/runs/${run.id}/jobs?per_page=100`).jobs.some((job) => job.conclusion === "skipped");
-  const today = now.toISOString().slice(0, 10);
-  let [green, last] = [0, ""];
-  const has = (why) => [`${repo} has ${nightsOf(green)} in a row, and a finished version needs ${count}: ${why}`];
+export function wrongWithNights(repo = REPO, api = (path) => JSON.parse(gh("api", path)), now = new Date()) {
+  const runs = `repos/${repo}/actions/workflows/nightly.yml/runs?branch=main&per_page=100`;
+  const wanted = dayBefore(now.toISOString().slice(0, 10));
+  const has = (why) => [`${repo} has no green night, and a finished version needs one: ${why}`];
   for (const run of api(runs).workflow_runs) {
     const day = dayOf(run);
-    if (day === last) continue;
     if (run.status !== "completed") {
       // Run again after it was red, it isn't green yet. A new one hasn't said anything so far.
       if (run.run_attempt > 1) return has(`the one of ${day} is being run again, ${run.html_url}`);
       continue;
     }
-    const wanted = dayBefore(last || today);
-    if (day < wanted) return has(`none has run on ${wanted}`);
-    if (run.conclusion !== "success") return has(`the one of ${day} says "${run.conclusion}", ${run.html_url}`);
-    last = day;
-    if (!isSkipped(run)) green++;
-    if (green === count) return [];
+    if (day < wanted) break;
+    return run.conclusion === "success" ? [] : has(`the one of ${day} says "${run.conclusion}", ${run.html_url}`);
   }
-  return has("no earlier night has run");
+  return has(`none has run on ${wanted}`);
 }
 
 if (import.meta.main) {

@@ -1,6 +1,5 @@
 // Installs InfoPanel Studio 1.4, puts the real Sidegrid over it, uninstalls that with its data, and installs 1.4 again
 // (.github/workflows/over-1x.yml). Beside that, on a machine of its own: the first start where nothing of either ever was.
-//   node tools/release/over-1x.mjs real    makes this checkout the real one
 //   node tools/release/over-1x.mjs try     does it, with the installer that was built
 //   node tools/release/over-1x.mjs empty   the same installer on an empty Windows: the first start shows, and the program goes again
 //   node tools/release/over-1x.mjs beside  InfoPanel Studio 1.3, which stays installed beside it and wants the same port
@@ -274,10 +273,7 @@ async function tryBeside() {
 }
 
 const [what] = process.argv.slice(2);
-if (what === "real") {
-  const file = "crates/sidegrid-build/app.json";
-  writeFileSync(file, readFileSync(file, "utf8").replace('"is": "preview"', '"is": "real"'));
-} else if (what === "try") await tryIt();
+if (what === "try") await tryIt();
 else if (what === "empty") await tryEmpty();
 else if (what === "beside") await tryBeside();
 else if (what === "logs") {

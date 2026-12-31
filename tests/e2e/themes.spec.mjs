@@ -1,7 +1,7 @@
 import { cpSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
-import { madeUpPc } from "./made-up.mjs";
+import { madeUpPc, mark, marked } from "./made-up.mjs";
 
 const FIXTURES = "crates/sidegrid-formats/tests/fixtures/packages";
 /** One of the user's own, with files that aren't what their names say. */
@@ -67,7 +67,6 @@ const screen = {
 };
 
 let pc;
-let saved;
 const said = [];
 const outside = [];
 
@@ -91,12 +90,6 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => pc?.remove());
 
-async function put(changed) {
-  const etag = saved ? { "if-match": saved } : { "if-none-match": "*" };
-  const answer = await pc.ask("PUT", "api/files/screens/desk", changed, etag);
-  saved = answer.headers.get("etag");
-}
-
 /** How the stage looks now: the font of its titles, and the fill of a card. */
 const looks = (page, id = "cpu") =>
   page.locator(`[data-card="${id}"]`).evaluate((node) => {
@@ -111,14 +104,6 @@ async function settled(page) {
   await expect(page.locator('[data-card="cpu"] .value:not(.room) [data-part="number"]').nth(1)).toHaveText("61");
   await expect(page.locator("[data-card] .body:not([data-fitted])")).toHaveCount(0);
 }
-/** Everything in a card, each with a mark; and how many of them there still are. */
-const mark = (node) => {
-  const all = [...node.querySelectorAll("*")];
-  for (const one of all) one.marked = true;
-  return all.length;
-};
-const marked = (node) => [...node.querySelectorAll("*")].filter((one) => one.marked).length;
-
 test("a display wears its pages' themes, changes them without building a card again, and keeps nothing of them", async ({
   page,
 }) => {
@@ -140,7 +125,7 @@ test("a display wears its pages' themes, changes them without building a card ag
     route.fulfill({ contentType: "image/png", body: "<script>window.ran = 1</script>" }),
   );
   await page.setViewportSize(screen.size);
-  await put(screen);
+  await pc.put(screen);
   await page.goto(pc.server.display());
   const code = await page.getByRole("heading", { name: /^[A-Z]{6}$/ }).textContent();
   await pc.letIn(code, "Tablet", "mine/desk");
@@ -157,7 +142,7 @@ test("a display wears its pages' themes, changes them without building a card ag
   // Another theme, while the values go on: the same nodes, and one search for sizes.
   const [all, ran] = [await cpu.evaluate(mark), await fits(page)];
   pc.now.load = 61;
-  await put({ ...screen, theme: "mine/anime" });
+  await pc.put({ ...screen, theme: "mine/anime" });
   await expect.poll(() => looks(page)).not.toBe(cyberspec);
   pc.now.load = 62;
   await expect(cpu.locator('.value:not(.room) [data-part="number"]').first()).toHaveText("62");
@@ -165,7 +150,7 @@ test("a display wears its pages' themes, changes them without building a card ag
   expect(await fits(page)).toBe(ran + 1);
   // Another palette of it changes no size.
   const anime = await looks(page);
-  await put({ ...screen, theme: { use: "mine/anime", palette: "mecha" } });
+  await pc.put({ ...screen, theme: { use: "mine/anime", palette: "mecha" } });
   await expect
     .poll(() => cpu.evaluate((node) => getComputedStyle(node).backgroundColor))
     .toContain("0.0901961 0.109804 0.227451");
@@ -173,7 +158,7 @@ test("a display wears its pages' themes, changes them without building a card ag
   expect(await cpu.evaluate(marked)).toBe(all);
 
   // A page in another theme comes up whole, in that theme.
-  await put(screen);
+  await pc.put(screen);
   await expect.poll(() => looks(page)).toBe(cyberspec);
   await page.getByRole("button", { name: "Two" }).click();
   await expect(page.locator('[data-card="cpu-2"] .body[data-fitted]')).toHaveCount(1);
@@ -233,7 +218,7 @@ test("a display wears its pages' themes, changes them without building a card ag
   const wear = ["mine/anime", { use: "mine/cyberspec", palette: "ice" }, "sidegrid/classic", "mine/cyberspec"];
   const change = async (i) => {
     const before = await looks(page);
-    await put({ ...screen, theme: wear[i % wear.length], title: `Desk ${i}` });
+    await pc.put({ ...screen, theme: wear[i % wear.length], title: `Desk ${i}` });
     await expect.poll(() => looks(page)).not.toBe(before);
   };
   for (let i = 0; i < wear.length; i++) await change(i);
@@ -249,7 +234,7 @@ test("a display wears its pages' themes, changes them without building a card ag
 /** A display of its own for a test, that shows the page of this theme when it starts. */
 async function displayOf(page, theme) {
   await page.setViewportSize(screen.size);
-  await put({ ...screen, theme, pages: screen.pages.slice(0, 1) });
+  await pc.put({ ...screen, theme, pages: screen.pages.slice(0, 1) });
   await page.goto(pc.server.display());
   const code = await page.getByRole("heading", { name: /^[A-Z]{6}$/ }).textContent();
   await pc.letIn(code, "Tablet", "mine/desk");
@@ -284,7 +269,7 @@ test("a theme that comes late is worn, also while its font can't be had", async 
   await displayOf(page, "sidegrid/classic");
   await expect(page.locator('[data-card="cpu"] .body[data-fitted]')).toHaveCount(1);
   const classic = await looks(page);
-  await put({ ...screen, theme: "mine/anime" });
+  await pc.put({ ...screen, theme: "mine/anime" });
   await expect.poll(() => looks(page)).not.toBe(classic);
 });
 
@@ -325,9 +310,9 @@ test("a theme or a screen that isn't what it should be leaves no display blank",
 
   // What nobody thought of is said, and the next screen is drawn again.
   isBroken = true;
-  await put({ ...screen, theme: "mine/odd", title: "Broken" });
+  await pc.put({ ...screen, theme: "mine/odd", title: "Broken" });
   await expect(page.getByText("Can't show page. Check the screen in Studio.")).toBeVisible();
   isBroken = false;
-  await put({ ...screen, theme: "sidegrid/classic" });
+  await pc.put({ ...screen, theme: "sidegrid/classic" });
   await expect(fitted).toHaveCount(1);
 });

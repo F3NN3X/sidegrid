@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { madeUpPc } from "./made-up.mjs";
 import { giveToken } from "./server.mjs";
@@ -9,8 +7,7 @@ let token;
 test.beforeAll(async () => {
   test.setTimeout(600_000);
   pc = await madeUpPc();
-  await pc.start();
-  token = JSON.parse(readFileSync(join(pc.server.folder, "state/run.json"), "utf8")).token;
+  token = await pc.start();
 });
 test.afterAll(() => pc?.remove());
 

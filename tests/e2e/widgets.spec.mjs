@@ -32,12 +32,7 @@ test("a widget is copied, put on a page and is on a display, and comes back afte
   page: studio,
   context,
 }) => {
-  const api = (method, path, more = {}) =>
-    context.request.fetch(new URL(path, server.display()).href, {
-      ...more,
-      method,
-      headers: { Authorization: `Bearer ${token}`, ...more.headers },
-    });
+  const api = server.api(context, () => token);
   const made = await api("PUT", "/api/files/screens/desk", { data: screen, headers: { "If-None-Match": "*" } });
   expect(made.status(), await made.text()).toBe(201);
   const saved = async () => (await api("GET", "/api/files/screens/desk")).json();

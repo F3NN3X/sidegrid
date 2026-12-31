@@ -1,6 +1,6 @@
 // What the made-up Themely answers at each address, as README.md beside this has it.
 import { randomBytes } from "node:crypto";
-import { crc32, deflateSync } from "node:zlib";
+import { png } from "../png.mjs";
 import { sha256 } from "./sign.mjs";
 
 const MINUTE = "public, max-age=60, s-maxage=300, stale-while-revalidate=60";
@@ -36,20 +36,7 @@ function signed(all, wanted, isSignature, header, asked) {
 function picture(name, width, height) {
   const colour = Buffer.from(sha256(name).slice(0, 6), "hex");
   const row = Buffer.concat([Buffer.alloc(1), Buffer.concat(Array(width).fill(colour))]);
-  const part = (kind, data) => {
-    const own = Buffer.concat([Buffer.from(kind), data]);
-    const [size, sum] = [Buffer.alloc(4), Buffer.alloc(4)];
-    size.writeUInt32BE(data.length);
-    sum.writeUInt32BE(crc32(own));
-    return Buffer.concat([size, own, sum]);
-  };
-  const head = Buffer.alloc(13);
-  head.writeUInt32BE(width, 0);
-  head.writeUInt32BE(height, 4);
-  head.set([8, 2], 8);
-  const rows = deflateSync(Buffer.concat(Array(height).fill(row)));
-  const start = Buffer.from("89504e470d0a1a0a", "hex");
-  const body = Buffer.concat([start, part("IHDR", head), part("IDAT", rows), part("IEND", Buffer.alloc(0))]);
+  const body = png(width, height, 2, Buffer.concat(Array(height).fill(row)));
   return { status: 200, headers: { "content-type": "image/png", "cache-control": MINUTE }, body };
 }
 

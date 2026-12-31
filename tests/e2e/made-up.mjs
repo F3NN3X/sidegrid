@@ -20,6 +20,14 @@ const pc = (now) => ({
   ...(now.pump && { "libre.pump_0": sensor("Example pump", now.pump, "W") }),
 });
 
+/** Everything in a card, each with a mark; and how many of them there still are. Both run in the page. */
+export const mark = (node) => {
+  const all = [...node.querySelectorAll("*")];
+  for (const one of all) one.marked = true;
+  return all.length;
+};
+export const marked = (node) => [...node.querySelectorAll("*")].filter((one) => one.marked).length;
+
 /** The server on a scratch folder, with made-up sensors that the test changes in `now`, or with others. */
 export async function madeUpPc(sensors = pc) {
   const now = { load: 42, temp: 61, power: 88, clock: 4650, graphics: 71, down: 6_400_000 };
@@ -33,11 +41,13 @@ export async function madeUpPc(sensors = pc) {
   const settings = { format: 1, units: { clock: "24", date: "en-GB" }, network: { data: { address } } };
   writeFileSync(join(server.folder, "state/settings.json"), JSON.stringify(settings));
   let token = "";
+  let saved;
   return {
     now,
     server,
     async start() {
       token = await server.start();
+      return token;
     },
     /** Asks the server as the app does. */
     async ask(method, path, body, more = {}) {
@@ -45,6 +55,11 @@ export async function madeUpPc(sensors = pc) {
       const answer = await fetch(server.display() + path, { method, headers, body: body && JSON.stringify(body) });
       if (!answer.ok) throw new Error(`${method} ${path}: ${answer.status} ${await answer.text()}`);
       return answer;
+    },
+    /** Saves the screen `desk` over what was saved here last. */
+    async put(screen) {
+      const etag = saved ? { "if-match": saved } : { "if-none-match": "*" };
+      saved = (await this.ask("PUT", "api/files/screens/desk", screen, etag)).headers.get("etag");
     },
     /** Lets in the display that shows this code. */
     letIn(code, title, screen) {

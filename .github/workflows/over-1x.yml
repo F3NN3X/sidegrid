@@ -25,8 +25,6 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
-      # Whatever the branch says: here it is the real one.
-      - run: node tools/release/over-1x.mjs real
       - run: npm run app:build
       - run: node tools/release/built.mjs
       - run: node tools/release/over-1x.mjs ${{ matrix.what }}

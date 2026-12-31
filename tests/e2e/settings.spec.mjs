@@ -108,8 +108,7 @@ test("a unit reaches a display at once, and the server goes to another port with
 
 test("what can't be saved stops a backup and a restore, until the user goes on without it", async ({ page }) => {
   await pc.server.kill();
-  await pc.start();
-  const token = JSON.parse(readFileSync(join(pc.server.folder, "state/run.json"), "utf8")).token;
+  const token = await pc.start();
   const count = async () => (await (await pc.ask("GET", "api/backups")).json()).backups.length;
   await pc.ask("POST", "api/backups");
   const before = await count();

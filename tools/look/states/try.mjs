@@ -1,4 +1,4 @@
-import { button, LONG, range } from "../made-up.mjs";
+import { button, LONG, range, barScreen as screen } from "../made-up.mjs";
 
 const card = (id, at, settings, widget = id) => ({
   id,
@@ -21,16 +21,6 @@ const cards = [
   card("drives", [8, 8, 1, 4]),
   { ...card("load", [9, 8, 1, 4], { value: "cpu.load" }, "value"), tap: { do: "timer.start", with: { minutes: 5 } } },
 ];
-const screen = (title, pages, more) => ({
-  format: 1,
-  title,
-  size: { width: 1920, height: 550 },
-  grid: { columns: 12, rows: 12, gap: 8, pad: 8 },
-  theme: "sidegrid/classic",
-  pages,
-  pinned: [{ id: "rail", edge: "left", size: 72, rail: [{ pages: true }] }],
-  ...more,
-});
 const bar = screen("Bar", [
   { id: "main", title: "Main", icon: "home", cards },
   { id: "music", title: "Music", icon: "music", cards: [card("playing", [0, 0, 12, 12], undefined, "now-playing")] },

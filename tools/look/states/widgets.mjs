@@ -1,17 +1,9 @@
 // Widgets: all there are, one closely, and what can be done with it.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { button, LONG, text } from "../made-up.mjs";
+import { button, LONG, tallScreen as screen, text } from "../made-up.mjs";
 
 const card = (id, widget, at, settings) => ({ id, widget, at, ...(settings && { settings }) });
-const screen = (title, theme, pages) => ({
-  format: 1,
-  title,
-  size: { width: 1920, height: 720 },
-  grid: { columns: 12, rows: 12, gap: 8, pad: 8 },
-  theme,
-  pages,
-});
 const gauge = {
   format: 1,
   title: "My gauge",

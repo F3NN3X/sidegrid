@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
-import { madeUpPc } from "./made-up.mjs";
+import { madeUpPc, mark, marked } from "./made-up.mjs";
 
 let pc;
 
@@ -61,22 +61,8 @@ const there = {
 };
 const named = { ...widget, view: { text: "{cpu.name}", size: "L" } };
 
-/** Everything in a card, each with a mark; and how many of them there still are. */
-const mark = (node) => {
-  const all = [...node.querySelectorAll("*")];
-  for (const one of all) one.marked = true;
-  return all.length;
-};
-const marked = (node) => [...node.querySelectorAll("*")].filter((one) => one.marked).length;
-
 test("a display draws a page with live values, and builds nothing again for them", async ({ page }) => {
   const said = [];
-  const put = async (screen) => {
-    const etag = saved && { "if-match": saved };
-    const answer = await pc.ask("PUT", "api/files/screens/desk", screen, etag || { "if-none-match": "*" });
-    saved = answer.headers.get("etag");
-  };
-  let saved;
   page.on("console", (message) => message.type() === "error" && said.push(message.text()));
   await page.setViewportSize({ width: 1280, height: 480 });
   await pc.start();
@@ -85,7 +71,7 @@ test("a display draws a page with live values, and builds nothing again for them
     mkdirSync(folder, { recursive: true });
     writeFileSync(join(folder, "widget.json"), JSON.stringify(one));
   }
-  await put(screen);
+  await pc.put(screen);
   // The server gives out nothing that the checker finds wrong. This is a widget that is newer than the page.
   let lack = "missing";
   let readings = 0;
@@ -143,7 +129,7 @@ test("a display draws a page with live values, and builds nothing again for them
   const [first] = screen.pages;
   const moved = first.cards.map((one) => (one.id === "cpu" ? { ...one, at: [6, 3, 6, 3] } : one));
   const before = await cpu.boundingBox();
-  await put({ ...screen, pages: [{ ...first, cards: moved }, screen.pages[1]] });
+  await pc.put({ ...screen, pages: [{ ...first, cards: moved }, screen.pages[1]] });
   await expect.poll(async () => (await cpu.boundingBox()).y).toBeGreaterThan(before.y);
   expect(await cpu.evaluate(marked)).toBe(all);
   expect(readings).toBe(asked);
@@ -172,7 +158,7 @@ test("a display draws a page with live values, and builds nothing again for them
   await expect(page.locator('[data-card="missing"]')).toContainText("Install it in Sidegrid.");
   // A card that couldn't be drawn says what is so now.
   lack = "unfit";
-  await put({ ...screen, title: "Desk 2" });
+  await pc.put({ ...screen, title: "Desk 2" });
   await expect(page.locator('[data-card="missing"]')).toContainText("Incompatible version");
   await expect(page.locator('[data-card="whole"]')).toContainText("12");
   const inZone = (options) => new Intl.DateTimeFormat("en-GB", { ...options, timeZone: ZONE }).format(Date.now());

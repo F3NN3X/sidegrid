@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { crc32, deflateSync } from "node:zlib";
+import { png } from "../../png.mjs";
 import { button, LONG, range, text } from "../made-up.mjs";
 
 const read = (path) => readFileSync(new URL(`../../../${path}`, import.meta.url));
@@ -20,19 +20,7 @@ export function hills(width, height, number, clear = false) {
       rows[at++] = clear && color === sky ? 0 : 255;
     }
   }
-  const part = (kind, bytes) => {
-    const body = Buffer.concat([Buffer.from(kind), bytes]);
-    const [length, sum] = [Buffer.alloc(4), Buffer.alloc(4)];
-    length.writeUInt32BE(bytes.length);
-    sum.writeUInt32BE(crc32(body));
-    return Buffer.concat([length, body, sum]);
-  };
-  const head = Buffer.alloc(13);
-  head.writeUInt32BE(width, 0);
-  head.writeUInt32BE(height, 4);
-  head.set([8, 6], 8);
-  const begin = Buffer.from([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10]);
-  return Buffer.concat([begin, part("IHDR", head), part("IDAT", deflateSync(rows)), part("IEND", Buffer.alloc(0))]);
+  return png(width, height, 6, rows);
 }
 
 const day = (n) => new Date(Date.UTC(2026, 0, 31 - (n % 30), 18, 30)).toISOString().replace(".000", "");
