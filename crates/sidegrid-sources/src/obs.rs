@@ -23,6 +23,8 @@ mod tests;
 
 /// What OBS closes the socket with when the password is wrong.
 const AUTHENTICATION_FAILED: u16 = 4009;
+/// What OBS answers while it starts, or changes its scene collection.
+const NOT_READY: u32 = 207;
 /// General, scenes, inputs and outputs.
 const EVENTS: u32 = 1 | 4 | 8 | 64;
 /// The audio meters come many times a second, so they are asked for only while somebody looks.
@@ -188,8 +190,8 @@ fn went(kind: &str, status: &Value, is_starting: bool) -> Went {
     }
 }
 
-async fn session(desk: &mut Desk<'_>, socket: &mut Socket, mic: Option<&str>) -> Result<(), ()> {
-    let mut live = Live::default();
+/// Asks how all of it is now.
+async fn ask_all(socket: &mut Socket, mic: Option<&str>) -> Result<(), ()> {
     for kind in [
         "GetStreamStatus",
         "GetRecordStatus",
@@ -201,6 +203,13 @@ async fn session(desk: &mut Desk<'_>, socket: &mut Socket, mic: Option<&str>) ->
     if let Some(name) = mic {
         request(socket, "GetInputMute", json!({"inputName":name})).await?;
     }
+    Ok(())
+}
+
+async fn session(desk: &mut Desk<'_>, socket: &mut Socket, mic: Option<&str>) -> Result<(), ()> {
+    let mut live = Live::default();
+    ask_all(socket, mic).await?;
+    let mut is_early = false;
     desk.publish(live.readings(true));
     let mut tick = every(Duration::from_secs(1));
     let mut last = Instant::now();
@@ -226,6 +235,9 @@ async fn session(desk: &mut Desk<'_>, socket: &mut Socket, mic: Option<&str>) ->
                     return Err(());
                 }
                 waiting.retain(|_, (_, _, at)| at.elapsed() < SILENT);
+                if std::mem::take(&mut is_early) {
+                    ask_all(socket, mic).await?;
+                }
                 if probe.elapsed() >= LIMIT {
                     request(socket, "GetVersion", Value::Null).await?;
                     probe = Instant::now();
@@ -281,6 +293,11 @@ async fn session(desk: &mut Desk<'_>, socket: &mut Socket, mic: Option<&str>) ->
                         }
                     }
                     Some(7) if d["requestStatus"]["result"] == true => live.reply(d),
+                    // It lets others in before its scenes are there, and tells nobody when they are.
+                    Some(7) if d["requestStatus"]["code"] == NOT_READY => {
+                        is_early = true;
+                        continue;
+                    }
                     // An OBS with no replay buffer says so by refusing this.
                     Some(7) if d["requestId"] == "GetReplayBufferStatus" => continue,
                     Some(7) => {

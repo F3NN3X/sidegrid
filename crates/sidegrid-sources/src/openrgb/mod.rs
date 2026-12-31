@@ -42,6 +42,11 @@ const PORT: u16 = 6742;
 const AGAIN: [Duration; 2] = [Duration::from_secs(5), Duration::from_secs(300)];
 #[cfg(test)]
 const AGAIN: [Duration; 2] = [Duration::from_millis(50), Duration::from_millis(200)];
+/// OpenRGB is started when it is started, and only looking costs next to nothing.
+#[cfg(not(test))]
+const ABSENT: Duration = Duration::from_secs(10);
+#[cfg(test)]
+const ABSENT: Duration = Duration::from_millis(50);
 /// A device that writes each change to its own memory is changed no more often than this.
 #[cfg(not(test))]
 const SAVES: Duration = Duration::from_secs(2);
@@ -141,12 +146,14 @@ async fn keep(
         };
         let (code, say) = (code.to_string(), why.say().to_string());
         ctx.connection(&saved.id, State::Stopped { code, say });
-        // What trying soon can't mend is left alone for longer.
-        if matches!(why, Fail::Strange | Fail::TooOld) {
+        // What trying soon can't mend is left alone for longer. One that seems too old can be one that still starts, and says nothing yet.
+        if matches!(why, Fail::Strange) {
             wait = AGAIN[1];
         }
-        let woke = refuse(ctx, why.say(), pictures, wakes.rest(wait)).await;
-        wait = if woke {
+        let is_absent = matches!(why, Fail::NotRunning);
+        let rest = if is_absent { ABSENT } else { wait };
+        let woke = refuse(ctx, why.say(), pictures, wakes.rest(rest)).await;
+        wait = if woke || is_absent {
             AGAIN[0]
         } else {
             (wait * 2).min(AGAIN[1])

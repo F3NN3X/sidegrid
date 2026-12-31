@@ -273,3 +273,32 @@ async fn told_to_be_on_or_off_it_never_turns_the_other_way_and_says_what_was_ref
     .await
     .unwrap();
 }
+
+#[tokio::test]
+async fn an_obs_that_is_still_starting_is_asked_again() {
+    timeout(Duration::from_secs(10), async {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let recorder = Arc::new(Recorder::new());
+        let address = format!("http://{}", listener.local_addr().unwrap());
+        let saved = Connection::new("one", "OBS").with_address(&address);
+        let saved = saved.with_secret("password", "correct");
+        recorder.set_connections("obs", vec![saved]);
+        let running = start(Arc::new(Obs::default()), recorder.clone());
+        let mut socket = ready(&listener).await;
+        // It lets others in before its scenes are there, and tells nobody when they are.
+        let answer = |kind: &str, status: Value| {
+            let data = json!({"outputActive": false});
+            json!({"op":7,"d":{"requestId":kind,"requestStatus":status,"responseData":data}})
+        };
+        let kind = "GetStreamStatus";
+        let early = answer(kind, json!({"result":false,"code":207}));
+        send(&mut socket, early).await.unwrap();
+        while receive(&mut socket).await.unwrap()["d"]["requestType"] != kind {}
+        let now = answer(kind, json!({"result":true,"code":100}));
+        send(&mut socket, now).await.unwrap();
+        until(|| recorder.values()["obs.streaming"] == false).await;
+        running.stop().await;
+    })
+    .await
+    .unwrap();
+}
