@@ -40,6 +40,8 @@ sha1 = "0.11"
 subtle = "2"
 # Its way to a device, which is connected without being bound to every address of this PC first (tokio has it already).
 socket2 = "0.6"
+# Text that a host sends packed (MIT or Apache-2.0).
+flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 # The local time of this PC, for the clock.
 time = { version = "0.3", default-features = false, features = ["std", "local-offset"] }
 tokio = { version = "1", features = ["io-util", "macros", "net", "rt", "sync", "time"] }
