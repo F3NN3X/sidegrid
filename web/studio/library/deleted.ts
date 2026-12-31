@@ -1,6 +1,6 @@
 // What was thrown away in this window, so it can be taken back as long as the window is open. The server keeps it for 30 days.
 import type { WireError } from "../../formats/types.ts";
-import { ask, whyNot } from "../server.ts";
+import { ask, NOT_THERE, whyNot } from "../server.ts";
 import { type File, fileOf, library, pathOf, readAgain } from "./files.ts";
 import { held } from "./kept.ts";
 
@@ -67,7 +67,7 @@ export async function takeBack({ id, files }: Batch) {
       if (answer.status === 404 && fileOf(file.name)) continue;
       why = answer.status === 404 ? "File no longer in the trash. Undo unavailable." : await whyNot(answer);
     } catch {
-      why = "Server not responding. Check that Sidegrid is running.";
+      why = NOT_THERE;
     }
     stays.push(file);
   }

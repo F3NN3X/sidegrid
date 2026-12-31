@@ -1,10 +1,9 @@
 // Installing a package: what is chosen is looked at by the server, the user says yes to what it may do, and then it goes in.
 import { useEffect, useRef, useState } from "react";
 import type { WireError, WireOffer } from "../../../formats/types.ts";
-import { ask, send } from "../../server.ts";
+import { ask, NOT_THERE, send } from "../../server.ts";
 import { say } from "../messages.tsx";
 
-const GONE = "Server not responding. Check that Sidegrid is running.";
 /** With these the server still has what was chosen, so the user can say yes again. */
 const AGAIN = ["busy", "full", "read-only", "halfway", "failed", "gone"];
 
@@ -44,7 +43,7 @@ export function useOffer(after?: () => void, onInstalled?: (offer: WireOffer) =>
   const act = async (word: string, doing: () => Promise<Response>): Promise<Response | Said> => {
     setBusy(word);
     setSaid(undefined);
-    let why: Said = { code: "gone", say: GONE, problems: [], more: 0 };
+    let why: Said = { code: "gone", say: NOT_THERE, problems: [], more: 0 };
     try {
       const answer = await doing();
       if (answer.ok) return answer;

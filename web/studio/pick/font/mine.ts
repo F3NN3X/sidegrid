@@ -1,10 +1,8 @@
 // The fonts in the user's library, and what comes into it from here.
 import { useCallback, useEffect, useState } from "react";
-import type { WireAddedFile, WireLibrary, WireLibraryFile } from "../../../formats/types.ts";
-import { ask, send, whyNot } from "../../server.ts";
-import { GONE } from "../picture/mine.ts";
-
-export const MINE = "mine/";
+import type { WireAddedFile, WireLibraryFile } from "../../../formats/types.ts";
+import { ask, NOT_THERE, send, whyNot } from "../../server.ts";
+import { readFiles } from "../picture/mine.ts";
 
 /** A font of the library, with all its files. */
 export interface OwnFont {
@@ -15,15 +13,6 @@ export interface OwnFont {
 }
 
 export const idOf = (file: string) => file.replace(/\.woff2$/i, "");
-
-async function read(): Promise<WireLibraryFile[] | string> {
-  try {
-    const answer = await ask("/api/library");
-    return answer.ok ? ((await answer.json()) as WireLibrary).files : await whyNot(answer);
-  } catch {
-    return GONE;
-  }
-}
 
 const fontsOf = (files: WireLibraryFile[]): OwnFont[] =>
   apart(
@@ -52,7 +41,7 @@ export interface Mine {
 export function useFonts(of?: string): Mine & { again: () => Promise<Mine> } {
   const [{ mine, by }, setMine] = useState<{ mine: Mine; by?: string }>({ mine: {} });
   const again = useCallback(async () => {
-    const files = await read();
+    const files = await readFiles();
     const mine = typeof files === "string" ? { why: files } : { fonts: fontsOf(files) };
     setMine({ mine, by: of });
     return mine;
@@ -69,13 +58,13 @@ export async function fetchFont(google: string): Promise<{ id: string; had: bool
     const { name, had } = (await answer.json()) as WireAddedFile;
     return { id: idOf(name), had };
   } catch {
-    return GONE;
+    return NOT_THERE;
   }
 }
 
 /** Throws those away that were only fetched to be tried, as long as nothing uses them. */
 export async function discard(ids: string[]) {
-  const files = ids.length > 0 ? await read() : [];
+  const files = ids.length > 0 ? await readFiles() : [];
   if (typeof files === "string") return;
   for (const { name, version, uses } of files) {
     if (!version || uses.length > 0 || !ids.includes(idOf(name))) continue;

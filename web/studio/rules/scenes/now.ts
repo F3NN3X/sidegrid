@@ -5,7 +5,7 @@ import type { WireError } from "../../../formats/types.ts";
 import type { State } from "../../../ui/dot.tsx";
 import { useFormAround, useRead } from "../../form/around.tsx";
 import { BACK, RUN, SCENE, STOP } from "../../pick/action/steps.ts";
-import { send } from "../../server.ts";
+import { NOT_THERE, send } from "../../server.ts";
 
 const COLORS: Record<string, State> = { running: "ok", done: "ok", partly: "warn", failed: "bad" };
 
@@ -59,7 +59,7 @@ async function ask(display: string | undefined, body: object): Promise<string | 
     const { error } = (await answer.json()) as WireError;
     return error.code === CHANGED ? CHANGED : error.say;
   } catch {
-    return "Server not responding. Check that Sidegrid is running.";
+    return NOT_THERE;
   }
 }
 

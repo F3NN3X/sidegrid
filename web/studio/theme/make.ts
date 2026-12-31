@@ -1,11 +1,11 @@
 // Themes of the user's own: a copy of one with what was changed in it, and the start of a new one for an agent.
 import type { Theme, ThemeChanges, WireError, WireFiles, WireGuide } from "../../formats/types.ts";
 import type { Around } from "../draw/around.ts";
+import { MINE } from "../files/names.ts";
 import { ask, send } from "../server.ts";
 import { countOf } from "./changes.ts";
 import { idFor } from "./choice.ts";
 
-const MINE = "mine/";
 const GONE = "Sidegrid isn't responding. Try again in a moment.";
 
 /** What was made, by the name a screen has for it. Or why it wasn't. `lacks`: it is there, but not all of it. */

@@ -10,7 +10,6 @@ import {
   GONE,
   idFor,
   MINE,
-  NOT_THERE,
   type Not,
   pathOf,
   throwAway,
@@ -18,7 +17,7 @@ import {
   versionWhenBack,
   whyNot,
 } from "../../files/whole.ts";
-import { ask } from "../../server.ts";
+import { ask, NOT_THERE } from "../../server.ts";
 import { isAway } from "../around.ts";
 import { type Arranged, arrange } from "./arrange.ts";
 import { lying } from "./lying.ts";

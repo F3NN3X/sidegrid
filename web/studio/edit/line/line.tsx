@@ -7,6 +7,7 @@ import styles from "../../draw/line.module.css";
 import { Saved } from "../../draw/saved.tsx";
 import { At, Old } from "../../draw/where.tsx";
 import type { Change, Doc, State } from "../../files/document.ts";
+import { LONGEST } from "../../files/names.ts";
 import { go } from "../../frame/address.ts";
 import { FileMenu } from "../../frame/export/file-menu.tsx";
 import { keysOf } from "../../frame/keys/list.ts";
@@ -14,9 +15,6 @@ import { say } from "../../frame/messages.tsx";
 import { useOffers } from "../../frame/search/offers.ts";
 import { InTop } from "../../frame/top.tsx";
 import { Rename } from "../rename.tsx";
-
-/** As long as the name of a screen can be. */
-const LONGEST = 60;
 
 const rename =
   (title: string): Change<Screen> =>

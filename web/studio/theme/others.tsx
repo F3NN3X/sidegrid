@@ -7,6 +7,7 @@ import { Tick } from "../../ui/switch.tsx";
 import { placeOf, sentence } from "../draw/saved.tsx";
 import type { Doc } from "../files/document.ts";
 import { files } from "../files/use.ts";
+import { NOT_THERE } from "../server.ts";
 import { choiceOf, isSame, listed, othersWith } from "./choice.ts";
 import styles from "./dialogs.module.css";
 import type { Theming } from "./editing.ts";
@@ -41,7 +42,7 @@ export interface Left {
 }
 
 function whyOf({ is, why, findings, checked }: ReturnType<Doc<Screen>["state"]>): string {
-  if (is === "gone") return "Server not responding. Check that Sidegrid is running.";
+  if (is === "gone") return NOT_THERE;
   const wrong = is === "refused" && findings.find(({ level }) => level === "error");
   if (!wrong) return why ?? "Couldn't save. Try again.";
   const place = checked && placeOf(wrong.at, checked).words;

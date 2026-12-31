@@ -1,13 +1,12 @@
 // What the server does with a whole screen, widget or theme of the user's own: copies it, throws it away and puts it back.
 import type { WireError, WireMakeCopy, WireSaved } from "../../formats/types.ts";
 import { AGAIN, isAway } from "../draw/around.ts";
-import { ask, send } from "../server.ts";
+import { ask, NOT_THERE, send } from "../server.ts";
 import { RESTORED } from "./document.ts";
 import { nextId } from "./names.ts";
 
 export { idFor, LONGEST, MINE, nextId } from "./names.ts";
 
-export const NOT_THERE = "Server not responding. Check that Sidegrid is running.";
 export type Kind = "screens" | "widgets" | "pieces" | "themes";
 
 /** No answer came, so nobody knows whether it was done. */

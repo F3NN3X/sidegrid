@@ -4,7 +4,7 @@ import type { WireBackup, WireBackupFile, WireBackups, WireError } from "../../.
 import { files } from "../../files/use.ts";
 import { settingsChanged } from "../../frame/app.ts";
 import { saveAs } from "../../frame/save-as.ts";
-import { ask, onServer, send, whyNot } from "../../server.ts";
+import { ask, NOT_THERE, onServer, send, whyNot } from "../../server.ts";
 
 interface State {
   /** Undefined until the server says. */
@@ -17,7 +17,6 @@ interface State {
   last?: string;
 }
 
-export const GONE = "Server not responding. Check that Sidegrid is running.";
 /** More than that no backup is (LIMITS in store/backup.rs). */
 const LARGEST = 4_000_000_000;
 
@@ -38,7 +37,7 @@ async function read() {
     if (answer.ok) put({ all: (await answer.json()) as WireBackups, why: undefined });
     else put({ why: await whyNot(answer) });
   } catch {
-    put({ why: GONE });
+    put({ why: NOT_THERE });
   }
 }
 
@@ -51,7 +50,7 @@ export function useBackups(): State {
 async function during(doing: NonNullable<State["doing"]>, work: () => Promise<string | undefined>) {
   if (state.doing) return "Another operation is in progress. Wait and try again.";
   put({ doing });
-  const why = await work().catch(() => GONE);
+  const why = await work().catch(() => NOT_THERE);
   put({ doing: undefined });
   await read();
   return why;

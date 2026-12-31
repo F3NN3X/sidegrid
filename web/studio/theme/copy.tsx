@@ -3,14 +3,12 @@ import { Button } from "../../ui/button.tsx";
 import { Dialog } from "../../ui/dialog.tsx";
 import { Field, Text } from "../../ui/field.tsx";
 import { Note } from "../../ui/note.tsx";
+import { LONGEST } from "../files/names.ts";
 import { useIsOpen } from "../files/on-its-way.ts";
 import { say } from "../frame/messages.tsx";
 import { useUnsaved } from "../frame/unsaved.tsx";
 import type { Theming } from "./editing.ts";
 import { type Made, saveAs } from "./make.ts";
-
-/** As long as the name of a theme can be. */
-export const LONGEST = 60;
 
 /** It was made, and not with all that was changed. */
 export const withoutThese = (title: string, lacks: string) => `Saved ${title} without these changes. ${lacks}`;

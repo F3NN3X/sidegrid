@@ -6,6 +6,7 @@ import { Dialog } from "../../../ui/dialog.tsx";
 import { Field, Text } from "../../../ui/field.tsx";
 import { Note } from "../../../ui/note.tsx";
 import { Segments } from "../../../ui/segments.tsx";
+import { LONGEST } from "../../files/names.ts";
 import { files, useFile } from "../../files/use.ts";
 import { ask, send } from "../../server.ts";
 import { type Said, whyNot } from "../open/offer.ts";
@@ -16,8 +17,6 @@ import styles from "./export.module.css";
 
 export type What = Pick<WireMakeExport, "kind" | "name" | "page">;
 
-/** As long as a name can be. */
-const LONGEST = 60;
 const GONE = "Server not responding. Try again.";
 const UNSAVED = "Recent changes aren't saved. Check the status at the top before exporting.";
 

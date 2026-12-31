@@ -20,7 +20,7 @@ import { useIsOpen } from "../../files/on-its-way.ts";
 import { same } from "../../files/parts.ts";
 import { isTyped, leave, useUnsaved } from "../../frame/unsaved.tsx";
 import { useBeforeQuit } from "../../frame/update/before-quit.ts";
-import { ask, send, whyNot } from "../../server.ts";
+import { ask, NOT_THERE, send, whyNot } from "../../server.ts";
 import { Copied } from "./copied.tsx";
 import styles from "./form.module.css";
 import { RemoveQuestion } from "./remove-question.tsx";
@@ -38,7 +38,6 @@ const isSignedIn = (one: WireConnection, other: WireConnection) => {
 
 /** What sealing does, and what it doesn't. */
 const KEPT = "Encrypted for your Windows account. Other apps running as you may still read it.";
-const GONE = "Server not responding. Check that Sidegrid is running.";
 /** What a new line to Discord does, as a new sign-in, another Client ID and no connection at all bring one. */
 const UNMUTES =
   "You are in a Discord call, and Sidegrid muted you. If you sign in again, change the Client ID, or turn off or remove this, Discord will probably unmute you. Mute yourself in Discord first.";
@@ -195,7 +194,7 @@ function Search({ now, onChoose }: { now?: string; onChoose: (place: Place) => v
       if (places.length === 0) setSaid("No matching location. Check the spelling.");
       setFound(places);
     } catch {
-      if (own === last.current) setSaid(GONE);
+      if (own === last.current) setSaid(NOT_THERE);
     }
   };
   /** Enter searches, and never saves the form around it. */
@@ -335,7 +334,7 @@ export function ConnectionForm(props: {
         else if (came.certificate && isOpen.current) setTried(came.certificate);
       } else if (answer.status === 200) left = ((await answer.json()) as WireRemovedConnection).say;
     } catch {
-      say = GONE;
+      say = NOT_THERE;
     }
     if (!isOpen.current) return;
     setDoing(undefined);
@@ -360,7 +359,7 @@ export function ConnectionForm(props: {
   const begin = async (body: WireTypedConnection) => {
     setDoing("other");
     setSaid("");
-    const begun = await signIn(saved?.id, body).catch(() => GONE);
+    const begun = await signIn(saved?.id, body).catch(() => NOT_THERE);
     if (!isOpen.current) return;
     const isBegun = typeof begun !== "string";
     if (isBegun) await onSignIn(begun, () => isOpen.current);

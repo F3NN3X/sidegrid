@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from "react";
 import type { WireMarketUpdates } from "../../formats/types.ts";
 import { isEditor } from "../editor.ts";
-import { ask, onServer, whyNot } from "../server.ts";
+import { ask, NOT_THERE, onServer, whyNot } from "../server.ts";
 import { say } from "./messages.tsx";
 
 const EVERY = 5000;
@@ -35,7 +35,7 @@ export async function lookNow() {
     if (answer.ok) put((await answer.json()) as WireMarketUpdates);
     else say(await whyNot(answer));
   } catch {
-    say("Server not responding. Check that Sidegrid is running.");
+    say(NOT_THERE);
   }
 }
 

@@ -9,7 +9,7 @@ import { Switch } from "../../../ui/switch.tsx";
 import { useIsOpen } from "../../files/on-its-way.ts";
 import { useNetwork } from "../../frame/network.ts";
 import { isTyped, useUnsaved } from "../../frame/unsaved.tsx";
-import { send, whyNot } from "../../server.ts";
+import { NOT_THERE, send, whyNot } from "../../server.ts";
 import styles from "./let-in.module.css";
 
 /** Where the plugin for the Stream Deck can be had. */
@@ -90,7 +90,7 @@ export function LetIn({ displays, which, screens = [], others, editors, onClose,
       }
       setSaid(await whyNot(answer));
     } catch {
-      setSaid("Server not responding. Check that Sidegrid is running.");
+      setSaid(NOT_THERE);
     }
     setBusy(false);
   };

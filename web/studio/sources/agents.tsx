@@ -14,7 +14,7 @@ import { Parts } from "../../ui/parts.tsx";
 import { useWhen } from "../draw/when.ts";
 import { useEvery } from "../frame/every.ts";
 import { Waiting } from "../frame/waiting.tsx";
-import { ask, send, whyNot } from "../server.ts";
+import { ask, NOT_THERE, send, whyNot } from "../server.ts";
 import styles from "./agents.module.css";
 import part from "./part.module.css";
 
@@ -284,7 +284,7 @@ export function Agents() {
       if (answer.ok) setKnown((await answer.json()) as WireAgents);
       else await look(true);
     } catch {
-      setSaid("Server not responding. Check that Sidegrid is running.");
+      setSaid(NOT_THERE);
     }
     setBusy(false);
   };

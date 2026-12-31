@@ -6,6 +6,7 @@ import { Text } from "../../../ui/field.tsx";
 import { Icon } from "../../../ui/icon.tsx";
 import { Pop } from "../../../ui/pop.tsx";
 import { Segments } from "../../../ui/segments.tsx";
+import { MINE } from "../../files/names.ts";
 import { Draft } from "../../form/draft.tsx";
 import { inWords } from "../../form/words.ts";
 import { Opener } from "../opener.tsx";
@@ -15,7 +16,6 @@ import { findIcons } from "./names.ts";
 import { OwnIcon, useOwnIcons } from "./own.tsx";
 
 const NAMES = Object.keys(icons).sort();
-const MINE = "mine/";
 const MOST_LETTERS = 3;
 /** Stands for them where an icon has a name. */
 const LETTERS = "letters:";

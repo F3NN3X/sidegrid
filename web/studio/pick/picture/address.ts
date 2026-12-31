@@ -2,8 +2,7 @@
 import type { WireFinding } from "../../../formats/types.ts";
 import { sentence } from "../../draw/saved.tsx";
 import type { Made } from "../../files/document.ts";
-import { ask, whyNot } from "../../server.ts";
-import { GONE } from "./mine.ts";
+import { ask, NOT_THERE, whyNot } from "../../server.ts";
 
 const isAddress = (picture: string) => /^https?:/i.test(picture);
 
@@ -15,7 +14,7 @@ async function whyMissing(address: string, stop: AbortSignal): Promise<string | 
     await answer.body?.cancel();
     return undefined;
   } catch {
-    return GONE;
+    return NOT_THERE;
   }
 }
 

@@ -2,12 +2,11 @@
 // the number that is shown: here all of them are that.
 import named from "../../../../builtin/levels.json";
 import { own } from "../../../engine/own.ts";
-import { endsOf, type Info, manner, SHARES } from "../../../engine/values/reading.ts";
+import { endsOf, type Info, manner, SHARES, STARTS } from "../../../engine/values/reading.ts";
 import type { Levels, ValueChange } from "../../../formats/types.ts";
 import { put } from "../../files/fields.ts";
 
 export type Bounds = Exclude<Levels, string>;
-const STARTS = ["lit", "warning", "danger"] as const;
 
 export const hasAny = (levels: Bounds | undefined): boolean => STARTS.some((key) => levels?.[key] !== undefined);
 

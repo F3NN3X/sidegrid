@@ -2,19 +2,11 @@
 import { useEffect, useState } from "react";
 import type { WireProgram, WirePrograms, WireStarts } from "../../../formats/types.ts";
 import { whileSeen } from "../../frame/every.ts";
-import { ask, onServer, send, whyNot } from "../../server.ts";
-
-export const AWAY = "Server not responding. Check that Sidegrid is running.";
+import { ask, onServer, send, whyNotDone } from "../../server.ts";
 
 /** Why this file can't be started from a key. Undefined: it can. */
-export async function lookAt(run: string): Promise<string | undefined> {
-  try {
-    const answer = await send("POST", "/api/starts/look", { run });
-    return answer.ok ? undefined : await whyNot(answer);
-  } catch {
-    return AWAY;
-  }
-}
+export const lookAt = (run: string): Promise<string | undefined> =>
+  whyNotDone(send("POST", "/api/starts/look", { run }));
 
 /** The programs the server has met, that a key can start as they are. */
 export function useMet(): readonly WireProgram[] | undefined {

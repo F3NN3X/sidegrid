@@ -1,7 +1,7 @@
 // What several fingers do on a whole display, whichever page it shows.
-import type { Display, Displays, Screen } from "../../formats/types.ts";
+import type { Display, Displays } from "../../formats/types.ts";
 import { Note } from "../../ui/note.tsx";
-import { type AsDisplay, useDrawn } from "../draw/drawn.ts";
+import { type AsDisplay, BARE, useDrawn } from "../draw/drawn.ts";
 import type { Doc } from "../files/document.ts";
 import { type FormAround, FormProvider } from "../form/around.tsx";
 import { Fold } from "../form/fold.tsx";
@@ -27,14 +27,6 @@ const WAYS: readonly { way: Way; label: string; none?: string }[] = [
 /** They are on no card, and on no screen of their own. */
 const NO_CARD = { id: "" };
 const USUAL: AsDisplay = {};
-const BARE: Screen = {
-  format: 1,
-  title: "A screen",
-  size: { width: 1280, height: 720 },
-  grid: { columns: 12, rows: 12, gap: 8, pad: 8 },
-  theme: "sidegrid/classic",
-  pages: [{ id: "one", title: "Page", cards: [] }],
-};
 
 interface Props {
   own: Display;

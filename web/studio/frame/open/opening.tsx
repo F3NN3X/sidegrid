@@ -5,7 +5,8 @@ import type { WireAddedFile } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Dialog } from "../../../ui/dialog.tsx";
 import { Note } from "../../../ui/note.tsx";
-import { ask } from "../../server.ts";
+import { LARGEST } from "../../pick/picture/mine.ts";
+import { ask, NOT_THERE } from "../../server.ts";
 import { say } from "../messages.tsx";
 import { InstallDialog } from "./install.tsx";
 import { kindOf } from "./media.ts";
@@ -13,8 +14,6 @@ import { offerFile, type Said, whyNot } from "./offer.ts";
 import styles from "./package-question.module.css";
 import { Why } from "./why.tsx";
 
-/** The most the server takes. Of one that is larger it only says so when all of it was sent. */
-const LARGEST = 70 * 1024 * 1024;
 const TOO_LARGE: Said = { code: "large", say: "It is larger than 70 MB.", problems: [], more: 0 };
 
 interface Props {
@@ -98,7 +97,7 @@ function OfLibrary({ file, about, word, onClose }: OneProps) {
       }
       setSaid(await whyNot(answer));
     } catch {
-      setSaid({ code: "gone", say: "Server not responding. Check that Sidegrid is running.", problems: [], more: 0 });
+      setSaid({ code: "gone", say: NOT_THERE, problems: [], more: 0 });
     }
     setBusy(false);
   };

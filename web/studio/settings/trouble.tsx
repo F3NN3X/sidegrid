@@ -4,7 +4,7 @@ import { Button, Buttons } from "../../ui/button.tsx";
 import { Segments } from "../../ui/segments.tsx";
 import { inApp, openFolder, openTasks, openTools } from "../frame/app.ts";
 import { useEvery } from "../frame/every.ts";
-import { ask, onServer } from "../server.ts";
+import { ask, NOT_THERE, onServer } from "../server.ts";
 import { Link, Part, Plain } from "./part.tsx";
 import type { Row } from "./rows.ts";
 
@@ -60,10 +60,7 @@ export function Log({ row }: Shown) {
   useLayoutEffect(() => {
     box.current?.scrollTo(0, box.current.scrollHeight);
   }, [lines]);
-  const text =
-    lines === "gone"
-      ? "Server not responding. Check that Sidegrid is running."
-      : lines?.join("\n") || "No log entries yet.";
+  const text = lines === "gone" ? NOT_THERE : lines?.join("\n") || "No log entries yet.";
   return (
     <Part row={row}>
       <Buttons>

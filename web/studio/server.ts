@@ -70,3 +70,16 @@ export const send = (method: string, path: string, body: unknown) =>
 export async function whyNot(answer: Response): Promise<string> {
   return ((await answer.json()) as WireError).error.say;
 }
+
+/** What is said when no answer came. */
+export const NOT_THERE = "Server not responding. Check that Sidegrid is running.";
+
+/** Why what was asked wasn't done, in a sentence. Undefined: it was. */
+export async function whyNotDone(asked: Promise<Response>): Promise<string | undefined> {
+  try {
+    const answer = await asked;
+    return answer.ok ? undefined : await whyNot(answer);
+  } catch {
+    return NOT_THERE;
+  }
+}

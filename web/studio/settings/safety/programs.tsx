@@ -12,9 +12,9 @@ import { useFile } from "../../files/use.ts";
 import { say } from "../../frame/messages.tsx";
 import { Exact } from "../../pick/program/exact.tsx";
 import { ProgramForm } from "../../pick/program/form.tsx";
-import { AWAY, useStarts } from "../../pick/program/known.ts";
+import { useStarts } from "../../pick/program/known.ts";
 import { calledBy, PROGRAM, START, usesOf, without } from "../../pick/program/list.ts";
-import { send, whyNot } from "../../server.ts";
+import { NOT_THERE, send, whyNot } from "../../server.ts";
 import { Part } from "../part.tsx";
 import type { Row } from "../rows.ts";
 import styles from "./programs.module.css";
@@ -57,7 +57,7 @@ function One({ own, lack }: { own: Program; lack?: string }) {
       if (answer.ok) say(`${own.title} is started.`);
       else setWhy(await whyNot(answer));
     } catch {
-      setWhy(AWAY);
+      setWhy(NOT_THERE);
     }
   };
   return (

@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { Icon } from "../../../ui/icon.tsx";
+import { MINE } from "../../files/names.ts";
 import { Opener } from "../opener.tsx";
 import type { OfTheme } from "./dialog.tsx";
-import { fontBy, MINE, useFonts } from "./mine.ts";
+import { fontBy, useFonts } from "./mine.ts";
 import { lettersOf, Sample } from "./sample.tsx";
 
 interface Props {

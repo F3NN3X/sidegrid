@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { WireAddedConnection, WireConnection, WireSignIn, WireTypedConnection } from "../../../formats/types.ts";
 import { Note } from "../../../ui/note.tsx";
-import { ask, send, whyNot } from "../../server.ts";
+import { ask, NOT_THERE, send, whyNot } from "../../server.ts";
 
 /** What came of the button: which connection it is, and what the user has to do now, or why it isn't on. */
 export interface Begun {
@@ -20,7 +20,7 @@ export async function signIn(id: string | undefined, body: WireTypedConnection):
     if (!begun.ok) return { id: own, said: await whyNot(begun) };
     return { id: own, toDo: (await begun.json()) as WireSignIn };
   } catch {
-    return { id: own, said: "Server not responding. Check that Sidegrid is running." };
+    return { id: own, said: NOT_THERE };
   }
 }
 

@@ -17,6 +17,16 @@ const EVERYTHING = Array.from({ length: 12 }, (_, i) =>
 /** What the display itself says of how it is drawn: see the settings of a display. */
 export type AsDisplay = WireOwnScreen["display"];
 
+/** What something is drawn for that is on no screen, or while the user has none yet. */
+export const BARE: Screen = {
+  format: 1,
+  title: "A screen",
+  size: { width: 1280, height: 720 },
+  grid: { columns: 12, rows: 12, gap: 8, pad: 8 },
+  theme: "sidegrid/classic",
+  pages: [{ id: "one", title: "Page", cards: [] }],
+};
+
 function widgetsOf({ pages, pinned = [] }: Screen): string[] {
   const cards = [...pages.flatMap((page) => page.cards), ...pinned, ...pinned.flatMap(({ rail = [] }) => rail)];
   return [...new Set(cards.flatMap((one) => ("widget" in one && one.widget ? [one.widget] : [])))];

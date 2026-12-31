@@ -4,6 +4,7 @@ import { Choice } from "../../../ui/choice.tsx";
 import { NumberField } from "../../../ui/number.tsx";
 import { Segments } from "../../../ui/segments.tsx";
 import { useAround } from "../../draw/around.ts";
+import { BARE } from "../../draw/drawn.ts";
 import { lastOpen, ownOf } from "../../draw/own.ts";
 import type { Small } from "../../draw/small.tsx";
 import type { How } from "../../files/document.ts";
@@ -47,16 +48,6 @@ const SIZES = [
 
 /** As long as an alert can stay, in seconds. */
 const LONGEST = 3600;
-
-/** What the pictures stand on when the user has no screen yet. */
-export const BARE: Screen = {
-  format: 1,
-  title: "A screen",
-  size: { width: 1280, height: 720 },
-  grid: { columns: 12, rows: 12, gap: 8, pad: 8 },
-  theme: "sidegrid/classic",
-  pages: [{ id: "one", title: "Page", cards: [] }],
-};
 
 /** The page an alert would be seen on: the one it opens, or else the first of a screen it is for. */
 function useShownOn({ screens, go }: Alert): { name: string; screen: Screen } {
