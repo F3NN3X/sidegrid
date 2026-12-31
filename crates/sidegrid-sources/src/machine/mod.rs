@@ -6,7 +6,7 @@ mod programs;
 mod tests;
 
 use crate::blocking::Calls;
-use crate::host::{Context, Run, Source};
+use crate::host::{Context, Run, Source, turned};
 use crate::reading::{Reading, State};
 use crate::ticker::every;
 use front::Front;
@@ -36,6 +36,8 @@ const NETWORK_EVERY: Duration = Duration::from_secs(3);
 /// What was read last is still said for this long when a look fails; then it is empty.
 const LAST_GOOD: Duration = Duration::from_secs(60);
 const PROGRAMS_EVERY: Duration = Duration::from_secs(2);
+/// The first look knows no percentages yet, and somebody waits for them.
+const PROGRAMS_AGAIN: Duration = Duration::from_secs(1);
 /// Another program in front is said at once; the one that is there is said again this often, while somebody wants it.
 const FRONT_EVERY: Duration = Duration::from_secs(3);
 const COUNTS_EVERY: Duration = Duration::from_secs(5);
@@ -161,6 +163,9 @@ impl<P: Pc> Source for Machine<P> {
             let mut display: Option<(Display, Instant)> = None;
             let mut counts: Option<Instant> = None;
             let mut listed = false;
+            // Whether the last look made the list, and not only counted.
+            let mut has_rows = false;
+            let mut looks = context.looks();
             // Whether a call is out that has not come back: said as `waiting`.
             let mut waiting = false;
             context.state(State::Ok { note: None });
@@ -214,6 +219,7 @@ impl<P: Pc> Source for Machine<P> {
                         let (want_rows, want_count, want_threads) = (context.wanted("programs"), context.wanted("programs.count"), context.wanted("programs.threads"));
                         if !(want_rows || want_count || want_threads) {
                             sampler = Sampler::default();
+                            (has_rows, counts) = (false, None);
                             if std::mem::take(&mut listed) {
                                 context.publish(vec![
                                     Reading::new("programs", Vec::<Value>::new()),
@@ -243,6 +249,9 @@ impl<P: Pc> Source for Machine<P> {
                         };
                         sampler = back;
                         listed = true;
+                        if !std::mem::replace(&mut has_rows, rows.is_some()) && has_rows {
+                            programs.reset_after(PROGRAMS_AGAIN);
+                        }
                         let mut readings = Vec::new();
                         if let Some(rows) = rows {
                             readings.push(Reading::new("programs", rows.iter().map(row).collect::<Vec<Value>>()));
@@ -276,6 +285,19 @@ impl<P: Pc> Source for Machine<P> {
                         say_front(context, &mut front);
                         // When nobody says it any more, the next look begins again.
                         front.take_if(|front| front.now.has_changed().is_err());
+                    }
+                    // A page was opened: what nobody looked at until now isn't there, and is read at once.
+                    () = turned(&mut looks) => {
+                        let wants = |names: &[&str]| names.iter().any(|name| context.wanted(name));
+                        if (!has_rows && wants(&["programs"])) || (!listed && wants(&["programs.count", "programs.threads"])) {
+                            programs.reset_immediately();
+                        }
+                        if (cards.is_none() && wants(&["net.cards", "net.kind"])) || (display.is_none() && wants(&["display.size", "display.hz"])) {
+                            network.reset_immediately();
+                        }
+                        if front.is_none() && context.wanted("programs.front") {
+                            fronts.reset_immediately();
+                        }
                     }
                     on = context.pause(Duration::from_secs(3600)) => {
                         if !on {

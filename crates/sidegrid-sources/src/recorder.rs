@@ -45,6 +45,8 @@ pub struct Recorder {
     unwanted: AtomicBool,
     /// When there are any, only these names are wanted.
     only: Mutex<Vec<String>>,
+    /// Told when something else is wanted.
+    looks: watch::Sender<()>,
 }
 
 impl Recorder {
@@ -55,6 +57,7 @@ impl Recorder {
     /// Says whether any page listens to anything: everything is wanted until this says it is not.
     pub fn set_wanted(&self, wanted: bool) {
         self.unwanted.store(!wanted, Ordering::SeqCst);
+        self.looks.send_replace(());
     }
 
     /// Has pages listen to these names and no others.
@@ -197,6 +200,10 @@ impl Host for Recorder {
         let only = self.only.lock().unwrap_or_else(PoisonError::into_inner);
         !self.unwanted.load(Ordering::SeqCst)
             && (only.is_empty() || only.iter().any(|name| fits(name, pattern)))
+    }
+
+    fn looks(&self) -> watch::Receiver<()> {
+        self.looks.subscribe()
     }
 
     fn named(&self, _source: &str, under: &str) -> Vec<String> {

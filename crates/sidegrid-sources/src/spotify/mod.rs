@@ -5,7 +5,7 @@
 use crate::accounts::spotify::{CLIENT, DAY, LASTS, PLAYLISTS as ALLOWED, SAID};
 use crate::accounts::{Not, while_same};
 use crate::connection::Connection;
-use crate::host::{Context, Run, Source};
+use crate::host::{Context, Run, Source, turned};
 use crate::media::Act;
 use crate::media::beside::{Beside, Did};
 use crate::reading::{Asked, Command, Reading, State, Stop, Went, finite};
@@ -346,6 +346,7 @@ impl<'a> Card<'a> {
         let mut changes = ctx.changes();
         let mut beat = every(Duration::from_secs(1));
         let mut looks = every(LOOKS);
+        let mut pages = ctx.looks();
         let mut seen = Instant::now();
         // Once at the start, also when nothing shows it: whoever has just signed in wants to see that it works.
         let mut is_first = true;
@@ -403,6 +404,8 @@ impl<'a> Card<'a> {
                     }
                     self.beat();
                 }
+                // The first page that shows it can have been opened.
+                () = turned(&mut pages), if !is_shown => {}
                 // Somebody can have opened a page.
                 _ = looks.tick(), if is_shown && reading.is_none() => {}
             }

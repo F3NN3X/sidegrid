@@ -108,6 +108,17 @@ pub trait Host: Send + Sync + 'static {
     fn changed(&self) -> watch::Receiver<u64> {
         watch::channel(0).1
     }
+    /// Says so whenever a page asks for something else. The default never does.
+    fn looks(&self) -> watch::Receiver<()> {
+        watch::channel(()).1
+    }
+}
+
+/// Waits until a page asks for something else. Never, where the host does not say.
+pub(crate) async fn turned(looks: &mut watch::Receiver<()>) {
+    if looks.changed().await.is_err() {
+        std::future::pending::<()>().await;
+    }
 }
 
 /// What a source kept can't be read right now.
@@ -395,6 +406,11 @@ impl Context {
     /// The same number for one who waits beside others: each has to have one of their own, or one takes the change from the other.
     pub(crate) fn changes(&self) -> watch::Receiver<u64> {
         self.host.changed()
+    }
+
+    /// For [`turned`]: whoever opens a page waits for what is only read while somebody looks.
+    pub(crate) fn looks(&self) -> watch::Receiver<()> {
+        self.host.looks()
     }
 
     /// The next thing somebody asked it to do; none when nobody can any more.
