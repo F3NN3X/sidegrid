@@ -611,6 +611,10 @@ impl Host for Values {
         self.saved.changes.subscribe()
     }
 
+    fn looks(&self) -> watch::Receiver<()> {
+        self.connections.asks.subscribe()
+    }
+
     fn state(&self, source: &str, state: State) {
         self.saved.say_source(source, &state);
         let back = self.came_back(source, &state);

@@ -254,3 +254,32 @@ async fn the_program_in_front_is_followed_only_while_wanted_and_a_change_is_said
     assert!(say(Some("Editor")).is_err(), "it is still followed");
     running.stop().await;
 }
+
+#[tokio::test(start_paused = true)]
+async fn whoever_opens_a_page_has_the_programs_at_once_and_their_percentages_a_second_later() {
+    let host = Arc::new(Recorder::new());
+    host.set_wanted(false);
+    let running = start(Arc::new(Machine::on(Made::default())), host.clone());
+    let cpu = |host: &Recorder| host.values()["programs"][0]["cpu"].clone();
+    tokio::time::sleep(Duration::from_millis(2100)).await;
+    for _ in 0..2 {
+        host.want_only(&["programs", "programs.count"]);
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        let values = host.values();
+        assert_eq!(values["programs"][0]["name"], json!("one"));
+        assert_eq!(values["programs.count"], json!(3));
+        assert_eq!(cpu(&host), json!(null));
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        assert_eq!(cpu(&host), json!(0));
+        host.set_wanted(false);
+        tokio::time::sleep(Duration::from_millis(2100)).await;
+        assert_eq!(host.values()["programs"], json!([]));
+    }
+    // One that is only counted for another page isn't listed yet.
+    host.want_only(&["programs.count"]);
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    host.want_only(&["programs.count", "programs"]);
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    assert_eq!(host.values()["programs"][0]["name"], json!("one"));
+    running.stop().await;
+}
