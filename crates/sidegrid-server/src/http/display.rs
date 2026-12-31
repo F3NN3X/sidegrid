@@ -1,6 +1,6 @@
 //! What a display asks for beside its values: its screen, the files it is drawn with, and what a finger on it does. All of it is held
 //! against what its screen names.
-use super::answer::{Answer, Wrong, json, raw_json};
+use super::answer::{Answer, Wrong, json, raw_json, unless_had};
 use super::control::within;
 use super::live::not_on_it;
 use super::scenes::{self, BACK, RUN, STOP};
@@ -17,7 +17,7 @@ use crate::themes;
 use crate::values::commands::{NotDone, check};
 use axum::body::Bytes;
 use axum::extract::{Extension, Path, State};
-use axum::http::{StatusCode, Uri, header};
+use axum::http::{HeaderMap, StatusCode, Uri, header};
 use axum::response::IntoResponse;
 use serde_json::{Map, Value, json as value};
 use sidegrid_formats::foreign::is_bound;
@@ -100,7 +100,12 @@ pub(super) fn is_drawn(name: &str) -> bool {
 }
 
 /// A file of the data folder that a page draws with. `within` is the folder it is in.
-pub(super) async fn data_file(shared: &Arc<Shared>, within: PathBuf, name: String) -> Answer {
+pub(super) async fn data_file(
+    shared: &Arc<Shared>,
+    within: PathBuf,
+    name: String,
+    headers: HeaderMap,
+) -> Answer {
     if !pages::is_plain(&name) || !is_drawn(&name) {
         return Err(Wrong::missing());
     }
@@ -108,13 +113,12 @@ pub(super) async fn data_file(shared: &Arc<Shared>, within: PathBuf, name: Strin
     let read = Arc::clone(shared).files(move |store| {
         let file = within.join(name);
         let read = store.within(|root| disk::read(root, &file));
-        read.map_err(|e| disk::refused(&e))?.ok_or(Refused::Missing)
+        let bytes = read
+            .map_err(|e| disk::refused(&e))?
+            .ok_or(Refused::Missing)?;
+        Ok(unless_had(&headers, kind, bytes))
     });
-    let headers = [
-        (header::CONTENT_TYPE, kind),
-        (header::CACHE_CONTROL, "no-cache"),
-    ];
-    Ok((headers, read.await?).into_response())
+    read.await
 }
 
 /// A file beside the display's screen, as `files/<name>` there.
@@ -123,6 +127,7 @@ pub async fn file(
     Extension(caller): Who,
     Path(name): Path<String>,
     uri: Uri,
+    headers: HeaderMap,
 ) -> Answer {
     let told = shared.logic.told(&display(&caller, &uri)?);
     let told = told.ok_or_else(Wrong::missing)?;
@@ -130,7 +135,7 @@ pub async fn file(
     let screen = screen.ok_or_else(not_on_it)?;
     let folder = part_folder(shared.store.root(), &screen.name, "screens");
     let folder = folder.ok_or_else(Wrong::missing)?.join("files");
-    data_file(&shared, folder, name).await
+    data_file(&shared, folder, name, headers).await
 }
 
 /// The palette and the options a theme is asked for with.
@@ -167,6 +172,7 @@ pub async fn theme_file(
     State(shared): App,
     Extension(caller): Who,
     Path((package, theme, file)): Path<(String, String, String)>,
+    headers: HeaderMap,
 ) -> Answer {
     let name = format!("{package}/{theme}");
     if shared.may(&caller).is_some_and(|may| !may.theme(&name)) {
@@ -175,15 +181,13 @@ pub async fn theme_file(
     if !pages::is_plain(&file) || !is_drawn(&file) {
         return Err(Wrong::missing());
     }
-    let headers = [
-        (header::CONTENT_TYPE, pages::kind(&file)),
-        (header::CACHE_CONTROL, "no-cache"),
-    ];
+    let kind = pages::kind(&file);
     let read = shared.files(move |store| {
         let found = store.within(|root| themes::file(root, &name, &file));
-        found.ok_or(Refused::Missing)
+        let bytes = found.ok_or(Refused::Missing)?;
+        Ok(unless_had(&headers, kind, bytes))
     });
-    Ok((headers, read.await?).into_response())
+    read.await
 }
 
 /// A picture of a widget that is on the screen, as `files/<name>` in the widget. The studio gets its script too: a display has that with its
@@ -192,6 +196,7 @@ pub async fn widget_file(
     State(shared): App,
     Extension(caller): Who,
     Path((package, widget, file)): Path<(String, String, String)>,
+    headers: HeaderMap,
 ) -> Answer {
     let name = format!("{package}/{widget}");
     if shared.may(&caller).is_some_and(|may| !may.widget(&name)) {
@@ -210,7 +215,7 @@ pub async fn widget_file(
         return Ok(([(header::CONTENT_TYPE, pages::kind(SCRIPT))], read.await?).into_response());
     }
     let folder = folder.filter(|_| file.starts_with("files/"));
-    data_file(&shared, folder.ok_or_else(Wrong::missing)?, file).await
+    data_file(&shared, folder.ok_or_else(Wrong::missing)?, file, headers).await
 }
 
 pub async fn touch(State(shared): App, Extension(caller): Who, uri: Uri, body: Bytes) -> Answer {
