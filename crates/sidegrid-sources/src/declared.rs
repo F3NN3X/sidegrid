@@ -229,10 +229,13 @@ impl Declared {
     }
 }
 
-/// Whether a name fits a declared one, in which `*` stands for one part.
+/// Whether a name fits a declared one, in which `*` stands for one part. Each reading of a sensor program is held against all that are
+/// declared, every second, so one without a `*` is left at once: that is the name itself, and was looked up before.
 fn matches(pattern: &str, name: &str) -> bool {
-    let (p, n): (Vec<&str>, Vec<&str>) = (pattern.split('.').collect(), name.split('.').collect());
-    p.len() == n.len() && p.iter().zip(&n).all(|(a, b)| *a == "*" || a == b)
+    let (p, n) = (pattern.split('.'), name.split('.'));
+    pattern.contains('*')
+        && p.clone().count() == n.clone().count()
+        && p.zip(n).all(|(a, b)| a == "*" || a == b)
 }
 
 fn fits(kind: &str, def: &Value, value: &Value) -> Result<(), String> {
