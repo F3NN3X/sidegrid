@@ -47,9 +47,12 @@ pub struct SensorApi {
     stay: Option<Duration>,
 }
 
-/// While InfoPanel 2 is read and nothing was chosen, the others are looked for each time after this many answers: they come first.
+/// While InfoPanel 2 is read and nothing was chosen, the others are looked for at once and each time after this many answers: they come first.
 /// The other way round too, while the one that is read has no readings at all.
 const LOOKS: u32 = 10;
+/// So many looks for a program pass over a port that nothing takes at once: at a start somebody waits for the values, and the programs start
+/// then too. Later looks give each port its time, for one that is slow to take a connection, and so that it isn't looked more often all day.
+const QUICK: u32 = 10;
 
 /// What is said of a connection that nobody reads.
 const EXTRA: &str = "Inactive. Another app supplies sensor data.";
@@ -123,9 +126,11 @@ impl Source for SensorApi {
 impl SensorApi {
     async fn read(&self, context: &Context) -> Result<(), Stop> {
         let client = client(self.within).map_err(|why| Stop::new("client", why))?;
+        // How often it was looked in vain.
+        let mut looks = 0;
         // Another address in the settings counts at once.
         while !context.stopping() {
-            let ended = self.read_one(context, &client).await;
+            let ended = self.read_one(context, &client, &mut looks).await;
             reads(None);
             self.share.none();
             // The program that is read next has pictures of its own.
@@ -136,9 +141,14 @@ impl SensorApi {
     }
 
     /// Reads the program that is found first, until another one is chosen.
-    async fn read_one(&self, context: &Context, client: &Client) -> Result<(), Stop> {
+    async fn read_one(
+        &self,
+        context: &Context,
+        client: &Client,
+        looks: &mut u32,
+    ) -> Result<(), Stop> {
         let asked = chosen(context);
-        let Some((mut found, mut body)) = self.found(context, client).await else {
+        let Some((mut found, mut body)) = self.found(context, client, looks).await else {
             return Ok(());
         };
         let own = match &found {
@@ -184,10 +194,13 @@ impl SensorApi {
                 && let Some(look) = first.take()
                 && look.await.unwrap_or(false)
             {
+                // It answered, however slow it was to: it isn't passed over now.
+                *looks = QUICK;
                 context.state(State::Waiting);
                 return Ok(());
             }
-            if own.is_some() && asked.is_none() && first.is_none() && answers % LOOKS == 0 {
+            let is_time = answers == 1 || answers % LOOKS == 0;
+            if own.is_some() && asked.is_none() && first.is_none() && is_time {
                 first = Some(tokio::spawn(is_usual_there(client.clone())));
             }
             if pictures.came(context).await || pictures.is_due() {
@@ -351,12 +364,21 @@ impl SensorApi {
 
     /// Looks until something answers with readings, so that they are back within seconds of the app that has them.
     /// None when the source is told to stop.
-    async fn found(&self, context: &Context, client: &Client) -> Option<(Found, Body)> {
+    async fn found(
+        &self,
+        context: &Context,
+        client: &Client,
+        looks: &mut u32,
+    ) -> Option<(Found, Body)> {
         let mut said = None;
         loop {
-            match find(context, client, &self.infopanel).await {
-                Ok(found) => return Some(found),
+            match find(context, client, &self.infopanel, *looks < QUICK).await {
+                Ok(found) => {
+                    *looks = 0;
+                    return Some(found);
+                }
                 Err(Stop { code, say }) => {
+                    *looks = looks.saturating_add(1);
                     if code == TOO_LARGE {
                         context.log_once(TOO_LARGE, &say);
                     }

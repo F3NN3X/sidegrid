@@ -4,8 +4,10 @@ use super::{infopanel, rust_panel, wire};
 use crate::connection::{Connection, Secret};
 use crate::host::{Context, PICTURE_LARGEST};
 use crate::reading::Stop;
+use futures_util::stream::{self, Stream, StreamExt};
 use serde_json::Value;
 use std::fmt;
+use std::future::ready;
 use std::net::IpAddr;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
@@ -169,6 +171,17 @@ fn usual() -> Vec<String> {
         .collect()
 }
 
+/// How long a port on this PC has to take a connection when somebody waits. One where something listens does at once, and Windows needs
+/// two seconds to say that nothing does.
+const TAKEN: Duration = Duration::from_millis(300);
+
+/// Whether something takes a connection there at once.
+async fn is_taken(base: &str) -> bool {
+    let there = tokio::net::TcpStream::connect(base.trim_start_matches("http://"));
+    let there = tokio::time::timeout(TAKEN, there).await;
+    there.is_ok_and(|there| there.is_ok())
+}
+
 /// Where Rust Panel is on this PC.
 pub(super) fn usual_first() -> Option<String> {
     usual().into_iter().next()
@@ -184,9 +197,20 @@ pub(super) fn chosen(context: &Context) -> Option<String> {
     Some(trimmed(address.as_str()?))
 }
 
-/// Where to look: at the address that was chosen, or else where the programs usually are.
-pub(super) fn candidates(chosen: Option<&String>) -> Vec<String> {
-    chosen.map_or_else(usual, |address| real(address).into_iter().collect())
+/// Where to look: at the address that was chosen, or else where the programs usually are, in their order. `is_quick`: of those only the ones
+/// that take a connection at once. They are tried together, and the first waits for no other.
+pub(super) fn candidates(
+    chosen: Option<&String>,
+    is_quick: bool,
+) -> impl Stream<Item = String> + use<> {
+    let is_quick = is_quick && chosen.is_none();
+    let all = chosen.map_or_else(usual, |address| real(address).into_iter().collect());
+    let one =
+        move |base: String| async move { (!is_quick || is_taken(&base).await).then_some(base) };
+    stream::iter(all)
+        .map(one)
+        .buffered(USUAL.len())
+        .filter_map(ready)
 }
 
 /// Where an address leads to. Of Rust Panel on this PC that is the first of the usual ones, so that a debug build never asks the real one.
@@ -401,7 +425,8 @@ pub async fn programs(chosen: Option<&str>, infopanel: Option<&Connection>) -> V
     let main = chosen.clone().or_else(|| reads.clone());
     let mut all: Vec<_> = main.iter().cloned().collect();
     let own = infopanel.map(|_| infopanel::PLACE.to_string());
-    let others = usual().into_iter().chain(own);
+    let others: Vec<_> = candidates(None, true).collect().await;
+    let others = others.into_iter().chain(own);
     all.extend(others.filter(|a| main.as_ref().is_none_or(|main| !is_same(a, main))));
     let Ok(client) = patient() else {
         return Vec::new();
