@@ -1,6 +1,9 @@
 // What a file is by its first bytes, never by what it is called.
 const HEAD = 512;
 
+/** The most the server takes for the library, in bytes. Of one that is larger it only says so when all of it was sent. */
+export const LARGEST = 70 * 1024 * 1024;
+
 /** A letter for each byte. */
 const text = (bytes: Uint8Array) => String.fromCharCode(...bytes);
 

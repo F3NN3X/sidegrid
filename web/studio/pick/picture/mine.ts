@@ -3,12 +3,11 @@ import { useCallback, useEffect, useState } from "react";
 import type { WireAddedFile, WireLibrary, WireLibraryFile } from "../../../formats/types.ts";
 import { drawnWith } from "../../../screen/source.ts";
 import { useBytes } from "../../draw/bytes.ts";
+import { LARGEST } from "../../frame/open/media.ts";
 import { ask, NOT_THERE, whyNot } from "../../server.ts";
 
 /** A few at a time, so the window has a connection left for the rest. */
 const { file: fetched } = drawnWith(ask, "");
-/** The most the server takes. Of one that is larger it only says so when all of it was sent. */
-export const LARGEST = 70 * 1024 * 1024;
 
 /** All files of the library, or why nobody can say. */
 export async function readFiles(): Promise<WireLibraryFile[] | string> {
