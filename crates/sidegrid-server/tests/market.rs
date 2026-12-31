@@ -441,6 +441,8 @@ fn with_anything_wrong_on_the_way_nothing_goes_in() {
         json!([]),
         "the number is still known"
     );
+    let kept = shop.studio.get("/api/market?kept=true");
+    assert_eq!(kept["packages"], json!([]), "nor is it told as kept");
     shop.themely.is_right_again();
 
     // Past its date it can be looked at, and nothing is installed from it. Away, what is here goes on.
@@ -451,6 +453,14 @@ fn with_anything_wrong_on_the_way_nothing_goes_in() {
     let market = shop.market();
     assert!(market["say"].is_string());
     assert_eq!(version(&market), "0.1.1");
+    // What was heard last is told by itself too, and nobody is asked for that.
+    let asked = shop.between.asked().len();
+    let kept = shop.studio.get("/api/market?kept=true");
+    assert_eq!(
+        (version(&kept), &kept["old"]),
+        (json!("0.1.1"), &json!(true))
+    );
+    assert_eq!((kept.get("say"), shop.between.asked().len()), (None, asked));
     assert_eq!(shop.installed(), json!({ NOTE: "0.1.0" }));
 
     // The key that signed all of it is taken back: what it signed isn't believed, and new ones are.

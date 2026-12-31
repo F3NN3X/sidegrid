@@ -354,18 +354,12 @@ impl Shop {
             true => self.look(Duration::ZERO, Pace::Person).await,
             false => self.look(JUST, Pace::Waits).await,
         };
-        let is_old = |seen: &Arc<Seen>| !seen.catalog.is_current(Timestamp::now());
-        let mut told = json!({
-            "packages": seen.as_ref().map(all).unwrap_or_default(),
-            "old": seen.as_ref().is_some_and(is_old),
-        });
-        if let Some(seen) = &seen {
-            told["asked"] = seen.asked.into();
-        }
-        if let Some(why) = why {
-            told["say"] = why.to_string().into();
-        }
-        told
+        told_of(seen, why)
+    }
+
+    /// The same as it was heard last. Nobody is asked, so there is no wait.
+    pub async fn told_as_kept(&self) -> Value {
+        told_of(self.kept().await, None)
     }
 
     fn is_off(&self) -> Not {
@@ -574,6 +568,22 @@ async fn ask_catalog(
         }
     }
     Ok(())
+}
+
+/// As `WireMarket`. `why`: it couldn't be asked for again.
+fn told_of(seen: Option<Arc<Seen>>, why: Option<Not>) -> Value {
+    let is_old = |seen: &Arc<Seen>| !seen.catalog.is_current(Timestamp::now());
+    let mut told = json!({
+        "packages": seen.as_ref().map(all).unwrap_or_default(),
+        "old": seen.as_ref().is_some_and(is_old),
+    });
+    if let Some(seen) = &seen {
+        told["asked"] = seen.asked.into();
+    }
+    if let Some(why) = why {
+        told["say"] = why.to_string().into();
+    }
+    told
 }
 
 /// Every package that has a version, as `WireMarketPackage`.

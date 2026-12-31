@@ -38,8 +38,11 @@ impl From<Not> for Wrong {
     }
 }
 
-/// With `?now=true` Themely is asked again, however it went before.
+/// With `?now=true` Themely is asked again, however it went before. With `?kept=true` it isn't asked at all.
 pub async fn all(State(shared): App, uri: Uri) -> Answer {
+    if asked(&uri, "kept").is_some_and(|kept| kept == "true") {
+        return Ok(json(StatusCode::OK, &shared.market.told_as_kept().await));
+    }
     let is_now = asked(&uri, "now").is_some_and(|now| now == "true");
     Ok(json(StatusCode::OK, &shared.market.told(is_now).await))
 }
