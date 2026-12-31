@@ -1,7 +1,7 @@
 // Parts that come, go and move: rows and columns only. Each gives a new widget, in which every other part is the same object. Pure.
 import type { Widget } from "../../../formats/types.ts";
 import { nextId } from "../../files/names.ts";
-import { kindOf, lineOf, nameOf, partAt, partsOf, type Spec } from "./parts.ts";
+import { HOLDS, kindOf, LISTS, lineOf, nameOf, partAt, partsOf, type Spec } from "./parts.ts";
 
 /** Beside a part along the way it lies in, or at one of its sides, or in it as the last. */
 export type Side = "before" | "after" | "above" | "below" | "left" | "right" | "in";
@@ -49,9 +49,8 @@ export const rootOf = (at: string) => /^(layouts\/[^/]+|details\/view|view)/.exe
 const eachOf = (widget: Widget, at: string) =>
   lineOf(widget, at)
     .slice(0, -1)
-    .findLast(({ spec }) => ["repeat", "table", "timeline"].some((kind) => kind in spec))?.at;
+    .findLast(({ spec }) => LISTS.some((kind) => kind in spec))?.at;
 
-const LISTS = ["repeat", "table", "timeline"];
 const IN_LIST = ["as", "columns", "where", "sort", "state", "tap"];
 const OF_ITEM = /^[-!]?item\.|^n$|\{[^{}]*\b(item\b|n[:}])|\{n\}/;
 const OF_OUTER = /^[-!]?up\.|\{[^{}]*\bup\./;
@@ -147,8 +146,6 @@ export function move(widget: Widget, at: string, goal: Goal): Placed | Not {
 }
 
 type Named = { id?: string; optional?: string };
-/** Where a part has others in it. */
-const HOLDS = ["col", "row", "as", "middle", "columns", "cell"];
 /** A copy of it with names of its own: no two parts of an arrangement can have the same. */
 export function copy(widget: Widget, at: string): Placed | Not {
   const [part, root] = [partAt(widget, at), partAt(widget, rootOf(at))];

@@ -786,8 +786,8 @@ function pick(spec) {
   return { value, source: spec.file };
 }
 
-function exampleText(spec, level = 2) {
-  const out = [`${"#".repeat(level)} An example`, ""];
+function exampleText(spec) {
+  const out = ["## An example", ""];
   for (let one = spec; one; one = one.second) {
     const shown = pick(one);
     if (one.note) out.push(one.note, "");

@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import type { Setting, Widget, WireChecked, WireFinding } from "../../formats/types.ts";
 import { Details, Group } from "../../ui/details.tsx";
 import { Field, Text } from "../../ui/field.tsx";
@@ -237,7 +237,7 @@ export function WholePanel({ work, whose, wrong, trouble, chosen, onChosen, chil
     typed.current = widget.title;
     setTurns((count) => count + 1);
   }, [widget.title]);
-  const found = useMemo(() => wrong.slice(0, 5), [wrong]);
+  const found = wrong.slice(0, 5);
   return (
     <Details title={widget.title} about={whose}>
       {(trouble || found.length > 0 || widget.script) && (

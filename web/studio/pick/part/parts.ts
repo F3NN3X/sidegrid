@@ -125,10 +125,15 @@ export function pressed(widget: Widget, found: string, last: string | undefined,
   return lineOf(widget, chosen).at(-2)?.at ?? found;
 }
 
+/** What draws a part for each item of a list. */
+export const LISTS = ["repeat", "table", "timeline"];
+/** Where a part has others in it. */
+export const HOLDS = ["col", "row", "as", "middle", "columns", "cell"];
+
 /** The list whose items a part is about, by its name. Undefined: it is in none. */
 export function listOf(widget: Widget, at: string): string | undefined {
   const outer = lineOf(widget, at).slice(0, -1);
-  const within = outer.findLast(({ spec }) => ["repeat", "table", "timeline"].some((kind) => kind in spec));
+  const within = outer.findLast(({ spec }) => LISTS.some((kind) => kind in spec));
   const list = within?.spec[kindOf(within.spec) ?? ""];
   if (typeof list === "string") return list;
   return at.startsWith("details/") ? widget.details?.from : undefined;

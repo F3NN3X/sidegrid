@@ -27,11 +27,12 @@ import { addItems, placeItems, type Where } from "../pinned/changes.ts";
 import { itemOf, ON, onThe, pinNew } from "../pinned/commands.ts";
 import { nearest, shownAfter } from "../pinned/edges.ts";
 import { Ready } from "../pinned/ready.tsx";
-import { addCard, onNewPage } from "../place/changes.ts";
+import { addCard } from "../place/changes.ts";
 import { focusCard } from "../place/drag.ts";
 import { cellAt, groundOf, isOnScreen } from "../place/ground.ts";
 import { drop, type Lands } from "../place/rules.ts";
 import { show, shownOf } from "../place/shown.ts";
+import { onNewPage } from "../several/changes.ts";
 import { canBeOn, intoCard, ofValue, putInto, type Thing } from "./adding.ts";
 import styles from "./panel.module.css";
 import { focusSearch, type Picker, thePicker } from "./picker.ts";
@@ -184,7 +185,12 @@ export function PickerPanel({ edit, desk, picker, isBeside, hasMoved, onLeave, o
   const newPage = withPage?.pages.at(-1);
   const onNew = withPage && newPage && full && roomOn({ ...edit, screen: withPage }, desk, newPage, full.widget);
   const addWithPage = (thing: Thing, at: NonNullable<typeof onNew>) =>
-    put(onNewPage({ ...thing, at }), thing, true, (doc) => doc.pages.at(-1));
+    put(
+      onNewPage((to) => addCard(to, { ...thing, at })),
+      thing,
+      true,
+      (doc) => doc.pages.at(-1),
+    );
 
   const drag = (thing: Thing, event: PointerEvent) => {
     if (event.button !== 0) return;

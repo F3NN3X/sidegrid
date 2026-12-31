@@ -1,5 +1,4 @@
-// Every shortcut of the studio, said once: its keys, its words and where it holds. What hears a key asks `is`, and `?` shows this list.
-// tests of this folder hold that no other file of the studio reads a shortcut's keys by itself.
+// Every shortcut of the studio, said once: its keys, its words and where it holds. What hears a key asks `isKey`, and `?` shows this list.
 
 export type Where = "all" | "edit" | "builder" | "theme" | "marketplace" | "rules" | "library";
 

@@ -1,9 +1,5 @@
 import type { Widget } from "../../formats/types.ts";
-import type { Change, How } from "../files/document.ts";
-
-const STEPS = 100;
-/** After so long without another one, the next is a step of its own, as in a document. */
-const APART = 1000;
+import { APART, type Change, type How, STEPS } from "../files/document.ts";
 
 interface Step {
   /** What it was before. */

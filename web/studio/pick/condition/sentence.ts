@@ -108,7 +108,7 @@ export function overNow(unit: string | undefined, now: unknown, unread = 0): num
  */
 export function ask(value: string, next: Ask, sort: Sort, before?: Condition, over = 0): Condition {
   const { is, not, above, below, has } = (isItem(before) ? before : {}) as Partial<Comparison>;
-  const one = is ?? not ?? (has === undefined ? undefined : has);
+  const one = is ?? not ?? has;
   const start = sort === "number" ? 0 : sort === "switch" ? true : "";
   const [low, high] = [above ?? below ?? over, below ?? above ?? over];
   switch (next) {

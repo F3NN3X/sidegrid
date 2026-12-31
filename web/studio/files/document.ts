@@ -97,10 +97,10 @@ interface File<T> {
 
 /** With it the server says which backup was put back last, and refuses what was made before that (http/files.rs). */
 export const RESTORED = "sidegrid-restored";
-const STEPS = 100;
+export const STEPS = 100;
 const TYPING = 300;
 /** After this long without another one, the next is a step of its own. */
-const APART = 1000;
+export const APART = 1000;
 const AGAIN = 2000;
 /** The server itself waits up to ten seconds for a folder that another program holds. */
 const LIMIT = 15_000;

@@ -5,7 +5,7 @@ import { MOST } from "./limits.ts";
 export type Control =
   | { is: "value"; only?: Only }
   | { is: "values"; most: number; least: number }
-  | { is: "text"; long?: number }
+  | { is: "text" }
   | { is: "choice"; options: readonly { value: string; title: string }[] }
   | { is: "number"; min: number; max: number }
   | { is: "switch" }

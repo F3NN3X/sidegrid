@@ -2,7 +2,7 @@ import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import { addressOf, NO_ADDRESS, short } from "../studio/files/sensor-address.ts";
 import fold from "../studio/form/fold.module.css";
 import { openFolder } from "../studio/frame/app.ts";
-import { ResetEverything } from "../studio/frame/reset-everything.tsx";
+import { type NotDone, ResetEverything } from "../studio/frame/reset-everything.tsx";
 import { Line } from "../studio/frame/title-line.tsx";
 import top from "../studio/frame/top.module.css";
 import { UpdateRow } from "../studio/frame/update/row.tsx";
@@ -13,7 +13,7 @@ import { Icon } from "../ui/icon.tsx";
 import { Note } from "../ui/note.tsx";
 import { NumberField } from "../ui/number.tsx";
 import { Segments } from "../ui/segments.tsx";
-import { again, lastSettings, log, movePort, type No, reset, saveAddress, state, type Told } from "./app.ts";
+import { again, lastSettings, log, movePort, reset, saveAddress, state, type Told } from "./app.ts";
 import styles from "./rescue.module.css";
 import { wordsOf } from "./words.ts";
 
@@ -65,7 +65,7 @@ export function Rescue() {
       </Page>
     );
   /** What is done is over when the app tells how it is then, or takes this window away. */
-  const ask = async (what: string, does: () => Promise<No | undefined>) => {
+  const ask = async (what: string, does: () => Promise<NotDone | undefined>) => {
     setAsked({ what, is: "doing" });
     const no = await does();
     if (no) setAsked({ what, is: "no", why: no.say });

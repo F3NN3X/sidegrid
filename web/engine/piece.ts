@@ -12,7 +12,7 @@ const MOST = 200;
 const OF_ANY = ["id", "optional", "grow", "if", "drop"];
 const MISSING = { text: "Missing shared part", style: "label" } as Element;
 
-const isFields = (value: unknown): value is Fields =>
+export const isFields = (value: unknown): value is Fields =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 export const isShared = (element: unknown): element is PieceElement =>
   isFields(element) && typeof element.piece === "string";

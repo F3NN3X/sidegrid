@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { type Face, wear } from "../../../engine/theme/fonts.ts";
 import { drawnWith } from "../../../screen/source.ts";
 import { wait } from "../../draw/turns.ts";
@@ -20,7 +20,7 @@ export const lettersOf = (id: string): Letters => ({
 });
 
 /** Words in a font of their own, once it can be seen and is there. Until then, and without one, in the usual one. */
-export function Sample({ of, children, style }: { of?: Letters; children: ReactNode; style?: CSSProperties }) {
+export function Sample({ of, children }: { of?: Letters; children: ReactNode }) {
   const box = useRef<HTMLSpanElement>(null);
   const [isMine, setMine] = useState(false);
   const [family, setFamily] = useState<string>();
@@ -46,7 +46,7 @@ export function Sample({ of, children, style }: { of?: Letters; children: ReactN
     };
   }, [of?.key, isMine]);
   return (
-    <span ref={box} style={{ ...style, fontFamily: family && `${family}, Geist, sans-serif` }}>
+    <span ref={box} style={{ fontFamily: family && `${family}, Geist, sans-serif` }}>
       {children}
     </span>
   );

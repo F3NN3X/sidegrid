@@ -1,4 +1,5 @@
 // What this page asks the app for. Which of it the app does is in desktop/capabilities/rescue.json.
+import type { NotDone } from "../studio/frame/reset-everything.tsx";
 
 /** As desktop/src/rescue.rs tells it. */
 export interface Told {
@@ -20,14 +21,6 @@ export interface Told {
   folder: string;
 }
 
-/** Why something wasn't done, and what the user has to know before it is. */
-export interface No {
-  say: string;
-  left: string[];
-  /** It can have been done, or goes on later, so nobody can say that nothing was changed. */
-  halfway?: boolean;
-}
-
 interface Internals {
   invoke: (command: string, given?: object) => Promise<unknown>;
 }
@@ -36,12 +29,12 @@ const app = (window as { __TAURI_INTERNALS__?: Internals }).__TAURI_INTERNALS__;
 const call = async (command: string, given?: object) => app?.invoke(command, given);
 
 /** Does it, and says why when it isn't done. */
-async function done(command: string, given?: object): Promise<No | undefined> {
+async function done(command: string, given?: object): Promise<NotDone | undefined> {
   try {
     await call(command, given);
     return undefined;
   } catch (no) {
-    const { say, left, halfway } = no as Partial<No>;
+    const { say, left, halfway } = no as Partial<NotDone>;
     if (say === undefined)
       return { say: "The app isn't responding. Close this window and open Sidegrid again.", left: [], halfway: true };
     return { say, left: left ?? [], halfway };
