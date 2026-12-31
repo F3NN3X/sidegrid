@@ -94,6 +94,8 @@ pub(super) struct Open {
     /// Nobody was there the last time, so nothing but time stands in the way of the next.
     is_lost: bool,
     refreshed: Option<Instant>,
+    /// The script reads nothing of it before this while nobody waits. Its own: else one that is read often would keep the others waiting.
+    calm_call: Instant,
     tries: usize,
     refused: Duration,
     quiet: Duration,
@@ -139,6 +141,7 @@ pub(super) fn all(plugin: &Value, kind: &str, now: Instant) -> Vec<Open> {
             is_stale: false,
             is_lost: false,
             refreshed: None,
+            calm_call: now,
             tries: 0,
             refused: REFUSED,
             quiet: QUIET,
@@ -439,7 +442,7 @@ impl Worker {
             !open.works() || open.has_new_names(&self.one) || self.one.has_just_acted();
         match is_waited_for {
             true => self.next_call,
-            false => self.calm_call,
+            false => self.next_call.max(open.calm_call),
         }
     }
 
@@ -491,7 +494,7 @@ impl Worker {
         let took = began.elapsed();
         let now = Instant::now();
         self.next_call = now + (took * REST).max(APART.saturating_sub(took));
-        self.calm_call = self.next_call.max(now + (took * CALM_REST).min(CALM));
+        open.calm_call = now + (took * CALM_REST).min(CALM);
         if self.one.is_over() {
             return Ok(());
         }
@@ -624,8 +627,11 @@ impl Worker {
     /// The PC woke up. The other side let go of what was open long ago, and that isn't always heard here: some would wait for it without an
     /// end. So each is opened again, but for those that wait because of a key or their own mistake.
     pub(super) fn open_again(&mut self, now: Instant) {
+        // A call that it slept through seems to have taken hours, and the next one would wait for four times as long.
+        self.next_call = now;
         for at in 0..self.opens.len() {
             let open = &mut self.opens[at];
+            open.calm_call = now;
             if !open.goes_again() {
                 continue;
             }

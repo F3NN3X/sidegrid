@@ -352,6 +352,37 @@ fn what_a_command_does_is_not_held_up_by_a_slow_script() {
     studio.stops();
 }
 
+/// Two of one plugin to which much comes, with a slow script. One has nothing to show for it, and the other is read all the same.
+#[test]
+fn one_that_brings_nothing_does_not_keep_another_from_being_read() {
+    let made = Made::new("live-two");
+    let at = serve(|_, _, stream| {
+        let mut socket = tungstenite::accept(stream).expect("a websocket");
+        let mut n = 0;
+        while tell(&mut socket, &json!({ "last": n })) {
+            n += 1;
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    });
+    let studio = Studio::start("plugin-live-two", at, "clock");
+    let live = json!({ "kind": "websocket", "path": "api/changes" });
+    let brings = with_live(
+        json!({ "first": { "every": 3600 } }),
+        json!({ "nothing": live, "something": live }),
+        json!({ "last": {} }),
+    );
+    let script = "
+        const slow = () => { const began = Date.now(); while (Date.now() - began < 60); };
+        export const first = () => ({});
+        export const nothing = () => { slow(); return {}; };
+        export const something = ({ messages }) => { slow(); return messages.at(-1); };";
+    let id = begin(&studio, &made, "acme.box", (&brings, script), at);
+    studio.value(&format!("pkg.acme.box.{id}.last"), &|v| {
+        v.as_u64() >= Some(100)
+    });
+    studio.stops();
+}
+
 /// Server-sent events that only say that something is another one: the ask is done again then, and rests else.
 #[test]
 fn an_event_has_an_ask_done_again() {
