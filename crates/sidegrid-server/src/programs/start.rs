@@ -1,6 +1,7 @@
 //! The start of a program: the file itself, with its arguments as a list. No shell reads any of it, nothing is searched for, and nobody
 //! is asked for more rights.
 #![allow(unsafe_code)]
+use crate::pc::wide;
 use std::io;
 use std::mem::{size_of, zeroed};
 use std::path::Path;
@@ -81,10 +82,6 @@ fn line_of(run: &str, with: &[String]) -> Vec<u16> {
         line.push('"');
     }
     wide(&line)
-}
-
-fn wide(text: &str) -> Vec<u16> {
-    text.encode_utf16().chain([0]).collect()
 }
 
 /// Whether Sidegrid itself was raised to administrator: whatever it starts would be too. Where Windows never asks, every program of this

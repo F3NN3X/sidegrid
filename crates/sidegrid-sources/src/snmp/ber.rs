@@ -1,6 +1,6 @@
 //! What an SNMP message is written in: the part of BER that one uses, and the messages of v2c and v3 built of it (RFC 3412, 3414 and 3416).
 //!
-//! Only what a reader needs is here. What can go out is Get, GetNext and GetBulk: there is no Set, so nothing can send one. What comes in is
+//! Only what a reader needs is here. What can go out is Get and GetBulk: there is no Set, so nothing can send one. What comes in is
 //! read strictly, and whatever isn't as it has to be is nothing at all.
 use std::ops::Range;
 
@@ -49,15 +49,13 @@ pub enum Value {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
     Get,
-    GetNext,
     GetBulk,
     Response,
     Report,
 }
 
-const KINDS: [(u8, Kind); 5] = [
+const KINDS: [(u8, Kind); 4] = [
     (0xa0, Kind::Get),
-    (0xa1, Kind::GetNext),
     (0xa2, Kind::Response),
     (0xa5, Kind::GetBulk),
     (0xa8, Kind::Report),

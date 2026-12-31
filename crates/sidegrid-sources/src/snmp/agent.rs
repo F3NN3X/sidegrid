@@ -9,6 +9,18 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
 use tokio::net::UdpSocket;
 
+/// That a question can't be taken, for this reason of RFC 3414.
+fn report(reason: u32) -> Pdu {
+    let name = parsed(&format!("1.3.6.1.6.3.15.1.1.{reason}.0"));
+    Pdu {
+        kind: Kind::Report,
+        id: 0,
+        status: 0,
+        at: 0,
+        binds: Vec::from_iter(name.map(|name| (name, Value::Counter(1)))),
+    }
+}
+
 /// What somebody says to a question in the name of a device.
 pub type Before = fn(&Has, &[u8]) -> Vec<u8>;
 
@@ -204,15 +216,7 @@ impl Has {
             0
         };
         if reason != 0 {
-            let name = parsed(&format!("1.3.6.1.6.3.15.1.1.{reason}.0"));
-            let report = Pdu {
-                kind: Kind::Report,
-                id: 0,
-                status: 0,
-                at: 0,
-                binds: vec![(name?, Value::Counter(1))],
-            };
-            return Some(self.written(id, &report, reason == 2, false));
+            return Some(self.written(id, &report(reason), reason == 2, false));
         }
         let plain = match (message.data, &user.seal) {
             (Data::Open(plain), None) => plain,
@@ -223,15 +227,7 @@ impl Has {
             _ => return None,
         };
         let Some(asked) = ber::read_scoped(&plain) else {
-            let name = parsed("1.3.6.1.6.3.15.1.1.6.0")?;
-            let report = Pdu {
-                kind: Kind::Report,
-                id: 0,
-                status: 0,
-                at: 0,
-                binds: vec![(name, Value::Counter(1))],
-            };
-            return Some(self.written(id, &report, false, false));
+            return Some(self.written(id, &report(6), false, false));
         };
         let answer = self.say(asked);
         Some(self.written(id, &answer, !self.is_unsigned, !self.is_open))
@@ -240,18 +236,7 @@ impl Has {
     /// That it can't take a question, for this reason of RFC 3414. Nobody signed it.
     pub fn refuses(&self, asked: &[u8], reason: u32) -> Vec<u8> {
         let id = ber::read_v3(asked).map_or(0, |message| message.header.id);
-        let name = parsed(&format!("1.3.6.1.6.3.15.1.1.{reason}.0"));
-        let report = Pdu {
-            kind: Kind::Report,
-            id: 0,
-            status: 0,
-            at: 0,
-            binds: name
-                .map(|name| (name, Value::Counter(1)))
-                .into_iter()
-                .collect(),
-        };
-        self.written(id, &report, false, false)
+        self.written(id, &report(reason), false, false)
     }
 
     fn written(&self, id: i32, own: &Pdu, signs: bool, seals: bool) -> Vec<u8> {

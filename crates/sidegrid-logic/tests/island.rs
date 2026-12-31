@@ -90,7 +90,6 @@ fn the_first_rule_that_holds_shows_after_its_seconds() {
     assert_eq!(show.text.template, "Playing {game.name}");
     assert_eq!(show.text.values[0].value, Some(json!("Chess")));
     assert_eq!(show.since, 2 * S);
-    assert!(!out.changed);
 }
 
 #[test]
@@ -209,7 +208,6 @@ fn an_alert_whose_look_is_the_island_comes_first_by_severity_then_by_time() {
     // and when none is left, the island's own rules
     let out = m.look(2 * S, &world, &[]);
     assert_eq!(shows(&out), some("rule", "music"));
-    assert!(out.changed);
 }
 
 #[test]

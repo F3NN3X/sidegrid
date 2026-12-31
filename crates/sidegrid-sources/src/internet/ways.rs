@@ -43,7 +43,6 @@ pub trait Ways: Send + Sync + 'static {
 pub struct Windows;
 
 impl Ways for Windows {
-    #[cfg(windows)]
     fn way(&self, to: Ipv4Addr) -> Option<Way> {
         let (adapter, router) = crate::win::echo::way(to)?;
         let is_vpn = crate::win::echo::is_vpn(adapter);
@@ -54,33 +53,16 @@ impl Ways for Windows {
         })
     }
 
-    #[cfg(windows)]
     fn has_ipv6(&self) -> bool {
         crate::win::echo::has_ipv6()
     }
 
-    #[cfg(not(windows))]
-    fn has_ipv6(&self) -> bool {
-        false
-    }
-
-    #[cfg(not(windows))]
-    fn way(&self, _to: Ipv4Addr) -> Option<Way> {
-        None
-    }
-
-    #[cfg(windows)]
     fn echo(&self, to: Ipv4Addr, hops: u8) -> Asked<Answer> {
         Box::pin(async move {
             let asked = tokio::task::spawn_blocking(move || crate::win::echo::echo(to, hops, WAIT));
             let (from, is_there, ms) = asked.await.ok()??;
             Some(Answer { from, is_there, ms })
         })
-    }
-
-    #[cfg(not(windows))]
-    fn echo(&self, _to: Ipv4Addr, _hops: u8) -> Asked<Answer> {
-        Box::pin(async { None })
     }
 
     fn connect(&self, to: SocketAddr) -> Asked<f64> {

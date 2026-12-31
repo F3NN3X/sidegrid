@@ -1,7 +1,16 @@
 //! The way out against a stand-in server on this PC (the only thing a test may reach), and the rules about addresses.
+use super::service::Ask;
 use super::*;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
+
+pub(super) fn ask<'a>(url: &str, headers: &'a [(&'a str, &'a str)]) -> Ask<'a> {
+    Ask {
+        reach: Reach::Typed,
+        headers,
+        ..Ask::of(Url::parse(url).expect("an address"))
+    }
+}
 
 /// Answers each request with the next of `answers` (a whole response each); the requests it got come back as text.
 pub(super) async fn serve(answers: Vec<String>) -> (Url, Arc<Mutex<Vec<String>>>) {

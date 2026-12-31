@@ -25,8 +25,6 @@ pub struct Answer {
     pub sensors: Vec<Sensor>,
     /// The numbers in the first column of each table, by its key: the frame times of a game. None in one that is empty now.
     pub tables: Vec<(String, Vec<f64>)>,
-    /// Readings that are neither a number nor a text, such as an empty entry.
-    pub skipped: usize,
     /// Readings past the most that are taken.
     pub cut: usize,
     /// What else is worth saying of them.
@@ -73,7 +71,6 @@ pub fn parse(body: &[u8]) -> Result<Answer, String> {
         // A value that is there and is no number makes this one reading empty, and no other.
         let broken = sensor.get("value").is_some_and(|v| !v.is_null());
         if number.is_none() && text.is_none() && !broken {
-            answer.skipped += 1;
             continue;
         }
         if answer.sensors.len() >= MOST {

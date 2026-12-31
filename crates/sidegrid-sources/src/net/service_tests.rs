@@ -1,6 +1,6 @@
 //! A key goes only to the host it is for, whatever that host answers, whatever its name leads to, and whoever says to be it.
 use super::service::{Ask, Sent};
-use super::tests::{reply, serve};
+use super::tests::{ask, reply, serve};
 use super::*;
 use rustls::ServerConfig;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
@@ -17,14 +17,6 @@ const OTHER: (&[u8], &[u8]) = (
     include_bytes!("tests/other.der"),
     include_bytes!("tests/other-key.der"),
 );
-
-fn ask<'a>(url: &str, headers: &'a [(&'a str, &'a str)]) -> Ask<'a> {
-    Ask {
-        reach: Reach::Typed,
-        headers,
-        ..Ask::of(Url::parse(url).expect("an address"))
-    }
-}
 
 #[tokio::test]
 async fn a_key_follows_no_redirect_and_a_command_is_sent_once() {

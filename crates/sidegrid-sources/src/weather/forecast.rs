@@ -103,7 +103,7 @@ impl Place {
         if lat.abs() > 90. || lon.abs() > 180. {
             return None;
         }
-        let met = match c.text("service").or(c.text("provider")).unwrap_or("met") {
+        let met = match c.text("service").unwrap_or("met") {
             "met" => true,
             "open-meteo" => false,
             _ => return None,

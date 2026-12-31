@@ -49,7 +49,6 @@ fn is_held(why: &io::Error) -> bool {
     why.raw_os_error() == Some(SHARING_VIOLATION) || why.kind() == io::ErrorKind::PermissionDenied
 }
 
-#[cfg(windows)]
 fn hold(file: &Path) -> io::Result<File> {
     use std::os::windows::fs::OpenOptionsExt;
     const DELETE_ON_CLOSE: u32 = 0x0400_0000;
@@ -59,14 +58,5 @@ fn hold(file: &Path) -> io::Result<File> {
         .truncate(true)
         .share_mode(0)
         .custom_flags(DELETE_ON_CLOSE)
-        .open(file)
-}
-
-#[cfg(not(windows))]
-fn hold(file: &Path) -> io::Result<File> {
-    OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
         .open(file)
 }

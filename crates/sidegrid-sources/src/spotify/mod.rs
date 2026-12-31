@@ -108,7 +108,7 @@ impl Source for Spotify {
                 let work = async {
                     match &saved {
                         Some(saved) => Card::of(self, ctx, saved).go().await,
-                        None => refuse(ctx).await,
+                        None => ctx.refuse(ADD, std::future::pending()).await,
                     }
                 };
                 while_same(ctx, &["spotify"], std::slice::from_ref(&saved), work).await;
@@ -138,16 +138,6 @@ fn nothing(ctx: &Context) {
     all.extend(more.map(|name| Reading::empty(format!("spotify.{name}"))));
     ctx.publish(all);
     ctx.leave_pictures("spotify", &Default::default());
-}
-
-async fn refuse(ctx: &Context) {
-    let mut beat = every(Duration::from_secs(5));
-    loop {
-        tokio::select! {
-            Some(asked) = ctx.asked() => asked.answer(Err(ADD.into())),
-            _ = beat.tick() => ctx.fresh(),
-        }
-    }
 }
 
 /// Why something isn't there, for whoever looks at it.
@@ -513,7 +503,8 @@ impl<'a> Card<'a> {
             (What::Player, Ok(answer)) => {
                 self.fails = 0;
                 self.read = Some(Instant::now());
-                let note = ends(self.ctx.signed_in(self.api.id), now_ms());
+                let now = jiff::Timestamp::now().as_millisecond();
+                let note = ends(self.ctx.signed_in(self.api.id), now);
                 self.ctx.connection(self.api.id, State::Ok { note });
                 self.ctx.publish(vec![Reading::empty("spotify.says")]);
                 self.show(Now::read(answer.as_ref()));
@@ -1001,10 +992,6 @@ fn through_windows(
         "back" => (Act::Back, playing.or(Some(true))),
         _ => return None,
     })
-}
-
-fn now_ms() -> i64 {
-    jiff::Timestamp::now().as_millisecond()
 }
 
 #[test]

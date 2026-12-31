@@ -100,7 +100,7 @@ async fn the_pcs_own_things_are_published_and_the_programs_only_while_wanted() {
         (&json!(3), &json!(9))
     );
     // Nothing is published that this source does not say it publishes.
-    assert!(values.keys().all(|name| WindowsNames::has(name)));
+    assert!(values.keys().all(|name| NAMES.contains(&name.as_str())));
     // Nobody wants them any more: the list is emptied, and nothing old is left.
     host.set_wanted(false);
     tokio::time::sleep(Duration::from_secs(3)).await;
@@ -110,11 +110,11 @@ async fn the_pcs_own_things_are_published_and_the_programs_only_while_wanted() {
     running.stop().await;
 }
 
-/// A host with the server's two rules: a value that is not published again within 12 s is empty, and `fresh` renews only the names
-/// of the last `publish`. A page listens to the names it was given, whole, or to `programs.*`-like prefixes and `*`.
 /// Each name's last value, and when it was published.
 type Held = BTreeMap<String, (Value, Instant)>;
 
+/// A host with the server's two rules: a value that is not published again within 12 s is empty, and `fresh` renews only the names
+/// of the last `publish`. A page listens to the names it was given, whole, or to `programs.*`-like prefixes and `*`.
 struct Server {
     listens: Vec<&'static str>,
     kept: Mutex<(Held, Vec<String>)>,
@@ -253,12 +253,4 @@ async fn the_program_in_front_is_followed_only_while_wanted_and_a_change_is_said
     assert_eq!(host.values()["programs.front"], json!(null));
     assert!(say(Some("Editor")).is_err(), "it is still followed");
     running.stop().await;
-}
-
-struct WindowsNames;
-
-impl WindowsNames {
-    fn has(name: &str) -> bool {
-        NAMES.contains(&name)
-    }
 }

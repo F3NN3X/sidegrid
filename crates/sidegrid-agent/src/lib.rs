@@ -16,7 +16,6 @@ mod plain;
 pub mod run;
 pub mod shell;
 pub mod signed;
-#[cfg(windows)]
 pub mod win;
 pub mod wrap;
 

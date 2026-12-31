@@ -2,6 +2,9 @@
 //! else does: the names, the folder, the port and where updates come from follow from it, also for the installer and a release
 //! (`tools/release/names.mjs`).
 
+use std::path::{Path, PathBuf};
+use std::{env, fmt::Write, fs};
+
 pub struct Build {
     /// What Windows and the user call it.
     pub name: &'static str,
@@ -25,3 +28,39 @@ pub struct Updates {
 }
 
 include!(concat!(env!("OUT_DIR"), "/app.rs"));
+
+/// Every file in a folder, with its bytes, as a list in a file of the build. For the build scripts of what has pages in itself.
+pub fn write_list(folder: &str, file: &str) {
+    let manifest = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap_or_default());
+    let folder = manifest.join(folder);
+    println!("cargo:rerun-if-changed={}", folder.display());
+    let mut code = String::from("&[\n");
+    list(&folder, "", &mut code);
+    code.push_str("]\n");
+    let out = PathBuf::from(env::var("OUT_DIR").unwrap_or_default()).join(file);
+    if let Err(error) = fs::write(&out, code) {
+        panic!("cannot write {}: {error}", out.display());
+    }
+}
+
+fn list(folder: &Path, name: &str, code: &mut String) {
+    let mut inside: Vec<_> = fs::read_dir(folder)
+        .unwrap_or_else(|e| {
+            panic!(
+                "{}: {e}. Run npm run build before a release build.",
+                folder.display()
+            )
+        })
+        .flatten()
+        .collect();
+    inside.sort_by_key(|e| e.file_name());
+    for entry in inside {
+        let path = entry.path();
+        let name = format!("{name}{}", entry.file_name().to_string_lossy());
+        if path.is_dir() {
+            list(&path, &format!("{name}/"), code);
+        } else {
+            let _ = writeln!(code, "    ({name:?}, include_bytes!({path:?})),");
+        }
+    }
+}

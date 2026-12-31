@@ -134,10 +134,7 @@ async fn keep_running(source: Arc<dyn Source>, context: Arc<Context>) {
             Err(_) => return,
         };
         context.log(&format!("stopped, {}: {}", why.code, why.say));
-        context.state(State::Stopped {
-            code: why.code.to_string(),
-            say: why.say,
-        });
+        context.state(why.into_state());
         if started.elapsed() >= GOOD_RUN {
             ends = 0;
         }

@@ -1,6 +1,6 @@
 //! Windows' own listener of notifications (`UserNotificationListener`). It is asked for its status, and for whether its event can
 //! be registered, and for the list only when the source has been allowed and has apps chosen. It never asks Windows for access.
-use super::media::wait;
+use super::media::{EPOCH_TICKS, wait};
 use crate::notices::{Access, Apps, Listener};
 use crate::reading::Notice;
 use std::sync::Mutex;
@@ -12,8 +12,6 @@ use windows::UI::Notifications::Management::{
 use windows::UI::Notifications::{KnownNotificationBindings, NotificationKinds};
 
 const CALL_LIMIT: Duration = Duration::from_secs(5);
-/// 100 ns ticks from 1601 (a WinRT DateTime) to 1970.
-const EPOCH_TICKS: i64 = 116_444_736_000_000_000;
 
 #[derive(Default)]
 pub struct System {

@@ -1,6 +1,7 @@
 //! What the user sees while everything is copied, and when that doesn't go. Windows' own dialogs: a window of ours keeps things in the very
 //! folder that isn't there yet.
 #![allow(unsafe_code)]
+use crate::registry::wide;
 use std::ffi::c_void;
 use std::ptr::null_mut;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -24,10 +25,6 @@ const FIRST: i32 = 100;
 type Show =
     unsafe extern "system" fn(*const TASKDIALOGCONFIG, *mut i32, *mut i32, *mut BOOL) -> HRESULT;
 type Hears = unsafe extern "system" fn(HWND, u32, WPARAM, LPARAM, isize) -> HRESULT;
-
-fn wide(text: &str) -> Vec<u16> {
-    text.encode_utf16().chain([0]).collect()
-}
 
 struct Dialog<'a> {
     head: &'a str,

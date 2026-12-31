@@ -67,36 +67,39 @@ impl Far {
     }
 }
 
+/// A connection, and Wave Link's side of it.
+fn pair() -> (Connection, Far) {
+    let (to_source, incoming) = mpsc::channel(64);
+    let (outgoing, from_source) = mpsc::channel(64);
+    let connection = Connection {
+        incoming,
+        outgoing,
+        guard: Box::new(()),
+    };
+    let far = Far {
+        to_source,
+        from_source,
+    };
+    (connection, far)
+}
+
+fn begin(connections: Vec<Connection>, wanted: bool) -> (Arc<Recorder>, crate::Running) {
+    let host = Arc::new(Recorder::new());
+    host.set_wanted(wanted);
+    let source = Arc::new(WaveLink::on(Made(Mutex::new(connections))));
+    let running = start(source, host.clone());
+    (host, running)
+}
+
 async fn settle(milliseconds: u64) {
     tokio::time::sleep(Duration::from_millis(milliseconds)).await;
 }
 
 #[tokio::test(start_paused = true)]
 async fn channels_and_mixes_are_read_leveled_and_metered_only_while_wanted() {
-    let (to_source, incoming) = mpsc::channel(64);
-    let (outgoing, from_source) = mpsc::channel(64);
-    let mut far = Far {
-        to_source,
-        from_source,
-    };
-    let connection = Connection {
-        incoming,
-        outgoing,
-        guard: Box::new(()),
-    };
-    let (to_second, incoming) = mpsc::channel(64);
-    let (outgoing, from_second) = mpsc::channel(64);
-    let second = Connection {
-        incoming,
-        outgoing,
-        guard: Box::new(()),
-    };
-    let host = Arc::new(Recorder::new());
-    host.set_wanted(false);
-    let running = start(
-        Arc::new(WaveLink::on(Made(Mutex::new(vec![connection, second])))),
-        host.clone(),
-    );
+    let (connection, mut far) = pair();
+    let (second, mut again) = pair();
+    let (host, running) = begin(vec![connection, second], false);
     far.answer_reads().await;
     settle(300).await;
 
@@ -244,10 +247,6 @@ async fn channels_and_mixes_are_read_leveled_and_metered_only_while_wanted() {
     drop(far);
     settle(100).await;
     assert_eq!(host.values()["wavelink.connected"], json!(false));
-    let mut again = Far {
-        to_source: to_second,
-        from_source: from_second,
-    };
     settle(5100).await;
     again.answer_reads().await;
     settle(100).await;
@@ -262,23 +261,8 @@ async fn channels_and_mixes_are_read_leveled_and_metered_only_while_wanted() {
 /// A microphone that is live must never look muted.
 #[tokio::test(start_paused = true)]
 async fn a_mute_shows_only_once_wave_link_says_so_and_whoever_pressed_hears_how_it_went() {
-    let (to_source, incoming) = mpsc::channel(64);
-    let (outgoing, from_source) = mpsc::channel(64);
-    let mut far = Far {
-        to_source,
-        from_source,
-    };
-    let connection = Connection {
-        incoming,
-        outgoing,
-        guard: Box::new(()),
-    };
-    let host = Arc::new(Recorder::new());
-    host.set_wanted(false);
-    let running = start(
-        Arc::new(WaveLink::on(Made(Mutex::new(vec![connection])))),
-        host.clone(),
-    );
+    let (connection, mut far) = pair();
+    let (host, running) = begin(vec![connection], false);
     far.answer_reads().await;
     settle(100).await;
     let press = |channel: &str| {
@@ -370,22 +354,8 @@ async fn wave_link_not_running_is_ok_and_not_connected() {
 
 #[tokio::test(start_paused = true)]
 async fn an_input_is_what_wave_link_is_asked_for_and_given_back() {
-    let (to_source, incoming) = mpsc::channel(64);
-    let (outgoing, from_source) = mpsc::channel(64);
-    let mut far = Far {
-        to_source,
-        from_source,
-    };
-    let connection = Connection {
-        incoming,
-        outgoing,
-        guard: Box::new(()),
-    };
-    let host = Arc::new(Recorder::new());
-    let running = start(
-        Arc::new(WaveLink::on(Made(Mutex::new(vec![connection])))),
-        host.clone(),
-    );
+    let (connection, mut far) = pair();
+    let (host, running) = begin(vec![connection], true);
     far.answer_reads().await;
     settle(300).await;
     while far.from_source.try_recv().is_ok() {}
@@ -472,23 +442,8 @@ async fn an_input_is_what_wave_link_is_asked_for_and_given_back() {
 /// A solo that came only halfway isn't on, and neither it nor the way back is lost.
 #[tokio::test(start_paused = true)]
 async fn a_solo_that_wave_link_refuses_can_be_asked_for_and_ended_again() {
-    let (to_source, incoming) = mpsc::channel(64);
-    let (outgoing, from_source) = mpsc::channel(64);
-    let mut far = Far {
-        to_source,
-        from_source,
-    };
-    let connection = Connection {
-        incoming,
-        outgoing,
-        guard: Box::new(()),
-    };
-    let host = Arc::new(Recorder::new());
-    host.set_wanted(false);
-    let running = start(
-        Arc::new(WaveLink::on(Made(Mutex::new(vec![connection])))),
-        host.clone(),
-    );
+    let (connection, mut far) = pair();
+    let (host, running) = begin(vec![connection], false);
     // How the two channels are now.
     let reads = async |far: &mut Far, one: Value, two: Value| {
         for _ in 0..3 {
@@ -561,23 +516,8 @@ async fn a_solo_that_wave_link_refuses_can_be_asked_for_and_ended_again() {
 
 #[tokio::test(start_paused = true)]
 async fn a_channel_in_one_mix_is_set_there_and_nowhere_else() {
-    let (to_source, incoming) = mpsc::channel(64);
-    let (outgoing, from_source) = mpsc::channel(64);
-    let mut far = Far {
-        to_source,
-        from_source,
-    };
-    let connection = Connection {
-        incoming,
-        outgoing,
-        guard: Box::new(()),
-    };
-    let host = Arc::new(Recorder::new());
-    host.set_wanted(false);
-    let running = start(
-        Arc::new(WaveLink::on(Made(Mutex::new(vec![connection])))),
-        host.clone(),
-    );
+    let (connection, mut far) = pair();
+    let (host, running) = begin(vec![connection], false);
     far.answer_reads().await;
     settle(300).await;
     // One that Wave Link doesn't list a mix for is not in it, and that is no level of 0.

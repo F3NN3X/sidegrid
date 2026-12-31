@@ -50,7 +50,6 @@ mod twitch;
 pub mod wake;
 mod wavelink;
 mod weather;
-#[cfg(windows)]
 mod win;
 mod words;
 mod youtube;

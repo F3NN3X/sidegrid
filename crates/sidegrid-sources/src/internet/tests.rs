@@ -10,7 +10,6 @@ struct MadeUp {
     way: Mutex<Option<Way>>,
     /// Who answers: the router, a second one at home, the provider, and all behind it by echo and by connecting.
     says: Mutex<[bool; 5]>,
-    has_ipv6: Mutex<bool>,
     asked: Mutex<usize>,
 }
 
@@ -20,7 +19,7 @@ impl Ways for MadeUp {
     }
 
     fn has_ipv6(&self) -> bool {
-        *self.has_ipv6.lock().expect("held")
+        false
     }
 
     fn echo(&self, to: Ipv4Addr, hops: u8) -> Asked<Answer> {
@@ -53,7 +52,6 @@ async fn it_says_where_the_trouble_is_and_asks_nobody_unless_somebody_looks() {
     let made_up = Arc::new(MadeUp {
         way: Mutex::new(Some(way)),
         says: Mutex::new([true; 5]),
-        has_ipv6: Mutex::default(),
         asked: Mutex::default(),
     });
     let host = Arc::new(Recorder::new());

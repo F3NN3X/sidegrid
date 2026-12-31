@@ -163,10 +163,7 @@ fn here(path: &str) -> Option<PathBuf> {
 }
 
 fn is_elsewhere(path: &str) -> bool {
-    #[cfg(windows)]
-    return crate::win::names::remote(path);
-    #[cfg(not(windows))]
-    return path.starts_with("\\\\");
+    crate::win::names::remote(path)
 }
 
 /// A colour of its own for each name, dark enough for white letters.
@@ -249,10 +246,7 @@ impl Places {
                 .map(|root| Self::in_folder(&root))
                 .unwrap_or_default();
         }
-        #[cfg(windows)]
         let steam = crate::win::registry::steam_folder();
-        #[cfg(not(windows))]
-        let steam = None::<String>;
         let data = std::env::var_os("ProgramData").map(PathBuf::from);
         Self {
             steam: steam.and_then(|path| here(&path)),
@@ -275,7 +269,6 @@ impl Places {
         if let Some(root) = &self.xbox {
             return xbox::made_up(root);
         }
-        #[cfg(windows)]
         if self.asks {
             return crate::win::packages::all();
         }

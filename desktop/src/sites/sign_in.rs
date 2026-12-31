@@ -91,10 +91,6 @@ fn found(window: HWND) -> Option<Rc<Window>> {
     OPEN.with(|open| open.try_borrow().ok()?.get(&(window.0 as isize)).cloned())
 }
 
-pub fn is_open() -> bool {
-    OPEN.with(|open| open.try_borrow().is_ok_and(|open| !open.is_empty()))
-}
-
 pub fn is_any_open() -> bool {
     MANY.load(Ordering::Relaxed) > 0
 }
@@ -640,7 +636,7 @@ fn closed(window: HWND) {
     }
     // SAFETY: the line goes with its window, and nobody else has the font.
     let _ = unsafe { DeleteObject(HGDIOBJ::from(gone.font.get())) };
-    if !is_open() {
+    if !is_any_open() {
         view::again();
     }
 }

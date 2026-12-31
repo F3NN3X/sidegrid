@@ -307,20 +307,11 @@ impl Events {
 
 #[cfg(test)]
 mod tests {
-    use super::super::tests::{reply, serve};
+    use super::super::tests::{ask, reply, serve};
     use super::*;
     use crate::net::Reach;
     use std::sync::{Arc, Mutex};
     use tokio::net::TcpListener;
-    use url::Url;
-
-    fn ask<'a>(url: &str, headers: &'a [(&'a str, &'a str)]) -> Ask<'a> {
-        Ask {
-            reach: Reach::Typed,
-            headers,
-            ..Ask::of(Url::parse(url).expect("an address"))
-        }
-    }
 
     /// The client gives a request some seconds. That is for the opening, and what is open stays so.
     #[tokio::test]

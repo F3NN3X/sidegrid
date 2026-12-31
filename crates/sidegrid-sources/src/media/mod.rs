@@ -76,18 +76,7 @@ pub trait Machine: Send + Sync + 'static {
 
 pub struct Media<M: Machine = System>(M, Arc<Beside>);
 
-#[cfg(windows)]
 pub type System = crate::win::media::System;
-/// Where there is no Windows, there is no session.
-#[cfg(not(windows))]
-#[derive(Default)]
-pub struct System;
-#[cfg(not(windows))]
-impl Machine for System {
-    fn open(&self) -> Result<Link, Stop> {
-        Err(Stop::new("unavailable", "There is no media session here."))
-    }
-}
 
 impl Media {
     /// `beside`: for who reads one of the players by itself.

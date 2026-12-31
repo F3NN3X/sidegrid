@@ -88,14 +88,7 @@ async fn run(ctx: &Context) -> Result<(), Stop> {
     let (mut memory, mut pictures) = (Memory::new(), Pictures::default());
     loop {
         let saved = ctx.connections().into_iter().next();
-        let changed = async {
-            loop {
-                ctx.changed().await;
-                if ctx.connections().first() != saved.as_ref() {
-                    break;
-                }
-            }
-        };
+        let changed = ctx.another(saved.as_ref());
         tokio::select! {
             biased;
             () = ctx.stopped() => return Ok(()),

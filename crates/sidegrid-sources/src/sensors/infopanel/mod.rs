@@ -386,7 +386,6 @@ impl Reader {
             };
             // A text that isn't there is no reading: it would be taken for a number that can't be read.
             if !listed.is_number && words.is_none() {
-                answer.skipped += 1;
                 continue;
             }
             // Rust Panel says this of bytes a second. Here it is what it says.

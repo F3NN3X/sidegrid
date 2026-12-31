@@ -1,4 +1,5 @@
 //! The sensor API source against a stand-in that plays a made-up PC, and what the source says when the API goes.
+use super::until;
 use serde_json::json;
 use sidegrid_sources::{Recorder, SensorApi, State, start};
 use std::sync::Arc;
@@ -32,17 +33,6 @@ async fn stand_in(body: &'static str) -> (String, Arc<AtomicUsize>, JoinHandle<(
         }
     });
     (address, requests, task)
-}
-
-/// Waits until `done` is true, and fails the test when it takes too long.
-async fn until(what: &str, done: impl Fn() -> bool) {
-    for _ in 0..250 {
-        if done() {
-            return;
-        }
-        tokio::time::sleep(Duration::from_millis(20)).await;
-    }
-    panic!("{what} did not happen in five seconds");
 }
 
 #[tokio::test]

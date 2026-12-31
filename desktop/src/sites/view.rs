@@ -615,7 +615,7 @@ impl House {
         // One that is only starting is still wanted, and one that failed stays for a while, so that it isn't tried at each look.
         let is_ready = |engine: &Engine| matches!(*engine.made.borrow(), Some(Ok(_)));
         if self.views.is_empty()
-            && !sign_in::is_open()
+            && !sign_in::is_any_open()
             && self.engine.as_ref().is_some_and(is_ready)
         {
             self.engine = None;

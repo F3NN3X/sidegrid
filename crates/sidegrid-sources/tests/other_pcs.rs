@@ -1,4 +1,5 @@
 //! Rust Panel on other PCs, against stand-ins for their gates: what each says stays its own, and so does its key.
+use super::until;
 use serde_json::{Value, json};
 use sidegrid_sources::{
     Connection, OtherPcs, Recorder, Secret, SensorApi, SensorExtra, SensorShare, State, other_pcs,
@@ -90,16 +91,6 @@ impl Pc {
     fn count(&self) -> usize {
         self.asked.lock().expect("held").len()
     }
-}
-
-async fn until(what: &str, done: impl Fn() -> bool) {
-    for _ in 0..500 {
-        if done() {
-            return;
-        }
-        tokio::time::sleep(Duration::from_millis(20)).await;
-    }
-    panic!("{what} did not happen in ten seconds");
 }
 
 fn last(host: &Recorder, id: &str) -> Option<State> {

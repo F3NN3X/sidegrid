@@ -35,7 +35,6 @@ pub struct Show {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Out {
     pub show: Option<Show>,
-    pub changed: bool,
     /// When to be asked again, in milliseconds. None: when a value or an alert changes.
     pub next: Option<u64>,
 }
@@ -69,18 +68,9 @@ pub struct Machine {
     island: Island,
     runs: BTreeMap<String, Run>,
     last: Seen,
-    shown: Option<Show>,
     /// The rule whose seconds were counting at the last look, and when that was.
     counting: Option<String>,
     looked: u64,
-}
-
-fn rank(severity: Severity) -> u8 {
-    match severity.to_string().as_str() {
-        "info" => 0,
-        "warning" => 1,
-        _ => 2,
-    }
 }
 
 fn ms(seconds: f64) -> u64 {
@@ -99,7 +89,6 @@ impl Machine {
             island,
             runs: BTreeMap::new(),
             last: Seen::default(),
-            shown: None,
             counting: None,
             looked: 0,
         }
@@ -181,7 +170,7 @@ impl Machine {
             .collect();
         mine.sort_by_key(|alert| {
             (
-                std::cmp::Reverse(rank(alert.severity)),
+                std::cmp::Reverse(alert.severity),
                 alert.look.seconds <= 0.0,
                 alert.started,
             )
@@ -282,11 +271,8 @@ impl Machine {
         self.last = Seen::of(&self.names(), values);
 
         let show = if off { None } else { first.or(eligible) };
-        let changed = show != self.shown;
-        self.shown = show.clone();
         Out {
             show,
-            changed,
             next: soonest,
         }
     }

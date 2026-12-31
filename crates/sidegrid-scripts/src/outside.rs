@@ -1,4 +1,5 @@
 //! The host's half of a script: has a helper read it, talks to that helper, and ends it when it has had its time.
+use crate::engine::{LARGEST_SOURCE, LONGEST_LINE, MOST_LINES, MOST_NAMES, MOST_READINGS};
 use crate::helper::{ENDED, Helper, Running};
 use crate::wire::{self, clean, trouble_from_wire};
 use crate::{
@@ -9,9 +10,6 @@ use serde_json::{Map, Value as Json, json};
 use std::collections::BTreeMap;
 use std::sync::mpsc::RecvTimeoutError;
 use std::time::{Duration, Instant};
-
-/// A script longer than this is not read.
-pub const LARGEST_SOURCE: usize = 256 * 1024;
 
 /// How often a helper that is late is looked at.
 const AGAIN: Duration = Duration::from_millis(50);
@@ -363,17 +361,17 @@ fn finish(mut done: Json) -> Result<(Outcome, Json), &'static str> {
         return Err("what it keeps");
     }
     let lines = done["log"].as_array().map_or(&[][..], Vec::as_slice);
-    if lines.len() > 200
+    if lines.len() > MOST_LINES
         || lines
             .iter()
-            .any(|l| l.as_str().is_none_or(|l| l.chars().count() > 500))
+            .any(|l| l.as_str().is_none_or(|l| l.chars().count() > LONGEST_LINE))
     {
         return Err("a log");
     }
     let log = lines.iter().filter_map(Json::as_str).map(clean).collect();
     let mut earlier = BTreeMap::new();
     let names = done["earlier"].as_object();
-    if names.is_some_and(|n| n.len() > 50) {
+    if names.is_some_and(|n| n.len() > MOST_NAMES) {
         return Err("readings of too many values");
     }
     for (name, readings) in names.into_iter().flatten() {
@@ -381,7 +379,7 @@ fn finish(mut done: Json) -> Result<(Outcome, Json), &'static str> {
             return Err("a value's name");
         }
         let readings = readings.as_array().map_or(&[][..], Vec::as_slice);
-        if readings.len() > 10_000 {
+        if readings.len() > MOST_READINGS {
             return Err("too many readings");
         }
         let mut pairs = Vec::with_capacity(readings.len());

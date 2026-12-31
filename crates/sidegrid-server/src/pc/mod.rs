@@ -19,6 +19,6 @@ use std::ffi::OsStr;
 use std::os::windows::ffi::OsStrExt;
 
 /// Text as Windows takes it, with a zero at the end.
-fn wide(text: impl AsRef<OsStr>) -> Vec<u16> {
+pub(crate) fn wide(text: impl AsRef<OsStr>) -> Vec<u16> {
     text.as_ref().encode_wide().chain([0]).collect()
 }

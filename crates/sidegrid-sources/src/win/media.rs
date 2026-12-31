@@ -43,7 +43,7 @@ const CALL_LIMIT: Duration = Duration::from_secs(3);
 /// The biggest cover read from the system.
 const COVER_LARGEST: u64 = 4 * 1024 * 1024;
 /// 100 ns ticks from 1601 (a WinRT DateTime) to 1970.
-const EPOCH_TICKS: i64 = 116_444_736_000_000_000;
+pub(super) const EPOCH_TICKS: i64 = 116_444_736_000_000_000;
 
 #[derive(Default)]
 pub struct System;

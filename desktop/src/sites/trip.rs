@@ -80,11 +80,6 @@ impl Trip {
         self.away.get().is_some()
     }
 
-    /// The page may go this way anyway.
-    pub fn goes(&self, way: &Way) {
-        self.takes(way);
-    }
-
     /// Whether it may go this way only because its sign-in is renewed there. Then the card is covered from here on.
     pub fn may(&self, all: &[Service], rules: Option<&Rules>, way: &Way) -> bool {
         let covers = self.covers.borrow();
@@ -110,7 +105,7 @@ impl Trip {
             let since = Instant::now();
             self.away.set(Some(Away { since, id: way.id }));
         }
-        self.takes(way);
+        self.goes(way);
         true
     }
 
@@ -134,7 +129,8 @@ impl Trip {
         }
     }
 
-    fn takes(&self, way: &Way) {
+    /// The page may go this way anyway.
+    pub fn goes(&self, way: &Way) {
         *self.last.borrow_mut() = (way.id, way.to.clone());
         let id = way.id;
         self.away

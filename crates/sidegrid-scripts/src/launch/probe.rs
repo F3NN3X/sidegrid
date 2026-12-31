@@ -279,22 +279,6 @@ pub fn makes_code() -> bool {
     !made.is_null()
 }
 
-/// Whether it gets this much memory as a section, which it can map and fill. It is given back at once.
-pub fn section(bytes: u64) -> bool {
-    // SAFETY: no name and no rules; the handle is closed here.
-    unsafe {
-        own(CreateFileMappingW(
-            null_mut(),
-            null(),
-            PAGE_READWRITE,
-            (bytes >> 32) as u32,
-            bytes as u32,
-            null(),
-        ))
-        .is_ok()
-    }
-}
-
 /// What it has after it has tried to raise its priority: the class of the process, and the thread's place in it.
 pub fn raised_priority() -> (u32, i32) {
     // SAFETY: the pseudo handles of this process and thread.

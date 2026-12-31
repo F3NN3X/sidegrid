@@ -165,23 +165,7 @@ pub trait Machine: Send + Sync + 'static {
     fn settings(&self);
 }
 
-#[cfg(windows)]
 pub type System = crate::win::audio::System;
-/// Where there is no Windows, there is no sound to read.
-#[cfg(not(windows))]
-#[derive(Default)]
-pub struct System;
-#[cfg(not(windows))]
-impl Machine for System {
-    fn open(&self) -> Result<Link, Stop> {
-        Err(Stop::new(
-            "unavailable",
-            "No audio system available. Check Windows sound settings.",
-        ))
-    }
-
-    fn settings(&self) {}
-}
 
 /// This PC's sound. In the program for the browser tests a made-up one, when it is asked for.
 pub fn source() -> std::sync::Arc<dyn Source> {

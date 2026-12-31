@@ -6,7 +6,6 @@ use crate::host::Context;
 use crate::net::near::is_beside;
 use crate::net::{Reach, may_reach, pace};
 use crate::reading::{Asked, NOT_RUNNING, Reading, State, Stop};
-use crate::ticker::every;
 use futures_util::{SinkExt, StreamExt, future::select_ok};
 use serde_json::Value;
 use std::future::Future;
@@ -137,14 +136,7 @@ pub(crate) async fn keep<P: Program>(ctx: &Context, air: &Air) -> Result<(), Sto
             }
             last = Some(saved.clone());
         }
-        let changed = async {
-            loop {
-                ctx.changed().await;
-                if ctx.connections().first() != saved.as_ref() {
-                    break;
-                }
-            }
-        };
+        let changed = ctx.another(saved.as_ref());
         tokio::select! {
             biased;
             () = ctx.stopped() => return Ok(()),
@@ -188,7 +180,6 @@ async fn run<P: Program>(ctx: &Context, air: &Air, saved: Option<&Connection>) {
         ctx.state(State::Ok { note: None });
     };
     nothing();
-    let mut beat = every(Duration::from_secs(5));
     // Drain commands even during the handshake. A delayed toggle could go on air.
     let ready = async {
         let Some(config) = saved else {
@@ -200,15 +191,7 @@ async fn run<P: Program>(ctx: &Context, air: &Air, saved: Option<&Connection>) {
             .await
             .unwrap_or(Err(Fail::Lost))
     };
-    tokio::pin!(ready);
-    let result = loop {
-        tokio::select! {
-            biased;
-            Some(asked) = ctx.asked() => asked.answer(Err(P::WHICH.not_connected().into())),
-            result = &mut ready => break result,
-            _ = beat.tick() => ctx.fresh(),
-        }
-    };
+    let result = ctx.refuse(P::WHICH.not_connected(), ready).await;
     // A wrong password or address is not tried again until the connection changes; a lost one is, later.
     let mut stays = false;
     let mut retry = RETRY;
@@ -272,14 +255,7 @@ async fn run<P: Program>(ctx: &Context, air: &Air, saved: Option<&Connection>) {
             tokio::time::sleep(retry).await;
         }
     };
-    tokio::pin!(wait);
-    loop {
-        tokio::select! {
-            Some(asked) = ctx.asked() => asked.answer(Err(P::WHICH.not_connected().into())),
-            _ = beat.tick() => ctx.fresh(),
-            _ = &mut wait => return,
-        }
-    }
+    ctx.refuse(P::WHICH.not_connected(), wait).await;
 }
 
 /// The address to open: a saved one is `http://`, which is taken as `ws://`; `ws://` is allowed too.

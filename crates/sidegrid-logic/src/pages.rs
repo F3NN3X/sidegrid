@@ -61,7 +61,6 @@ pub struct State {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Out {
     pub state: State,
-    pub changed: bool,
     /// When to be asked again, in milliseconds: when a rule has held long enough, or the wait is over. None: when a value changes.
     pub next: Option<u64>,
 }
@@ -182,7 +181,7 @@ impl Pages {
         self.state.wait_until.is_some_and(|until| until > now)
     }
 
-    fn out(&self, before: &State, now: u64) -> Out {
+    fn out(&self, now: u64) -> Out {
         let mut next = None;
         if !self.state.locked {
             let mut soonest = |at: u64| {
@@ -200,7 +199,6 @@ impl Pages {
             }
         }
         Out {
-            changed: self.state != *before,
             state: self.state.clone(),
             next,
         }
@@ -220,7 +218,6 @@ impl Pages {
     /// The screen was changed or replaced while it runs. A page that is gone becomes the first page, and a rule keeps the time it has
     /// held when its `when` is the same.
     pub fn replace(&mut self, setup: Setup, now: u64) -> Out {
-        let before = self.state.clone();
         self.setup = setup;
         self.keep_held();
         let pages = std::mem::take(&mut self.open);
@@ -264,7 +261,7 @@ impl Pages {
         {
             self.before_rule = None;
         }
-        self.out(&before, now)
+        self.out(now)
     }
 
     /// The page of the rules and the finger, and why: the one that lies under the alerts that have the page, while there are any.
@@ -306,7 +303,6 @@ impl Pages {
 
     /// One look at the values: the rules that hold are timed, and the winner puts its page on the display.
     pub fn look(&mut self, now: u64, values: &dyn Values) -> Out {
-        let before = self.state.clone();
         let mut held = std::mem::take(&mut self.held);
         for rule in self.rules() {
             if holds(&rule.when, values, Some(&self.last as &dyn Values)) {
@@ -328,7 +324,7 @@ impl Pages {
             self.state.wait_until = None;
         }
         if self.state.locked || self.wait(now) {
-            return self.out(&before, now);
+            return self.out(now);
         }
         let winner = self
             .rules()
@@ -369,25 +365,23 @@ impl Pages {
                 }
             }
         }
-        self.out(&before, now)
+        self.out(now)
     }
 
     /// A touch: the rules wait, each touch anew, and an alert's page is not given back.
     pub fn touch(&mut self, now: u64) -> Out {
-        let before = self.state.clone();
         if self.setup.fixed.is_none() {
             self.state.wait_until = Some(now + self.rest_ms());
             self.drop_alerts();
         }
-        self.out(&before, now)
+        self.out(now)
     }
 
     /// A page chosen by hand, by a finger (`Why::Touch`) or a key (`Why::Key`). Nothing happens on a page that is locked, fixed, or not
     /// in the screen.
     pub fn choose(&mut self, now: u64, page: &str, why: Why) -> Out {
-        let before = self.state.clone();
         if self.state.locked || self.setup.fixed.is_some() || !self.has(page) {
-            return self.out(&before, now);
+            return self.out(now);
         }
         self.drop_alerts();
         self.state.page = page.to_string();
@@ -398,19 +392,13 @@ impl Pages {
         };
         self.before_rule = None;
         self.applied = None;
-        self.touch(now);
-        self.out(&before, now)
+        self.touch(now)
     }
 
     /// A tap on the mark: the rules don't wait any more, and what holds now takes over.
     pub fn end_wait(&mut self, now: u64, values: &dyn Values) -> Out {
-        let before = self.state.clone();
         self.state.wait_until = None;
-        let out = self.look(now, values);
-        Out {
-            changed: self.state != before,
-            ..out
-        }
+        self.look(now, values)
     }
 
     /// The page that is locked: under an alert's, when one has the page.
@@ -429,17 +417,15 @@ impl Pages {
 
     /// The page stays as it is, over the rules and over a finger, until it is undone. Only an alert's `go` is stronger.
     pub fn lock(&mut self, now: u64, on: bool) -> Out {
-        let before = self.state.clone();
         self.state.locked = on;
-        self.out(&before, now)
+        self.out(now)
     }
 
     /// An alert with a `go` came: its page goes on top of the alerts that have the page, with `back` or not. The last one that is
     /// still open is shown, and while one is open the rules change only what lies under it.
     pub fn alert_go(&mut self, now: u64, alert: &str, page: &str, back: bool) -> Out {
-        let before = self.state.clone();
         if self.setup.fixed.is_some() || !self.has(page) {
-            return self.out(&before, now);
+            return self.out(now);
         }
         if self.under.is_none() {
             self.under = Some((self.state.page.clone(), self.state.why.clone()));
@@ -452,15 +438,14 @@ impl Pages {
         });
         self.state.page = page.to_string();
         self.state.why = Why::Alert;
-        self.out(&before, now)
+        self.out(now)
     }
 
     /// An alert is over, or has been seen, in any order. When the last one is over: with `back` what lay under it comes; without, its
     /// page stays, as if a key had chosen it, the rules don't wait, and the page before a rule is forgotten.
     pub fn alert_over(&mut self, now: u64, alert: &str) -> Out {
-        let before = self.state.clone();
         let Some(at) = self.open.iter().position(|open| open.alert == alert) else {
-            return self.out(&before, now);
+            return self.out(now);
         };
         let gone = self.open.remove(at);
         if let Some(top) = self.open.last() {
@@ -474,6 +459,6 @@ impl Pages {
             self.before_rule = None;
             self.released = self.applied.is_some();
         }
-        self.out(&before, now)
+        self.out(now)
     }
 }
