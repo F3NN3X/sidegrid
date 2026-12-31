@@ -1541,3 +1541,13 @@ fn a_site_goes_on_while_the_display_shows_another_screen_for_a_moment() {
     now.set(now.get() + UNSEEN / 2);
     assert_eq!(off(&mut life, b, Some(&allowed)), Some(Why::Screen));
 }
+
+#[test]
+fn a_second_press_keeps_the_page_that_is_open_and_one_that_never_comes_is_given_up() {
+    let soon = Duration::from_secs(2);
+    assert_eq!(loads(Is::There, soon), Some(Loads::Page));
+    assert_eq!(loads(Is::Waits, soon), None);
+    assert_eq!(loads(Is::Waits, STUCK), Some(Loads::Address));
+    assert_eq!(loads(Is::Silent, soon), Some(Loads::Address));
+    assert_eq!(loads(Is::Elsewhere, soon), Some(Loads::Address));
+}

@@ -630,6 +630,12 @@ mod tests {
     }
 
     #[test]
+    fn a_player_that_is_paused_already_is_as_it_was_wanted() {
+        let is = |is_to| (0..6).filter(|s| is_so(is_to, *s)).collect::<Vec<_>>();
+        assert_eq!((is(true), is(false)), (vec![4], vec![3, 5]));
+    }
+
+    #[test]
     fn what_was_read_of_a_player_goes_with_it_and_doesnt_stay_for_ever() {
         let start = Instant::now();
         let at = |seconds| start + Duration::from_secs(seconds);
