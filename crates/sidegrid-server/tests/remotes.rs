@@ -6,7 +6,7 @@ use sidegrid_formats::types;
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpStream;
 use std::time::{Duration, Instant};
-use support::{Page, Server, code, told};
+use support::{Page, Server, answered, put, told};
 
 const LIVE: &str = "/api/control/live";
 /// What nobody but the displays and the studio may read.
@@ -16,12 +16,6 @@ const PRIVATE: [&str; 4] = [
     "media.cover",
     "calendar.next",
 ];
-
-fn put(server: &Server, path: &str, doc: &Value) {
-    let new = [("If-None-Match", "*")];
-    let done = server.as_app("PUT", path, &new, doc.to_string().as_bytes());
-    assert_eq!(done.status, 201, "{}", String::from_utf8_lossy(&done.body));
-}
 
 fn screen() -> Value {
     let card = json!({ "id": "a", "widget": "sidegrid/value", "at": [0, 0, 1, 1], "settings": { "value": "calendar.next" } });
@@ -39,11 +33,8 @@ fn screen() -> Value {
 
 /// Lets a remote in by this name, and gives what it shows as its key.
 fn let_in(server: &Server, title: &str) -> String {
-    let (typed, secret) = server.wait();
-    let done = server.let_in("remotes", &typed, &json!({ "title": title }));
-    assert_eq!(done.status, 201);
-    let key = told(&server.fetch(&secret))["key"].clone();
-    format!("Bearer {}", key.as_str().expect("a key"))
+    let key = server.pair_with("remotes", &json!({ "title": title }));
+    format!("Bearer {key}")
 }
 
 fn change(server: &Server, key: &str, body: &Value) -> (u16, String) {
@@ -54,12 +45,7 @@ fn change(server: &Server, key: &str, body: &Value) -> (u16, String) {
         &headers,
         body.to_string().as_bytes(),
     );
-    let why = if done.status < 400 {
-        String::new()
-    } else {
-        code(&done)
-    };
-    (done.status, why)
+    answered(&done)
 }
 
 /// A live connection of a remote.

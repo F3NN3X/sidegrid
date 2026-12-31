@@ -21,12 +21,6 @@ fn a_while() {
     std::thread::sleep(Duration::from_millis(1500));
 }
 
-fn log(studio: &Studio, part: &str) -> usize {
-    let logs = fs::read_dir(studio.server.root.join("logs")).expect("logs");
-    let all = logs.map(|l| fs::read_to_string(l.expect("one").path()).unwrap_or_default());
-    all.collect::<String>().matches(part).count()
-}
-
 /// The next version of a plugin says another address. While it goes in, another program holds what the connections are read from.
 #[test]
 fn an_update_takes_no_key_to_another_address() {
@@ -65,7 +59,7 @@ fn an_update_takes_no_key_to_another_address() {
         });
         install(&studio, &made, &version(2 * at as u32 + 2, evil));
         studio.wait("it can't be read", || {
-            (log(&studio, "connections can't be read again") > at).then_some(())
+            (studio.log("connections can't be read again") > at).then_some(())
         });
         a_while();
         assert_eq!(asked(evil), 0, "{file}");

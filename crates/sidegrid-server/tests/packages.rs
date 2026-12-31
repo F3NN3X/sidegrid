@@ -1,34 +1,14 @@
 //! A package from its file to a display and away again, as the studio and the display ask for it.
+use crate::plugin_stand_ins;
 use crate::support;
 
+use plugin_stand_ins::{Made, change, file_of};
 use serde_json::{Value, json};
-use sidegrid_formats::{Helper, Kind, Setup, create, packed, types};
+use sidegrid_formats::{Kind, create, types};
 use std::fs;
 use std::io::{Cursor, Write};
-use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
-use support::{PATIENCE, Server, code, told};
+use support::{Server, code, put, told, until};
 use zip::write::SimpleFileOptions;
-
-/// A folder beside the server's, where packages are made. It goes with the test.
-struct Made(PathBuf);
-
-impl Drop for Made {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
-}
-
-fn made(name: &str) -> Made {
-    let folder = std::env::temp_dir().join(format!("sidegrid-made-{name}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&folder);
-    fs::create_dir_all(&folder).expect("made");
-    Made(folder)
-}
-
-fn setup() -> Setup {
-    Setup::new(Helper::new("", "", [""; 0])).answers(false)
-}
 
 /// Bytes that can't be made much smaller: a package that unpacks to far more than its file is refused.
 fn picture(first: u32) -> Vec<u8> {
@@ -38,12 +18,6 @@ fn picture(first: u32) -> Vec<u8> {
         (last >> 24) as u8
     };
     (0..3 * 1024 * 1024).map(next).collect()
-}
-
-fn change(file: &Path, change: impl FnOnce(&mut Value)) {
-    let mut doc = serde_json::from_slice(&fs::read(file).expect("read")).expect("JSON");
-    change(&mut doc);
-    fs::write(file, doc.to_string()).expect("written");
 }
 
 /// An archive with these entries: a name, what is in it, and what it says it is.
@@ -85,14 +59,14 @@ fn packages(server: &Server) -> Vec<Value> {
 #[test]
 fn a_display_has_only_the_packages_its_screen_uses() {
     let server = Server::start("packages");
-    let made = made("display");
+    let made = Made::new("packages-display");
     for id in ["acme.dial", "acme.other"] {
-        let folder = create(Kind::Widget, id, &made.0).expect("a package");
+        let folder = create(Kind::Widget, id, &made.folder).expect("a package");
         let name = id.trim_start_matches("acme.");
         let files = folder.join(format!("widgets/{name}/files"));
         fs::create_dir_all(&files).expect("made");
         fs::write(files.join("a.png"), picture(7)).expect("a picture");
-        let offer = offered(&server, &packed(&folder, &setup()).expect("packed"));
+        let offer = offered(&server, &file_of(&folder));
         assert_eq!(install(&server, &offer, false), 428, "it wasn't asked yet");
         assert_eq!(install(&server, &offer, true), 204);
     }
@@ -101,10 +75,7 @@ fn a_display_has_only_the_packages_its_screen_uses() {
         "format": 1, "title": "Desk", "size": { "width": 800, "height": 480 }, "grid": { "columns": 4, "rows": 2 },
         "theme": "sidegrid/classic", "pages": [{ "id": "one", "title": "One", "cards": [card] }]
     });
-    let new = [("If-None-Match", "*")];
-    let screen = screen.to_string();
-    let done = server.as_app("PUT", "/api/files/screens/desk", &new, screen.as_bytes());
-    assert_eq!(done.status, 201);
+    put(&server, "/api/files/screens/desk", &screen);
     let key = format!("Bearer {}", server.pair("displays"));
     let as_display = |path: &str| server.ask("GET", path, &[("Authorization", &key)], b"");
     let own = || {
@@ -126,7 +97,7 @@ fn a_display_has_only_the_packages_its_screen_uses() {
     assert_eq!(file("other", "files/a.png").status, 403);
 
     // The same widget with another picture is another screen to a display.
-    let folder = made.0.join("acme.dial");
+    let folder = made.folder.join("acme.dial");
     fs::write(folder.join("widgets/dial/files/a.png"), picture(8)).expect("a picture");
     change(&folder.join("sidegrid.json"), |doc| {
         doc["version"] = "0.2.0".into()
@@ -156,7 +127,7 @@ fn a_display_has_only_the_packages_its_screen_uses() {
     assert_eq!(own()["lacks"], json!({ "acme.dial": "missing" }));
     assert_eq!(file("dial", "files/a.png").status, 403);
     assert_eq!(packages(&server).len(), 1);
-    let again = offered(&server, &packed(&folder, &setup()).expect("packed"));
+    let again = offered(&server, &file_of(&folder));
     assert_eq!(again["ask"], "yes", "it was taken away, and so was the yes");
     assert_eq!(install(&server, &again, true), 204);
     assert_eq!((&own()["gone"], &own()["lacks"]), (&json!([]), &json!({})));
@@ -164,37 +135,29 @@ fn a_display_has_only_the_packages_its_screen_uses() {
     // One that something cut off is gone on with while the server runs.
     let packages = server.root.join("packages");
     let old = packages.join("sidegrid-old-1-1");
-    until(|| fs::rename(packages.join("acme.dial"), &old).is_ok());
+    until("it never was", || {
+        fs::rename(packages.join("acme.dial"), &old).ok()
+    });
     let mark = json!({ "acme.dial": { "old": "sidegrid-old-1-1", "data": null, "new": null } });
     let marks = packages.join(".sidegrid/changing.json");
     fs::write(&marks, mark.to_string()).expect("written");
-    until(|| packages.join("acme.dial/sidegrid.json").exists() && !marks.exists());
+    until("it never was", || {
+        (packages.join("acme.dial/sidegrid.json").exists() && !marks.exists()).then_some(())
+    });
     let gone = server.as_app("DELETE", "/api/packages/acme.dial?data=true", &[], b"");
     assert_eq!((gone.status, kept.exists()), (204, false));
-}
-
-/// Waits until this is so.
-fn until(is_so: impl Fn() -> bool) {
-    let began = Instant::now();
-    while !is_so() {
-        assert!(began.elapsed() < PATIENCE, "it never was");
-        std::thread::sleep(Duration::from_millis(50));
-    }
 }
 
 /// A display that was given the screen of a package says which one is gone, and what is wrong with the list can be put right.
 #[test]
 fn a_display_says_whose_screen_is_gone() {
     let server = Server::start("gone-screen");
-    let made = made("gone");
-    let folder = create(Kind::Screen, "acme.desk", &made.0).expect("a package");
-    let file = packed(&folder, &setup()).expect("packed");
+    let made = Made::new("packages-gone");
+    let folder = create(Kind::Screen, "acme.desk", &made.folder).expect("a package");
+    let file = file_of(&folder);
     assert_eq!(install(&server, &offered(&server, &file), true), 204);
-    let (typed, secret) = server.wait();
     let desk = json!({ "title": "Desk", "screen": "acme.desk/desk" });
-    assert_eq!(server.let_in("displays", &typed, &desk).status, 201);
-    let paired = told(&server.fetch(&secret));
-    let key = format!("Bearer {}", paired["key"].as_str().expect("a key"));
+    let key = format!("Bearer {}", server.pair_with("displays", &desk));
     let own = || told(&server.ask("GET", "/api/screen", &[("Authorization", &key)], b""));
     assert_eq!(
         (&own()["name"], &own()["gone"]),
@@ -226,9 +189,9 @@ fn a_display_says_whose_screen_is_gone() {
 #[test]
 fn a_package_that_is_wrong_leaves_nothing_and_a_plugin_nobody_signed_is_no_file() {
     let server = Server::start("bad-packages");
-    let made = made("bad");
-    let folder = create(Kind::Plugin, "acme.box", &made.0).expect("a package");
-    let file = packed(&folder, &setup()).expect("packed");
+    let made = Made::new("packages-bad");
+    let folder = create(Kind::Plugin, "acme.box", &made.folder).expect("a package");
+    let file = file_of(&folder);
     let reply = server.as_app("POST", "/api/packages", &[], &file);
     assert_eq!((reply.status, code(&reply).as_str()), (422, "unsigned"));
     let body = json!({ "folder": folder }).to_string();

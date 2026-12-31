@@ -5,13 +5,12 @@ use crate::studio;
 use crate::support;
 use crate::themely;
 
-use plugin_stand_ins::{Made, Reply, StandIn, file_of, no, plugin, yes};
+use plugin_stand_ins::{Made, Reply, StandIn, change, file_of, no, plugin, yes};
 use serde_json::{Value, json};
 use sidegrid_formats::signed::SIGNED;
 use sidegrid_formats::{Kind, create, types};
 use sidegrid_server::client;
 use std::fs;
-use std::path::Path;
 use std::sync::{Arc, Mutex};
 use studio::{Studio, which, with};
 use themely::{ROOT, Themely, whole};
@@ -20,12 +19,6 @@ const UPDATES: &str = "/api/market-updates";
 const NOTE: &str = "acme.note";
 const WALL: &str = "acme.wall";
 const BOX: &str = "acme.box";
-
-fn change(file: &Path, change: impl FnOnce(&mut Value)) {
-    let mut doc = serde_json::from_slice(&fs::read(file).expect("read")).expect("JSON");
-    change(&mut doc);
-    fs::write(file, doc.to_string()).expect("written");
-}
 
 /// A widget, a screen that needs it, and a plugin.
 fn packages(made: &Made) -> [std::path::PathBuf; 3] {

@@ -1,6 +1,7 @@
 //! Signing in over Discord's pipe, and what is read then. With stand-ins for the pipe and for Discord's website: nothing here looks for a
 //! real Discord, and nothing leaves this PC.
 #![cfg(windows)]
+use crate::games::screen_with;
 use crate::services;
 use crate::studio;
 use crate::support;
@@ -148,15 +149,7 @@ fn tokens_that_come_after_it_was_removed_are_taken_back_with_its_client() {
     let more = [("SIDEGRID_DISCORD_PIPE", place.as_str())];
     let studio = Studio::with("discord-gone", accounts.at, "discord,obs,meld", &more);
     let wait = |what: &str, is_so: &dyn Fn(&[String]) -> bool| {
-        let until = std::time::Instant::now() + std::time::Duration::from_secs(10);
-        while !is_so(&accounts.state().asked) {
-            assert!(
-                std::time::Instant::now() < until,
-                "{what}: {:?}",
-                accounts.state().asked
-            );
-            std::thread::sleep(std::time::Duration::from_millis(20));
-        }
+        studio.wait(what, || is_so(&accounts.state().asked).then_some(()));
     };
     accounts.state().slow = std::time::Duration::from_millis(1500);
     let id = studio.add(&json!({ "for": "discord", "fields": { "client": CLIENT } }));
@@ -174,23 +167,6 @@ fn tokens_that_come_after_it_was_removed_are_taken_back_with_its_client() {
         let mut all = asked.iter().filter(revoked);
         all.any(|one| one.contains(CLIENT) && one.contains("dc-"))
     });
-}
-
-/// A display with these on it, and the key it has.
-fn display(server: &Server, name: &str, cards: &Value) -> String {
-    let doc = json!({
-        "format": 1, "title": name, "size": { "width": 800, "height": 480 }, "grid": { "columns": 4, "rows": 2 },
-        "theme": "sidegrid/classic", "pages": [{ "id": "one", "title": "One", "cards": cards }]
-    });
-    let path = format!("/api/files/screens/{name}");
-    let new = [("If-None-Match", "*")];
-    let done = server.as_app("PUT", &path, &new, doc.to_string().as_bytes());
-    assert_eq!(done.status, 201, "{}", String::from_utf8_lossy(&done.body));
-    let (typed, secret) = server.wait();
-    let more = json!({ "title": name, "screen": format!("mine/{name}") });
-    assert_eq!(server.let_in("displays", &typed, &more).status, 201);
-    let paired = told(&server.fetch(&secret));
-    format!("Bearer {}", paired["key"].as_str().expect("a key"))
 }
 
 #[test]
@@ -237,8 +213,8 @@ fn no_package_gets_the_call_and_the_widget_of_sidegrid_does() {
             .ask("GET", &path, &[("Authorization", key)], b"")
             .status
     };
-    let typed = display(&server, "typed", &json!([theirs("discord.channel")]));
-    let other = display(&server, "other", &json!([theirs("cpu.temp"), call]));
+    let typed = screen_with(&server, "typed", &json!([theirs("discord.channel")]));
+    let other = screen_with(&server, "other", &json!([theirs("cpu.temp"), call]));
     assert_eq!(
         (asks(&typed, "discord.channel"), asks(&other, "cpu.temp")),
         (403, 200)

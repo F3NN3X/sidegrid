@@ -99,7 +99,7 @@ impl StandIn {
 }
 
 /// All of what was asked, with what came along.
-fn whole(stream: &mut TcpStream) -> (String, Vec<u8>) {
+pub(crate) fn whole(stream: &mut TcpStream) -> (String, Vec<u8>) {
     let (mut all, mut buffer) = (Vec::new(), [0u8; 4096]);
     loop {
         let read = stream.read(&mut buffer).unwrap_or(0);
@@ -191,6 +191,13 @@ impl Drop for Made {
             }
         }
     }
+}
+
+/// Writes a change into a JSON file.
+pub fn change(file: &Path, change: impl FnOnce(&mut Value)) {
+    let mut doc = serde_json::from_slice(&fs::read(file).expect("read")).expect("JSON");
+    change(&mut doc);
+    fs::write(file, doc.to_string()).expect("written");
 }
 
 /// A folder as the file of its package.

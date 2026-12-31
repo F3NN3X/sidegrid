@@ -9,7 +9,7 @@ use std::io::{BufRead, BufReader, Write};
 use std::net::TcpStream;
 use std::path::PathBuf;
 use std::time::Duration;
-use support::{Server, code, command, told};
+use support::{Server, code, command, put, told};
 
 const PORT: &str = "PCIROOT(0)-4.2";
 
@@ -82,9 +82,7 @@ fn with_one(name: &str) -> (Folder, Server) {
 
 fn set(server: &Server, panel: &Value) {
     let path = "/api/files/displays";
-    let now = server.as_app("GET", path, &[], b"");
-    let version = now.header("etag").expect("a version").to_string();
-    let mut doc = told(&now);
+    let mut doc = told(&server.as_app("GET", path, &[], b""));
     for display in doc["displays"].as_array_mut().expect("displays") {
         if display["id"] == "desk" {
             let display = display.as_object_mut().expect("a display");
@@ -94,13 +92,7 @@ fn set(server: &Server, panel: &Value) {
             }
         }
     }
-    let done = server.as_app(
-        "PUT",
-        path,
-        &[("If-Match", &version)],
-        doc.to_string().as_bytes(),
-    );
-    assert_eq!(done.status, 200, "{}", String::from_utf8_lossy(&done.body));
+    put(server, path, &doc);
 }
 
 #[test]

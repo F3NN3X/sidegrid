@@ -1,9 +1,10 @@
 //! In the place of Twitch, Google, Steam, Discord and Spotify, all at one address on this PC. Each refresh token works once, and each access token until the
 //! next one is given out.
 #![allow(dead_code)]
+use super::plugin_stand_ins::whole;
 use serde_json::{Value, json};
 use std::collections::HashMap;
-use std::io::{Read, Write};
+use std::io::Write;
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -335,28 +336,9 @@ impl Accounts {
         {
             return self.talk(stream);
         }
-        let mut all = Vec::new();
-        let (head, body) = loop {
-            let mut buffer = [0u8; 4096];
-            let read = stream.read(&mut buffer).unwrap_or(0);
-            all.extend(&buffer[..read]);
-            let text = String::from_utf8_lossy(&all).to_string();
-            let whole = text.split_once("\r\n\r\n").filter(|(head, body)| {
-                let line = head.lines().find_map(|l| {
-                    Some(
-                        l.to_lowercase()
-                            .strip_prefix("content-length:")?
-                            .trim()
-                            .to_string(),
-                    )
-                });
-                body.len() >= line.and_then(|l| l.parse().ok()).unwrap_or(0)
-            });
-            match whole {
-                Some((head, body)) => break (head.to_string(), body.to_string()),
-                None if read == 0 => return,
-                None => {}
-            }
+        let (all, _) = whole(&mut stream);
+        let Some((head, body)) = all.split_once("\r\n\r\n") else {
+            return;
         };
         let target = head.split(' ').nth(1).unwrap_or_default();
         let (path, query) = target.split_once('?').unwrap_or((target, ""));
@@ -364,7 +346,7 @@ impl Accounts {
             let (name, value) = line.split_once(": ")?;
             name.eq_ignore_ascii_case("authorization").then_some(value)
         });
-        let form = fields(&body);
+        let form = fields(body);
         let mut state = self.state();
         state.asked.push(format!("{target} {body}"));
         let is_slow = !state.slow_at.is_empty() && path.contains(state.slow_at);

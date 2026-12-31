@@ -245,16 +245,11 @@ fn no_old_script_goes_on_and_no_key_is_left_for_another_author() {
     studio.value(&of("only-1"), &|v| *v == 1);
     // It said what it dropped, once each, and never what that was.
     studio.value(&of("version"), &Value::is_null);
-    let log = |part: &str| {
-        let logs = std::fs::read_dir(studio.server.root.join("logs")).expect("logs");
-        let all = logs.map(|l| std::fs::read_to_string(l.expect("one").path()).unwrap_or_default());
-        all.collect::<String>().matches(part).count()
-    };
     studio.value(&of("count"), &|v| v.as_u64() >= Some(3));
     assert_eq!(
         (
-            log("version is dropped"),
-            log("plugin.json doesn't declare it")
+            studio.log("version is dropped"),
+            studio.log("plugin.json doesn't declare it")
         ),
         (1, 1)
     );

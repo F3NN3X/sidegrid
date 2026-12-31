@@ -86,11 +86,8 @@ fn only_a_picture_that_a_screen_names_is_fetched_and_the_last_good_one_stays() {
         assert_eq!(status, 422, "{wrong}: {said}");
     }
 
-    let (code, secret) = studio.server.wait();
     let more = json!({ "title": "Desk", "screen": "mine/desk" });
-    assert_eq!(studio.server.let_in("displays", &code, &more).status, 201);
-    let paired = support::told(&studio.server.fetch(&secret));
-    let key = format!("Bearer {}", paired["key"].as_str().expect("a key"));
+    let key = format!("Bearer {}", studio.server.pair_with("displays", &more));
     let get = |address: &str| {
         studio
             .server

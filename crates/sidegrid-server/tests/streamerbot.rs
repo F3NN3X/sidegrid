@@ -4,8 +4,7 @@ use crate::support;
 use serde_json::{Value, json};
 use std::net::{SocketAddr, TcpListener};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
-use support::{PATIENCE, Page, Server, code, command, told};
+use support::{Page, Server, answered, command, put, told, until};
 use tokio_tungstenite::tungstenite::{Message, accept};
 
 const WAVE: &str = "47da7c2c-1b7e-4ee7-9bbf-306bf18ff1b8";
@@ -63,15 +62,10 @@ fn an_action_is_run_from_its_own_card_alone_and_nobody_is_told_of_the_others() {
         "{}",
         String::from_utf8_lossy(&added.body)
     );
-    let began = Instant::now();
-    loop {
+    until("the actions are listed", || {
         let now = server.as_app("GET", "/api/values/now?names=streamerbot.actions", &[], b"");
-        if told(&now)["set"]["streamerbot.actions"][2]["id"] == WAVE {
-            break;
-        }
-        assert!(began.elapsed() < PATIENCE, "the actions are listed");
-        std::thread::sleep(Duration::from_millis(50));
-    }
+        (told(&now)["set"]["streamerbot.actions"][2]["id"] == WAVE).then_some(())
+    });
 
     let card = |id: &str, at: u32, actions: Value| json!({ "id": id, "widget": "sidegrid/streamer-bot", "at": [at, 0, 2, 2], "settings": { "actions": actions } });
     let screen = json!({
@@ -79,30 +73,18 @@ fn an_action_is_run_from_its_own_card_alone_and_nobody_is_told_of_the_others() {
         "theme": "sidegrid/classic",
         "pages": [{ "id": "one", "title": "One", "cards": [card("a", 0, json!([WAVE])), card("b", 2, json!([RAID]))] }]
     });
-    let new = [("If-None-Match", "*")];
-    let path = "/api/files/screens/desk";
-    let done = server.as_app("PUT", path, &new, screen.to_string().as_bytes());
-    assert_eq!(done.status, 201, "{}", String::from_utf8_lossy(&done.body));
-    let (typed, secret) = server.wait();
+    put(&server, "/api/files/screens/desk", &screen);
     let more = json!({ "title": "Desk", "screen": "mine/desk" });
-    assert_eq!(server.let_in("displays", &typed, &more).status, 201);
-    let key = told(&server.fetch(&secret));
-    let key = format!("Bearer {}", key["key"].as_str().expect("a key"));
+    let key = format!("Bearer {}", server.pair_with("displays", &more));
     let press = |card: &str, action: &str| {
         let body = json!({ "do": "streamerbot.run", "with": { "action": action }, "card": card });
         let own = [("Authorization", key.as_str())];
         let done = server.ask("POST", "/api/do", &own, body.to_string().as_bytes());
-        let why = if done.status < 400 {
-            String::new()
-        } else {
-            code(&done)
-        };
-        (done.status, why)
+        answered(&done)
     };
     assert_eq!(press("a", WAVE), (403, "off".into()), "it is off");
-    let settings = json!({ "format": 1, "safety": { "streamerbot": true } }).to_string();
-    let done = server.as_app("PUT", "/api/files/settings", &new, settings.as_bytes());
-    assert!(done.status < 300);
+    let settings = json!({ "format": 1, "safety": { "streamerbot": true } });
+    put(&server, "/api/files/settings", &settings);
     assert_eq!((press("a", WAVE).0, press("b", RAID).0), (202, 202));
     let not = (403, "not-on-it".to_string());
     assert_eq!((press("a", RAID), press("b", PLAN)), (not.clone(), not));

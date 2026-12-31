@@ -1,6 +1,7 @@
 //! The report that the user gives to somebody else: whatever is connected and whatever was written down, nothing of the user's is in it.
 use crate::stand_ins;
 use crate::studio;
+use crate::support;
 
 use serde_json::{Value, json};
 use sidegrid_formats::types::{WireConnectionKinds, WireReport};
@@ -8,6 +9,7 @@ use stand_ins::{PASSWORD, services};
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use studio::Studio;
+use support::put;
 
 /// It is in everything that is the user's here.
 const MARK: &str = "hush";
@@ -51,16 +53,10 @@ fn the_report_has_nothing_of_the_user_in_it() {
     let screen = json!({ "format": 1, "title": "hush desk", "size": { "width": 1920, "height": 550 },
         "grid": { "columns": 24, "rows": 8 }, "theme": { "use": "sidegrid/classic" },
         "pages": [{ "id": "hush", "title": "hush", "cards": [] }] });
-    let new = [("If-None-Match", "*")];
-    let put = |path: &str, body: &Value| {
-        let body = body.to_string();
-        let done = studio.server.as_app("PUT", path, &new, body.as_bytes());
-        assert_eq!(done.status, 201, "{}", String::from_utf8_lossy(&done.body));
-    };
-    put("/api/files/screens/hush", &screen);
+    put(&studio.server, "/api/files/screens/hush", &screen);
     let displays = json!({ "format": 1, "displays": [
         { "id": "hush", "title": "hush panel", "kind": "page", "screen": "mine/hush" }] });
-    put("/api/files/displays", &displays);
+    put(&studio.server, "/api/files/displays", &displays);
     fs::write(root.join("mine/hush.txt"), "hush").expect("written");
     let mut log = OpenOptions::new()
         .append(true)

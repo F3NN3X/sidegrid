@@ -9,7 +9,7 @@ use services::{Accounts, accounts};
 use sidegrid_formats::types::WireSignIn;
 use std::time::{Duration, Instant};
 use studio::{Studio, which, with};
-use support::{Page, told};
+use support::{Page, put};
 
 const TITLE: &str = "Paper Boats 5519";
 
@@ -239,14 +239,9 @@ fn display(studio: &Studio, name: &str, widget: &str) -> String {
         "pages": [{ "id": "one", "title": "One", "cards": [{ "id": "a", "widget": widget, "at": [0, 0, 1, 1] }] }]
     });
     let path = format!("/api/files/screens/{name}");
-    let new = [("If-None-Match", "*")];
-    let done = server.as_app("PUT", &path, &new, doc.to_string().as_bytes());
-    assert_eq!(done.status, 201, "{}", String::from_utf8_lossy(&done.body));
-    let (typed, secret) = server.wait();
+    put(server, &path, &doc);
     let more = json!({ "title": name, "screen": format!("mine/{name}") });
-    assert_eq!(server.let_in("displays", &typed, &more).status, 201);
-    let paired = told(&server.fetch(&secret));
-    format!("Bearer {}", paired["key"].as_str().expect("a key"))
+    format!("Bearer {}", server.pair_with("displays", &more))
 }
 
 #[test]
