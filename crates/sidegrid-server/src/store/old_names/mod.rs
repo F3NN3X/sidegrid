@@ -4,7 +4,6 @@
 //! At a start, and after a backup is put back, each document is read once. One that has a name from before is written again with only
 //! its names changed, the way a save does it: a write that is cut off is finished at the next start, and the text as it was is kept in
 //! `state/replaced/`. What is no JSON, or has nothing old in it, isn't touched.
-mod scripts;
 mod walk;
 
 use super::tree::{Node, read, written};
@@ -56,11 +55,6 @@ pub fn rename_all(root: &Path, docs: &[Doc]) -> Vec<Doc> {
             }
         }
     }
-    for doc in docs.iter().filter(|doc| doc.kind == Kind::Widgets) {
-        let name = format!("mine/{}", doc.id());
-        let said = scripts::say(root, &doc.whole(root), &name);
-        said.iter().for_each(|said| log::say(said));
-    }
     if many > 0 {
         log::say(&format!(
             "documents written again by the names of now: {many}"
@@ -83,76 +77,21 @@ fn rename_one(root: &Path, doc: &Doc) -> Result<bool, Refused> {
     Ok(true)
 }
 
-/// What the settings of the widgets that come with Sidegrid were called.
-const SETTINGS: [(&str, &str, &str); 17] = [
-    ("sidegrid/adapters", "off", "away"),
-    ("sidegrid/alerts", "lines", "limit"),
-    ("sidegrid/chat-feed", "max", "limit"),
-    ("sidegrid/clock", "seconds", "show-seconds"),
-    ("sidegrid/countdown", "seconds", "show-seconds"),
-    ("sidegrid/frametime", "detail", "shows"),
-    ("sidegrid/mix", "hold", "linger"),
-    ("sidegrid/mix", "scale", "axis"),
-    ("sidegrid/now-playing", "colours", "colors"),
-    ("sidegrid/on-air", "seconds", "show-seconds"),
-    ("sidegrid/sound-bridge", "hold", "linger"),
-    ("sidegrid/sound-bridge", "scale", "axis"),
-    ("sidegrid/strip", "seconds", "show-seconds"),
-    ("sidegrid/uptime", "seconds", "show-seconds"),
-    ("sidegrid/values", "most", "limit"),
-    ("sidegrid/volumes", "hold", "linger"),
-    ("sidegrid/web-page", "every", "minutes"),
-];
-
 /// What did nothing on these elements, and what stands behind a card or a tile, isn't in the format any more.
 const GONE: [(&str, &[&str]); 3] = [
     (
         "size",
         &[
-            "Blocks",
-            "Chart",
-            "Clock",
-            "Col",
-            "Compass",
-            "Divider",
-            "Draw",
-            "Fader",
-            "Gauge",
-            "Heading",
-            "Heat",
-            "Meter",
-            "PieceElement",
-            "Repeat",
-            "Rings",
-            "Row",
-            "Spectrum",
-            "Sunpath",
-            "Table",
-            "Timeline",
-            "Trend",
-            "Video",
-            "Web",
+            "Blocks", "Chart", "Clock", "Col", "Divider", "Draw", "Fader", "Gauge", "Heading",
+            "Heat", "Meter", "Repeat", "Rings", "Row", "Spectrum", "Table", "Timeline", "Trend",
+            "Video", "Web",
         ],
     ),
     (
         "state",
         &[
-            "Art",
-            "Blocks",
-            "Chart",
-            "Clock",
-            "Compass",
-            "Divider",
-            "Draw",
-            "Heat",
-            "Meter",
-            "PieceElement",
-            "Share",
-            "Spectrum",
-            "Sunpath",
-            "Swatch",
-            "Video",
-            "Web",
+            "Art", "Blocks", "Chart", "Clock", "Divider", "Draw", "Heat", "Meter", "Share",
+            "Spectrum", "Swatch", "Video", "Web",
         ],
     ),
     ("format", &["Blocks", "Heat", "Rings"]),
@@ -185,11 +124,6 @@ fn rename(root: &Path, kind: Kind, doc: &mut Node) -> bool {
                 let mut is_old = rule(what, node);
                 if what == PLACED {
                     let name = node.text("widget").unwrap_or_default();
-                    if let Some(settings) = node.field("settings") {
-                        for (_, from, to) in SETTINGS.iter().filter(|(of, ..)| *of == name) {
-                            is_old |= settings.call(from, to);
-                        }
-                    }
                     let own = widgets
                         .entry(name)
                         .or_insert_with_key(|name| settings_in(root, name));
@@ -198,24 +132,8 @@ fn rename(root: &Path, kind: Kind, doc: &mut Node) -> bool {
                 is_old
             })
         }
-        Kind::Themes | Kind::Changes => theme(doc),
-        Kind::Connections => doc.drop(&["values"]),
-        Kind::Settings => {
-            // What nothing ever read, and the switch for what scenes did to the wallpaper and the monitors.
-            let gone: [&[&str]; 8] = [
-                &["start", "server"],
-                &["start", "studio"],
-                &["look", "language"],
-                &["look", "quiet"],
-                &["look", "free"],
-                &["look", "refresh"],
-                &["network", "data", "source"],
-                &["safety", "desktop"],
-            ];
-            let units = doc.field("units");
-            let is_old = units.is_some_and(|units| units.call("seconds", "showSeconds"));
-            gone.iter().fold(is_old, |old, path| doc.drop(path) | old)
-        }
+        // The switch for what scenes did to the wallpaper and the monitors.
+        Kind::Settings => doc.drop(&["safety", "desktop"]),
         // A scene that has nothing left stays, and is empty.
         Kind::Scenes => doc.each("scenes").into_iter().fold(false, |old, scene| {
             let Some(Node::List(steps)) = scene.field("steps") else {
@@ -228,8 +146,14 @@ fn rename(root: &Path, kind: Kind, doc: &mut Node) -> bool {
             });
             old | (many != steps.len())
         }),
-        // There were none before the names of now.
-        Kind::Displays | Kind::Alerts | Kind::Library | Kind::Pieces => false,
+        // These have nothing old in them.
+        Kind::Themes
+        | Kind::Changes
+        | Kind::Connections
+        | Kind::Displays
+        | Kind::Alerts
+        | Kind::Library
+        | Kind::Pieces => false,
     }
 }
 
@@ -266,36 +190,8 @@ fn without_gone(what: &str, node: &mut Node) -> bool {
 
 /// What is old in the thing that the schema calls this.
 fn rule(what: &str, node: &mut Node) -> bool {
-    without_gone(what, node) | renamed_in(what, node)
-}
-
-/// What is called something else now.
-fn renamed_in(what: &str, node: &mut Node) -> bool {
-    match what {
-        "Action" => {
-            let is_memory = matches!(node.field("set"), Some(Node::Fields(_)));
-            let is_renamed = is_memory && node.has_only("set") && node.call("set", "remember");
-            is_renamed | sends(node)
-        }
-        "Bar" | "Fader" | "Toggle" => sends(node),
-        "Meter" => node.call("hold", "linger") | node.call("scale", "axis"),
-        "Spectrum" => node.call("hold", "linger"),
-        "Clock" => node.call("seconds", "showSeconds"),
-        "Web" => node.call("every", "minutes"),
-        "Share" => node.call("by", "of"),
-        "Preset" => node.call("set", "settings"),
-        "Opening" => node.call("for", "seconds"),
-        "Island" => {
-            node.call("turn", "every")
-                | node.call("offset", "inset")
-                | node.call("seconds", "showSeconds")
-        }
-        "Pinned" => {
-            matches!(node.field("swipe"), Some(Node::Plain(_))) && node.call("swipe", "drawer")
-        }
-        "RailItem" => node.call("key", "title"),
-        _ => false,
-    }
+    let can_send = matches!(what, "Action" | "Bar" | "Fader" | "Toggle");
+    without_gone(what, node) | (can_send && sends(node))
 }
 
 /// The command for the brightness has the name of its value.
@@ -365,42 +261,6 @@ fn chosen(value: &mut Node, own: &Value) -> bool {
     }
 }
 
-fn theme(theme: &mut Node) -> bool {
-    let mut is_old = false;
-    if let Some(Node::Fields(styles)) = theme.field("styles") {
-        let gone = ["digit", "ghost", "cue", "time", "cell"];
-        let many = styles.len();
-        styles.retain(|(part, _)| !gone.contains(&part.split(':').next().unwrap_or_default()));
-        is_old |= many != styles.len();
-    }
-    if is_old && matches!(theme.field("styles"), Some(Node::Fields(styles)) if styles.is_empty()) {
-        theme.drop(&["styles"]);
-    }
-    if let Some(lines) = theme
-        .field("effects")
-        .and_then(|effects| effects.field("scanlines"))
-    {
-        is_old |= lines.call("every", "pitch");
-    }
-    let gone: [&[&str]; 14] = [
-        &["layouts"],
-        &["elements", "fader"],
-        &["elements", "toggle"],
-        &["elements", "avatar"],
-        &["elements", "number"],
-        &["motion", "titles"],
-        &["motion", "rows"],
-        &["motion", "value"],
-        &["motion", "arrival", "style"],
-        &["motion", "arrival", "ms"],
-        &["effects", "vignette", "every"],
-        &["effects", "grain", "every"],
-        &["effects", "glitch", "size"],
-        &["effects", "flicker", "size"],
-    ];
-    gone.iter().fold(is_old, |old, path| theme.drop(path) | old)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -409,10 +269,10 @@ mod tests {
     use std::path::PathBuf;
 
     const SCREEN: &str = r##"{"format":1,"title":"Desk","size":{"width":800,"height":480},"grid":{"columns":4,"rows":4},"theme":"sidegrid/classic",
-        "island":{"edge":"top","turn":8,"offset":12},"pinned":[{"id":"side","edge":"left","swipe":true,"rail":[{"id":"home","key":"Home","icon":"home","tap":{"set":{"set":1}}}]}],
+        "pinned":[{"id":"side","edge":"left","rail":[{"id":"home","title":"Home","icon":"home","tap":{"do":"screen.dim","with":{"value":5}}}]}],
         "pages":[{"id":"one","title":"One","cards":[]}]}"##;
     const SCREEN_NOW: &str = r##"{"format":1,"title":"Desk","size":{"width":800,"height":480},"grid":{"columns":4,"rows":4},"theme":"sidegrid/classic",
-        "island":{"edge":"top","every":8,"inset":12},"pinned":[{"id":"side","edge":"left","drawer":true,"rail":[{"id":"home","title":"Home","icon":"home","tap":{"remember":{"set":1}}}]}],
+        "pinned":[{"id":"side","edge":"left","rail":[{"id":"home","title":"Home","icon":"home","tap":{"do":"screen.brightness","with":{"value":5}}}]}],
         "pages":[{"id":"one","title":"One","cards":[]}]}"##;
 
     struct Folder(PathBuf);
@@ -460,31 +320,21 @@ mod tests {
         let cases = [
             (
                 Kind::Widgets,
-                r#"{"view":{"col":[{"meter":1.50,"hold":true,"scale":true},{"web":"x","every":"{settings.a}"},{"share":1,"by":2},{"text":"a \" {,","every":1}],
-                    "tap":[{"set":{"set":1}},{"keys":[{"tap":{"set":{"a":1}}}]}]},"presets":[{"title":"A","set":{"hold":2}}],"details":{"opens":[{"for":10}]}}"#,
-                r#"{"view":{"col":[{"meter":1.50,"linger":true,"axis":true},{"web":"x","minutes":"{settings.a}"},{"share":1,"of":2},{"text":"a \" {,","every":1}],
-                    "tap":[{"remember":{"set":1}},{"keys":[{"tap":{"remember":{"a":1}}}]}]},"presets":[{"title":"A","settings":{"hold":2}}],"details":{"opens":[{"seconds":10}]}}"#,
+                r#"{"view":{"col":[{"gauge":1.50,"size":"M"},{"web":"x","minutes":"{settings.a}","state":"ok"},{"fader":1,"do":"screen.dim"},{"text":"a \" {,","size":"M"}],
+                    "tap":[{"do":"screen.dim"},{"keys":[{"tap":{"do":"screen.dim"}}]}]},"presets":[{"title":"A","settings":{"size":2}}],"details":{"opens":[{"seconds":10}]}}"#,
+                r#"{"view":{"col":[{"gauge":1.50},{"web":"x","minutes":"{settings.a}"},{"fader":1,"do":"screen.brightness"},{"text":"a \" {,","size":"M"}],
+                    "tap":[{"do":"screen.brightness"},{"keys":[{"tap":{"do":"screen.brightness"}}]}]},"presets":[{"title":"A","settings":{"size":2}}],"details":{"opens":[{"seconds":10}]}}"#,
             ),
             (Kind::Screens, SCREEN, SCREEN_NOW),
             (
-                Kind::Changes,
-                r#"{"styles":{"cell:on":{"color":"red"}},"motion":{"arrival":{"ms":1},"value":"count"},"effects":{"scanlines":{"every":3},"grain":{"every":1,"strength":0.10}}}"#,
-                r#"{"effects":{"scanlines":{"pitch":3},"grain":{"strength":0.10}}}"#,
-            ),
-            (
                 Kind::Settings,
-                r#"{"format":1,"start":{"studio":"window"},"look":{"quiet":true,"zoom":90},"units":{"seconds":false},"network":{"port":4000,"data":{"address":"http://a","source":"other"}}}"#,
-                r#"{"format":1,"look":{"zoom":90},"units":{"showSeconds":false},"network":{"port":4000,"data":{"address":"http://a"}}}"#,
+                r#"{"format":1,"look":{"zoom":90},"safety":{"desktop":true},"network":{"port":4000}}"#,
+                r#"{"format":1,"look":{"zoom":90},"network":{"port":4000}}"#,
             ),
             (
                 Kind::Settings,
                 r#"{"format":1,"safety":{"desktop":true}}"#,
                 r#"{"format":1}"#,
-            ),
-            (
-                Kind::Connections,
-                r#"{"format":1,"connections":[{"values":1}],"values":{}}"#,
-                r#"{"format":1,"connections":[{"values":1}]}"#,
             ),
         ];
         for (kind, old, now) in cases {
@@ -497,7 +347,11 @@ mod tests {
             );
         }
         assert_eq!(
-            renamed(Path::new(""), Kind::Screens, br#"{"island":{"turn":1}"#),
+            renamed(
+                Path::new(""),
+                Kind::Settings,
+                br#"{"safety":{"desktop":true}"#
+            ),
             None
         );
     }
@@ -545,7 +399,7 @@ mod tests {
         assert!(store.read(&own).is_ok(), "it can be used");
         assert_eq!(renamed(&folder.0, Kind::Widgets, now.as_bytes()), None);
 
-        // The list says of every element what its schema says.
+        // Nothing that an element has now is on the list.
         let elements = sidegrid_formats::bundle::definition("Element").expect("elements");
         for element in elements["oneOf"].as_array().expect("each of them") {
             let title = element["$ref"]
@@ -555,75 +409,50 @@ mod tests {
             let schema = sidegrid_formats::bundle::definition(title).expect("a schema");
             for (field, of) in &GONE[..2] {
                 let has = schema["properties"].get(field).is_some();
-                assert_ne!(has, of.contains(&title), "{title} {field}");
+                assert!(!(has && of.contains(&title)), "{title} {field}");
             }
         }
     }
 
-    /// They look like a meter, an action and a preset, and are only names somebody chose.
+    /// They look like a gauge and an action, and are only names somebody chose.
     #[test]
     fn a_name_of_the_users_is_never_taken_for_one_of_the_formats() {
         let folder = Folder::new("own");
-        let widget = r#"{"format":1,"title":"Own","icon":"home",
-            "settings":[{"type":"action","id":"set","title":"A","default":{"set":{"set":1}}},
-                {"type":"list","id":"keys","title":"B","fields":[{"type":"action","id":"set","title":"C"},{"type":"text","id":"meter","title":"D"}],"default":[{"set":{"set":{"a":1}},"meter":"b"}]}],
-            "presets":[{"id":"a","title":"A","set":{"meter":"bar","hold":2,"scale":true,"set":{"set":{"b":1}},"keys":[{"set":{"page":"one"}}]}}],
-            "my":{"meter":1,"hold":2,"web":"a","every":3,"set":true},
-            "layouts":{"set":{"meter":"a.b","hold":1},"web":{"text":"x"},"every":{"text":"y"}}}"#;
-        let now = r#"{"format":1,"title":"Own","icon":"home",
-            "settings":[{"type":"action","id":"set","title":"A","default":{"remember":{"set":1}}},
-                {"type":"list","id":"keys","title":"B","fields":[{"type":"action","id":"set","title":"C"},{"type":"text","id":"meter","title":"D"}],"default":[{"set":{"remember":{"a":1}},"meter":"b"}]}],
-            "presets":[{"id":"a","title":"A","settings":{"meter":"bar","hold":2,"scale":true,"set":{"remember":{"b":1}},"keys":[{"set":{"page":"one"}}]}}],
-            "my":{"meter":1,"hold":2,"web":"a","every":3,"set":true},
-            "layouts":{"set":{"meter":"a.b","linger":1},"web":{"text":"x"},"every":{"text":"y"}}}"#;
-        let only = r#"{"layouts":{"set":{"text":"x"}}}"#;
-        assert_eq!(renamed(&folder.0, Kind::Widgets, only.as_bytes()), None);
-        let new = renamed(&folder.0, Kind::Widgets, widget.as_bytes()).expect("it is old");
-        assert_eq!(String::from_utf8_lossy(&new), laid_out(now));
-
-        // On a screen the file of the widget says what a value is, and without it nothing is touched.
-        folder.put("mine/widgets/own/widget.json", now);
-        let screen = |set: &str, linger: &str, axis: &str| {
+        let widget = |dim: &str, size: &str| {
             format!(
-                r#"{{"pages":[{{"cards":[
-                    {{"widget":"sidegrid/mix","settings":{{"meter":"bar","{linger}":2,"{axis}":true}}}},
-                    {{"widget":"mine/own","settings":{{"set":{{"{set}":{{"a":1}}}},"keys":[{{"set":{{"{set}":{{"a":1}}}},"meter":"b"}}]}},"tap":{{"{set}":{{"set":1}}}}}},
-                    {{"widget":"mine/gone","settings":{{"set":{{"set":{{"a":1}}}},"meter":1,"hold":2}}}}]}}],
-                    "pinned":[{{"widget":"mine/own","settings":{{"set":{{"{set}":{{"a":1}}}}}}}}]}}"#
+                r#"{{"format":1,"title":"Own","icon":"home",
+            "settings":[{{"type":"action","id":"do","title":"A","default":{{"do":"{dim}"}}}},
+                {{"type":"list","id":"keys","title":"B","fields":[{{"type":"action","id":"do","title":"C"}},{{"type":"text","id":"gauge","title":"D"}}],"default":[{{"do":{{"do":"{dim}"}},"gauge":"b"}}]}}],
+            "presets":[{{"id":"a","title":"A","settings":{{"gauge":"bar","size":"M","state":"ok","do":{{"do":"{dim}"}},"keys":[{{"do":{{"page":"one"}}}}]}}}}],
+            "my":{{"gauge":1,"size":"M","fader":"a","do":"screen.dim"}},
+            "layouts":{{"do":{{"gauge":"a.b"{size}}},"gauge":{{"text":"x","size":"M"}},"size":{{"text":"y"}}}}}}"#
             )
         };
-        let new = renamed(
-            &folder.0,
-            Kind::Screens,
-            screen("set", "hold", "scale").as_bytes(),
-        )
-        .expect("it is old");
+        let now = widget("screen.brightness", "");
+        let only = r#"{"layouts":{"do":{"text":"x"},"size":{"text":"y"}}}"#;
+        assert_eq!(renamed(&folder.0, Kind::Widgets, only.as_bytes()), None);
+        let old = widget("screen.dim", r#","size":"M""#);
+        let new = renamed(&folder.0, Kind::Widgets, old.as_bytes()).expect("it is old");
+        assert_eq!(String::from_utf8_lossy(&new), laid_out(&now));
+
+        // On a screen the file of the widget says what a value is, and without it nothing is touched.
+        folder.put("mine/widgets/own/widget.json", &now);
+        let screen = |dim: &str| {
+            format!(
+                r#"{{"pages":[{{"cards":[
+                    {{"widget":"sidegrid/mix","settings":{{"gauge":"bar","size":"M","do":"screen.dim"}}}},
+                    {{"widget":"mine/own","settings":{{"do":{{"do":"{dim}"}},"keys":[{{"do":{{"do":"{dim}"}},"gauge":"b"}}]}},"tap":{{"do":"{dim}"}}}},
+                    {{"widget":"mine/gone","settings":{{"do":{{"do":"screen.dim"}},"gauge":1,"size":"M"}}}}]}}],
+                    "pinned":[{{"widget":"mine/own","settings":{{"do":{{"do":"{dim}"}}}}}}]}}"#
+            )
+        };
+        let old = screen("screen.dim");
+        let new = renamed(&folder.0, Kind::Screens, old.as_bytes()).expect("it is old");
         assert_eq!(
             String::from_utf8_lossy(&new),
-            laid_out(&screen("remember", "linger", "axis"))
+            laid_out(&screen("screen.brightness"))
         );
         assert_eq!(renamed(&folder.0, Kind::Screens, &new), None);
-    }
-
-    /// Each is one the widget has now, and none of the names from before is.
-    #[test]
-    fn the_settings_of_the_built_in_widgets_get_the_names_they_have() {
-        for (widget, from, to) in SETTINGS {
-            let own = settings_in(Path::new(""), widget);
-            let has = |id: &str| own.iter().any(|setting| setting["id"] == id);
-            assert_eq!((has(from), has(to)), (false, true), "{widget} {from}");
-            let of = |id: &str, seconds: &str| {
-                format!(
-                    r#"{{"pinned":[{{"widget":"{widget}","settings":{{"{id}":1,"other":2}}}}],"island":{{"{seconds}":true,"rules":[{{"seconds":4,"open":{{"clock":"now","{seconds}":true}}}}]}}}}"#
-                )
-            };
-            let old = of(from, "seconds");
-            let new = renamed(Path::new(""), Kind::Screens, old.as_bytes()).expect("it is old");
-            assert_eq!(
-                String::from_utf8_lossy(&new),
-                laid_out(&of(to, "showSeconds"))
-            );
-        }
     }
 
     #[test]
@@ -651,7 +480,7 @@ mod tests {
         let folder = Folder::new("start");
         folder.put("state/program.json", r#"{"version":"1"}"#);
         folder.put("mine/screens/desk/screen.json", SCREEN);
-        let settings = r#"{"format":1,"look":{"quiet":true},"network":{"port":4000}}"#;
+        let settings = r#"{"format":1,"safety":{"desktop":true},"network":{"port":4000}}"#;
         folder.put("state/settings.json", settings);
         // The server asks for its port before anything is renamed.
         let port = |root: &Path| {
@@ -667,7 +496,7 @@ mod tests {
             assert_eq!(now, laid_out(SCREEN_NOW), "before anyone reads it");
         });
         assert_eq!((folder.backups(), folder.replaced()), (1, 1));
-        assert!(!folder.text("state/settings.json").contains("quiet"));
+        assert!(!folder.text("state/settings.json").contains("desktop"));
         assert_eq!(port(&folder.0), Some(4000));
         drop(store);
 

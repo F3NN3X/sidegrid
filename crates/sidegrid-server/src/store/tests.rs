@@ -1678,14 +1678,14 @@ fn what_is_saved_by_names_from_before_gets_those_of_now_and_is_told() {
     };
     let saved = save(&doc, &MadeFrom::Nothing);
     assert_eq!(saved.renamed, None);
-    // The file has the new name by then, and what was kept puts the old one beside it.
-    doc["island"] = json!({ "every": 5, "turn": 9 });
+    let tap = |of: &str| json!({ "do": of, "with": { "value": 5 } });
+    doc["pages"][0]["cards"] = json!([{ "id": "time", "widget": "sidegrid/clock", "at": [1, 1, 2, 2], "tap": tap("screen.dim") }]);
     let saved = save(&doc, &MadeFrom::Version(saved.version));
     let text = scratch.text("mine/screens/desk/screen.json");
     assert_eq!(saved.renamed.as_deref(), Some(text.as_bytes()));
     assert_eq!(saved.version, disk::version(text.as_bytes()));
     let now: Value = serde_json::from_str(&text).expect("JSON");
-    assert_eq!(now["island"], json!({ "every": 9 }));
+    assert_eq!(now["pages"][0]["cards"][0]["tap"], tap("screen.brightness"));
 }
 
 #[test]

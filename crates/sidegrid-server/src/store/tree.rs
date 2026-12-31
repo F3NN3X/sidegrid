@@ -28,10 +28,6 @@ impl Node {
         fields.iter().find(|(n, _)| n == name).map(|(_, v)| v)
     }
 
-    pub fn has_only(&self, name: &str) -> bool {
-        matches!(self, Self::Fields(fields) if fields.len() == 1 && fields[0].0 == name)
-    }
-
     /// The text in a field.
     pub fn text(&self, name: &str) -> Option<String> {
         match self.get(name)? {
@@ -47,22 +43,6 @@ impl Node {
             Some(Self::Fields(fields)) => fields.iter_mut().map(|(_, value)| value).collect(),
             _ => Vec::new(),
         }
-    }
-
-    /// Calls a field something else. One that has that name already goes: only what was put on the document later can have both.
-    pub fn call(&mut self, from: &str, to: &str) -> bool {
-        let Self::Fields(fields) = self else {
-            return false;
-        };
-        if !fields.iter().any(|(n, _)| n == from) {
-            return false;
-        }
-        fields.retain(|(n, _)| n != to);
-        let old = fields.iter_mut().find(|(n, _)| n == from);
-        old.is_some_and(|(name, _)| {
-            *name = to.to_string();
-            true
-        })
     }
 
     /// Says which version writes it.

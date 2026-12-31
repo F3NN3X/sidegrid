@@ -107,7 +107,7 @@ mod tests {
     use std::collections::{BTreeMap, BTreeSet};
     use std::path::Path;
 
-    /// A document for every way to a widget with settings: what has to be there on the way to it, and the widget with an old setting.
+    /// A document for every way to a widget with settings: what has to be there on the way to it, and the widget with an old action in a setting.
     fn documents(
         schema: &'static Value,
         known: &mut BTreeMap<usize, Vec<Value>>,
@@ -130,8 +130,8 @@ mod tests {
         if is_placed(schema) {
             found.insert(own);
             let mut placed = least.clone();
-            placed["widget"] = json!("sidegrid/clock");
-            placed["settings"] = json!({ "seconds": true });
+            placed["widget"] = json!("sidegrid/buttons");
+            placed["settings"] = json!({ "buttons": [{ "do": { "do": "screen.dim" } }] });
             all.push(placed);
         }
         for way in ways(schema) {
@@ -169,7 +169,7 @@ mod tests {
 
     /// Found in the schema, so a new place for a widget is looked at here without anybody thinking of it.
     #[test]
-    fn a_widget_gets_its_settings_renamed_wherever_the_schema_lets_one_be() {
+    fn what_is_chosen_for_a_widget_is_renamed_wherever_the_schema_lets_one_be() {
         let schema = bundle::definition("Screen").expect("the format of a screen");
         let mut found = BTreeSet::new();
         let documents = documents(schema, &mut BTreeMap::new(), &mut found);
@@ -183,7 +183,7 @@ mod tests {
             let new = new.unwrap_or_else(|| panic!("left old: {old}"));
             let mut new: Value = serde_json::from_slice(&new).expect("JSON");
             new.as_object_mut().and_then(|new| new.remove("savedBy"));
-            let now = old.replace(r#""seconds":true"#, r#""show-seconds":true"#);
+            let now = old.replace("screen.dim", "screen.brightness");
             assert_eq!(new.to_string(), now);
         }
     }
