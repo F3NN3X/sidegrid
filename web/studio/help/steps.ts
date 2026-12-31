@@ -1,5 +1,6 @@
 // What Help shows, and what it showed before. It stays when Help is closed, so it opens again where it was.
 import { useSyncExternalStore } from "react";
+import { held } from "../frame/held.ts";
 
 export interface Step {
   /** An article, a heading in one, or "" for the list. */
@@ -18,26 +19,20 @@ interface Steps {
 }
 
 const step = (to: string): Step => ({ to, typed: "", top: 0 });
-let now: Steps = { all: [step("")], at: 0, turn: 0 };
-const listeners = new Set<() => void>();
+const steps = held<Steps>({ all: [step("")], at: 0, turn: 0 });
+const set = (next: Partial<Steps>) => steps.set({ ...steps.get(), ...next });
 
-function set(next: Partial<Steps>) {
-  now = { ...now, ...next };
-  for (const call of listeners) call();
+function here(): Step {
+  const { all, at } = steps.get();
+  return all[at] as Step;
 }
-
-const listen = (call: () => void) => {
-  listeners.add(call);
-  return () => {
-    listeners.delete(call);
-  };
-};
-
-const here = () => now.all[now.at] as Step;
+/** The one that is shown with this in it. */
+const withThis = (more: Partial<Step>) => ({ all: steps.get().all.with(steps.get().at, { ...here(), ...more }) });
 
 /** Shows it from its beginning, also the one that is shown already. */
 export function show(to: string) {
   const { to: before, typed } = here();
+  const now = steps.get();
   const isSame = before === to && typed === "";
   // A list that nobody looked anything up in is nothing to go back to at the start.
   const kept = now.at === 0 && before === "" && typed === "" && now.turn === 0 ? [] : now.all.slice(0, now.at + 1);
@@ -45,25 +40,21 @@ export function show(to: string) {
   else set({ all: [...kept, step(to)], at: kept.length, turn: now.turn + 1 });
 }
 
-export const goBy = (by: -1 | 1) => set({ at: now.at + by, turn: now.turn + 1 });
-
-/** Keeps it with what is shown now. Nobody has to hear how far it is read. */
-export function type(typed: string) {
-  set({ all: now.all.with(now.at, { ...here(), typed, top: 0 }) });
+export function goBy(by: -1 | 1) {
+  const { at, turn } = steps.get();
+  set({ at: at + by, turn: turn + 1 });
 }
 
-export function readTo(top: number) {
-  now = { ...now, all: now.all.with(now.at, { ...here(), top }) };
-}
+/** Keeps it with what is shown now. */
+export const type = (typed: string) => set(withThis({ typed, top: 0 }));
+export const readTo = (top: number) => set(withThis({ top }));
 
 /** Where Help is, for who asks once. */
 export const shown = () => here().to;
 
-/** How often something was gone to. */
-export const useTurn = () => useSyncExternalStore(listen, () => now.turn);
-
 export function useSteps() {
   // How far something is read makes another object of it, and no news.
-  useSyncExternalStore(listen, () => `${now.at} ${now.turn} ${here().to} ${here().typed}`);
+  useSyncExternalStore(steps.listen, () => `${steps.get().at} ${steps.get().turn} ${here().to} ${here().typed}`);
+  const now = steps.get();
   return { ...here(), turn: now.turn, canBack: now.at > 0, canForward: now.at < now.all.length - 1 };
 }

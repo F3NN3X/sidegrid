@@ -1,9 +1,10 @@
 // Where the server listens, and where the user wants it. That is only here until a button does it: it is no setting to change by a slip.
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect } from "react";
 import type { WireMove, WireNetwork } from "../../formats/types.ts";
 import { moved } from "../moved.ts";
 import { ask, onServer, send, whyNot } from "../server.ts";
 import { settingsChanged } from "./app.ts";
+import { held } from "./held.ts";
 
 interface State {
   /** Undefined until the server says. */
@@ -14,16 +15,8 @@ interface State {
   why?: string;
 }
 
-let state: State = { chosen: {} };
-const listeners = new Set<() => void>();
-const put = (more: Partial<State>) => {
-  state = { ...state, ...more };
-  for (const call of listeners) call();
-};
-const listen = (call: () => void) => {
-  listeners.add(call);
-  return () => listeners.delete(call);
-};
+const state = held<State>({ chosen: {} });
+const put = (more: Partial<State>) => state.set({ ...state.get(), ...more });
 
 /** Where it goes when the button is pressed: what is chosen here, or else what the file says already. */
 export function wantedOf({ now, chosen }: State): WireMove | undefined {
@@ -39,9 +32,13 @@ export function isElsewhere(state: State): boolean {
   return now !== undefined && to !== undefined && (to.port !== now.port || to.others !== now.others);
 }
 
-export const choose = (chosen: Partial<WireMove>) => put({ chosen: { ...state.chosen, ...chosen }, why: undefined });
+export const choose = (chosen: Partial<WireMove>) =>
+  put({ chosen: { ...state.get().chosen, ...chosen }, why: undefined });
 /** Whether the user chose something that isn't done yet. */
-export const isChosen = () => !state.isMoving && Object.keys(state.chosen).length > 0 && isElsewhere(state);
+export function isChosen(): boolean {
+  const now = state.get();
+  return !now.isMoving && Object.keys(now.chosen).length > 0 && isElsewhere(now);
+}
 
 /** Asks again, for whoever changed something about it. */
 export async function read() {
@@ -80,7 +77,7 @@ export async function move(to: WireMove) {
 
 /** Nothing else than what is. The file says that too then. */
 export function stay() {
-  const { now } = state;
+  const { now } = state.get();
   put({ chosen: {}, why: undefined });
   if (now?.next) void move({ port: now.port, others: now.others });
 }
@@ -89,5 +86,5 @@ export function stay() {
 export function useNetwork(when?: unknown): State {
   // biome-ignore lint/correctness/useExhaustiveDependencies: it is asked again for each.
   useEffect(() => onServer(read), [when]);
-  return useSyncExternalStore(listen, () => state);
+  return state.use();
 }

@@ -1,8 +1,9 @@
 // What of the user's own was deleted in this window, to take back as long as it is open, wherever the user goes meanwhile.
-import { useMemo, useSyncExternalStore } from "react";
+import { useMemo } from "react";
 import type { Pieces } from "../../engine/piece.ts";
 import type { Display, Piece } from "../../formats/types.ts";
 import { type Around, docsOf } from "../draw/around.ts";
+import { held } from "../frame/held.ts";
 import { onAgain, theLive } from "../live.ts";
 import { type Copies, giveCopies } from "./copies.ts";
 import { idOf, saved } from "./own.ts";
@@ -34,39 +35,34 @@ export interface Deleted {
 }
 
 /** The newest first. */
-let all: readonly Deleted[] = [];
-const listeners = new Set<() => void>();
-const listen = (call: () => void) => {
-  listeners.add(call);
-  return () => listeners.delete(call);
-};
-function put(now: readonly Deleted[]) {
-  all = now;
-  for (const call of listeners) call();
-}
+const all = held<readonly Deleted[]>([]);
 
 export function useDeleted(kind: Kind): readonly Deleted[] {
-  const now = useSyncExternalStore(listen, () => all);
+  const now = all.use();
   return useMemo(() => now.filter((one) => one.kind === kind), [now, kind]);
 }
-const leave = (one: Deleted) => put(all.filter((other) => other !== one));
+const leave = (one: Deleted) => all.set(all.get().filter((other) => other !== one));
 export function forget(one: Deleted) {
   leave(one);
   one.others?.drop();
 }
 /** A shared part went that was this. */
 export const keepFor = (id: string, piece: Piece) =>
-  put(
-    all.map((one) =>
-      one.pieces?.[id] && !one.gone?.includes(id)
-        ? { ...one, pieces: { ...one.pieces, [id]: piece }, gone: [...(one.gone ?? []), id] }
-        : one,
-    ),
+  all.set(
+    all
+      .get()
+      .map((one) =>
+        one.pieces?.[id] && !one.gone?.includes(id)
+          ? { ...one, pieces: { ...one.pieces, [id]: piece }, gone: [...(one.gone ?? []), id] }
+          : one,
+      ),
   );
 /** It is there again, and is the same. */
 const isBack = (id: string) =>
-  put(all.map((one) => (one.gone?.includes(id) ? { ...one, gone: one.gone.filter((own) => own !== id) } : one)));
-export const remember = (one: Deleted) => put([one, ...all]);
+  all.set(
+    all.get().map((one) => (one.gone?.includes(id) ? { ...one, gone: one.gone.filter((own) => own !== id) } : one)),
+  );
+export const remember = (one: Deleted) => all.set([one, ...all.get()]);
 
 /**
  * Whether it is there again without being taken back here: in the version it had, or as a backup has it that was put back since. Another one
@@ -77,12 +73,12 @@ const isThere = (one: Deleted, now: Now) =>
 
 /** A backup was put back, or can have been while nobody told: what is there again isn't offered any more. */
 async function lookAgain() {
-  for (const one of all) {
+  for (const one of all.get()) {
     const now = await versionOf(one.kind, one.id);
     if (isThere(one, now)) forget(one);
     // What has its name from now on isn't from that backup.
     else if (now.why === undefined)
-      put(all.map((other) => (other === one ? { ...one, restored: now.restored } : other)));
+      all.set(all.get().map((other) => (other === one ? { ...one, restored: now.restored } : other)));
   }
 }
 theLive().on("restored", () => void lookAgain());

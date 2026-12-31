@@ -1,49 +1,26 @@
 // What the server says of the alerts, and what it is told of them. Whether one holds is only known there.
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Alert, WireAlertPast, WireAlertsNow } from "../../../formats/types.ts";
-import { everySeen } from "../../frame/every.ts";
+import { everySeen, watched } from "../../frame/every.ts";
 import { theLive } from "../../live.ts";
 import { ask, send, whyNotDone } from "../../server.ts";
 
-type Now = WireAlertsNow | "gone" | undefined;
-
 const EVERY = 2000;
-const listeners = new Set<() => void>();
-let now: Now;
-let end: (() => void) | undefined;
-
-function put(next: Now) {
-  if (JSON.stringify(next) === JSON.stringify(now)) return;
-  now = next;
-  for (const call of listeners) call();
-}
+const alerts = watched<WireAlertsNow | "gone">(() => everySeen(EVERY, look));
 
 /** Looks now, for whoever just changed something. */
 export async function look() {
   const answer = await ask("/api/alerts").catch(() => undefined);
   const said: WireAlertsNow | undefined = answer?.ok ? await answer.json().catch(() => undefined) : undefined;
-  put(said ?? "gone");
+  alerts.put(said ?? "gone");
 }
 
-const begin = () => everySeen(EVERY, look);
-
-const listen = (call: () => void) => {
-  listeners.add(call);
-  end ??= begin();
-  return () => {
-    listeners.delete(call);
-    if (listeners.size > 0) return;
-    end?.();
-    end = undefined;
-  };
-};
-
 /** Undefined: nobody has said yet. `is`: how the file stands, as what was just saved is news too. */
-export function useAlertsNow(is: string): Now {
+export function useAlertsNow(is: string): WireAlertsNow | "gone" | undefined {
   useEffect(() => {
     if (is === "saved") void look();
   }, [is]);
-  return useSyncExternalStore(listen, () => now);
+  return alerts.use();
 }
 
 /** Why it wasn't done, in a sentence. */

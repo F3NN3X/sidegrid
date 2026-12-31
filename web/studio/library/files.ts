@@ -2,9 +2,9 @@
 // what uses a file is in the documents, and files can be put there by hand.
 import { useEffect } from "react";
 import type { WireLibrary, WireLibraryFile } from "../../formats/types.ts";
+import { held } from "../frame/held.ts";
 import { onAgain, theLive } from "../live.ts";
 import { ask, NOT_THERE, onServer, whyNot } from "../server.ts";
-import { held } from "./kept.ts";
 
 export type File = WireLibraryFile;
 

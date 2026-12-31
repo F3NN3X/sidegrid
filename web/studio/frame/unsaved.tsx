@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { flushSync } from "react-dom";
 import { Button } from "../../ui/button.tsx";
 import { Dialog } from "../../ui/dialog.tsx";
 import { askBeforeMoving } from "../moved.ts";
 import { inApp } from "./app.ts";
 import { giveUp } from "./follow.ts";
+import { held } from "./held.ts";
 
 /** Who has something that can be lost: whether it has, asked when it matters. Nothing that is typed is kept here. */
 const unsaved = new Map<string, () => boolean>();
@@ -17,25 +18,14 @@ interface Question {
   why?: string;
 }
 /** There is one at a time. */
-let open: Question | undefined;
-const listeners = new Set<() => void>();
-
-function put(question?: Question) {
-  open = question;
-  for (const call of listeners) call();
-}
+const open = held<Question | undefined>(undefined);
 
 /** Whoever asked the one that was open hears that it goes. */
 function ask(question?: Question) {
-  const before = open;
-  put(question);
+  const before = open.get();
+  open.set(question);
   before?.stay?.(false);
 }
-
-const listen = (call: () => void) => {
-  listeners.add(call);
-  return () => listeners.delete(call);
-};
 
 /**
  * Says that this part of a section has something to save. `is` tells whether anything is typed now, and is asked only when the user is
@@ -102,7 +92,7 @@ export function leave(
   };
   ask(question);
   return () => {
-    if (open === question) ask();
+    if (open.get() === question) ask();
   };
 }
 
@@ -115,12 +105,12 @@ const MOVES = {
 askBeforeMoving({
   isThere: isUnsaved,
   // The one about this can be asked in other words.
-  canAsk: () => !open || Object.values(MOVES).some((why) => why === open?.why),
+  canAsk: () => !open.get() || Object.values(MOVES).some((why) => why === open.get()?.why),
   ask: (time, go, lost) => leave(go, { stay: (isAnswered) => isAnswered || lost(), why: MOVES[time] }),
 });
 
 export function LeaveQuestion() {
-  const question = useSyncExternalStore(listen, () => open);
+  const question = open.use();
   // The press that led to it can go on, and would drag what lies behind it.
   useEffect(() => {
     if (question) giveUp();
@@ -128,7 +118,7 @@ export function LeaveQuestion() {
   if (!question) return null;
   const answer = (then?: () => void) => {
     // Gone before anything else goes: whoever had the focus before can then have it again.
-    flushSync(() => put());
+    flushSync(() => open.set(undefined));
     then?.();
   };
   const stay = () => answer(() => question.stay?.(true));

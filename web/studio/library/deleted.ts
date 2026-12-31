@@ -1,8 +1,8 @@
 // What was thrown away in this window, so it can be taken back as long as the window is open. The server keeps it for 30 days.
 import type { WireError } from "../../formats/types.ts";
+import { held } from "../frame/held.ts";
 import { ask, NOT_THERE, whyNot } from "../server.ts";
 import { type File, fileOf, library, pathOf, readAgain } from "./files.ts";
-import { held } from "./kept.ts";
 
 interface Gone {
   name: string;
