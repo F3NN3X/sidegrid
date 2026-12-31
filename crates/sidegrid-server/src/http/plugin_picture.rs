@@ -215,6 +215,15 @@ pub async fn passed_on(
             return Ok(([(header::CONTENT_TYPE, kind)], bytes).into_response());
         }
         (Media::Beyond, _) => return Ok(beyond(None)),
+        // Only a <video> asks for a part. It would read a megabyte of it, for seconds, before it says that this is nothing it plays.
+        (Media::Stream(..), _) if wanted.is_some() => {
+            let say = "A stream has no parts.";
+            return Err(Wrong::new(
+                StatusCode::UNSUPPORTED_MEDIA_TYPE,
+                "stream",
+                say,
+            ));
+        }
         (Media::Stream(says, stream), of) => (says, stream, 0, u64::MAX, of),
         (Media::Clip(says, stream), of) => {
             let (skip, length) = match gives(wanted, stream.length, stream.part.as_deref()) {
