@@ -3,6 +3,7 @@
 use super::door::Door;
 use super::pictures::Links;
 use super::waits::Waits;
+pub(super) use crate::lock;
 use crate::log;
 use crate::packages::notes_in;
 use crate::store::Store;
@@ -12,16 +13,12 @@ use serde_json::Value;
 use sidegrid_formats::installed::Brought;
 use sidegrid_sources::{Connection, Reading, State};
 use std::collections::BTreeSet;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tokio::sync::{Notify, watch};
 
 /// Notes are written at most this often: a script can change them at every call.
 const WRITTEN: Duration = Duration::from_secs(60);
-
-pub fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
-}
 
 /// What says that a connection is still the same one. When any of it is another, a new script takes the place of the old one.
 #[derive(Clone, PartialEq)]

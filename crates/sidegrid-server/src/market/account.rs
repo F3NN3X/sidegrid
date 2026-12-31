@@ -9,13 +9,13 @@ use super::kept::{self, Bought, Library};
 use super::{Not, away};
 use crate::connections::Saved;
 use crate::store::{Refused, Store};
-use crate::{clock, log, packages};
+use crate::{clock, lock, log, packages};
 use serde_json::{Value, json};
 use sidegrid_formats::names::is_package;
 use sidegrid_sources::Secret;
 use sidegrid_sources::asking::{Pace, Said};
 use std::collections::{BTreeSet, HashSet};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 const CODE: &str = "/api/v1/device/code";
@@ -86,12 +86,23 @@ pub(super) struct Code {
 }
 
 /// The same while Themely is asked whether they did.
-struct Waits {
-    code: String,
-    page: String,
-    until: Instant,
+pub(super) struct Waits {
+    pub(super) code: String,
+    pub(super) page: String,
+    pub(super) until: Instant,
     /// The same by the clock, in milliseconds since 1970.
-    until_clock: u64,
+    pub(super) until_clock: u64,
+}
+
+impl Waits {
+    pub(super) fn of(code: &Code) -> Self {
+        Self {
+            code: code.code.clone(),
+            page: code.page.clone(),
+            until: Instant::now() + code.lasts,
+            until_clock: clock::millis() + code.lasts.as_millis() as u64,
+        }
+    }
 }
 
 #[derive(Default)]
@@ -115,10 +126,6 @@ pub struct Account {
     now: Mutex<Now>,
     /// Held while Themely is asked what was bought, with when it was asked last.
     asking: tokio::sync::Mutex<Option<Instant>>,
-}
-
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// What came of asking whether the code was typed in.
@@ -385,12 +392,7 @@ impl Account {
             if now.number != number {
                 return Ok(());
             }
-            now.waits = Some(Waits {
-                code: code.code.clone(),
-                page: code.page.clone(),
-                until: Instant::now() + code.lasts,
-                until_clock: clock::millis() + code.lasts.as_millis() as u64,
-            });
+            now.waits = Some(Waits::of(&code));
         }
         let own = Arc::clone(self);
         tokio::spawn(async move { own.until_typed_in(number, code).await });

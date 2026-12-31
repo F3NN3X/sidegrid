@@ -9,14 +9,6 @@ pub(super) struct Who {
     pub(super) is_author: bool,
 }
 
-/// The same while the code isn't typed in yet.
-pub(super) struct Waits {
-    pub(super) code: String,
-    pub(super) page: String,
-    pub(super) until: Instant,
-    pub(super) until_clock: u64,
-}
-
 impl Sender {
     pub(super) async fn sign_in(self: &Arc<Self>) -> Result<(), Not> {
         let number = {
@@ -31,12 +23,7 @@ impl Sender {
             if now.number != number {
                 return Ok(());
             }
-            now.waits = Some(Waits {
-                code: code.code.clone(),
-                page: code.page.clone(),
-                until: Instant::now() + code.lasts,
-                until_clock: clock::millis() + code.lasts.as_millis() as u64,
-            });
+            now.waits = Some(Waits::of(&code));
         }
         let own = Arc::clone(self);
         tokio::spawn(async move { own.until_typed_in(number, code).await });

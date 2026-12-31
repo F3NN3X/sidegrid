@@ -6,10 +6,10 @@ pub mod theirs;
 pub mod words;
 
 use crate::http::Shared;
-use crate::log;
 use crate::pc::shown_pipe::Pipes;
+use crate::{lock, log};
 use std::collections::HashSet;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tokio::sync::{OwnedMutexGuard, watch};
 use tokio::time::timeout;
@@ -43,10 +43,6 @@ pub struct Shown {
     now: Mutex<Now>,
     told: watch::Sender<()>,
     turn: Arc<tokio::sync::Mutex<()>>,
-}
-
-fn lock(now: &Mutex<Now>) -> MutexGuard<'_, Now> {
-    now.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 impl Shown {

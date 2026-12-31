@@ -58,7 +58,7 @@ pub fn package<'a>(store: &Store, bytes: &'a [u8]) -> Result<(Cow<'a, [u8]>, Vec
         // Whoever looks at packages says what is wrong with it.
         return Ok((bytes.into(), Vec::new()));
     }
-    let doc: Value = serde_json::from_slice(text).map_err(|e| {
+    let mut doc: Value = serde_json::from_slice(text).map_err(|e| {
         Not::Say(format!(
             "Invalid or incomplete JSON at line {}. Check the file or download it again.",
             e.line()
@@ -69,7 +69,6 @@ pub fn package<'a>(store: &Store, bytes: &'a [u8]) -> Result<(Cow<'a, [u8]>, Vec
         .as_str()
         .filter(|title| !title.trim().is_empty());
     let title: String = title.unwrap_or("Untitled").chars().take(60).collect();
-    let mut doc = doc.clone();
     // Which connections it was for is of the PC it is from.
     let own = Own::default();
     let known = [Known::builtin()];

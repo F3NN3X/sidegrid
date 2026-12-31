@@ -27,7 +27,7 @@ use std::task::{Context, Poll};
 use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::net::TcpStream;
-use tokio::sync::{OwnedSemaphorePermit, Semaphore};
+use tokio::sync::{Notify, OwnedSemaphorePermit, Semaphore};
 use tokio::task::JoinSet;
 use tokio::time::timeout;
 use tokio_rustls::{TlsAcceptor, server::TlsStream};
@@ -297,6 +297,14 @@ pub async fn serve(
     let _ = timeout(last, async { while open.join_next().await.is_some() {} }).await;
 }
 
+/// Until it has to make room for another one. Without a place it never has to.
+async fn told_to_leave(leave: Option<Arc<Notify>>) {
+    match leave {
+        Some(leave) => leave.notified().await,
+        None => std::future::pending().await,
+    }
+}
+
 async fn answer(
     (stream, tls): (TcpStream, Option<Answers>),
     door: Door,
@@ -304,13 +312,7 @@ async fn answer(
     router: Router,
     stop: Stop,
 ) {
-    let leave = door.place.as_ref().map(|p| Arc::clone(&p.leave));
-    let leave = async {
-        match leave {
-            Some(leave) => leave.notified().await,
-            None => std::future::pending().await,
-        }
-    };
+    let leave = told_to_leave(door.place.as_ref().map(|p| Arc::clone(&p.leave)));
     let (tls, off) = tls.map_or_else(Default::default, |tls| (Some(tls.config), tls.over));
     // Somebody who hasn't said anything yet makes room as well.
     let begun = tokio::select! {
@@ -340,13 +342,7 @@ async fn over(
     stop: Stop,
 ) {
     let lasts = Arc::clone(&door.lasts);
-    let leave = door.place.as_ref().map(|p| Arc::clone(&p.leave));
-    let leave = async {
-        match leave {
-            Some(leave) => leave.notified().await,
-            None => std::future::pending().await,
-        }
-    };
+    let leave = told_to_leave(door.place.as_ref().map(|p| Arc::clone(&p.leave)));
     let router = router
         .layer(Extension(ConnectInfo(door.from)))
         .layer(Extension(IsSecure(is_secure)))

@@ -221,8 +221,6 @@ fn forward(root: &Path, begun: &Begun) -> io::Result<()> {
         for name in old_settings(root).collect::<Vec<_>>() {
             disk::take(root, &root.join(&name), &before.join(&name))?;
         }
-    }
-    if begun.reset {
         // The app can still have them open: they go once this is through and it lets go of them.
         sites::mark_with_reset(root)?;
     }

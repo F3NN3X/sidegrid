@@ -1,6 +1,7 @@
 //! Reading and writing one file so that a stop at any moment leaves the old one or the new one, whole.
 use super::Refused;
 use crate::pc::file::{move_new, replace};
+use serde::de::DeserializeOwned;
 use sha2::{Digest, Sha256};
 use std::fs::{self, File};
 use std::io::{self, ErrorKind, Write};
@@ -104,8 +105,25 @@ pub fn read(root: &Path, file: &Path) -> io::Result<Option<Vec<u8>>> {
     }
 }
 
+/// What the server keeps for itself in this file, and the default when it can't be read, whatever the reason. Not for a document of the
+/// user: there a failed read is told.
+pub fn cached<T: DeserializeOwned + Default>(root: &Path, file: &str) -> T {
+    let bytes = read(root, &root.join(file)).ok().flatten();
+    let kept = bytes.and_then(|bytes| serde_json::from_slice(&bytes).ok());
+    kept.unwrap_or_default()
+}
+
 pub fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// None when it isn't that.
+pub fn from_hex(hex: &str) -> Option<Vec<u8>> {
+    let digits = hex.chars().map(|c| Some(c.to_digit(16)? as u8));
+    let digits = digits.collect::<Option<Vec<u8>>>();
+    let digits = digits.filter(|d| d.len().is_multiple_of(2))?;
+    let (pairs, _) = digits.as_chunks::<2>();
+    Some(pairs.iter().map(|[high, low]| high << 4 | low).collect())
 }
 
 /// The version of a document: it changes with every byte, whoever wrote it.

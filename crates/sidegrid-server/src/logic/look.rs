@@ -172,13 +172,8 @@ impl Desk {
                 Highlight::None => None,
                 Highlight::Auto(names) => {
                     // Not even the name of a value that its screen doesn't have.
-                    let names = names.iter().map(|name| Pattern::Name(name.clone()));
-                    let names = names.filter(|name| may.ask(name));
-                    let names = names.filter_map(|name| match name {
-                        Pattern::Name(name) => Some(name),
-                        _ => None,
-                    });
-                    let names: Vec<_> = names.collect();
+                    let asks = |name: &&String| may.ask(&Pattern::Name((*name).clone()));
+                    let names: Vec<_> = names.iter().filter(asks).collect();
                     Some(json!({ "severity": alert.severity, "values": names }))
                 }
                 Highlight::Cards(cards) => {

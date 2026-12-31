@@ -10,14 +10,14 @@ mod recent;
 mod tests;
 
 use crate::store::{Store, disk};
-use crate::{clock, log};
+use crate::{clock, lock, log};
 use db::{Db, FIVE, Reader, TENS_FOR, Trouble};
 use points::Read;
 use recent::{MINUTE, READINGS, Recent, SECOND, STEP, Step, Track};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 use tokio::sync::Semaphore;
@@ -58,10 +58,6 @@ pub struct History {
     began: Instant,
     /// For who asks for a span.
     pub readers: Semaphore,
-}
-
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 impl History {

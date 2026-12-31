@@ -30,6 +30,7 @@ pub use past::past;
 pub use start::Start;
 
 use crate::displays::Displays;
+use crate::lock;
 use crate::stop::Stop;
 use crate::store::Store;
 use crate::values::Values;
@@ -38,7 +39,7 @@ use history::History;
 use run::Run;
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tokio::sync::{Mutex as Held, mpsc, oneshot, watch};
 use tokio::task::{JoinHandle, spawn_blocking};
@@ -95,10 +96,6 @@ pub struct Alerts {
     pub open: Vec<Value>,
     pub history: Arc<Vec<Value>>,
     pub muted: Option<u64>,
-}
-
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 impl Default for Logic {

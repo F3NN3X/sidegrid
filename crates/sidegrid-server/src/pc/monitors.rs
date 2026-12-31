@@ -11,7 +11,6 @@ use windows_sys::Win32::Graphics::Gdi::{DEVMODEW, ENUM_CURRENT_SETTINGS, EnumDis
 use windows_sys::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_REMOTESESSION};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-#[cfg_attr(feature = "trial", derive(serde::Deserialize))]
 pub struct Monitor {
     /// Empty when Windows knows none, as for the one in a laptop.
     pub title: String,
@@ -37,20 +36,8 @@ impl Monitor {
     }
 }
 
-/// Those of a file, for a try: they come and go as the file says, and a window that fills one is as small as it says.
-#[cfg(feature = "trial")]
-fn made_up() -> Option<Vec<Monitor>> {
-    let file = std::env::var_os("SIDEGRID_TRIAL_MONITORS")?;
-    let found = std::fs::read(file).unwrap_or_default();
-    Some(serde_json::from_slice(&found).unwrap_or_default())
-}
-
 /// Empty when Windows doesn't say, as without a desktop.
 pub fn all() -> Vec<Monitor> {
-    #[cfg(feature = "trial")]
-    if let Some(made_up) = made_up() {
-        return made_up;
-    }
     paths().iter().filter_map(one).collect()
 }
 

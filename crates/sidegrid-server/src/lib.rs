@@ -28,3 +28,10 @@ pub mod stop;
 pub mod store;
 pub mod themes;
 pub mod values;
+
+use std::sync::{Mutex, MutexGuard, PoisonError};
+
+/// Also when somebody panicked with it.
+pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}

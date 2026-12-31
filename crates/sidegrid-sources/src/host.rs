@@ -466,7 +466,7 @@ pub fn media_type(bytes: &[u8]) -> Option<&'static str> {
 }
 
 /// A lock that a panicking source cannot make unusable for the others.
-fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+pub(crate) fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     mutex
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)

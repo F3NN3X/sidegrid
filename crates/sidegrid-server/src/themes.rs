@@ -1,5 +1,6 @@
 //! The themes a display wears: where each lies, when it is another one, and all of it for a page. One that comes with Sidegrid and one of
 //! the user's own go the same way as one of a package.
+use crate::lock;
 use crate::store::{Refused, Store, disk};
 use axum::body::Bytes;
 use serde_json::{Map, Value, json};
@@ -10,7 +11,7 @@ use sidegrid_formats::worn::{FOLDERS, Files, Held, worn};
 use std::collections::VecDeque;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::Mutex;
 use std::time::SystemTime;
 
 /// The answers that are kept take no more than this together, in bytes.
@@ -91,10 +92,6 @@ pub struct Themes {
     kept: Mutex<VecDeque<(String, Told)>>,
     /// For who works one out: it takes a lot of memory, so it is done one after the other.
     works: Mutex<()>,
-}
-
-fn lock<T>(of: &Mutex<T>) -> MutexGuard<'_, T> {
-    of.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 impl Themes {

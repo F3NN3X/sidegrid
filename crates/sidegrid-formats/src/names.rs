@@ -12,6 +12,13 @@ pub fn fits(pattern: &str, name: &str) -> bool {
     p.clone().count() == n.clone().count() && p.zip(n).all(|(p, n)| p == "*" || p == n)
 }
 
+/// A name that is a field of one row of a list: the list, the key of the row, and the field.
+pub fn row_of(name: &str) -> Option<(&str, &str, &str)> {
+    let (front, field) = name.rsplit_once('.')?;
+    let (list, key) = front.rsplit_once('.')?;
+    Some((list, key, field))
+}
+
 /// How far apart two words may be and still be taken for a typo.
 pub fn nearest<'a>(word: &str, candidates: impl IntoIterator<Item = &'a str>) -> Option<&'a str> {
     closest(word, candidates).map(|(_, c)| c)

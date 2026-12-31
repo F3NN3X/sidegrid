@@ -268,13 +268,13 @@ impl Db {
             all.execute(&far, [now as i64, kept as i64 - 1])?;
             if right {
                 let after = format!("DELETE FROM {table} WHERE start > ? AND start <= ?");
-                all.execute(&after, [now as i64, (now + A_DAY) as i64])?;
+                all.execute(&after, [now as i64, (now + DAY) as i64])?;
             }
         }
         all.commit()?;
         if right {
             self.unjoined
-                .retain(|start| *start <= now || *start > now + A_DAY);
+                .retain(|start| *start <= now || *start > now + DAY);
         }
         Ok(())
     }
@@ -423,8 +423,6 @@ fn free_numbers(db: &Connection, ids: &mut HashMap<String, u16>) -> Result<(), E
     ids.retain(|_, id| used.contains(id));
     Ok(())
 }
-
-const A_DAY: u64 = 24 * 3600 * 1000;
 
 /// Reads beside the one that writes, on a connection of its own, so neither waits for the other.
 pub struct Reader(Connection);

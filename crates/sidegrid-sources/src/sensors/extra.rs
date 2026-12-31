@@ -8,12 +8,12 @@ use super::programs::{
 use super::reader::{Body, Found, note, parse};
 use super::rust_panel::Api;
 use super::{ANSWER_WITHIN, EXTRA, FAILURES, infopanel, pictures, units, wire};
-use crate::host::{Context, Run, Source};
+use crate::host::{Context, Run, Source, lock};
 use crate::reading::{Described, Kind, Reading, State, Stop};
 use serde_json::Value;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 const EVERY: Duration = Duration::from_secs(2);
@@ -33,10 +33,6 @@ pub(super) struct Main {
     answer: Arc<wire::Answer>,
     /// When that was still so.
     at: Instant,
-}
-
-fn lock<T>(of: &Mutex<T>) -> MutexGuard<'_, T> {
-    of.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// The power that was said last.

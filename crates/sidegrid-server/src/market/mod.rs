@@ -20,7 +20,7 @@ pub use publish::{Thing, ToLook};
 use crate::connections::Saved;
 use crate::packages::{self, Named, Packages, sentences};
 use crate::store::Store;
-use crate::{clock, log};
+use crate::{clock, lock, log};
 use account::Account;
 use ask::How;
 use kept::{Kept, Seen};
@@ -35,7 +35,7 @@ use sidegrid_sources::asking::{Pace, is_no_host};
 use std::collections::BTreeSet;
 use std::fmt;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::{Notify, Semaphore};
 pub use trying::Tried;
@@ -188,10 +188,6 @@ pub struct Shop {
     /// Not all of those could be asked for at the last look, so the next one comes sooner.
     is_left: AtomicBool,
     left: Notify,
-}
-
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// The version that this is the file of, when something may be installed from the catalog now.

@@ -204,20 +204,11 @@ fn settings_of(root: &Path) -> Option<bool> {
 
 #[test]
 fn a_file_another_program_holds_is_left_alone() {
-    use std::os::windows::fs::OpenOptionsExt;
     let scratch = Scratch::new("in-use");
     scratch.put("state/settings.json", "{ \"format\": 1 }");
     scratch.put("mine/screens/desk/screen.json", "{}");
-    let _held_too = fs::File::options()
-        .read(true)
-        .share_mode(0)
-        .open(scratch.0.join("mine/screens/desk/screen.json"))
-        .expect("held");
-    let held = fs::File::options()
-        .read(true)
-        .share_mode(0)
-        .open(scratch.0.join("state/settings.json"))
-        .expect("held");
+    let _held_too = hold(&scratch.0.join("mine/screens/desk/screen.json"), 0);
+    let held = hold(&scratch.0.join("state/settings.json"), 0);
     let store = scratch.open();
     assert_eq!(store.list(Kind::Screens).expect("listed")[0].id, "desk");
     let write = |from| store.write(&settings(), br#"{"format":1,"debug":true}"#, &from);
@@ -1334,7 +1325,6 @@ fn a_backup_from_a_file_allows_nothing_and_has_no_key() {
 
 #[test]
 fn a_backup_is_put_back_whole_or_not_at_all() {
-    use std::os::windows::fs::OpenOptionsExt;
     let scratch = Scratch::new("whole");
     let store = scratch.open();
     let write = |title: &str, from: &MadeFrom| {
@@ -1347,17 +1337,9 @@ fn a_backup_is_put_back_whole_or_not_at_all() {
     let second = write("After", &first);
     let after = r#"{ "format": 1, "alerts": [], "off": true }"#;
     scratch.put("state/alerts.json", after);
-    let title = |store: &Store| {
-        let read = store.read(&screen("desk")).expect("there");
-        let read: Value = serde_json::from_slice(&read.json).expect("JSON");
-        read["title"].as_str().expect("a title").to_string()
-    };
+    let title = |store: &Store| title_of(store, &screen("desk"));
     // It can be read, and neither written nor moved: the last of the places, when the others have changed already.
-    let held = fs::File::options()
-        .read(true)
-        .share_mode(1)
-        .open(scratch.0.join("state/alerts.json"))
-        .expect("held");
+    let held = hold(&scratch.0.join("state/alerts.json"), 1);
     assert!(store.restore(&made, false).is_err());
     assert_eq!(
         (title(&store), scratch.text("state/alerts.json")),

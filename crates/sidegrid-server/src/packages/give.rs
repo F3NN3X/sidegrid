@@ -24,7 +24,7 @@ use sidegrid_formats::private::{
     Asks, Cleaner, Left, LeftOut, Own, Parts, Take, is_given, is_private_script, neutral_ids,
 };
 use sidegrid_formats::screen::part_folder;
-use sidegrid_formats::{EXTENSION, Finding, Known, Level, Report};
+use sidegrid_formats::{EXTENSION, Known, Report};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Said of who made it when they don't want to say.
@@ -33,8 +33,6 @@ const NOBODY: &str = "Somebody";
 const MOST_TRIES: usize = 60;
 /// So many places are named for one thing that is left out.
 const MOST_PLACES: usize = 6;
-/// So many things that are wrong are told.
-const MOST_WRONG: usize = 50;
 const OF_YOURS: &str =
     "Parts of it are called something that is yours, such as a place or an account.";
 /// Said of a script that goes to everybody.
@@ -265,10 +263,7 @@ fn tried(
 
 /// Why it can't be given as it is.
 fn refused(report: Report) -> Not {
-    let errors = report.findings.into_iter();
-    let mut errors: Vec<Finding> = errors.filter(|f| f.level == Level::Error).collect();
-    let more = errors.len().saturating_sub(MOST_WRONG);
-    errors.truncate(MOST_WRONG);
+    let (errors, more) = super::offer::errors(report);
     Not::Export(errors, more)
 }
 

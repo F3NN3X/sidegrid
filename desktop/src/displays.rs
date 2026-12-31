@@ -6,7 +6,7 @@ use crate::engine;
 use crate::fingers;
 use crate::numbers;
 use crate::running;
-use crate::server::Keeper;
+use crate::server::{Keeper, lock};
 use crate::sites;
 use crate::still::{self, Rect};
 use crate::windows;
@@ -19,9 +19,9 @@ use sidegrid_server::run_file::Run;
 use sidegrid_server::store::disk;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
-use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 use tauri::webview::NewWindowResponse;
 use tauri::{AppHandle, Manager, Url, WebviewUrl, WebviewWindow, WindowEvent};
@@ -232,10 +232,6 @@ impl Default for Displays {
             woken: Mutex::new(woken),
         }
     }
-}
-
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 impl Displays {

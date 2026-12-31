@@ -1,6 +1,6 @@
 //! How long something has been there, in days this server has seen. A clock that jumps years ahead counts as one day, so it takes
 //! nothing away.
-use super::disk;
+use super::{aside, disk};
 use crate::clock;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -44,10 +44,7 @@ fn turn(days: &mut Days, date: &str) {
 pub fn over(root: &Path, all: Vec<PathBuf>) -> Vec<PathBuf> {
     static TURNED: Mutex<Option<Instant>> = Mutex::new(None);
     let file = root.join(FILE);
-    let read = disk::read(root, &file).ok().flatten();
-    let mut days: Days = read
-        .and_then(|json| serde_json::from_slice(&json).ok())
-        .unwrap_or_default();
+    let mut days: Days = disk::cached(root, FILE);
     {
         let mut turned = TURNED.lock().unwrap_or_else(PoisonError::into_inner);
         if turned.is_none_or(|t| t.elapsed() >= SHORTEST) {
@@ -69,8 +66,7 @@ fn sort(root: &Path, days: &mut Days, all: Vec<PathBuf>) -> Vec<PathBuf> {
     let before = std::mem::take(&mut days.seen);
     let mut over = Vec::new();
     for path in all {
-        let name = path.strip_prefix(root).unwrap_or(&path);
-        let name = name.to_string_lossy().replace('\\', "/");
+        let name = aside::within(root, &path);
         let now = written(&path);
         let seen = before.get(&name).filter(|(_, at)| *at == now);
         let day = seen.map_or(days.count, |(day, _)| *day);

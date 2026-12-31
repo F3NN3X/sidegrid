@@ -11,6 +11,7 @@ pub use remotes::forget_editors;
 
 pub use left::last_port;
 
+use crate::lock;
 use crate::store::{Doc, Kind, Refused, Store};
 use crate::values::Values;
 use keys::Wrong;
@@ -21,7 +22,7 @@ use serde_json::{Map, Value, json};
 use sidegrid_sources::Host;
 use std::collections::{HashMap, HashSet};
 use std::net::IpAddr;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -120,10 +121,6 @@ pub struct Displays {
     files: Mutex<()>,
     pairing: Mutex<Pairing>,
     wrong: Mutex<Wrong>,
-}
-
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 fn doc() -> Doc {

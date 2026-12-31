@@ -3,6 +3,7 @@
 use super::super::live::{End, Line, hold};
 use super::super::one::One;
 use super::super::run::{Runs, Wrong, extras};
+use super::super::session::{DAY, QUIET, REFUSED};
 use super::super::waits;
 use super::{Watched, Worker, is_told, names, seconds};
 use serde_json::{Map, Value};
@@ -16,12 +17,7 @@ use tokio::task::AbortHandle;
 const WAITS: [u64; 6] = [1, 2, 5, 15, 30, 60];
 /// After so long it went well, and the first wait is a short one again.
 const GOOD: Duration = Duration::from_secs(60);
-/// A key that wasn't taken isn't tried again for so long, and twice as long each time: some servers lock out whoever tries often.
-const REFUSED: Duration = Duration::from_secs(30 * 60);
-const DAY: Duration = Duration::from_secs(24 * 3600);
-/// The same when it was sent and nobody knows whether it was taken, up to [`REFUSED`].
-const QUIET: Duration = Duration::from_secs(60);
-/// Nor one of which the script keeps too much: it will again.
+/// One of which the script keeps too much isn't tried again for so long: it will again.
 const TOO_MUCH: Duration = Duration::from_secs(3600);
 /// Nobody looks for so long, and it is closed.
 const UNSEEN: Duration = Duration::from_secs(5 * 60);

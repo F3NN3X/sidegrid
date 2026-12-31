@@ -232,12 +232,8 @@ impl Updates {
 
     fn noted(&self) -> Noted {
         let mut noted = lock(&self.noted);
-        let read = || {
-            let read = |root: &Path| disk::read(root, &root.join(FILE)).ok().flatten();
-            let bytes = self.store.within(read);
-            bytes.and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        };
-        let own = noted.get_or_insert_with(|| read().unwrap_or_default());
+        let read = |root: &Path| disk::cached(root, FILE);
+        let own = noted.get_or_insert_with(|| self.store.within(read));
         own.clone()
     }
 

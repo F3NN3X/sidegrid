@@ -24,8 +24,8 @@ pub use sign_in::{BACK, DONE};
 pub use tokens::{LAST_TOKEN, Leaving};
 pub use typed::{Typed, origin};
 
-use crate::log;
 use crate::store::{Doc, Kind, Refused, SECRETS, Store, disk};
+use crate::{lock, log};
 use flow::Flow;
 use kinds::{Kinds, Plugins};
 use one::One;
@@ -36,7 +36,7 @@ use sidegrid_sources::{Connection, Secret, State};
 use std::collections::HashMap;
 use std::path::Path;
 
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::time::SystemTime;
 use tokens::Signed;
 use tokio::sync::watch;
@@ -97,10 +97,6 @@ pub struct Saved {
     panels: Mutex<rust_panel::Fresh>,
     /// Goes up when a connection is another one, and when the settings are.
     pub changes: watch::Sender<u64>,
-}
-
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// Why the connections' file can't be used, for a person.

@@ -41,9 +41,7 @@ impl Seen {
 
 impl Kept {
     pub fn read(root: &Path) -> Self {
-        let bytes = disk::read(root, &root.join(FILE)).ok().flatten();
-        let kept = bytes.and_then(|bytes| serde_json::from_slice(&bytes).ok());
-        kept.unwrap_or_default()
+        disk::cached(root, FILE)
     }
 
     /// Without room for it, it is asked for again after the next start.
@@ -92,9 +90,7 @@ pub struct Library {
 
 impl Bought {
     pub fn read(root: &Path) -> Self {
-        let bytes = disk::read(root, &root.join(BOUGHT)).ok().flatten();
-        let kept = bytes.and_then(|bytes| serde_json::from_slice(&bytes).ok());
-        kept.unwrap_or_default()
+        disk::cached(root, BOUGHT)
     }
 
     pub fn forget(root: &Path) {

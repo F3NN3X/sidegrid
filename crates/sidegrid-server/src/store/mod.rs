@@ -55,7 +55,7 @@ pub use value_uses::names;
 pub use watch::{EVERY as LOOKS_EVERY, Hears, Name};
 
 use crate::packages::sent;
-use crate::{clock, log};
+use crate::{clock, lock, log};
 use backup::Instead;
 use health::Health;
 use pace::Pace;
@@ -234,10 +234,6 @@ const NOT_FOR_ALL: [&str; 3] = ["connections", "packages-unread", "history-rows"
 /// The settings the server last started with or saved, for when their own file can't be read.
 const LAST_GOOD: &str = "state/last-good/settings.json";
 
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
-}
-
 impl Store {
     /// Opens the data folder, whatever state it is in: finishes what was cut off, and puts aside what can't be used. When another
     /// version of the program had it, that waits for [`Store::settle`].
@@ -399,9 +395,7 @@ impl Store {
     ) -> Result<Made, Refused> {
         let read = |doc: &Doc| {
             let _inside = self.enter();
-            let own = self.own(doc);
-            let _own = lock(&own);
-            self.bytes(doc)
+            self.bytes_alone(doc)
         };
         let pace = match why {
             Why::Schedule => Pace::making_way(&self.waiting),
@@ -502,6 +496,13 @@ impl Store {
             return Err(Refused::Halfway);
         }
         Ok(found)
+    }
+
+    /// The same for who doesn't have the lock of the document. Whoever has it would wait for itself.
+    fn bytes_alone(&self, doc: &Doc) -> Result<Option<Vec<u8>>, Refused> {
+        let own = self.own(doc);
+        let _own = lock(&own);
+        self.bytes(doc)
     }
 
     /// Why something outside of this couldn't be done: Windows says "in use" also of a folder that can never be written to.
@@ -638,11 +639,7 @@ impl Store {
         let _inside = self.enter();
         let restored = self.restored();
         // Not between the two moves of a write.
-        let bytes = {
-            let own = self.own(doc);
-            let _own = lock(&own);
-            self.bytes(doc)?
-        };
+        let bytes = self.bytes_alone(doc)?;
         let Some(bytes) = bytes else {
             let default = self.without_file(doc).ok_or(Refused::Missing)?;
             return Ok(Read {
@@ -708,12 +705,7 @@ impl Store {
             }
         }
         for doc in docs {
-            let own = self.own(&doc);
-            let bytes = {
-                let _own = lock(&own);
-                self.bytes(&doc)
-            };
-            let bytes = match bytes {
+            let bytes = match self.bytes_alone(&doc) {
                 Ok(Some(bytes)) => Some(bytes),
                 Ok(None) | Err(Refused::Link) => continue,
                 Err(Refused::Busy) => None,
@@ -806,11 +798,7 @@ impl Store {
         let mut tries = 0;
         loop {
             tries += 1;
-            let bytes = {
-                let own = self.own(doc);
-                let _own = lock(&own);
-                self.bytes(doc)?
-            };
+            let bytes = self.bytes_alone(doc)?;
             let (old, from) = match &bytes {
                 Some(bytes) => {
                     let version = disk::version(bytes);

@@ -1,7 +1,6 @@
 //! A theme that goes with a screen, or by itself: as it looks here, with what the user changed in it.
 use super::super::Not;
 use super::super::sent;
-use super::super::wrap::object;
 use super::{Line, Made, Making, OF_YOURS, READ_IT, text, together};
 use crate::store::{Face, Kind, bare, built_in_files};
 use serde_json::{Value, json};
@@ -16,9 +15,13 @@ const LONGEST_CREDIT: usize = 200;
 /// The weights that a theme needs most, when there isn't room for all.
 const WANTED: [u16; 5] = [400, 700, 300, 600, 500];
 
-pub(super) fn is_called(name: &str, ending: &str) -> bool {
+/// Only what is seen of a picture, when it is what its name says.
+pub(super) fn bare_as(name: &str, bytes: &[u8]) -> Result<Vec<u8>, String> {
+    let (ending, bytes) = bare(bytes)?;
     let own = name.rsplit_once('.').map(|(_, own)| own.to_lowercase());
-    own.is_some_and(|own| own == ending || (own == "jpeg" && ending == "jpg"))
+    let is_called = own.is_some_and(|own| own == ending || (own == "jpeg" && ending == "jpg"));
+    let bytes = is_called.then_some(bytes);
+    bytes.ok_or_else(|| "File contents don't match the file type.".into())
 }
 
 /// Whether it is a theme of a package that everybody can get, and that is its author's to give.
@@ -125,7 +128,8 @@ impl Making<'_> {
             return None;
         }
         let doc = self.doc(Kind::Changes, theme).ok()?;
-        let has_any = object(&doc)
+        let has_any = doc
+            .as_object()?
             .keys()
             .any(|key| !matches!(key.as_str(), "format" | "theme" | "version"));
         has_any.then_some(doc)
@@ -465,11 +469,7 @@ impl Making<'_> {
             };
             let taken = match self.why_not(inside, own, &bytes).filter(|_| is_own) {
                 Some(why) => Err(why.to_string()),
-                None if is_own && inside == "images" => match bare(&bytes) {
-                    Ok((ending, bytes)) if is_called(own, ending) => Ok(bytes),
-                    Ok(_) => Err("File contents don't match the file type.".into()),
-                    Err(why) => Err(why),
-                },
+                None if is_own && inside == "images" => bare_as(own, &bytes),
                 None => Ok(bytes),
             };
             match taken {

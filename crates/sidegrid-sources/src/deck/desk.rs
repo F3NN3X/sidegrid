@@ -5,11 +5,12 @@ use super::pairing::Pairing;
 use super::seal;
 use super::shown::{Doing, NAMES, Shown};
 use crate::connection::Secret;
+use crate::host::lock;
 use crate::reading::NOT_RUNNING;
 use crate::{Context, Described, Reading, State};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::Mutex;
 use tokio::sync::watch;
 
 /// What there is to do. Without a key: nothing.
@@ -36,10 +37,6 @@ pub struct Desk<'a> {
 fn code(key: &Secret) -> String {
     let code = seal::key(key).map(|key| seal::code(key.public_key().as_bytes()));
     code.unwrap_or_default()
-}
-
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 impl<'a> Desk<'a> {

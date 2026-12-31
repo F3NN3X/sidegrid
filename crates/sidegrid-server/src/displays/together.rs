@@ -16,9 +16,7 @@ pub struct Together(Vec<Pair>);
 
 impl Together {
     pub fn read(root: &Path) -> Self {
-        let bytes = disk::read(root, &root.join(FILE)).ok().flatten();
-        let pairs = bytes.and_then(|bytes| serde_json::from_slice(&bytes).ok());
-        Self(pairs.unwrap_or_default())
+        Self(disk::cached(root, FILE))
     }
 
     /// The paths of each two, in small letters.

@@ -175,14 +175,6 @@ fn sorted(pc: &str, given: &[String]) -> (Vec<String>, Vec<(String, &'static str
     (names, never)
 }
 
-fn bytes(hex: &str) -> Option<Vec<u8>> {
-    let digits = hex.chars().map(|c| Some(c.to_digit(16)? as u8));
-    let digits = digits.collect::<Option<Vec<u8>>>();
-    let digits = digits.filter(|d| d.len().is_multiple_of(2))?;
-    let (pairs, _) = digits.as_chunks::<2>();
-    Some(pairs.iter().map(|[high, low]| high << 4 | low).collect())
-}
-
 fn fingerprint(root: &[u8]) -> String {
     disk::hex(&Sha256::digest(root))
 }
@@ -290,7 +282,7 @@ impl Kept {
 
     /// None when the seal doesn't open here.
     fn key(&self) -> Option<KeyPair> {
-        let open = win::open(&bytes(&self.key)?, &purpose(&self.root)).ok()?;
+        let open = win::open(&disk::from_hex(&self.key)?, &purpose(&self.root)).ok()?;
         KeyPair::try_from(open).ok()
     }
 
@@ -302,7 +294,7 @@ impl Kept {
         addresses: &[Ipv4Addr],
         from: u64,
     ) -> Option<Own> {
-        let signer = CertificateDer::from(bytes(&self.signer)?);
+        let signer = CertificateDer::from(disk::from_hex(&self.signer)?);
         let made = || -> Made<(Certificate, KeyPair)> {
             let above = Issuer::new(signing(&self.signer_name, self.made, 0, &[]), key);
             let mut about = about(
@@ -407,7 +399,7 @@ impl Secure {
     pub fn root(&self) -> Option<Vec<u8>> {
         let now = self.now();
         now.own.as_ref()?;
-        bytes(&now.kept.as_ref()?.root)
+        disk::from_hex(&now.kept.as_ref()?.root)
     }
 
     /// Has the server's own be there, and be another one when the PC has another address or it is old. To be called now and then.
@@ -556,7 +548,7 @@ impl Secure {
                 .networks
                 .iter()
                 .map(|(at, bits)| format!("{at}/{bits}"));
-            let root = bytes(&kept.root).unwrap_or_default();
+            let root = disk::from_hex(&kept.root).unwrap_or_default();
             told["certificate"] = json!({
                 "fingerprint": fingerprint(&root), "until": clock::iso(kept.until), "ends": clock::now() + SOON >= kept.until,
                 "names": kept.names, "networks": networks.collect::<Vec<_>>(),

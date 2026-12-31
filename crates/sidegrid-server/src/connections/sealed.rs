@@ -40,14 +40,6 @@ pub struct Sealed {
     secrets: Vec<Entry>,
 }
 
-fn bytes(hex: &str) -> Option<Vec<u8>> {
-    let digits = hex.chars().map(|c| Some(c.to_digit(16)? as u8));
-    let digits = digits.collect::<Option<Vec<u8>>>();
-    let digits = digits.filter(|d| d.len().is_multiple_of(2))?;
-    let (pairs, _) = digits.as_chunks::<2>();
-    Some(pairs.iter().map(|[high, low]| high << 4 | low).collect())
-}
-
 impl Sealed {
     fn none() -> Self {
         Self {
@@ -90,7 +82,11 @@ impl Sealed {
     pub fn open(&self, is_for: For, field: &str) -> Option<Secret> {
         let mut all = self.secrets.iter();
         let entry = all.find(|e| e.connection == is_for.connection && e.field == field)?;
-        let open = win::open(&bytes(&entry.sealed)?, is_for.text(field).as_bytes()).ok()?;
+        let open = win::open(
+            &disk::from_hex(&entry.sealed)?,
+            is_for.text(field).as_bytes(),
+        )
+        .ok()?;
         String::from_utf8(open).ok().map(Secret::new)
     }
 

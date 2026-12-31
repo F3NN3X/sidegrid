@@ -191,6 +191,17 @@ pub fn fits(pattern: &str, name: &str) -> bool {
     is_microphone(pattern) == is_microphone(name) && names::fits(pattern, name)
 }
 
+/// The command a plugin lists under this name, for whichever kind of connection.
+pub fn command_of<'a>(plugin: &'a Value, name: &str) -> Option<&'a Value> {
+    let all = plugin["commands"].as_object()?;
+    let own = all.get(name);
+    own.or_else(|| {
+        let mut all = all.iter();
+        all.find(|(pattern, _)| fits(pattern, name))
+            .map(|(_, def)| def)
+    })
+}
+
 /// The source.json that declares a value: also one row of a list, and a value of one of several places.
 pub fn source_of(name: &str) -> Option<&'static str> {
     let list = super::known::row_of(name).map(|(list, ..)| list);
