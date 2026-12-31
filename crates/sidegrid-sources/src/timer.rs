@@ -1,10 +1,10 @@
 //! A timer that counts down, and focus rounds: a length to work and one to rest, in turn until somebody stops them. It is worked out from
 //! the moment it ends, on the clock of this PC, so a late wake-up, a pause, a PC that slept or a restart never drifts it.
-use crate::host::{Context, Run, Source};
+use crate::host::{Context, Run, Source, lock};
 use crate::reading::{Command, Reading, State};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 /// The longest a timer may be set to, in minutes.
@@ -231,10 +231,6 @@ impl Default for TimerSource {
             now.map_or(0, |now| now.as_millis() as u64)
         })
     }
-}
-
-fn lock<T>(of: &Mutex<T>) -> MutexGuard<'_, T> {
-    of.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 impl TimerSource {

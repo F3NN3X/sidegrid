@@ -7,6 +7,7 @@ use super::setup::Setups;
 use super::several::{One, Several};
 use super::{Shared, table};
 use crate::displays::{Caller, known};
+pub(super) use crate::lock;
 use crate::{clock, log};
 use axum::extract::{ConnectInfo, Extension, State};
 use axum::http::StatusCode;
@@ -20,7 +21,7 @@ use sidegrid_touch::{
 use std::collections::HashMap;
 use std::convert::Infallible;
 use std::net::SocketAddr;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::Notify;
 use tokio::time::{Instant, sleep, sleep_until};
@@ -169,10 +170,6 @@ impl Touchscreens for Only {
         }
         self.screens.open(port)
     }
-}
-
-pub(super) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// What a finger did, and when: of places that were put together the last and the first.

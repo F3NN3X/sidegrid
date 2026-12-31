@@ -9,13 +9,13 @@ use super::kept::{self, Bought, Library};
 use super::{Not, away};
 use crate::connections::Saved;
 use crate::store::{Refused, Store};
-use crate::{clock, log, packages};
+use crate::{clock, lock, log, packages};
 use serde_json::{Value, json};
 use sidegrid_formats::names::is_package;
 use sidegrid_sources::Secret;
 use sidegrid_sources::asking::{Pace, Said};
 use std::collections::{BTreeSet, HashSet};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 const CODE: &str = "/api/v1/device/code";
@@ -115,10 +115,6 @@ pub struct Account {
     now: Mutex<Now>,
     /// Held while Themely is asked what was bought, with when it was asked last.
     asking: tokio::sync::Mutex<Option<Instant>>,
-}
-
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// What came of asking whether the code was typed in.

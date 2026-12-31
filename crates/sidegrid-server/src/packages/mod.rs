@@ -26,9 +26,9 @@ pub use wrap::{Cover, short};
 
 use crate::connections::{self, Saved};
 use crate::displays::keys;
-use crate::log;
 use crate::plugins::Plugins;
 use crate::store::{Refused, Store, disk};
+use crate::{lock, log};
 use give::Given;
 use here::Here;
 pub use list::sentences;
@@ -41,7 +41,7 @@ use sidegrid_formats::signed::{Off, State};
 use sidegrid_formats::{Finding, Known, Unpacked, check_with, clear_unpacked, unpack_in};
 use std::collections::BTreeMap;
 use std::path::Path;
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 use swap::{Change, PACKAGES, PATIENCE, change};
 use tokio::sync::Notify;
@@ -250,10 +250,6 @@ fn of_connections(why: connections::Not) -> Refused {
         connections::Not::Files(why) => why,
         _ => Refused::Failed("its connections can't be taken away".into()),
     }
-}
-
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 impl Packages {

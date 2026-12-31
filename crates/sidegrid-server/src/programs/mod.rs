@@ -2,13 +2,13 @@
 //! nothing else; what is started is what the list or the game's shop says at that moment. Here is the only place that starts one.
 pub mod start;
 
-use crate::clock;
 use crate::store::Store;
+use crate::{clock, lock};
 use serde_json::{Value, json};
 use sidegrid_formats::types::{Program, SafetySettings};
 use sidegrid_sources::games::{self, Start};
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex, PoisonError, TryLockError};
+use std::sync::{Arc, Mutex, TryLockError};
 use std::time::{Duration, Instant};
 
 /// The command, and what it is given.
@@ -90,10 +90,6 @@ pub struct Programs {
     game: Mutex<Option<(Instant, String, Went)>>,
     /// `state/program-starts.json`, the newest first. None until it was read.
     log: Mutex<Option<Vec<Value>>>,
-}
-
-fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 impl Programs {

@@ -7,13 +7,13 @@ mod youtube;
 
 use crate::accounts::while_same;
 use crate::connection::Connection;
-use crate::host::{Context, Run, Source};
+use crate::host::{Context, Run, Source, lock};
 use crate::reading::{Reading, State, Stop};
 use crate::twitch::Began;
 use crate::youtube::Stage;
 use futures_util::future::join3;
 use serde_json::Value;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::{Notify, watch};
 pub(crate) use window::From;
@@ -102,10 +102,6 @@ struct Room {
     sides: Mutex<[Side; 2]>,
     /// Told when something is to be shown.
     is_new: Notify,
-}
-
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 impl Room {

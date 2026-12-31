@@ -5,14 +5,14 @@
 //! it, but once something was changed from here it stays. Nothing that is read is ever logged.
 use crate::accounts::{NoToken, discord::CLIENT};
 use crate::connection::{Connection, Secret};
-use crate::host::{Context, Run, Source};
+use crate::host::{Context, Run, Source, lock};
 use crate::reading::{Asked, NOT_RUNNING, Reading, State, Stop, Went};
 use crate::ticker::every;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::convert::Infallible;
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 use tokio::sync::watch;
 use tokio::time::{Instant, sleep};
@@ -366,10 +366,6 @@ const NAMES: [&str; 4] = [
 
 /// The chosen channels that something was told of, by their ids.
 type Rooms = Mutex<BTreeSet<String>>;
-
-fn lock(rooms: &Rooms) -> MutexGuard<'_, BTreeSet<String>> {
-    rooms.lock().unwrap_or_else(PoisonError::into_inner)
-}
 
 /// Whether the user has names hidden while something is recorded.
 fn hides(ctx: &Context) -> bool {

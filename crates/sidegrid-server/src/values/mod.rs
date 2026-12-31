@@ -24,8 +24,8 @@ use crate::connections::Saved;
 use crate::displays::may::May;
 use crate::history::History;
 use crate::live::Connections;
-use crate::log;
 use crate::store::{Place, Store, WIDTHS};
+use crate::{lock, log};
 use about::{About, OF_PROGRAM};
 use held::{Held, Slot, Told};
 use message::Listener;
@@ -44,7 +44,7 @@ use sidegrid_sources::{
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime};
 use tokio::sync::{Mutex as Taken, mpsc, watch};
 
@@ -112,10 +112,6 @@ pub struct Values {
     notices: mpsc::Sender<Notice>,
     /// Taken by whoever looks at them.
     pub new_notices: Arc<Taken<mpsc::Receiver<Notice>>>,
-}
-
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 impl Values {

@@ -2,10 +2,11 @@
 //! what asks it, so it shows only that both agree. That the code is right the examples of the standards show, and a real device.
 use super::ber::{self, Bind, Data, Header, IS_SEALED, IS_SIGNED, Kind, Oid, Pdu, Signed, Value};
 use super::{Who, parsed};
+use crate::host::lock;
 use std::collections::BTreeMap;
 use std::net::SocketAddr;
 use std::ops::Bound::{Excluded, Unbounded};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Instant;
 use tokio::net::UdpSocket;
 
@@ -110,10 +111,6 @@ impl Agent {
     pub fn has(&self) -> MutexGuard<'_, Has> {
         lock(&self.has)
     }
-}
-
-fn lock(has: &Mutex<Has>) -> MutexGuard<'_, Has> {
-    has.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 impl Has {

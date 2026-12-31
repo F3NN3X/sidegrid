@@ -12,7 +12,7 @@ mod vdf;
 mod xbox;
 
 use crate::blocking::Calls;
-use crate::host::{Context, PictureFile, Run, Source};
+use crate::host::{Context, PictureFile, Run, Source, lock as locked};
 use crate::reading::{Reading, State};
 use known::Known;
 pub use known::{find, is_id, name_of};
@@ -21,7 +21,7 @@ use serde_json::{Value, json};
 use shelf::Shelf;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 pub use xbox::Package;
 
@@ -436,8 +436,4 @@ async fn serve(context: &Context, places: Places, known: &Known) {
             () = context.changed() => {}
         }
     }
-}
-
-fn locked<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }

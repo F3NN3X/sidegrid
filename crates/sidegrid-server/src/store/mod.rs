@@ -55,7 +55,7 @@ pub use value_uses::names;
 pub use watch::{EVERY as LOOKS_EVERY, Hears, Name};
 
 use crate::packages::sent;
-use crate::{clock, log};
+use crate::{clock, lock, log};
 use backup::Instead;
 use health::Health;
 use pace::Pace;
@@ -233,10 +233,6 @@ const MOST_LOCKS: usize = 256;
 const NOT_FOR_ALL: [&str; 3] = ["connections", "packages-unread", "history-rows"];
 /// The settings the server last started with or saved, for when their own file can't be read.
 const LAST_GOOD: &str = "state/last-good/settings.json";
-
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
-}
 
 impl Store {
     /// Opens the data folder, whatever state it is in: finishes what was cut off, and puts aside what can't be used. When another
