@@ -395,6 +395,32 @@ async fn no_connection_holds_the_whole_host() {
     ));
 }
 
+/// A service that is down is never asked more often for it, and the waits without internet make none of its own longer.
+#[tokio::test]
+async fn only_without_internet_on_this_pc_does_every_wait_end_within_a_minute() {
+    let mut net = Net::build(true).unwrap();
+    let gone = Url::parse("http://127.0.0.1:1/a").unwrap();
+    let waits = async |net: &Net, url: &Url| {
+        for origin in net.hosts.lock().unwrap().values_mut() {
+            origin.held.not_before = None;
+        }
+        assert!(net.get(url, Reach::Typed, "*/*", None, 100).await.is_err());
+        net.waiting(url).unwrap().as_secs_f32().ceil() as u64
+    };
+    net.is_offline = || true;
+    for _ in 0..6 {
+        assert!((30..=60).contains(&waits(&net, &gone).await));
+    }
+    net.is_offline = || false;
+    for longer in [30, 60, 120, 240, 480, 900] {
+        assert_eq!(waits(&net, &gone).await, longer);
+    }
+    // One that answers has internet between, whatever Windows says.
+    net.is_offline = || true;
+    let (url, _) = serve(vec![reply("503 Wait", "Retry-After: 600\r\n", "")]).await;
+    assert!(waits(&net, &url).await > 590);
+}
+
 #[tokio::test]
 async fn the_connection_goes_only_to_the_addresses_that_were_checked() {
     let net = Net::relaxed();

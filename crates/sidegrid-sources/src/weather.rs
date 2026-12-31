@@ -203,10 +203,12 @@ impl Cached {
         let Some(p) = Place::from(&self.connection) else {
             return Err(self.no(NO_PLACE, POLL));
         };
-        if !slot(false) {
+        let url = p.url();
+        // While its service is waited for nothing is sent, so that uses up none of the requests.
+        let is_sent = self.by_person || net.waiting(&url).is_none();
+        if is_sent && !slot(false) {
             return Err(self.no(BUSY, POLL));
         }
-        let url = p.url();
         let now = Timestamp::now().as_second();
         let (reach, accept, known) = (Reach::Public, "application/json", self.known.as_ref());
         let answer = if self.by_person {
@@ -258,7 +260,9 @@ impl Cached {
         let Some((p, on)) = Place::from(&self.connection).zip(self.sun_due()) else {
             return;
         };
-        let Some(url) = met_norway::sun_url(&p, on).filter(|_| slot(false)) else {
+        let Some(url) =
+            met_norway::sun_url(&p, on).filter(|url| net.waiting(url).is_some() || slot(false))
+        else {
             self.sun_waits.insert(on, (Instant::now() + POLL, false));
             return;
         };

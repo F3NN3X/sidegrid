@@ -7,6 +7,7 @@ pub mod echo;
 mod endpoints;
 pub mod front;
 pub mod icons;
+pub mod internet;
 pub mod locale;
 pub mod media;
 pub mod names;
