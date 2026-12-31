@@ -1,3 +1,8 @@
+; The programs hold much of the same, further apart than the 8 MB the packer looks back over by default. With 96 the installer is a
+; quarter smaller. Setup needs as much memory while it unpacks. makensis warns that this comes too late and is ignored, but it isn't:
+; the packer is only started at the end.
+SetCompressorDictSize 96
+
 ; The app and its server start each other again, so ending one of them is not enough before their files are replaced or removed.
 ; Without a server beside it, it is a version from before there was one, and knows nothing of this. Neither does InfoPanel Studio 1.4, which
 ; has the same name and place: it would open. That one is closed by the installer's own part.
