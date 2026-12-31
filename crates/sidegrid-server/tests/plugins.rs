@@ -551,6 +551,9 @@ fn a_display_sees_and_does_only_what_its_connection_has() {
     // It comes as the server sent it, in pieces.
     let came = studio.server.as_app("GET", live, &[], b"").body;
     assert!(String::from_utf8_lossy(&came).contains("--b\r\n\r\nx"));
+    // A <video>, which asks for a part, hears at once that this is nothing for it.
+    let part = [("Range", "bytes=0-")];
+    assert_eq!(studio.server.as_app("GET", live, &part, b"").status, 415);
 
     // An element of the browser's has no key, and a ticket opens one thing for it.
     let key_of = |address: &str| address.rsplit('/').next().unwrap_or_default().to_string();
