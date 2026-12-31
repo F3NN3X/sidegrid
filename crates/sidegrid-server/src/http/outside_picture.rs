@@ -1,13 +1,12 @@
 //! `/api/outside-picture`: a picture from the internet, by its address. A display is given only one that its own screen names just like that,
 //! and the app and another PC that edits one that any screen names: nobody can have the server ask for an address that isn't in a file.
-use super::answer::{Answer, Wrong};
+use super::answer::{Answer, Wrong, unless_had};
 use super::live::not_on_it;
 use super::{Shared, asked};
 use crate::displays::Caller;
 use crate::store::{Kind, Refused, Store};
 use axum::extract::{Extension, State};
-use axum::http::{StatusCode, Uri, header};
-use axum::response::IntoResponse;
+use axum::http::{HeaderMap, StatusCode, Uri};
 use sidegrid_formats::{Known, screen};
 use std::sync::Arc;
 
@@ -33,6 +32,7 @@ pub async fn picture(
     State(shared): State<Arc<Shared>>,
     Extension(caller): Extension<Caller>,
     uri: Uri,
+    headers: HeaderMap,
 ) -> Answer {
     let address = asked(&uri, "address").ok_or_else(Wrong::missing)?;
     let may = shared.may(&caller);
@@ -50,5 +50,7 @@ pub async fn picture(
     let found = shared.outside.picture(&address).await;
     let found = found.map_err(|say| Wrong::new(StatusCode::BAD_GATEWAY, "picture", say))?;
     let (kind, bytes) = found;
-    Ok(([(header::CONTENT_TYPE, kind)], bytes).into_response())
+    shared
+        .files(move |_| Ok(unless_had(&headers, kind, bytes)))
+        .await
 }
