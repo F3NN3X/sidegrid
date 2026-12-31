@@ -244,7 +244,8 @@ All ten fields are there, and no other. When a key is taken back, the same versi
 
 ## What is shown: the shelf
 
-`GET /api/v2/shelf.json`: for all packages at once what is shown of them. It isn't signed, and nothing is decided by it.
+`GET /api/v2/shelf.json`: for all packages at once what is shown of them. It isn't signed, and nothing is decided by it. It comes
+with an `ETag` of the whole text, and with `304` for `If-None-Match`.
 
 ```json
 {

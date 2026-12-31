@@ -19,6 +19,9 @@ pub struct Kept {
     pub keys: Signed,
     pub catalog: Signed,
     pub shelf: String,
+    /// What the shelf is known by at Themely. A file from before has none.
+    #[serde(default)]
+    pub shelf_etag: Option<String>,
     /// When all of it was heard, in milliseconds since 1970.
     pub asked: u64,
 }
@@ -41,7 +44,18 @@ impl Seen {
 
 impl Kept {
     pub fn read(root: &Path) -> Self {
-        disk::cached(root, FILE)
+        let mut own: Self = disk::cached(root, FILE);
+        // One of a damaged file that no header may have would stop every ask before it is sent, and nothing new would ever be heard.
+        let is_bad = |tag: &mut String| !tag.bytes().all(|b| (b' '..=b'~').contains(&b));
+        let tags = [
+            &mut own.keys.etag,
+            &mut own.catalog.etag,
+            &mut own.shelf_etag,
+        ];
+        for tag in tags {
+            tag.take_if(is_bad);
+        }
+        own
     }
 
     /// Without room for it, it is asked for again after the next start.
