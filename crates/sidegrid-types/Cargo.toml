@@ -1,6 +1,6 @@
 [package]
 name = "sidegrid-types"
-version = "2027.101.3-beta"
+version = "2027.101.4-beta"
 edition = "2024"
 publish = false
 
