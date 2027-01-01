@@ -21,6 +21,8 @@ export class Decisions {
   readonly #my: ReadonlyMap<string, unknown>;
   /** The word that is there instead of the one that was taken, and since when. */
   readonly #next = new Map<string, { word: Word; since: number; looked: number }>();
+  /** The words that were taken from what is left of the last time: another one doesn't have to last. */
+  readonly #guessed = new Set<string>();
 
   constructor(widget: Widget, names: Names, my: ReadonlyMap<string, unknown>) {
     this.#all = Object.entries(widget.decides ?? {});
@@ -36,13 +38,16 @@ export class Decisions {
     return this.#all.flatMap(([id, one]): [string, NonNullable<Word>][] => {
       const start = this.#widget.my?.[id];
       const [had, word] = [this.#my.get(id), this.#wordOf(one, look) ?? start];
+      const wasGuessed = this.#guessed.has(id);
+      if (look.isKept?.()) this.#guessed.add(id);
+      else this.#guessed.delete(id);
       if (word === undefined || word === had) {
         this.#next.delete(id);
         return [];
       }
       const lasts = this.#secondsOf(one, look);
       // From the start on nothing was said yet that could be kept.
-      if (had !== start && lasts > 0) {
+      if (had !== start && lasts > 0 && !wasGuessed) {
         const [now, before] = [look.now(), this.#next.get(id)];
         // A clock that was put back, or a time that nobody looked, says nothing of how long it has lasted.
         const isSame = before?.word === word && now >= before.looked && now - before.looked <= GAP;

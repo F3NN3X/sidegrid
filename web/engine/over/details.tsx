@@ -85,6 +85,8 @@ function Rules({ spec, scope }: Given) {
     const [id, rows] = [idOf(spec), new Rows(spec.from, ALL, scope, name)];
     const rules = spec.opens?.filter((one) => card.opens?.[one.id] !== false) ?? [];
     let had: Map<string, boolean> | undefined;
+    // What it had is from the last time the page was shown.
+    let wasKept = false;
     const reads = new Map<string, Read<boolean>[]>();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const stop = scope.add((look) => {
@@ -100,11 +102,12 @@ function Rules({ spec, scope }: Given) {
           const what = `${card.id} ${rule.id} ${key}`;
           const isSo = all[i](look);
           now.set(what, isSo);
-          if (isSo && had && !had.get(what)) starts.push({ key, rule, what });
+          if (isSo && had && !wasKept && !had.get(what)) starts.push({ key, rule, what });
         }
       }
       for (const key of reads.keys()) if (!keys.includes(key)) reads.delete(key);
       had = now;
+      wasKept = look.isKept?.() === true;
       const first = starts.find(({ what }) => opened.mayOpen(what, performance.now()));
       if (!first) return;
       clearTimeout(timer);

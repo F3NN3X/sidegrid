@@ -21,6 +21,8 @@ export function theHearing(): Live {
   const isThere = new Promise<void>((done) => onServer(done));
   live = connectLive({
     url: "/api/live",
+    // No pages are turned here, and what a value is now is read as just that.
+    keepUnwanted: 30_000,
     fetch: async (path, options) => {
       await isThere;
       return ask(String(path), options);

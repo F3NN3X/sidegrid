@@ -289,6 +289,53 @@ describe("the live connection", () => {
     expect(Date.now() - stopped).toBeGreaterThanOrEqual(295);
   });
 
+  it("has what a page showed last stand in until the server says what it is by now", async () => {
+    let clock = 9000;
+    const server = fakeServer();
+    live = connectLive({ url: URL, fetch: server.fetch, now: () => clock, retry: () => 10, standIn: 200 });
+    await until("the connection", () => server.streams.length === 1);
+    const names = ["empty", "fresh", "gone", "late"];
+    const all = (value: unknown) => Object.fromEntries(names.map((name) => [name, value]));
+    const listen = () => names.map((name) => live?.listen(name, () => {}));
+    const values = () => names.map((name) => live?.get(name));
+    let stops = listen();
+    await until("the names", () => server.posted.length === 1);
+    server.send(0, "values", { at: 1, full: true, set: all(1) });
+    await until("the values", () => live?.get("late") === 1);
+    // One that is listened to again before the server was told goes on as it was.
+    stops[1]?.();
+    stops[1] = live.listen("fresh", () => {});
+    expect(live.isKept("fresh")).toBe(false);
+    for (const stop of stops) stop?.();
+    await until("no names", () => server.posted.length === 2);
+    // A connection that is another one meanwhile takes nothing away.
+    server.lose(0);
+    await until("another connection", () => server.streams.length === 2);
+    server.send(1, "values", { at: 2, full: true, set: { other: 1 } });
+    await until("its values", () => live?.get("other") === 1);
+    clock += 60_000;
+    stops = listen();
+    // What came before anybody asked is as it was said, whether the server says it again or not.
+    live.listen("other", () => {});
+    expect(live.isKept("other")).toBe(false);
+    expect([values(), names.every((name) => live?.isKept(name))]).toEqual([[1, 1, 1, 1], true]);
+    await until("the names again", () => server.posted.length === 3);
+    // What is only read for a page is empty at first.
+    server.send(1, "values", { at: 3, set: { fresh: 2, empty: null, late: null } });
+    await until("the new one", () => live?.get("fresh") === 2);
+    expect([values(), live.isKept("fresh")]).toEqual([[1, 2, 1, 1], false]);
+    server.send(1, "values", { at: 4, set: { late: 3 } });
+    await until("what stays empty", () => live?.get("empty") === null);
+    expect(values()).toEqual([null, 2, undefined, 3]);
+    expect(live.get("other")).toBe(1);
+    // Back at once, and the server says nothing because nothing is another: what there is is so, and not old.
+    for (const stop of stops) stop?.();
+    await until("no names again", () => server.posted.length === 4);
+    listen();
+    await until("the wait is over", () => live?.isKept("late") === false);
+    expect([live.get("late"), live.age("late")]).toEqual([3, 0]);
+  });
+
   it("counts an answer that is no event stream as a failed try, and sends the names again with a higher number", async () => {
     const server = fakeServer();
     server.answers.type = "text/html";

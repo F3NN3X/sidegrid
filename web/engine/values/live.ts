@@ -45,8 +45,10 @@ export interface LiveOptions {
   retry?: (failed: number) => number;
   /** Milliseconds without a word (the server says how often it speaks) before the connection is taken for dead. */
   silence?: number;
-  /** Milliseconds that a value nobody listens to any more is kept. */
+  /** Milliseconds that a value nobody listens to any more is kept: a page that comes back is drawn with what it showed last. */
   keepUnwanted?: number;
+  /** Milliseconds that such a value stands in for what the server is asked for again. */
+  standIn?: number;
   fetch?: typeof fetch;
 }
 
@@ -60,6 +62,8 @@ export interface Live {
    * said that it is late: it says every change, so what it says nothing of is still so.
    */
   age(name: string): number | undefined;
+  /** Whether the value is from the last time somebody listened, and the server hasn't said yet what it is by now. */
+  isKept(name: string): boolean;
   sources(): Readonly<Record<string, WireSourceState>>;
   /** How one of them is doing. */
   state(source: string): string | undefined;
@@ -78,6 +82,10 @@ interface Held {
   value: unknown;
   /** When it was read, by the page's clock, if that was before the message that has it. */
   late?: number;
+  /** When the last one stopped listening to it, by the page's clock. Left out: somebody does, or nobody ever did. */
+  left?: number;
+  /** The server said that it is empty while this stood in: what is only read for a page comes a moment later. */
+  isEmpty?: boolean;
 }
 
 /** Wait 0.5, 1, 2 and then 3 seconds, each a fifth shorter or longer by chance. */
@@ -86,6 +94,13 @@ const wait = (failed: number) => Math.min(500 * 2 ** failed, 3000) * (0.8 + Math
 const SILENCE = 30_000;
 /** An open connection has to last this long before the waiting starts over. */
 const WELL = 10_000;
+/** A day: the page is loaded anew each night. */
+const KEPT = 24 * 3_600_000;
+const STANDS_IN = 1500;
+/** Somebody who turns pages fast is back before the server let go of a value, and then it says nothing of one that is still so. */
+const JUST_LEFT = 30_000;
+/** Milliseconds in which the names of all cards of a page are collected. */
+const TOGETHER = 10;
 /** What is read of an event that does not end. */
 const LARGEST_EVENT = 8 * 1024 * 1024;
 const MOST_NAMES = 2000;
@@ -112,13 +127,16 @@ function putRows(have: unknown[], change: WireRows): unknown[] {
 export function connectLive(options: LiveOptions): Live {
   const now = options.now ?? Date.now;
   const retry = options.retry ?? wait;
-  const keepUnwanted = options.keepUnwanted ?? 30_000;
+  const keepUnwanted = options.keepUnwanted ?? KEPT;
+  const standIn = options.standIn ?? STANDS_IN;
   const request = options.fetch ?? fetch;
   const path = options.url.split("?")[0];
 
   const held = new Map<string, Held>();
   // When each value that nobody listens to any more is let go.
   const leaving = new Map<string, number>();
+  // Until when each value that is from the last time stands in for what it is by now.
+  const standing = new Map<string, number>();
   let sources: Record<string, WireSourceState> = {};
   // When the last message came: every value in it that is not late was current then.
   let heard = now();
@@ -133,6 +151,7 @@ export function connectLive(options: LiveOptions): Live {
   let connection: string | undefined;
   let silence = options.silence ?? SILENCE;
   let told = "";
+  let read: { of: string; names: string[] } = { of: "", names: [] };
   // The names the server gave, and those it refused, which are not asked for again until the screen is another one.
   const given = new Set<string>();
   const refused = new Set<string>();
@@ -153,6 +172,7 @@ export function connectLive(options: LiveOptions): Live {
   let posting: ReturnType<typeof setTimeout> | undefined;
   let renewing: ReturnType<typeof setTimeout> | undefined;
   let sweeping: ReturnType<typeof setTimeout> | undefined;
+  let settling: ReturnType<typeof setTimeout> | undefined;
 
   const setStatus = (next: LiveStatus) => {
     if (next === status) return;
@@ -169,6 +189,32 @@ export function connectLive(options: LiveOptions): Live {
     return list.length > MOST_NAMES && !refused.has("*") ? ["*"] : list.slice(0, MOST_NAMES);
   };
   const isWanted = (name: string) => [...wanted.keys()].some((pattern) => matches(pattern, name));
+
+  /** Whether the server was told of it and goes on saying what it is. */
+  const isTold = (name: string) => {
+    if (read.of !== told) read = { of: told, names: told === "" ? [] : JSON.parse(told) };
+    return read.names.some((pattern) => matches(pattern, name));
+  };
+
+  /** What was said to be empty is so by now. What the server says nothing of it doesn't have. */
+  function settle() {
+    clearTimeout(settling);
+    settling = undefined;
+    const changed: string[] = [];
+    for (const [name, until] of standing) {
+      if (until > Date.now()) {
+        settling = setTimeout(settle, until - Date.now());
+        break;
+      }
+      standing.delete(name);
+      const entry = held.get(name);
+      if (!entry) continue;
+      if (entry.isEmpty) held.set(name, { value: null });
+      else if (current && now() - (entry.left ?? 0) > JUST_LEFT) held.delete(name);
+      changed.push(name);
+    }
+    for (const name of changed) notify(name, held.get(name)?.value ?? null);
+  }
 
   /** A listener that throws is said once, and the others still hear. */
   const call = (listener: Listener, name: string, value: unknown) => {
@@ -212,15 +258,24 @@ export function connectLive(options: LiveOptions): Live {
     if (data.full) {
       current = true;
       for (const name of [...held.keys()]) {
-        if (!(name in (data.set ?? {}))) {
+        // It wasn't asked for what was on a page before, and is kept for when that comes back.
+        const isForLater = leaving.has(name) && held.get(name)?.left !== undefined;
+        if (!(name in (data.set ?? {})) && !isForLater) {
           held.delete(name);
           leaving.delete(name);
+          standing.delete(name);
           changed.add(name);
         }
       }
     }
     for (const [name, value] of Object.entries(data.set ?? {})) {
-      held.set(name, { value });
+      const before = held.get(name);
+      if (value === null && !data.full && before && standing.has(name)) {
+        before.isEmpty = true;
+        continue;
+      }
+      standing.delete(name);
+      held.set(name, { value, left: leaving.has(name) && before?.left !== undefined ? now() : undefined });
       changed.add(name);
     }
     for (const [name, change] of Object.entries(data.rows ?? {})) {
@@ -331,13 +386,18 @@ export function connectLive(options: LiveOptions): Live {
       posting = setTimeout(() => {
         posting = undefined;
         sendNames();
-      }, 50);
+      }, TOGETHER);
   }
 
   /** What nobody listens to is let go, each after its own while: a page that listens again soon finds it still there. */
-  function letGo(names: Iterable<string>) {
+  function letGo(names: Iterable<string>, wasHeard = false) {
     for (const name of names)
-      if (held.has(name) && !leaving.has(name) && !isWanted(name)) leaving.set(name, Date.now() + keepUnwanted);
+      if (held.has(name) && !leaving.has(name) && !isWanted(name)) {
+        leaving.set(name, Date.now() + keepUnwanted);
+        // One that nobody said anything of since the last time is as old as it was then.
+        if (wasHeard && !standing.has(name)) (held.get(name) as Held).left = now();
+        standing.delete(name);
+      }
     if (leaving.size === 0 || sweeping !== undefined || closed) return;
     // They came in the order in which they leave.
     const [first] = leaving.values();
@@ -430,7 +490,11 @@ export function connectLive(options: LiveOptions): Live {
   globalThis.document?.addEventListener("visibilitychange", onSeen);
   void connect();
 
+  /** It was let go of, and the server was told so: nobody knows what it is by now. */
+  const isLast = (name: string) => leaving.has(name) && held.get(name)?.left !== undefined && !isTold(name);
+
   return {
+    isKept: (name) => standing.has(name) || isLast(name),
     listen(pattern, listener) {
       if (closed) return () => {};
       const mine = { listener };
@@ -440,6 +504,10 @@ export function connectLive(options: LiveOptions): Live {
       wanted.set(pattern, entries);
       for (const [name, { value }] of held) {
         if (!matches(pattern, name)) continue;
+        if (isLast(name)) {
+          standing.set(name, Date.now() + standIn);
+          settling ??= setTimeout(settle, standIn);
+        }
         leaving.delete(name);
         call(listener, name, value);
       }
@@ -449,7 +517,7 @@ export function connectLive(options: LiveOptions): Live {
         if (entries.size === 0 && wanted.get(pattern) === entries) {
           wanted.delete(pattern);
           schedulePost();
-          letGo(held.keys());
+          letGo(held.keys(), true);
         }
       };
     },
@@ -484,6 +552,7 @@ export function connectLive(options: LiveOptions): Live {
       clearTimeout(posting);
       clearTimeout(renewing);
       clearTimeout(sweeping);
+      clearTimeout(settling);
       abort?.abort();
     },
   };
