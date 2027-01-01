@@ -90,8 +90,6 @@
     display: none;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .gauge .filled {
-    transition: stroke-dashoffset var(--glide, 0.4s) var(--glides, ease);
-  }
+.gauge .filled {
+  transition: stroke-dashoffset var(--glide, 0.4s) var(--glides, ease);
 }

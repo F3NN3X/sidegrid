@@ -89,11 +89,11 @@ svg[data-cut] {
   visibility: hidden;
 }
 /* All loops of the same length are at the same place of it: see begun in drawing.ts. Of a stream its dashes go: see stream.ts. */
+.moves :is([data-stroke], [data-fill], [data-moves]) {
+  transition: var(--glide, 0.4s) var(--glides, ease);
+  transition-property: stroke-dasharray, clip-path, transform;
+}
 @media (prefers-reduced-motion: no-preference) {
-  .moves :is([data-stroke], [data-fill], [data-moves]) {
-    transition: var(--glide, 0.4s) var(--glides, ease);
-    transition-property: stroke-dasharray, clip-path, transform;
-  }
   [data-loop] {
     animation: var(--round) ease-in-out var(--begun) var(--rounds, infinite) var(--play, running);
   }

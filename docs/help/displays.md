@@ -251,8 +251,8 @@ A button on your screen can lock a page. Neither a rule nor a swipe changes it t
 Less common settings are under **More**:
 
 - **Frame rate limit (fps)**: usually 60. At 30, motion uses less power and is less smooth. Videos and web pages aren't affected.
-- **Smooth gauges**: without it they jump to each new value, which uses the least power.
-- **Smooth movement**: the lines of graphs are curves that slide along, about a second behind, and their scale changes gently. Gauges, bars and rings whose value changes each second move evenly instead of in small starts. A graph stands still while effects are calm or off, or when it covers so long that nobody would see it move. Nothing moves with **Smooth gauges** off or animations off in Windows. Small wavering goes from a curve, and what clearly stands out stays. It uses a little more power. A card can have its own choice under **Shape and style › Smooth movement** in Edit.
+- **Smooth gauges**: without it they jump to each new value, which uses the least power. They also jump when animation effects are off in Windows, unless **Smooth movement** is on.
+- **Smooth movement**: the lines of graphs are curves that slide along, about a second behind, and their scale changes gently. Gauges, bars and rings whose value changes every few seconds or faster move evenly instead of in small starts. A graph stands still while effects are calm or off, or when it covers so long that nobody would see it move. Nothing moves with **Smooth gauges** off. These graphs, gauges, bars and rings move even when animation effects are off in Windows. Small wavering goes from a curve, and what clearly stands out stays. It uses a little more power. A card can have its own choice under **Shape and style › Smooth movement** in Edit.
 - **Graphs glow**: only in themes whose graphs glow.
 - **Reload nightly** refreshes the display between 4 and 6 after ten minutes without touch.
 
