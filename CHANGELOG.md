@@ -1,5 +1,35 @@
 # What's new in Sidegrid
 
+## 2027.101.6, 1 January 2027
+
+Everything of the betas since 2026.1230.5.
+
+- **Smooth movement**, for a display under More or for one card under Shape and style: the lines of graphs are curves that slide along, their scale changes gently, and gauges, bars and rings move evenly instead of in small starts. It also moves when animation effects are off in Windows. It is off until you turn it on, and uses a little more power.
+- When you go back to a page on a display, it is there complete at once, with what it showed last, and the numbers of now follow a moment later. Half a minute after you left a page, it started over with "Waiting for" and dashes.
+- At a glance has its numbers in the middle when the card is low: in one line with their names where it is wide, and larger. They stood on the lower edge.
+- Live cameras start in about a second when you open their page. It took about eleven.
+- The Marketplace opens at once, also when Themely is slow or can't be reached. It shows the last list until the new one is there. Its pictures are kept for 30 days.
+- Processes and Spotify are right much sooner after you open their page. Processes said "No process data" first, and then listed the wrong programs for some seconds.
+- OpenRGB, OBS, Meld Studio and Streamer.bot are found within seconds when you start them after Sidegrid. With OpenRGB it could take five minutes.
+- Values from InfoPanel 2 are there almost at once after a start, and Studio no longer searches for two seconds to say which sensor programs run.
+- Weather, calendars and news are back within about a minute once your internet is, and no longer up to a quarter of an hour later.
+- A display that is dimmed to black uses much less of your processor, and so do a PC with many sensors and a large home in Home Assistant.
+- Weather, calendars, news feeds and plugins use less data when their server can send it compressed.
+- A display on your network no longer downloads the same video or picture again each time its page is shown. Pictures that a plugin takes from other sites are there at once when you come back to a page, if the site allows it.
+- The download of Sidegrid is 20 MB instead of 28.
+- Studio now tells you when Sidegrid can't do its work as usual, such as when another program is using a file, the disk is full or a restore didn't finish. A card in a corner says what happened and what you can do, and Settings says it too. Before, only the server knew.
+- Settings lists the files that Sidegrid couldn't use and moved out of the way: why, and where they are now.
+- A pinned widget keeps its changes when you clear its title. The screen couldn't be saved then.
+- Pinning a card that has a swipe works, and so does copying pinned items with a button that opens a page the other screen doesn't have. The swipe or that action is left out, as Studio says. Both were refused before.
+- A list in your own widget shows up to 500 rows, as you chose. Sidegrid set it back to 100 at each start.
+- A strip of blocks no longer gets more and more boxes when you change its card.
+- A device that gets no pairing code, for example because too many asked for one, says why. The page stayed empty.
+- When you share a theme, two of its pictures can no longer get the same name. One of them was lost then.
+- A backup made while the list of your packages can't be read no longer counts as complete, so older good backups stay. Putting a backup back also repairs a damaged list of what you sent to Themely.
+- Calendar: a yearly appointment on a day of every month shows in each month, and a place or title with a backslash, such as `C:\new`, is no longer broken into two lines.
+- Scripts and effects on a page that stays open for days no longer stop after three short failures that had nothing to do with each other.
+- For makers of packages: the check finds animated pictures that are called .jpg, and suggests the right field for a misspelled one in a list.
+
 ## 2027.101.5-beta, 1 January 2027
 
 - Smooth movement now moves when animation effects are off in Windows, too. Graphs stood still between two readings and gauges jumped there, also when you had turned it on. Displays and cards where you didn't turn it on still do as Windows says.
