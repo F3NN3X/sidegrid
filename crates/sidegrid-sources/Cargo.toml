@@ -1,6 +1,6 @@
 [package]
 name = "sidegrid-sources"
-version = "2026.1231.1-beta"
+version = "2027.101.1-beta"
 edition = "2024"
 publish = false
 # One program for all of them: tests/all.rs.
