@@ -1,5 +1,10 @@
 # What's new in Sidegrid
 
+## 2027.101.4-beta, 1 January 2027
+
+- Smooth movement is more than graphs now. Gauges, bars and rings whose value changes each second move evenly all the time, and no longer in small starts. A graph comes gently to another scale when a peak comes or goes, and graphs in steps slide too. What was called Smooth graphs and Smooth lines is now Smooth movement, for a display under More or for one card under Shape and style. What you chose stays.
+- At a glance has its numbers in the middle when the card is low: in one line with their names where it is wide, and larger. They stood on the lower edge.
+
 ## 2027.101.3-beta, 1 January 2027
 
 - Graphs can be smooth: their lines are curves, and a graph over time slides along instead of moving once a second. Turn it on for a whole display under More › Smooth graphs, or for one card under Shape and style › Smooth lines. It is off until you do, and uses a little more power.
