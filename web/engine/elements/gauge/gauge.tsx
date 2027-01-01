@@ -11,7 +11,7 @@ import { common, givenRole, isLoud } from "../common";
 import { Drawn } from "../drawn";
 import { Figure, figure } from "../number/number";
 import { Line } from "../text/text";
-import { isSmooth } from "../trend/trend";
+import { goesSmoothly } from "../trend/trend";
 
 /** Which gauge of the page it is. */
 const numberOf = (node: Element) => [...(node.getRootNode() as ShadowRoot).querySelectorAll(".gauge")].indexOf(node);
@@ -62,7 +62,7 @@ export function GaugeElement({ spec, scope }: { spec: Gauge; scope: Scope }) {
       const drawing = outfit?.kit.gauge(() => numberOf(node));
       if (drawn.wear(drawing)) putTexts(node, drawing, outfit);
       const isKnown = now.state !== "missing";
-      pace(node, isKnown ? now.share : 0, { long: Math.PI, isSmooth: () => isSmooth(scope, look, node) });
+      pace(node, isKnown ? now.share : 0, { long: Math.PI, isSmooth: () => goesSmoothly(scope, look, node) });
       drawn.show(isKnown ? now.share : 0, given.find(isLoud) ?? (now.state || "normal"), isKnown ? "lit" : undefined);
       if (write) write(now, given);
       else scope.means(node, now.state, ...given);

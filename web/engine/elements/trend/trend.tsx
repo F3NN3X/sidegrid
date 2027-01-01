@@ -11,7 +11,7 @@ import type { Look } from "../../values/readers";
 import { about, type Scale } from "../../values/reading";
 import { mark, say } from "../../write";
 import { common, givenRole } from "../common";
-import { switchOf } from "../sound/given";
+import { isCalm, switchOf } from "../sound/given";
 import { Line } from "../text/text";
 import { ahead, BEHIND, BEYOND, LASTS, slide, slides, stand } from "./glide";
 import { type Ground, Rescale } from "./rescale";
@@ -192,6 +192,11 @@ export const isSmooth = (scope: Scope, look: Look, node: Element): boolean =>
   scope.look(look)?.smooth ??
   (scope.worn(look)?.whole.elements.trend?.smooth === true || above(node, ".stage")?.matches("[data-smooth]") === true);
 
+/** Whether it also moves smoothly. What the user chose for this display or card counts for more than movement that is off in Windows. */
+export const goesSmoothly = (scope: Scope, look: Look, node: Element): boolean =>
+  isSmooth(scope, look, node) &&
+  (!isCalm() || (scope.look(look)?.smooth ?? above(node, ".stage")?.matches("[data-smooth]") === true));
+
 /** Where the line is now. */
 const leadOf = ({ points, to }: Drawn, { x, y }: Placing) => {
   const last = points.at(-1)?.[1];
@@ -265,7 +270,8 @@ export function TrendElement({ spec, scope }: { spec: Trend; scope: Scope }) {
       const isSmoothed = SMOOTH.has(style) && isSmooth(scope, look, node);
       const isStepped = style === "steps";
       const time = all[0].to - all[0].from;
-      const isSliding = isSmoothed && !all.some(({ isList }) => isList) && slides(plot, time);
+      const isSliding =
+        isSmoothed && goesSmoothly(scope, look, node) && !all.some(({ isList }) => isList) && slides(plot, time);
       const behind = isSliding ? BEHIND : 0;
       const placed = (i: number) => {
         const shown = { ...all[i], from: all[i].from - behind, to: all[i].to - behind };

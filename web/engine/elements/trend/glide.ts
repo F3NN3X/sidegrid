@@ -4,7 +4,6 @@ import { frameTime, onTime } from "../../frames";
 import { stepsOf } from "../../pace";
 import { above } from "../../theme/blink";
 import { sizeOf } from "../../wide";
-import { isCalm } from "../sound/given";
 
 /** So many ms it is behind: what it slides to has to be there. A graph is drawn again each second. */
 export const BEHIND = 1000;
@@ -16,8 +15,8 @@ const LOOKS = 16;
 export const BEYOND = LASTS - BEHIND + 100;
 /** A graph that goes less than this in a second, in px, needs no help. */
 const LEAST = 0.5;
-/** It goes so many px at a time: less is nothing that anybody sees. */
-const STEP = 0.5;
+/** It goes so many px at a time. Half a px is seen: on a graph that goes that far in a second it is a hop. */
+const STEP = 0.2;
 /** Milliseconds from one picture of most monitors to the next. */
 const USUAL = 1000 / 60;
 
@@ -26,7 +25,7 @@ export const ahead = (span: number) => Array.from({ length: LOOKS + 1 }, (_, i) 
 
 /** Whether a graph of so many ms slides there now. */
 export function slides(plot: Element, span: number): boolean {
-  if ((sizeOf(plot).width * 1000) / span < LEAST || document.hidden || isCalm()) return false;
+  if ((sizeOf(plot).width * 1000) / span < LEAST || document.hidden) return false;
   return above(plot, ".stage")?.matches("[data-calm], [data-dark], [data-jumps]") === false;
 }
 

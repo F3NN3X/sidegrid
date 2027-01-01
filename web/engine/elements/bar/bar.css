@@ -55,6 +55,10 @@
   height: 100%;
   transform: translateX(calc((var(--share, 0) - 1) * 100%));
 }
+.bar:not([data-dragged]) [data-part="bar-fill"] {
+  transition: var(--glide, 0.4s) var(--glides, ease);
+  transition-property: transform, clip-path;
+}
 /* A theme's own cells are drawn in its place, and what the bar is filled with would hide those that aren't lit. */
 .stage.stage.stage .bar[data-cells] {
   background: none;
@@ -192,9 +196,5 @@
 @media (prefers-reduced-motion: no-preference) {
   .bar[data-wave] {
     transition: mask-position 1s var(--flows, linear);
-  }
-  .bar:not([data-dragged]) [data-part="bar-fill"] {
-    transition: var(--glide, 0.4s) var(--glides, ease);
-    transition-property: transform, clip-path;
   }
 }

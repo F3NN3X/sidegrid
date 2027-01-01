@@ -244,6 +244,12 @@
 .stage.stage.stage[data-bare] * {
   cursor: none;
 }
+/* Who has movement off in Windows has none here, but on a display that was told to move smoothly. A card that was has its own: see pace.ts. */
+@media (prefers-reduced-motion: reduce) {
+  .stage:not([data-smooth]) {
+    --glide: 0s;
+  }
+}
 /* A gauge is at once where its value is, also what a theme draws. */
 .stage[data-jumps] {
   --glide: 0s;

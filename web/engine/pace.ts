@@ -1,13 +1,13 @@
 // How a gauge goes to its next value where movement is smooth. One that has another each second is on its way all of that second, evenly: it
-// doesn't hurry there and then wait. It is drawn only as often as anybody sees that it moved.
+// doesn't hurry there and then wait. So is one whose values come every few seconds, as those of a server do. It is drawn only as often as anybody sees that it moved.
 import { frameTime } from "./frames";
 import { above } from "./theme/blink";
 import { sizeOf } from "./wide";
 
-/** From one value to the next of those that come each second, in ms. */
-const BEAT = 1000;
-/** So far apart they are about a second. What comes sooner or later goes there as it does elsewhere. */
-const [SOON, LATE] = [600, 1600];
+/** So far apart are values that come in a beat, in ms. What comes sooner or later goes there as it does elsewhere. */
+const [SOON, LATE] = [600, 7000];
+/** It takes as long as the value before was there, and between these: one that is longer behind its number would be wrong. */
+const [SHORT, LONG] = [1000, 5000];
 /** Less than this, in px, is nothing that anybody sees. */
 const LEAST = 0.5;
 /**
@@ -49,12 +49,17 @@ export function pace(
   ways.set(node, { share, at: now });
   const apart = had ? now - had.at : 0;
   const isEven =
-    had !== undefined && apart > SOON && apart < LATE && isSmooth() && !above(node, ".stage")?.matches("[data-dark]");
+    had !== undefined &&
+    apart > SOON &&
+    apart < LATE &&
+    isSmooth() &&
+    !above(node, ".stage")?.matches("[data-dark], [data-jumps]");
+  const takes = Math.round(Math.min(Math.max(apart, SHORT), LONG));
   const { width, height } = isEven ? sizeOf(box) : { width: 0, height: 0 };
-  const steps = had && stepsOf(Math.abs(share - had.share) * Math.max(width, height) * long, BEAT);
+  const steps = had && stepsOf(Math.abs(share - had.share) * Math.max(width, height) * long, takes);
   const put = (name: string, value: string) => {
     if (node.style.getPropertyValue(name) !== value) node.style.setProperty(name, value);
   };
-  put("--glide", isEven && steps ? `${BEAT}ms` : "");
+  put("--glide", isEven && steps ? `${takes}ms` : "");
   put("--glides", (isEven && steps) || "");
 }
