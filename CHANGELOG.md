@@ -1,5 +1,9 @@
 # What's new in Sidegrid
 
+## 2027.101.2-beta, 1 January 2027
+
+- When you go back to a page on a display, it is there complete at once, with what it showed last, and the numbers of now follow a moment later. Half a minute after you left a page, it started over with "Waiting for" and dashes.
+
 ## 2027.101.1-beta, 1 January 2027
 
 - Live cameras start in about a second when you open their page. It took about eleven.
