@@ -53,7 +53,8 @@ const SIZED = {
 /** The chart of a list, such as that of a forecast, has its own lines. */
 const WITH: Record<"graph" | "moves" | "bar" | "thick" | "numberGlow", RegExp> = {
   graph: /"trend":/,
-  moves: /"(chart|bar|gauge|rings)":/,
+  // A symbol can fill up as a bar does.
+  moves: /"(chart|bar|gauge|rings)":|"symbol":[^{}]*"fill":/,
   bar: /"bar":/,
   thick: /"(bar|range)":/,
   // Large titles too, such as the time on a clock, also where a setting says how large it is.

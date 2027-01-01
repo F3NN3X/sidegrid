@@ -1,6 +1,6 @@
 // Has a graph slide on between two readings. It is drawn once, with what comes next beyond its edge, and the finished picture is moved: no line
 // is drawn for that.
-import { frameTime, untilNext } from "../../frames";
+import { frameTime, onTime } from "../../frames";
 import { stepsOf } from "../../pace";
 import { above } from "../../theme/blink";
 import { sizeOf } from "../../wide";
@@ -60,11 +60,10 @@ export function slide(plot: Element, moves: Element, span: number, leads: Lead[]
   // With a limit it moves only when there may be a picture, as all else does.
   const step = every > 0 ? Math.ceil(wanted / every - 0.001) * every : wanted;
   const count = Math.max(Math.floor(LASTS / step + 0.001), 1);
-  const now = performance.now();
   const go = (node: Element, places: string[], easing: string) => {
     const frames = places.map((transform) => ({ transform }));
     const one = node.animate(frames, { duration: LASTS, easing, fill: "forwards" });
-    if (every > 0) one.startTime = now - (every - untilNext(every, now));
+    onTime(one);
     return one;
   };
   // So many steps of that length, and then it stands.

@@ -1,6 +1,7 @@
 // How a gauge goes to its next value where movement is smooth. One that has another each second is on its way all of that second, evenly: it
 // doesn't hurry there and then wait. It is drawn only as often as anybody sees that it moved.
 import { frameTime } from "./frames";
+import { above } from "./theme/blink";
 import { sizeOf } from "./wide";
 
 /** From one value to the next of those that come each second, in ms. */
@@ -47,7 +48,8 @@ export function pace(
   const now = performance.now();
   ways.set(node, { share, at: now });
   const apart = had ? now - had.at : 0;
-  const isEven = had !== undefined && apart > SOON && apart < LATE && isSmooth();
+  const isEven =
+    had !== undefined && apart > SOON && apart < LATE && isSmooth() && !above(node, ".stage")?.matches("[data-dark]");
   const { width, height } = isEven ? sizeOf(box) : { width: 0, height: 0 };
   const steps = had && stepsOf(Math.abs(share - had.share) * Math.max(width, height) * long, BEAT);
   const put = (name: string, value: string) => {

@@ -288,8 +288,14 @@ export function TrendElement({ spec, scope }: { spec: Trend; scope: Scope }) {
           const [over, under, last] = isStepped ? stairs(one, at, until) : curves(one, at, until);
           mark(line, "d", over);
           mark(below, "d", under);
-          const across = isSliding ? ahead(time).map((part) => WIDTH * (1 + part)) : [WIDTH];
-          const plain = hasLead ? heights(last, across) : [];
+          // One that stands still ends at its last reading, and a step is at two heights there.
+          const ends = isSliding
+            ? heights(
+                last,
+                ahead(time).map((part) => WIDTH * (1 + part)),
+              )
+            : last.slice(-1).map(([, y]) => y);
+          const plain = hasLead ? ends : [];
           const highs = plain.map((high, k) => rescale.at(high, (k * LASTS) / (plain.length - 1 || 1), grounds[i][1]));
           mark(end, "d", highs.length > 0 ? `M${WIDTH} ${highs[0].toFixed(2)}h0` : undefined);
           return highs.length > 0 ? [{ node: marks[i], by: highs.map((high) => high - highs[0]) }] : [];

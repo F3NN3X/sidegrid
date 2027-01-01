@@ -1,6 +1,7 @@
 // A graph with another scale than before comes to it, and doesn't jump there. It is drawn for the new one at once, and squeezed or stretched
 // so that it begins as it was. One that slides is behind, so that is done before a new peak is seen.
 
+import { onTime } from "../../frames";
 import { stepsOf } from "../../pace";
 import { sizeOf } from "../../wide";
 
@@ -58,7 +59,9 @@ export class Rescale {
         const [times, by] = squeezed(between(was, now, i / PARTS), now, ground);
         return { transform: `matrix(1, 0, 0, ${times.toFixed(4)}, 0, ${by.toFixed(3)})` };
       });
-      this.#going.push(node.animate(frames, { duration: TAKES, easing }));
+      const one = node.animate(frames, { duration: TAKES, easing });
+      onTime(one);
+      this.#going.push(one);
     }
   }
 
