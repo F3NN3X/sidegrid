@@ -2376,6 +2376,10 @@ export interface CardLook {
    */
   graph?: "area" | "line" | "steps" | "bars" | "dots" | "hand" | "segments";
   /**
+   * Whether the lines of graphs are curves. A graph over time then shows the middle of the readings about each place, or the one that stands out, and slides on between two of them where the display lets things move. Of graphs over time it does nothing to one in steps, by hand or made of columns.
+   */
+  smooth?: boolean;
+  /**
    * How bars are drawn: solid is one piece, cells is many small blocks, the theme's own where it has some.
    */
   bar?: "solid" | "cells";
@@ -4989,6 +4993,10 @@ export interface Display {
    */
   glide?: boolean;
   /**
+   * true: the lines of graphs are curves, and a graph over time slides on between two readings. Left out: as the theme and each card have it.
+   */
+  smooth?: boolean;
+  /**
    * false: graphs don't glow. Left out: true.
    */
   glow?: boolean;
@@ -5432,6 +5440,10 @@ export interface TrendStyle {
    * A mark at the last value.
    */
   lead?: "none" | "dot" | "square";
+  /**
+   * With area or line: the lines are curves, and a graph over time slides on between two readings.
+   */
+  smooth?: boolean;
   color?: LineColor;
   /**
    * With segments: from one piece to the next, in px.

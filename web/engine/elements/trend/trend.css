@@ -16,12 +16,21 @@
   flex: 1;
   position: relative;
 }
-.trend svg {
+.trend svg,
+.trend .window {
   position: absolute;
   inset: 2px 0 1px;
   width: 100%;
   height: calc(100% - 3px);
   overflow: visible;
+}
+.trend .window > svg {
+  inset: 0;
+  height: 100%;
+}
+/* One that slides has what comes next beyond its edge. Light round a line goes up and down as before. */
+.trend .plot[data-slides] > .window {
+  clip-path: inset(-24px 0);
 }
 .trend .line {
   fill: none;

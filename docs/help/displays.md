@@ -252,6 +252,7 @@ Less common settings are under **More**:
 
 - **Frame rate limit (fps)**: usually 60. At 30, motion uses less power and is less smooth. Videos and web pages aren't affected.
 - **Smooth gauges**: without it they jump to each new value, which uses the least power.
+- **Smooth graphs**: lines are curves. A graph over time also slides along, about a second behind, unless effects are calm or off, **Smooth gauges** is off, animations are off in Windows, or it covers so long that nobody would see it move. Small wavering goes, and what clearly stands out stays. It uses a little more power. A card can have its own choice under **Shape and style › Smooth lines** in Edit.
 - **Graphs glow**: only in themes whose graphs glow.
 - **Reload nightly** refreshes the display between 4 and 6 after ten minutes without touch.
 

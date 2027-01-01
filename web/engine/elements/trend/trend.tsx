@@ -1,6 +1,7 @@
 import { useId } from "react";
 import type { Trend } from "../../../formats/types";
 import type { Scope, Shown } from "../../scope";
+import { above } from "../../theme/blink";
 import { gradientNode, isGradient } from "../../theme/gradient";
 import { wobbly } from "../../theme/shape";
 import type { Outfit } from "../../theme/wardrobe";
@@ -12,9 +13,12 @@ import { mark, say } from "../../write";
 import { common, givenRole } from "../common";
 import { switchOf } from "../sound/given";
 import { Line } from "../text/text";
+import { ahead, BEHIND, BEYOND, slide, slides, stand } from "./glide";
+import { curve, heights, places, type Spot } from "./smooth";
 
 /** What the lines are drawn in. The browser stretches it to the size the graph has, so another size draws nothing again. */
 const [WIDTH, HEIGHT] = [1000, 100];
+const DRAWING = { viewBox: `0 0 ${WIDTH} ${HEIGHT}`, preserveAspectRatio: "none" } as const;
 /** How many columns there are in a graph that is made of columns. */
 const COLUMNS = 48;
 export const COLUMNED = new Set(["bars", "dots", "segments"]);
@@ -121,6 +125,53 @@ function lines({ points, to }: Drawn, { x, y, foot }: Placing, isStepped: boolea
   return [line, area];
 }
 
+/** The same as curves, and where the last of them goes. `end` is how long the last reading holds. */
+function curves(drawn: Drawn, { x, y, foot }: Placing, end: number): [line: string, area: string, last: Spot[]] {
+  const runs: Point[][] = [[]];
+  drawn.points.forEach(([at, value], i) => {
+    const before = drawn.points[i - 1];
+    // One before a gap holds until that begins.
+    if (value !== null) runs.at(-1)?.push([at, value]);
+    else if (before && before[1] !== null) runs.push([]);
+  });
+  const isOn = typeof drawn.points.at(-1)?.[1] === "number";
+  const ends = drawn.points.flatMap(([at, value], i) =>
+    value === null && drawn.points[i - 1]?.[1] != null ? [at] : [],
+  );
+  let [line, area] = ["", ""];
+  let last: Spot[] = [];
+  runs.forEach((run, i) => {
+    const value = run.at(-1)?.[1];
+    if (typeof value !== "number") return;
+    last = places(
+      run,
+      drawn,
+      (at) => Number(x(at)),
+      (one) => Number(y(one)),
+    );
+    const stop = Number(x(i < ends.length ? ends[i] : Math.max(drawn.to, run.at(-1)?.[0] ?? 0)));
+    // The first place is in the middle of its readings, and the line begins where those do.
+    const [begins, high] = [Number(x(run[0][0])), last[0][1]];
+    if (last[0][0] > begins) last.unshift([begins, high]);
+    last = [...last.filter(([at]) => at < stop - 0.5), [stop, Number(y(value))]];
+    const all = curve(last);
+    line += all;
+    area += `M${last[0][0].toFixed(1)} ${foot}L${all.slice(1)}`;
+    if (isOn && i === runs.length - 1) {
+      // Until it is drawn again nobody knows how it goes on.
+      const on = x(end);
+      line += `H${on}`;
+      area += `H${on}V${foot}Z`;
+    } else area += `V${foot}Z`;
+  });
+  return [line, area, isOn ? last : []];
+}
+
+/** Whether lines are curves: as the card says, or else the display or the theme. */
+export const isSmooth = (scope: Scope, look: Look, node: Element): boolean =>
+  scope.look(look)?.smooth ??
+  (scope.worn(look)?.whole.elements.trend?.smooth === true || above(node, ".stage")?.matches("[data-smooth]") === true);
+
 /** Where the line is now. */
 const leadOf = ({ points, to }: Drawn, { x, y }: Placing) => {
   const last = points.at(-1)?.[1];
@@ -157,8 +208,10 @@ export function ink(svg: SVGElement, outfit: Outfit | undefined) {
       ? gradientNode(color, { width: WIDTH, height: HEIGHT }, "shape", outfit.whole.palette)
       : undefined;
   svg.querySelector("defs")?.replaceChildren(...(made ? [made.node] : []));
-  if (made) svg.style.setProperty("--inked", made.url);
-  else svg.style.removeProperty("--inked");
+  // The marks at the ends are in a drawing of their own.
+  const { style } = svg.closest(".plot") as HTMLElement;
+  if (made) style.setProperty("--inked", made.url);
+  else style.removeProperty("--inked");
 }
 
 export function TrendElement({ spec, scope }: { spec: Trend; scope: Scope }) {
@@ -171,8 +224,10 @@ export function TrendElement({ spec, scope }: { spec: Trend; scope: Scope }) {
     const reads = names.map((name, i) => scope.past(name, spec, minutesOf, `${key} ${i}`));
     const readState = scope.states(spec.state);
     const mirrors = switchOf(scope, spec.mirror);
-    const svg = node.querySelector(".plot > svg") as SVGElement;
-    const drawings = [...node.querySelectorAll(".lines")];
+    const svg = node.querySelector(".moves") as SVGElement;
+    const plot = svg.closest(".plot") as Element;
+    const drawings = [...svg.querySelectorAll(".lines")];
+    const marks = [...node.querySelectorAll(".leads")];
     const levels = [...node.querySelectorAll(".at")];
     const ats = (spec.lines ?? []).map(({ at }) => (typeof at === "string" ? scope.raw(at) : () => ({ value: at })));
     const places = [...node.querySelectorAll(".axis > span")];
@@ -186,18 +241,41 @@ export function TrendElement({ spec, scope }: { spec: Trend; scope: Scope }) {
       const levelsNow = ats.map((read) => Number(read(look).value ?? Number.NaN) * first.how.times);
       const scale = scaleOf(first, all, levelsNow);
       const isMirrored = all.length > 1 && mirrors(look);
-      const placed = (i: number) =>
-        placing(all[i], scale, spec.scale === "log", isMirrored ? (i === 0 ? "up" : "down") : undefined);
-      all.forEach((one, i) => {
+      const isCurved = (style === "area" || style === "line") && isSmooth(scope, look, node);
+      const time = all[0].to - all[0].from;
+      const isSliding = isCurved && !all.some(({ isList }) => isList) && slides(plot, time);
+      const behind = isSliding ? BEHIND : 0;
+      const placed = (i: number) => {
+        const shown = { ...all[i], from: all[i].from - behind, to: all[i].to - behind };
+        return placing(shown, scale, spec.scale === "log", isMirrored ? (i === 0 ? "up" : "down") : undefined);
+      };
+      const leads = all.flatMap((one, i) => {
         const at = placed(i);
-        const [below, above, end] = drawings[i].children;
+        const [below, line] = drawings[i].children;
+        const group = marks[i].children[0];
+        const end = group.children[0];
         const isColumned = COLUMNED.has(style);
-        const [line, area] = isColumned ? [columns(one, at), ""] : lines(one, at, style === "steps");
-        mark(above, "d", style === "hand" ? byHand(one, at) : line);
-        mark(below, "d", area);
-        mark(end, "d", lead === "none" || isColumned ? undefined : leadOf(one, at));
-        if (i === 0 && !spec.roles) mark(drawings[i], "data-role", givenRole(given) ?? one.now.role);
+        const role = givenRole(given) ?? one.now.role;
+        if (i === 0 && !spec.roles) for (const of of [drawings[i], group]) mark(of, "data-role", role);
+        const hasLead = lead !== "none" && !isColumned;
+        if (isCurved) {
+          const [over, under, last] = curves(one, at, one.to + (isSliding ? BEYOND : 0));
+          mark(line, "d", over);
+          mark(below, "d", under);
+          const across = isSliding ? ahead(time).map((part) => WIDTH * (1 + part)) : [WIDTH];
+          const highs = hasLead ? heights(last, across) : [];
+          mark(end, "d", highs.length > 0 ? `M${WIDTH} ${highs[0].toFixed(2)}h0` : undefined);
+          return highs.length > 0 ? [{ node: marks[i], by: highs.map((high) => high - highs[0]) }] : [];
+        }
+        const [over, under] = isColumned ? [columns(one, at), ""] : lines(one, at, style === "steps");
+        mark(line, "d", style === "hand" ? byHand(one, at) : over);
+        mark(below, "d", under);
+        mark(end, "d", hasLead ? leadOf(one, at) : undefined);
+        return [];
       });
+      mark(plot, "data-slides", isSliding ? "" : undefined);
+      if (isSliding) slide(plot, svg, time, leads);
+      else stand(plot);
       const { y } = placed(0);
       // One on the very bottom says nothing, and a setting can so be none.
       levelsNow.forEach((at, i) => {
@@ -221,20 +299,30 @@ export function TrendElement({ spec, scope }: { spec: Trend; scope: Scope }) {
           </div>
         )}
         <div className="plot">
-          <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" aria-hidden="true">
-            <defs />
+          <svg {...DRAWING} aria-hidden="true">
             <path className="grid" d={`M0 0H${WIDTH}M0 ${HEIGHT / 2}H${WIDTH}M0 ${HEIGHT}H${WIDTH}`} />
             {spec.lines?.map(({ at, role = "dim" }) => (
               <path key={at} className="at" data-role={role} />
             ))}
-            {names.map((name, i) => (
-              <g key={name} className="lines" data-role={roleOf(i)}>
-                <path className="area" />
-                <path className="line" />
+          </svg>
+          <div className="window">
+            <svg className="moves" {...DRAWING} aria-hidden="true">
+              <defs />
+              {names.map((name, i) => (
+                <g key={name} className="lines" data-role={roleOf(i)}>
+                  <path className="area" />
+                  <path className="line" />
+                </g>
+              ))}
+            </svg>
+          </div>
+          {names.map((name, i) => (
+            <svg key={name} className="leads" {...DRAWING} aria-hidden="true">
+              <g className="lines" data-role={roleOf(i)}>
                 <path className="lead" />
               </g>
-            ))}
-          </svg>
+            </svg>
+          ))}
         </div>
       </div>
       {(spec.axis || spec.names) && (

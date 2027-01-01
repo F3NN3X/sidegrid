@@ -20,6 +20,7 @@ const GRAPHS = [
   { value: "dots", title: "Dots" },
   { value: "hand", title: "Drawn by hand" },
 ];
+const SMOOTH = [THEME, { value: "on", title: "On" }, { value: "off", title: "Off" }];
 const BARS = [THEME, { value: "solid", title: "In one piece" }, { value: "cells", title: "Cells" }];
 const GLOWS = [
   THEME,
@@ -50,8 +51,9 @@ const SIZED = {
 } satisfies Record<string, Sized>;
 
 /** The chart of a list, such as that of a forecast, has its own lines. */
-const WITH: Record<"graph" | "bar" | "thick" | "numberGlow", RegExp> = {
+const WITH: Record<"graph" | "chart" | "bar" | "thick" | "numberGlow", RegExp> = {
   graph: /"trend":/,
+  chart: /"chart":/,
   bar: /"bar":/,
   thick: /"(bar|range)":/,
   // Large titles too, such as the time on a clock, also where a setting says how large it is.
@@ -120,10 +122,22 @@ export function Shape({ edit, card, widget, setCard, box, differs = new Set() }:
   };
   const most = box ? mostPad(Math.min(box.width, box.height)) : 0;
   const isStopped = box !== undefined && (look.pad ?? 0) > most;
+  // The lines of a list are never in steps, by hand or columns.
+  const isLine = look.graph === undefined || look.graph === "area" || look.graph === "line";
+  const hasCurves = draws(widget, "chart") || (draws(widget, "graph") && (isLine || look.smooth !== undefined));
   const others = [...differs].filter((one) => one.startsWith("look.")).length;
   return (
     <Fold id="card.shape" title="Shape and style" changed={Object.keys(look).length + others}>
       {draws(widget, "graph") && words("graph", "Graphs", GRAPHS)}
+      {hasCurves && (
+        <Line label="Smooth lines" isWide {...about("smooth")}>
+          <Choice
+            options={SMOOTH}
+            value={isOther("smooth") ? "" : look.smooth === undefined ? THEME.value : look.smooth ? "on" : "off"}
+            onChange={({ target }) => set("smooth", target.value === THEME.value ? undefined : target.value === "on")}
+          />
+        </Line>
+      )}
       {draws(widget, "bar") && words("bar", "Bars", BARS)}
       {draws(widget, "thick") && sized("thick")}
       {sized("corners", can.corners ? undefined : "Theme controls the corners.")}

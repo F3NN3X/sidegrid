@@ -10,7 +10,8 @@ import { mark, say } from "../../write";
 import { common } from "../common";
 import { Drawn } from "../drawn";
 import { Line } from "../text/text";
-import { axis, COLUMNED, ink, placing, scaleOf } from "../trend/trend";
+import { curve, type Spot } from "../trend/smooth";
+import { axis, COLUMNED, ink, isSmooth, placing, scaleOf } from "../trend/trend";
 
 const [WIDTH, HEIGHT] = [1000, 100];
 /** The most places along the time: the same as a list has rows. */
@@ -50,6 +51,16 @@ function path(values: (number | null)[], { at }: Times, { x, y }: ReturnType<typ
       return wasOn ? `L${x(at[i])} ${y(value)}` : `M${x(at[i])} ${y(value)}h0`;
     })
     .join("");
+}
+
+/** The same as a curve. */
+function curved(values: (number | null)[], { at }: Times, { x, y }: ReturnType<typeof placing>): string {
+  const runs: Spot[][] = [[]];
+  values.forEach((value, i) => {
+    if (value === null) runs.push([]);
+    else runs.at(-1)?.push([Number(x(at[i])), Number(y(value))]);
+  });
+  return runs.map((run) => (run.length === 0 ? "" : `${curve(run)}h0`)).join("");
 }
 
 /** Columns or shading: a rectangle about each place, from its height down to the bottom. */
@@ -158,9 +169,10 @@ export function ChartElement({ spec, scope }: { spec: Chart; scope: Scope }) {
           0,
         );
         const current = when.order[near] ?? 0;
+        const draws = isSmooth(scope, look, node) ? curved : path;
         values.forEach((one, i) => {
           const at = placing(drawn[i], scale, spec.scale === "log");
-          mark(drawings[i].children[0], "d", path(one, when, at));
+          mark(drawings[i].children[0], "d", draws(one, when, at));
           if (i === 0 && !roles) mark(drawings[i], "data-role", all[0].all[current]?.role);
         });
         if (columnsNow && columned) {
