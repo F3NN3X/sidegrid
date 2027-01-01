@@ -315,6 +315,9 @@ describe("the live connection", () => {
     await until("its values", () => live?.get("other") === 1);
     clock += 60_000;
     stops = listen();
+    // What came before anybody asked is as it was said, whether the server says it again or not.
+    live.listen("other", () => {});
+    expect(live.isKept("other")).toBe(false);
     expect([values(), names.every((name) => live?.isKept(name))]).toEqual([[1, 1, 1, 1], true]);
     await until("the names again", () => server.posted.length === 3);
     // What is only read for a page is empty at first.
@@ -324,6 +327,7 @@ describe("the live connection", () => {
     server.send(1, "values", { at: 4, set: { late: 3 } });
     await until("what stays empty", () => live?.get("empty") === null);
     expect(values()).toEqual([null, 2, undefined, 3]);
+    expect(live.get("other")).toBe(1);
     // Back at once, and the server says nothing because nothing is another: what there is is so, and not old.
     for (const stop of stops) stop?.();
     await until("no names again", () => server.posted.length === 4);

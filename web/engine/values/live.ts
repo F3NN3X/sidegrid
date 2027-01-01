@@ -491,7 +491,7 @@ export function connectLive(options: LiveOptions): Live {
   void connect();
 
   /** It was let go of, and the server was told so: nobody knows what it is by now. */
-  const isLast = (name: string) => leaving.has(name) && !isTold(name);
+  const isLast = (name: string) => leaving.has(name) && held.get(name)?.left !== undefined && !isTold(name);
 
   return {
     isKept: (name) => standing.has(name) || isLast(name),
