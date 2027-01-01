@@ -1,5 +1,9 @@
 # What's new in Sidegrid
 
+## 2027.101.3-beta, 1 January 2027
+
+- Graphs can be smooth: their lines are curves, and a graph over time slides along instead of moving once a second. Turn it on for a whole display under More › Smooth graphs, or for one card under Shape and style › Smooth lines. It is off until you do, and uses a little more power.
+
 ## 2027.101.2-beta, 1 January 2027
 
 - When you go back to a page on a display, it is there complete at once, with what it showed last, and the numbers of now follow a moment later. Half a minute after you left a page, it started over with "Waiting for" and dashes.
