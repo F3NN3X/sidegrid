@@ -8,7 +8,9 @@ import { execFileSync } from "node:child_process";
 import { globSync, readFileSync } from "node:fs";
 import { isBeta, newsOf, REPO, versionOf } from "./names.mjs";
 
-export const gh = (...args) => execFileSync("gh", args, { encoding: "utf8" });
+/** What GitHub says can be long: a hundred nights are more than the 1 MB that Node reads of a program when nobody says otherwise. */
+const MOST = 64 * 1024 * 1024;
+export const gh = (...args) => execFileSync("gh", args, { encoding: "utf8", maxBuffer: MOST });
 const MANIFESTS = () => ["desktop/Cargo.toml", ...globSync("crates/*/Cargo.toml")];
 
 /** What is wrong with the files, for this version. */
