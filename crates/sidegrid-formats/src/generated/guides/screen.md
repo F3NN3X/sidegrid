@@ -262,7 +262,7 @@ A widget on a page: where it lies, and what was chosen for it.
 How this card is shaped, and how its graphs and bars are drawn. What is left out is as the theme has it. A widget that says itself how something is drawn goes before this. What a theme shows when something is wrong stays.
 
 - `graph` (`area`, `line`, `steps`, `bars`, `dots`, `hand` or `segments`): How graphs over time are drawn: a line, with or without what is under it (area, line), in steps, as columns (bars), as dots, as if drawn by hand, or as columns of short pieces (segments). The chart of a list, such as that of a forecast, keeps its lines.
-- `smooth` (`true` or `false`): Whether the lines of graphs are curves. A graph over time then shows what matters of its readings, with its peaks, and slides on between two of them where the display lets things move. It does nothing to one in steps, by hand or made of columns.
+- `smooth` (`true` or `false`): Whether the lines of graphs are curves. A graph over time then shows the middle of the readings about each place, or the one that stands out, and slides on between two of them where the display lets things move. Of graphs over time it does nothing to one in steps, by hand or made of columns.
 - `bar` (`solid` or `cells`): How bars are drawn: solid is one piece, cells is many small blocks, the theme's own where it has some.
 - `thick` (number (0.3 to 2)): How thick bars are against the usual: 0.5 is half as thick.
 - `corners` (number (0 to 60) or `pill`): How round its corners are, in px, or pill for as round as they can be. It does nothing in a theme that draws the corners itself: one with cut corners, corner pieces or a frame.

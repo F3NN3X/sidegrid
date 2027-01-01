@@ -2376,7 +2376,7 @@ export interface CardLook {
    */
   graph?: "area" | "line" | "steps" | "bars" | "dots" | "hand" | "segments";
   /**
-   * Whether the lines of graphs are curves. A graph over time then shows what matters of its readings, with its peaks, and slides on between two of them where the display lets things move. It does nothing to one in steps, by hand or made of columns.
+   * Whether the lines of graphs are curves. A graph over time then shows the middle of the readings about each place, or the one that stands out, and slides on between two of them where the display lets things move. Of graphs over time it does nothing to one in steps, by hand or made of columns.
    */
   smooth?: boolean;
   /**

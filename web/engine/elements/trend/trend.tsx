@@ -13,8 +13,8 @@ import { mark, say } from "../../write";
 import { common, givenRole } from "../common";
 import { switchOf } from "../sound/given";
 import { Line } from "../text/text";
-import { BEHIND, BEYOND, slide, slides, stand } from "./glide";
-import { curve, heightAt, places, type Spot } from "./smooth";
+import { ahead, BEHIND, BEYOND, slide, slides, stand } from "./glide";
+import { curve, heights, places, type Spot } from "./smooth";
 
 /** What the lines are drawn in. The browser stretches it to the size the graph has, so another size draws nothing again. */
 const [WIDTH, HEIGHT] = [1000, 100];
@@ -262,9 +262,10 @@ export function TrendElement({ spec, scope }: { spec: Trend; scope: Scope }) {
           const [over, under, last] = curves(one, at, one.to + (isSliding ? BEYOND : 0));
           mark(line, "d", over);
           mark(below, "d", under);
-          const now = heightAt(last, WIDTH);
-          mark(end, "d", hasLead && now !== undefined ? `M${WIDTH} ${now.toFixed(2)}h0` : undefined);
-          return hasLead && now !== undefined ? [{ node: marks[i], by: (last.at(-1)?.[1] ?? now) - now }] : [];
+          const across = isSliding ? ahead(time).map((part) => WIDTH * (1 + part)) : [WIDTH];
+          const highs = hasLead ? heights(last, across) : [];
+          mark(end, "d", highs.length > 0 ? `M${WIDTH} ${highs[0].toFixed(2)}h0` : undefined);
+          return highs.length > 0 ? [{ node: marks[i], by: highs.map((high) => high - highs[0]) }] : [];
         }
         const [over, under] = isColumned ? [columns(one, at), ""] : lines(one, at, style === "steps");
         mark(line, "d", style === "hand" ? byHand(one, at) : over);

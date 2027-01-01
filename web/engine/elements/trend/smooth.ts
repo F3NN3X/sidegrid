@@ -71,10 +71,16 @@ export function curve(spots: readonly Spot[]): string {
     .join("");
 }
 
-/** About how high the line is there. */
-export function heightAt(spots: readonly Spot[], x: number): number | undefined {
-  const next = spots.findIndex(([at]) => at >= x);
-  if (next <= 0) return spots.at(next)?.[1];
-  const [[fromX, fromY], [toX, toY]] = [spots[next - 1], spots[next]];
-  return fromY + ((toY - fromY) * (x - fromX)) / (toX - fromX || 1);
+/** How high the curve is at each of these, from left to right. */
+export function heights(spots: readonly Spot[], across: readonly number[]): number[] {
+  const steep = slopes(spots);
+  return across.flatMap((x) => {
+    const next = spots.findIndex(([at]) => at >= x);
+    if (next <= 0) return spots.at(next)?.[1] ?? [];
+    const [[fromX, fromY], [toX, toY]] = [spots[next - 1], spots[next]];
+    const wide = toX - fromX;
+    const on = (x - fromX) / wide;
+    const [out, into] = [fromY + (steep[next - 1] * wide) / 3, toY - (steep[next] * wide) / 3];
+    return (1 - on) ** 3 * fromY + 3 * (1 - on) ** 2 * on * out + 3 * (1 - on) * on ** 2 * into + on ** 3 * toY;
+  });
 }
