@@ -394,8 +394,9 @@ export function connectLive(options: LiveOptions): Live {
     for (const name of names)
       if (held.has(name) && !leaving.has(name) && !isWanted(name)) {
         leaving.set(name, Date.now() + keepUnwanted);
+        // One that nobody said anything of since the last time is as old as it was then.
+        if (wasHeard && !standing.has(name)) (held.get(name) as Held).left = now();
         standing.delete(name);
-        if (wasHeard) (held.get(name) as Held).left = now();
       }
     if (leaving.size === 0 || sweeping !== undefined || closed) return;
     // They came in the order in which they leave.
