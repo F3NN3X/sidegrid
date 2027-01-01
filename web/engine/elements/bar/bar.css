@@ -194,7 +194,7 @@
     transition: mask-position 1s var(--flows, linear);
   }
   .bar:not([data-dragged]) [data-part="bar-fill"] {
-    transition: 0.4s var(--glides, ease);
+    transition: var(--glide, 0.4s) var(--glides, ease);
     transition-property: transform, clip-path;
   }
 }

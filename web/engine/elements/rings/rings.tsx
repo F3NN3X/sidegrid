@@ -1,11 +1,13 @@
 import { type CSSProperties, useLayoutEffect, useMemo } from "react";
 import type { Rings } from "../../../formats/types";
 import { Element } from "../../element";
+import { pace } from "../../pace";
 import { useRead } from "../../read";
 import type { Scope } from "../../scope";
 import type { Look } from "../../values/readers";
 import { mark } from "../../write";
 import { common, givenRole, isLoud } from "../common";
+import { isSmooth } from "../trend/trend";
 
 const MOST = 4;
 
@@ -57,6 +59,7 @@ export function RingsElement({ spec, scope }: { spec: Rings; scope: Scope }) {
         mark(rings[i], "data-role", givenRole(given) ?? (isLoud(now.role) ? now.role : own));
         mark(rings[i], "data-old", now.isOld ? "" : undefined);
         mark(filled, "data-empty", share === 0 ? "" : undefined);
+        pace(filled, share, { box: node, long: Math.PI, isSmooth: () => isSmooth(scope, look, node) });
         filled.style.setProperty("stroke-dashoffset", (100 - share * 100).toFixed(2));
         return now.state;
       });

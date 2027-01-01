@@ -1,6 +1,7 @@
 import { type CSSProperties, useMemo } from "react";
 import type { Bar, StateWord } from "../../../formats/types";
 import { both } from "../../actions/use";
+import { pace } from "../../pace";
 import { useRead } from "../../read";
 import type { Scope, Shown } from "../../scope";
 import type { Look } from "../../values/readers";
@@ -8,6 +9,7 @@ import { roleOf } from "../../values/reading";
 import { mark, states } from "../../write";
 import { common, isLoud, lastWord } from "../common";
 import { dragged } from "../dragged";
+import { isSmooth } from "../trend/trend";
 import { Cells } from "./cells";
 
 function update(node: HTMLElement, fills: Iterable<Element>, now: Shown, given: StateWord[]) {
@@ -77,6 +79,8 @@ export function BarElement({ spec, scope }: { spec: Bar; scope: Scope }) {
       mark(node, "data-reveal", isRevealed ? "" : undefined);
       move?.(now.share);
       own?.show(now, look, name);
+      // What a finger moves follows it at once.
+      if (!command) pace(node, now.share, { long: 1, isSmooth: () => isSmooth(scope, look, node) });
       update(node, fills, now, given);
       if (drawing) cells ??= new Cells(node, spec.upright === true, blocks);
       cells?.wear(drawing, isRevealed ? outfit?.whole.palette : undefined);

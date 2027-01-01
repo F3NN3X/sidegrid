@@ -51,9 +51,9 @@ const SIZED = {
 } satisfies Record<string, Sized>;
 
 /** The chart of a list, such as that of a forecast, has its own lines. */
-const WITH: Record<"graph" | "chart" | "bar" | "thick" | "numberGlow", RegExp> = {
+const WITH: Record<"graph" | "moves" | "bar" | "thick" | "numberGlow", RegExp> = {
   graph: /"trend":/,
-  chart: /"chart":/,
+  moves: /"(chart|bar|gauge|rings)":/,
   bar: /"bar":/,
   thick: /"(bar|range)":/,
   // Large titles too, such as the time on a clock, also where a setting says how large it is.
@@ -123,14 +123,14 @@ export function Shape({ edit, card, widget, setCard, box, differs = new Set() }:
   const most = box ? mostPad(Math.min(box.width, box.height)) : 0;
   const isStopped = box !== undefined && (look.pad ?? 0) > most;
   // The lines of a list are never in steps, by hand or columns.
-  const isLine = look.graph === undefined || look.graph === "area" || look.graph === "line";
-  const hasCurves = draws(widget, "chart") || (draws(widget, "graph") && (isLine || look.smooth !== undefined));
+  const isLine = !["bars", "dots", "segments", "hand"].includes(look.graph ?? "");
+  const isSmoothed = draws(widget, "moves") || (draws(widget, "graph") && (isLine || look.smooth !== undefined));
   const others = [...differs].filter((one) => one.startsWith("look.")).length;
   return (
     <Fold id="card.shape" title="Shape and style" changed={Object.keys(look).length + others}>
       {draws(widget, "graph") && words("graph", "Graphs", GRAPHS)}
-      {hasCurves && (
-        <Line label="Smooth lines" isWide {...about("smooth")}>
+      {isSmoothed && (
+        <Line label="Smooth movement" isWide {...about("smooth")}>
           <Choice
             options={SMOOTH}
             value={isOther("smooth") ? "" : look.smooth === undefined ? THEME.value : look.smooth ? "on" : "off"}

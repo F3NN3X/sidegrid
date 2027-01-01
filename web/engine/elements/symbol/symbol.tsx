@@ -2,10 +2,12 @@ import type { Symbol as SymbolSpec } from "../../../formats/types";
 import { setRound } from "../../frames";
 import { Icon } from "../../icons/icon";
 import { LOGOS } from "../../icons/logos";
+import { pace } from "../../pace";
 import type { Scope } from "../../scope";
 import type { Look } from "../../values/readers";
 import { mark, states } from "../../write";
 import { common, givenRole } from "../common";
+import { isSmooth } from "../trend/trend";
 
 /** The shortest a round takes: nothing on a page goes round faster than once a second. */
 const ROUND = 1000;
@@ -31,6 +33,7 @@ export function SymbolElement({ spec, scope }: { spec: SymbolSpec; scope: Scope 
       if (full) {
         mark(node, "data-role", givenRole(now) ?? full.role);
         mark(node, "data-old", full.isOld ? "" : undefined);
+        pace(node, full.share, { long: 1, isSmooth: () => isSmooth(scope, look, node) });
         node.style.setProperty("--share", full.share.toFixed(4));
       }
       mark(node, "data-spins", round ? "" : undefined);

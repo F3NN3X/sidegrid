@@ -113,7 +113,7 @@
     },
     "smooth": {
       "type": "boolean",
-      "description": "true: the lines of graphs are curves, and a graph over time slides on between two readings. Left out: as the theme and each card have it."
+      "description": "true: the lines of graphs are curves, a graph over time slides on between two readings, and gauges move evenly. Left out: as the theme and each card have it."
     },
     "glow": {
       "type": "boolean",

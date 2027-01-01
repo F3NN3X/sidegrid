@@ -125,7 +125,7 @@
         },
         "smooth": {
           "type": "boolean",
-          "description": "With area or line: the lines are curves, and a graph over time slides on between two readings."
+          "description": "With area or line the lines are curves. With those and steps a graph over time slides on between two readings. Gauges, bars and rings move evenly too."
         },
         "color": {
           "$ref": "line-color.schema.json",
