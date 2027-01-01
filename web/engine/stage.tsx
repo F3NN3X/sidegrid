@@ -418,6 +418,7 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
               data-calm={isCalm ? "" : undefined}
               data-sharp={display.blur === false ? "" : undefined}
               data-bare={display.cursor === false ? "" : undefined}
+              data-smooth={display.smooth === true ? "" : undefined}
               data-jumps={display.glide === false ? "" : undefined}
               data-gestures={gestures ? "" : undefined}
               data-wide={grown ? "" : undefined}

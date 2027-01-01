@@ -420,6 +420,7 @@ Every graph over time, and the charts of lists.
 - `fill` (number (0 to 100)): How strong the colour under the line is, in per cent.
 - `grid` (`none`, `lines` or `dashed`): Three thin lines behind it.
 - `lead` (`none`, `dot` or `square`): A mark at the last value.
+- `smooth` (`true` or `false`): With area or line: the lines are curves, and a graph over time slides on between two readings.
 - `color` (LineColor): While nothing is wrong. Also for what is under the line, and for the first line of a chart.
 - `pitch` (number (2 to 40)): With segments: from one piece to the next, in px.
 

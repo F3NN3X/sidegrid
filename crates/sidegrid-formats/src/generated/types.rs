@@ -4909,6 +4909,13 @@ pub struct CardLook {
         skip_serializing_if = "::std::option::Option::is_none"
     )]
     pub pad: ::std::option::Option<f64>,
+    ///Whether the lines of graphs are curves. A graph over time then shows what matters of its readings, with its peaks, and slides on between two of them where the display lets things move. It does nothing to one in steps, by hand or made of columns.
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub smooth: ::std::option::Option<bool>,
     ///How thick bars are against the usual: 0.5 is half as thick.
     #[serde(
         default,
@@ -10011,6 +10018,13 @@ pub struct Display {
         skip_serializing_if = "::std::option::Option::is_none"
     )]
     pub shift: ::std::option::Option<bool>,
+    ///true: the lines of graphs are curves, and a graph over time slides on between two readings. Left out: as the theme and each card have it.
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub smooth: ::std::option::Option<bool>,
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
@@ -50523,6 +50537,13 @@ pub struct TrendStyle {
         skip_serializing_if = "::std::option::Option::is_none"
     )]
     pub pitch: ::std::option::Option<f64>,
+    ///With area or line: the lines are curves, and a graph over time slides on between two readings.
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub smooth: ::std::option::Option<bool>,
     ///How the values are drawn: a line, with or without what is under it (area, line), in steps, as columns (bars), as dots, as if drawn by hand, or as columns of short pieces (segments).
     #[serde(
         default,

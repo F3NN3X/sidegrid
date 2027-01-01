@@ -477,7 +477,7 @@ function* elementRules({ whole, palette, families }: Sheet): Generator<Rule> {
     };
   if (trend?.lead && trend.lead !== "none") {
     // The end of the line has room for it.
-    yield { order: BASE, selector: ".trend .plot > svg", rules: { width: "calc(100% - 4px)" } };
+    yield { order: BASE, selector: ".trend .plot > :is(svg, .window)", rules: { width: "calc(100% - 4px)" } };
     yield {
       order: BASE,
       selector: ".trend .lead",

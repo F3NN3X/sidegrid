@@ -111,6 +111,10 @@
       "type": "boolean",
       "description": "false: gauges jump instead of glide. Left out: true."
     },
+    "smooth": {
+      "type": "boolean",
+      "description": "true: the lines of graphs are curves, and a graph over time slides on between two readings. Left out: as the theme and each card have it."
+    },
     "glow": {
       "type": "boolean",
       "description": "false: graphs don't glow. Left out: true."

@@ -126,13 +126,13 @@ interface MoreProps {
 
 /** What few displays need. */
 export function More({ own, put, file, pages }: MoreProps) {
-  const { fps, glide, glow, refresh, touch, gestures } = own;
+  const { fps, glide, smooth, glow, refresh, touch, gestures } = own;
   return (
     <Fold
       id="display.more"
       title="More"
       help="displays/more"
-      changed={count({ fps, glide, glow, refresh, touch, gestures })}
+      changed={count({ fps, glide, smooth, glow, refresh, touch, gestures })}
     >
       <Amount
         label="Frame rate limit (fps)"
@@ -144,6 +144,13 @@ export function More({ own, put, file, pages }: MoreProps) {
         onValue={(fps) => put({ fps })}
       />
       <Turn label="Smooth gauges" value={glide} usual={true} onValue={(glide) => put({ glide })} />
+      <Turn
+        label="Smooth graphs"
+        hint="Curved lines that slide along. A card can have its own."
+        value={smooth}
+        usual={false}
+        onValue={(smooth) => put({ smooth })}
+      />
       <Turn
         label="Graphs glow"
         hint="In supported themes."

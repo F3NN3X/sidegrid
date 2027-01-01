@@ -123,6 +123,10 @@
           ],
           "description": "A mark at the last value."
         },
+        "smooth": {
+          "type": "boolean",
+          "description": "With area or line: the lines are curves, and a graph over time slides on between two readings."
+        },
         "color": {
           "$ref": "line-color.schema.json",
           "description": "While nothing is wrong. Also for what is under the line, and for the first line of a chart."

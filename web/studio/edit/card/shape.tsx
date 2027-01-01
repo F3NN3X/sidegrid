@@ -20,6 +20,7 @@ const GRAPHS = [
   { value: "dots", title: "Dots" },
   { value: "hand", title: "Drawn by hand" },
 ];
+const SMOOTH = [THEME, { value: "on", title: "On" }, { value: "off", title: "Off" }];
 const BARS = [THEME, { value: "solid", title: "In one piece" }, { value: "cells", title: "Cells" }];
 const GLOWS = [
   THEME,
@@ -50,8 +51,9 @@ const SIZED = {
 } satisfies Record<string, Sized>;
 
 /** The chart of a list, such as that of a forecast, has its own lines. */
-const WITH: Record<"graph" | "bar" | "thick" | "numberGlow", RegExp> = {
+const WITH: Record<"graph" | "smooth" | "bar" | "thick" | "numberGlow", RegExp> = {
   graph: /"trend":/,
+  smooth: /"(trend|chart)":/,
   bar: /"bar":/,
   thick: /"(bar|range)":/,
   // Large titles too, such as the time on a clock, also where a setting says how large it is.
@@ -124,6 +126,15 @@ export function Shape({ edit, card, widget, setCard, box, differs = new Set() }:
   return (
     <Fold id="card.shape" title="Shape and style" changed={Object.keys(look).length + others}>
       {draws(widget, "graph") && words("graph", "Graphs", GRAPHS)}
+      {draws(widget, "smooth") && (look.graph === undefined || look.graph === "area" || look.graph === "line") && (
+        <Line label="Smooth lines" isWide {...about("smooth")}>
+          <Choice
+            options={SMOOTH}
+            value={isOther("smooth") ? "" : look.smooth === undefined ? THEME.value : look.smooth ? "on" : "off"}
+            onChange={({ target }) => set("smooth", target.value === THEME.value ? undefined : target.value === "on")}
+          />
+        </Line>
+      )}
       {draws(widget, "bar") && words("bar", "Bars", BARS)}
       {draws(widget, "thick") && sized("thick")}
       {sized("corners", can.corners ? undefined : "Theme controls the corners.")}

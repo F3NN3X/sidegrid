@@ -1673,6 +1673,10 @@
           ],
           "description": "How graphs over time are drawn: a line, with or without what is under it (area, line), in steps, as columns (bars), as dots, as if drawn by hand, or as columns of short pieces (segments). The chart of a list, such as that of a forecast, keeps its lines."
         },
+        "smooth": {
+          "type": "boolean",
+          "description": "Whether the lines of graphs are curves. A graph over time then shows what matters of its readings, with its peaks, and slides on between two of them where the display lets things move. It does nothing to one in steps, by hand or made of columns."
+        },
         "bar": {
           "type": "string",
           "enum": [
@@ -2914,6 +2918,10 @@
           "type": "boolean",
           "description": "false: gauges jump instead of glide. Left out: true."
         },
+        "smooth": {
+          "type": "boolean",
+          "description": "true: the lines of graphs are curves, and a graph over time slides on between two readings. Left out: as the theme and each card have it."
+        },
         "glow": {
           "type": "boolean",
           "description": "false: graphs don't glow. Left out: true."
@@ -3728,6 +3736,10 @@
                 "square"
               ],
               "description": "A mark at the last value."
+            },
+            "smooth": {
+              "type": "boolean",
+              "description": "With area or line: the lines are curves, and a graph over time slides on between two readings."
             },
             "color": {
               "$ref": "#/$defs/LineColor",

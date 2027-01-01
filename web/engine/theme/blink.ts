@@ -25,7 +25,7 @@ function placeOf({ round, ahead }: Light, now: number): [isDark: boolean, left: 
 }
 
 /** The next one up that this fits, also out of the root it is in. */
-function above(node: Element, selector: string): Element | undefined {
+export function above(node: Element, selector: string): Element | undefined {
   for (let at: Element | undefined = node; at; ) {
     const found = at.closest(selector);
     if (found) return found;
