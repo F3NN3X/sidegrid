@@ -145,8 +145,8 @@ export function More({ own, put, file, pages }: MoreProps) {
       />
       <Turn label="Smooth gauges" value={glide} usual={true} onValue={(glide) => put({ glide })} />
       <Turn
-        label="Smooth graphs"
-        hint="Curved lines. Graphs over time also slide along. A card can have its own."
+        label="Smooth movement"
+        hint="Graphs are curves that slide along, and gauges move evenly. A card can have its own."
         value={smooth}
         usual={false}
         onValue={(smooth) => put({ smooth })}

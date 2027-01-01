@@ -411,7 +411,7 @@ How this card is shaped, and how its graphs and bars are drawn. What is left out
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `graph` | `area`, `line`, `steps`, `bars`, `dots`, `hand` or `segments` | How graphs over time are drawn: a line, with or without what is under it (area, line), in steps, as columns (bars), as dots, as if drawn by hand, or as columns of short pieces (segments). The chart of a list, such as that of a forecast, keeps its lines. | no |
-| `smooth` | `true` or `false` | Whether the lines of graphs are curves. A graph over time then shows the middle of the readings about each place, or the one that stands out, and slides on between two of them where the display lets things move. Of graphs over time it does nothing to one in steps, by hand or made of columns. | no |
+| `smooth` | `true` or `false` | Whether this card moves smoothly. Gauges, bars and rings whose value changes each second then move evenly. The lines of graphs are curves. A graph over time shows the middle of the readings about each place, or the one that stands out, and slides on between two of them where the display lets things move. One in steps keeps those and slides. It does nothing to a graph over time that is drawn by hand or made of columns. | no |
 | `bar` | `solid` or `cells` | How bars are drawn: solid is one piece, cells is many small blocks, the theme's own where it has some. | no |
 | `thick` | number (0.3 to 2) | How thick bars are against the usual: 0.5 is half as thick. | no |
 | `corners` | number (0 to 60) or `pill` | How round its corners are, in px, or pill for as round as they can be. It does nothing in a theme that draws the corners itself: one with cut corners, corner pieces or a frame. | no |

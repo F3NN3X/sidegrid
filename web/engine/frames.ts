@@ -101,6 +101,12 @@ export function inSteps(animation: Animation) {
     animation.startTime = startTime - (every - untilNext(every, startTime));
 }
 
+/** Has one that goes in steps take them when there may be a picture, as all else does. */
+export function onTime(animation: Animation) {
+  const now = performance.now();
+  if (every > 0) animation.startTime = now - (every - untilNext(every, now));
+}
+
 const others = new Set<HTMLElement>();
 /** Says how long a round of what turns or pulses in this node takes. It can be another one while that goes on: its steps are counted again. */
 export function setRound(node: HTMLElement, round: string) {

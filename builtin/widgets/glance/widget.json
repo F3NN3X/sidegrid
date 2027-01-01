@@ -3,8 +3,37 @@
   "title": "At a glance",
   "about": "Separate tiles for load, temperature and network speed.",
   "icon": "cpu",
-  "size": { "min": { "width": 280, "height": 72 }, "usual": { "width": 900, "height": 130 } },
-  "pick": [{ "below": { "width": 400 }, "use": "small" }],
+  "size": {
+    "min": {
+      "width": 280,
+      "height": 72
+    },
+    "usual": {
+      "width": 900,
+      "height": 130
+    }
+  },
+  "pick": [
+    {
+      "below": {
+        "width": 400,
+        "height": 90
+      },
+      "use": "small-low"
+    },
+    {
+      "below": {
+        "width": 400
+      },
+      "use": "small"
+    },
+    {
+      "below": {
+        "height": 90
+      },
+      "use": "low"
+    }
+  ],
   "view": {
     "row": [
       {
@@ -144,7 +173,16 @@
     "small": {
       "row": [
         {
-          "col": [{ "text": "CPU", "style": "label" }, { "number": "cpu.load", "size": "M" }],
+          "col": [
+            {
+              "text": "CPU",
+              "style": "label"
+            },
+            {
+              "number": "cpu.load",
+              "size": "M"
+            }
+          ],
           "box": "tile",
           "justify": "center",
           "grow": 1,
@@ -153,7 +191,16 @@
           "optional": "Processor"
         },
         {
-          "col": [{ "text": "GPU", "style": "label" }, { "number": "gpu.load", "size": "M" }],
+          "col": [
+            {
+              "text": "GPU",
+              "style": "label"
+            },
+            {
+              "number": "gpu.load",
+              "size": "M"
+            }
+          ],
           "box": "tile",
           "justify": "center",
           "grow": 1,
@@ -162,7 +209,16 @@
           "optional": "Graphics"
         },
         {
-          "col": [{ "text": "Memory", "style": "label" }, { "number": "mem.load", "size": "M" }],
+          "col": [
+            {
+              "text": "Memory",
+              "style": "label"
+            },
+            {
+              "number": "mem.load",
+              "size": "M"
+            }
+          ],
           "box": "tile",
           "justify": "center",
           "grow": 1,
@@ -171,11 +227,246 @@
           "optional": "Memory"
         },
         {
-          "col": [{ "text": "Drives", "style": "label" }, { "number": "drives.hottest", "size": "M" }],
+          "col": [
+            {
+              "text": "Drives",
+              "style": "label"
+            },
+            {
+              "number": "drives.hottest",
+              "size": "M"
+            }
+          ],
           "box": "tile",
           "justify": "center",
           "grow": 1,
           "gap": 2,
+          "id": "drives",
+          "optional": "Drive temp",
+          "drop": 1
+        }
+      ],
+      "gap": 8
+    },
+    "low": {
+      "row": [
+        {
+          "row": [
+            {
+              "text": "Processor",
+              "style": "label"
+            },
+            {
+              "number": "cpu.load",
+              "size": "M"
+            }
+          ],
+          "box": "tile",
+          "justify": "between",
+          "grow": 1,
+          "id": "cpu",
+          "optional": "Processor"
+        },
+        {
+          "row": [
+            {
+              "text": "Graphics",
+              "style": "label"
+            },
+            {
+              "number": "gpu.load",
+              "size": "M"
+            }
+          ],
+          "box": "tile",
+          "justify": "between",
+          "grow": 1,
+          "id": "gpu",
+          "optional": "Graphics"
+        },
+        {
+          "row": [
+            {
+              "text": "Graphics temp",
+              "style": "label"
+            },
+            {
+              "number": "gpu.temp",
+              "size": "M"
+            }
+          ],
+          "box": "tile",
+          "justify": "between",
+          "grow": 1,
+          "id": "gpu-temp",
+          "optional": "Graphics temp",
+          "drop": 3
+        },
+        {
+          "row": [
+            {
+              "text": "Memory",
+              "style": "label"
+            },
+            {
+              "number": "mem.load",
+              "size": "M"
+            }
+          ],
+          "box": "tile",
+          "justify": "between",
+          "grow": 1,
+          "id": "memory",
+          "optional": "Memory"
+        },
+        {
+          "row": [
+            {
+              "text": "Download",
+              "style": "label"
+            },
+            {
+              "number": "net.down",
+              "size": "M"
+            }
+          ],
+          "box": "tile",
+          "justify": "between",
+          "grow": 1,
+          "id": "down",
+          "optional": "Download",
+          "drop": 2
+        },
+        {
+          "row": [
+            {
+              "text": "Upload",
+              "style": "label"
+            },
+            {
+              "number": "net.up",
+              "size": "M"
+            }
+          ],
+          "box": "tile",
+          "justify": "between",
+          "grow": 1,
+          "id": "up",
+          "optional": "Upload",
+          "drop": 2
+        },
+        {
+          "row": [
+            {
+              "text": "Drive temp",
+              "style": "label"
+            },
+            {
+              "number": "drives.hottest",
+              "size": "M"
+            }
+          ],
+          "box": "tile",
+          "justify": "between",
+          "grow": 1,
+          "id": "drives",
+          "optional": "Drive temp",
+          "drop": 1
+        }
+      ],
+      "gap": 8
+    },
+    "small-low": {
+      "row": [
+        {
+          "row": [
+            {
+              "col": [
+                {
+                  "text": "CPU",
+                  "style": "label"
+                },
+                {
+                  "number": "cpu.load",
+                  "size": "S"
+                }
+              ],
+              "gap": 0,
+              "grow": 1
+            }
+          ],
+          "box": "tile",
+          "align": "center",
+          "grow": 1,
+          "id": "cpu",
+          "optional": "Processor"
+        },
+        {
+          "row": [
+            {
+              "col": [
+                {
+                  "text": "GPU",
+                  "style": "label"
+                },
+                {
+                  "number": "gpu.load",
+                  "size": "S"
+                }
+              ],
+              "gap": 0,
+              "grow": 1
+            }
+          ],
+          "box": "tile",
+          "align": "center",
+          "grow": 1,
+          "id": "gpu",
+          "optional": "Graphics"
+        },
+        {
+          "row": [
+            {
+              "col": [
+                {
+                  "text": "Memory",
+                  "style": "label"
+                },
+                {
+                  "number": "mem.load",
+                  "size": "S"
+                }
+              ],
+              "gap": 0,
+              "grow": 1
+            }
+          ],
+          "box": "tile",
+          "align": "center",
+          "grow": 1,
+          "id": "memory",
+          "optional": "Memory"
+        },
+        {
+          "row": [
+            {
+              "col": [
+                {
+                  "text": "Drives",
+                  "style": "label"
+                },
+                {
+                  "number": "drives.hottest",
+                  "size": "S"
+                }
+              ],
+              "gap": 0,
+              "grow": 1
+            }
+          ],
+          "box": "tile",
+          "align": "center",
+          "grow": 1,
           "id": "drives",
           "optional": "Drive temp",
           "drop": 1

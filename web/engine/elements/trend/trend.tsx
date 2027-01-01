@@ -13,7 +13,8 @@ import { mark, say } from "../../write";
 import { common, givenRole } from "../common";
 import { switchOf } from "../sound/given";
 import { Line } from "../text/text";
-import { ahead, BEHIND, BEYOND, slide, slides, stand } from "./glide";
+import { ahead, BEHIND, BEYOND, LASTS, slide, slides, stand } from "./glide";
+import { type Ground, Rescale } from "./rescale";
 import { curve, heights, places, type Spot } from "./smooth";
 
 /** What the lines are drawn in. The browser stretches it to the size the graph has, so another size draws nothing again. */
@@ -22,6 +23,8 @@ const DRAWING = { viewBox: `0 0 ${WIDTH} ${HEIGHT}`, preserveAspectRatio: "none"
 /** How many columns there are in a graph that is made of columns. */
 const COLUMNS = 48;
 export const COLUMNED = new Set(["bars", "dots", "segments"]);
+/** What can be smooth: curves, or steps that slide. */
+const SMOOTH = new Set(["area", "line", "steps"]);
 
 interface Drawn {
   points: Point[];
@@ -61,7 +64,7 @@ export function placing({ from, to }: Drawn, { low, high }: Scale, isLog: boolea
     const share = (on(value) - bottom) / (top - bottom || 1);
     return (foot - Math.min(Math.max(share, 0), 1) * reach).toFixed(2);
   };
-  return { x, y, foot };
+  return { x, y, foot, ground: { foot, reach }, ends: { low: bottom, high: top } };
 }
 type Placing = ReturnType<typeof placing>;
 
@@ -167,7 +170,24 @@ function curves(drawn: Drawn, { x, y, foot }: Placing, end: number): [line: stri
   return [line, area, isOn ? last : []];
 }
 
-/** Whether lines are curves: as the card says, or else the display or the theme. */
+/** So many readings at the end are enough to know where the line comes to the edge. */
+const LAST = 12;
+/** The line in steps as data, and where it goes at its end. */
+function stairs(drawn: Drawn, at: Placing, end: number): [line: string, area: string, last: Spot[]] {
+  const [line, area] = lines({ ...drawn, to: end }, at, true);
+  const spots: Spot[] = [];
+  for (const [when, value] of drawn.points.slice(-LAST)) {
+    if (value === null) spots.length = 0;
+    else {
+      const [x, y] = [Number(at.x(when)), Number(at.y(value))];
+      spots.push([x, spots.at(-1)?.[1] ?? y], [x, y]);
+    }
+  }
+  const high = spots.at(-1)?.[1];
+  return [line, area, high === undefined ? [] : [...spots, [Number(at.x(end)), high]]];
+}
+
+/** Whether lines are smooth: as the card says, or else the display or the theme. */
 export const isSmooth = (scope: Scope, look: Look, node: Element): boolean =>
   scope.look(look)?.smooth ??
   (scope.worn(look)?.whole.elements.trend?.smooth === true || above(node, ".stage")?.matches("[data-smooth]") === true);
@@ -231,6 +251,7 @@ export function TrendElement({ spec, scope }: { spec: Trend; scope: Scope }) {
     const levels = [...node.querySelectorAll(".at")];
     const ats = (spec.lines ?? []).map(({ at }) => (typeof at === "string" ? scope.raw(at) : () => ({ value: at })));
     const places = [...node.querySelectorAll(".axis > span")];
+    const rescale = new Rescale();
     return (look: Look) => {
       const [all, given] = [reads.map((read) => read(look)), readState(look)];
       const outfit = scope.worn(look);
@@ -241,14 +262,18 @@ export function TrendElement({ spec, scope }: { spec: Trend; scope: Scope }) {
       const levelsNow = ats.map((read) => Number(read(look).value ?? Number.NaN) * first.how.times);
       const scale = scaleOf(first, all, levelsNow);
       const isMirrored = all.length > 1 && mirrors(look);
-      const isCurved = (style === "area" || style === "line") && isSmooth(scope, look, node);
+      const isSmoothed = SMOOTH.has(style) && isSmooth(scope, look, node);
+      const isStepped = style === "steps";
       const time = all[0].to - all[0].from;
-      const isSliding = isCurved && !all.some(({ isList }) => isList) && slides(plot, time);
+      const isSliding = isSmoothed && !all.some(({ isList }) => isList) && slides(plot, time);
       const behind = isSliding ? BEHIND : 0;
       const placed = (i: number) => {
         const shown = { ...all[i], from: all[i].from - behind, to: all[i].to - behind };
         return placing(shown, scale, spec.scale === "log", isMirrored ? (i === 0 ? "up" : "down") : undefined);
       };
+      const { ground, ends } = placed(0);
+      const grounds = drawings.map((one, i): [Element, Ground] => [one, placed(i).ground]);
+      rescale.to(ends, isSliding, plot, [...grounds, ...levels.map((one): [Element, Ground] => [one, ground])]);
       const leads = all.flatMap((one, i) => {
         const at = placed(i);
         const [below, line] = drawings[i].children;
@@ -258,12 +283,20 @@ export function TrendElement({ spec, scope }: { spec: Trend; scope: Scope }) {
         const role = givenRole(given) ?? one.now.role;
         if (i === 0 && !spec.roles) for (const of of [drawings[i], group]) mark(of, "data-role", role);
         const hasLead = lead !== "none" && !isColumned;
-        if (isCurved) {
-          const [over, under, last] = curves(one, at, one.to + (isSliding ? BEYOND : 0));
+        if (isSmoothed) {
+          const until = one.to + (isSliding ? BEYOND : 0);
+          const [over, under, last] = isStepped ? stairs(one, at, until) : curves(one, at, until);
           mark(line, "d", over);
           mark(below, "d", under);
-          const across = isSliding ? ahead(time).map((part) => WIDTH * (1 + part)) : [WIDTH];
-          const highs = hasLead ? heights(last, across) : [];
+          // One that stands still ends at its last reading, and a step is at two heights there.
+          const ends = isSliding
+            ? heights(
+                last,
+                ahead(time).map((part) => WIDTH * (1 + part)),
+              )
+            : last.slice(-1).map(([, y]) => y);
+          const plain = hasLead ? ends : [];
+          const highs = plain.map((high, k) => rescale.at(high, (k * LASTS) / (plain.length - 1 || 1), grounds[i][1]));
           mark(end, "d", highs.length > 0 ? `M${WIDTH} ${highs[0].toFixed(2)}h0` : undefined);
           return highs.length > 0 ? [{ node: marks[i], by: highs.map((high) => high - highs[0]) }] : [];
         }

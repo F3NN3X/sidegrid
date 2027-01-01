@@ -4909,7 +4909,7 @@ pub struct CardLook {
         skip_serializing_if = "::std::option::Option::is_none"
     )]
     pub pad: ::std::option::Option<f64>,
-    ///Whether the lines of graphs are curves. A graph over time then shows the middle of the readings about each place, or the one that stands out, and slides on between two of them where the display lets things move. Of graphs over time it does nothing to one in steps, by hand or made of columns.
+    ///Whether this card moves smoothly. Gauges, bars and rings whose value changes each second then move evenly. The lines of graphs are curves. A graph over time shows the middle of the readings about each place, or the one that stands out, and slides on between two of them where the display lets things move. One in steps keeps those and slides. It does nothing to a graph over time that is drawn by hand or made of columns.
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
@@ -10018,7 +10018,7 @@ pub struct Display {
         skip_serializing_if = "::std::option::Option::is_none"
     )]
     pub shift: ::std::option::Option<bool>,
-    ///true: the lines of graphs are curves, and a graph over time slides on between two readings. Left out: as the theme and each card have it.
+    ///true: the lines of graphs are curves, a graph over time slides on between two readings, and gauges move evenly. Left out: as the theme and each card have it.
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
@@ -50537,7 +50537,7 @@ pub struct TrendStyle {
         skip_serializing_if = "::std::option::Option::is_none"
     )]
     pub pitch: ::std::option::Option<f64>,
-    ///With area or line: the lines are curves, and a graph over time slides on between two readings.
+    ///With area or line the lines are curves. With those and steps a graph over time slides on between two readings. Gauges, bars and rings move evenly too.
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
