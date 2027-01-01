@@ -1,5 +1,18 @@
 # What's new in Sidegrid
 
+## 2027.101.1-beta, 1 January 2027
+
+- Live cameras start in about a second when you open their page. It took about eleven.
+- The Marketplace opens at once, also when Themely is slow or can't be reached. It shows the last list until the new one is there. Its pictures are kept for 30 days.
+- Processes and Spotify are right much sooner after you open their page. Processes said "No process data" first, and then listed the wrong programs for some seconds.
+- OpenRGB, OBS, Meld Studio and Streamer.bot are found within seconds when you start them after Sidegrid. With OpenRGB it could take five minutes.
+- Values from InfoPanel 2 are there almost at once after a start, and Studio no longer searches for two seconds to say which sensor programs run.
+- Weather, calendars and news are back within about a minute once your internet is, and no longer up to a quarter of an hour later.
+- A display that is dimmed to black uses much less of your processor, and so do a PC with many sensors and a large home in Home Assistant.
+- Weather, calendars, news feeds and plugins use less data when their server can send it compressed.
+- A display on your network no longer downloads the same video or picture again each time its page is shown. Pictures that a plugin takes from other sites are there at once when you come back to a page, if the site allows it.
+- The download of Sidegrid is 20 MB instead of 28.
+
 ## 2026.1231.1-beta, 31 December 2026
 
 - Studio now tells you when Sidegrid can't do its work as usual, such as when another program is using a file, the disk is full or a restore didn't finish. A card in a corner says what happened and what you can do, and Settings says it too. Before, only the server knew.
