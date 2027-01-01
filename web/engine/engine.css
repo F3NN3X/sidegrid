@@ -244,9 +244,9 @@
 .stage.stage.stage[data-bare] * {
   cursor: none;
 }
-/* Who has movement off in Windows has none here, but on a display that was told to move smoothly. A card that was has its own: see pace.ts. */
+/* Who has movement off in Windows has none here. What was told to move smoothly says so itself: see pace.ts. */
 @media (prefers-reduced-motion: reduce) {
-  .stage:not([data-smooth]) {
+  .stage {
     --glide: 0s;
   }
 }
