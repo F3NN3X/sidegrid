@@ -124,7 +124,7 @@ export function Shape({ edit, card, widget, setCard, box, differs = new Set() }:
   const isStopped = box !== undefined && (look.pad ?? 0) > most;
   // The lines of a list are never in steps, by hand or columns.
   const isLine = look.graph === undefined || look.graph === "area" || look.graph === "line";
-  const hasCurves = draws(widget, "chart") || (draws(widget, "graph") && isLine);
+  const hasCurves = draws(widget, "chart") || (draws(widget, "graph") && (isLine || look.smooth !== undefined));
   const others = [...differs].filter((one) => one.startsWith("look.")).length;
   return (
     <Fold id="card.shape" title="Shape and style" changed={Object.keys(look).length + others}>
