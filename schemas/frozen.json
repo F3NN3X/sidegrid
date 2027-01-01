@@ -1305,34 +1305,7 @@
      "$ref": "#/$defs/CardLook"
     },
     "backdrop": {
-     "type": "object",
-     "properties": {
-      "picture": {
-       "$ref": "#/$defs/Picture"
-      },
-      "dim": {
-       "type": "number",
-       "minimum": 0,
-       "maximum": 100
-      },
-      "blur": {
-       "type": "number",
-       "minimum": 0,
-       "maximum": 60
-      },
-      "middle": {
-       "type": "array",
-       "items": {
-        "type": "number",
-        "minimum": 0,
-        "maximum": 100
-       },
-       "minItems": 2,
-       "maxItems": 2
-      }
-     },
-     "additionalProperties": false,
-     "minProperties": 1
+     "$ref": "#/$defs/CardBackdrop"
     },
     "scale": {
      "type": "number",
@@ -1404,6 +1377,36 @@
    ],
    "additionalProperties": false
   },
+  "CardBackdrop": {
+   "type": "object",
+   "minProperties": 1,
+   "properties": {
+    "picture": {
+     "$ref": "#/$defs/Picture"
+    },
+    "dim": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 100
+    },
+    "blur": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 60
+    },
+    "middle": {
+     "type": "array",
+     "items": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+     },
+     "minItems": 2,
+     "maxItems": 2
+    }
+   },
+   "additionalProperties": false
+  },
   "CardLook": {
    "type": "object",
    "properties": {
@@ -1418,6 +1421,9 @@
       "hand",
       "segments"
      ]
+    },
+    "smooth": {
+     "type": "boolean"
     },
     "bar": {
      "type": "string",
@@ -2629,6 +2635,9 @@
         "dot",
         "square"
        ]
+      },
+      "smooth": {
+       "type": "boolean"
       },
       "color": {
        "$ref": "#/$defs/LineColor"
@@ -5178,7 +5187,7 @@
     "title": {
      "type": "string",
      "maxLength": 80,
-     "pattern": "\\S"
+     "pattern": "^$|\\S"
     },
     "icon": {
      "$ref": "#/$defs/AnyIcon"
@@ -5209,34 +5218,7 @@
      "$ref": "#/$defs/CardLook"
     },
     "backdrop": {
-     "type": "object",
-     "properties": {
-      "picture": {
-       "$ref": "#/$defs/Picture"
-      },
-      "dim": {
-       "type": "number",
-       "minimum": 0,
-       "maximum": 100
-      },
-      "blur": {
-       "type": "number",
-       "minimum": 0,
-       "maximum": 60
-      },
-      "middle": {
-       "type": "array",
-       "items": {
-        "type": "number",
-        "minimum": 0,
-        "maximum": 100
-       },
-       "minItems": 2,
-       "maxItems": 2
-      }
-     },
-     "additionalProperties": false,
-     "minProperties": 1
+     "$ref": "#/$defs/CardBackdrop"
     },
     "scale": {
      "type": "number",
