@@ -1,5 +1,11 @@
 # What's new in Sidegrid
 
+## 2027.101.5-beta, 1 January 2027
+
+- Smooth movement now moves when animation effects are off in Windows, too. Graphs stood still between two readings and gauges jumped there, also when you had turned it on. Displays and cards where you didn't turn it on still do as Windows says.
+- With smooth movement, gauges whose values come every few seconds, such as those of a server, move all that time. Graphs that move slowly do so in finer steps.
+- With Smooth gauges off, gauges that a theme draws stand still again when smooth movement is on.
+
 ## 2027.101.4-beta, 1 January 2027
 
 - Smooth movement is more than graphs now. Gauges, bars and rings whose value changes each second move evenly all the time, and no longer in small starts. A graph comes gently to another scale when a peak comes or goes, and graphs in steps slide too. What was called Smooth graphs and Smooth lines is now Smooth movement, for a display under More or for one card under Shape and style. What you chose stays.
