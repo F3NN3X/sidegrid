@@ -54,3 +54,20 @@ test("a clock that is put back and a PC that slept have it last from the start a
   expect(after(loads, {}, (second) => (second < 3 ? second : second - 3600))).toEqual(taken);
   expect(after(loads, {}, (second) => (second < 3 ? second : second + 3600))).toEqual(taken);
 });
+
+test("a word from the last time the page was shown is taken over at once", () => {
+  const my = new Map<string, unknown>(Object.entries(widget.my ?? {}));
+  const names = Names.of({ id: "card", widget: "sidegrid/limit" }, widget, new Known(new Map(), ["gpu.load"]), my);
+  const decisions = new Decisions(widget, names, my);
+  const said = [
+    [95, true],
+    [20, false],
+    [95, false],
+  ].map(([load, isKept], second) => {
+    const look = { live: () => load, own: () => {}, now: () => second * 1000, isKept: () => isKept };
+    for (const [id, word] of decisions.look(look as unknown as Look)) my.set(id, word);
+    return my.get("verdict");
+  });
+  // The last one has to last, as any other.
+  expect(said).toEqual(["gpu", "none", "none"]);
+});

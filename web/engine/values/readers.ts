@@ -11,6 +11,8 @@ export interface Look {
   own(key: string): void;
   /** Whether the value is old: its source stopped, or the connection is lost. */
   isOld(name: string): boolean;
+  /** Whether anything read so far is from the last time the page was shown: it is drawn, and nothing begins because of it. */
+  isKept?(): boolean;
   /** How a source is doing, by its id: ok, waiting or stopped. */
   state(source: string): string | undefined;
   /** The time. Who asks runs again each second. */
@@ -74,8 +76,13 @@ export class Readers {
 
   /** Runs it with what there is now, and never again. */
   once<T>(run: (look: Look) => T): T {
+    let isKept = false;
     return run({
-      live: (name) => this.#values.get(name),
+      live: (name) => {
+        isKept ||= this.#isKept(name);
+        return this.#values.get(name);
+      },
+      isKept: () => isKept,
       own: () => {},
       isOld: this.#isOld,
       state: (source) => this.#values.state?.(source),
@@ -98,9 +105,11 @@ export class Readers {
     const live = new Set<string>();
     const own = new Set<string>();
     reader.ticks = false;
+    let isKept = false;
     reader.run({
       live: (name) => {
         live.add(name);
+        isKept ||= this.#isKept(name);
         return this.#values.get(name);
       },
       own: (key) => own.add(key),
@@ -108,6 +117,7 @@ export class Readers {
         live.add(name);
         return this.#isOld(name);
       },
+      isKept: () => isKept,
       state: (source) => {
         own.add(STATES);
         return this.#values.state?.(source);
@@ -124,6 +134,8 @@ export class Readers {
     for (const name of live) if (!before.has(name)) this.#listen(name, reader);
     for (const name of before) if (!live.has(name)) this.#leave(name, reader);
   }
+
+  #isKept = (name: string) => this.#values.isKept?.(name) ?? false;
 
   #isOld = (name: string) => (this.#values.age(name) ?? 0) > OLD;
 

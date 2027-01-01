@@ -22,6 +22,8 @@ export interface Values {
   get(name: string): unknown;
   /** Milliseconds since the value was current. */
   age(name: string): number | undefined;
+  /** Whether it is from the last time it was on the page, and what it is by now is on its way. Left out: none ever is. */
+  isKept?(name: string): boolean;
   /** How a source is doing, by its id. Left out: nobody can say. */
   state?(source: string): string | undefined;
   /** Called when one is doing otherwise. Returns how to stop. */
