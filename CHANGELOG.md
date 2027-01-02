@@ -1,6 +1,6 @@
 # What's new in Sidegrid
 
-## Next
+## 2027.102.3-beta, 2 January 2027
 
 - The page a new display shows while it waits to be paired has its code first and large, with what to do under it, and a button you can hit with a finger. It fits every display, also a very low or narrow one.
 - Settings has units apart from time and date, each choice stands beside what it is for, and explanations that only said the choices again are gone. In a small window most of its pages show more at once.
