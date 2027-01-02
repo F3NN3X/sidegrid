@@ -47,7 +47,7 @@
 }
 
 /* Where it is wide the hint stands under its label, with the control beside both. */
-@container (min-width: 520px) {
+@container (min-width: 440px) {
   .hinted > .control {
     grid-row: 1 / span 2;
   }

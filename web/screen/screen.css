@@ -83,9 +83,9 @@ aside {
 
 aside p {
   margin: 0;
-  padding: 8px 16px;
-  border-radius: 8px;
+  padding: 8px 14px;
+  border-radius: 10px;
   background: #27272a;
   color: #ededf0;
-  box-shadow: 0 4px 12px #0008;
+  box-shadow: 0 2px 12px #0008;
 }

@@ -2,7 +2,7 @@
 import { beforeEach, expect, it } from "vitest";
 import type { Pieces } from "../../engine/piece.ts";
 import type { Screen, Widget } from "../../formats/types.ts";
-import { giveCopies, leaveCopies, sharedNow } from "./copies.ts";
+import { giveCopies, leaveCopies } from "./copies.ts";
 import { Files } from "./files.ts";
 import { answer, madeServer, madeStorage } from "./made-up.ts";
 import { Unsaved } from "./unsaved.ts";
@@ -51,8 +51,8 @@ it("names the widget that keeps its copy, as somebody changed it meanwhile", asy
 });
 
 /** Changed in this window, and nobody looks at it any more. It keeps its steps back, and hears of nothing until somebody asks. */
-async function idle(name: string, kind: "widgets" | "pieces" = "widgets") {
-  const file = files.open(kind, name);
+async function idle(name: string) {
+  const file = files.open("widgets", name);
   const stop = file.listen(() => {});
   await file.flush();
   const made = file.change((doc) => ({ ...doc, title: "Changed" }));
@@ -69,14 +69,6 @@ it("leaves a copy in a widget that got the part in another window", async () => 
   files.told("widgets", "two", servers.two.version());
   expect(await leave()).toHaveProperty("takeBack");
   expect(docs()).toEqual([copied("One"), copied("Changed")]);
-});
-
-it("knows a shared part as it was changed just now, before anybody was told", async () => {
-  const file = await idle("one", "pieces");
-  const changed = { ...pieces.tile, view: { text: "Changed" } };
-  servers.one.put(() => changed as unknown as Screen);
-  expect(file.state().doc).not.toEqual(changed);
-  expect(await sharedNow(files, "one")).toEqual(changed);
 });
 
 it("passes over a widget that was deleted just now", async () => {

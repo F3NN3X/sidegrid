@@ -100,23 +100,17 @@ export const OTHER = Symbol("another one");
 
 /**
  * Deletes a widget, a shared part or a theme. Why it isn't, or undefined when it is. `around`: as it was when the user said so, and
- * `agreed` the version they were asked about. With that it is `OTHER` when somebody saved it since.
+ * `agreed` the version they were asked about, or that its widgets have a copy of. With that it is `OTHER` when somebody saved it since.
  */
-export async function remove(
-  kind: "widgets" | "themes",
-  name: string,
-  title: string,
-  around: Around,
-  agreed: string | undefined,
-): Promise<string | typeof OTHER | undefined>;
 export async function remove(
   kind: "widgets" | "pieces" | "themes",
   name: string,
   title: string,
   around: Around,
-  agreed?: undefined,
+  agreed: string | undefined,
   others?: Deleted["others"],
-): Promise<string | undefined>;
+): Promise<string | typeof OTHER | undefined>;
+export async function remove(kind: "pieces", name: string, title: string, around: Around): Promise<string | undefined>;
 export async function remove(
   kind: "widgets" | "pieces" | "themes",
   name: string,

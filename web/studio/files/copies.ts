@@ -1,6 +1,6 @@
 // What widgets keep of a shared part that goes: a copy of it, as parts of their own. All of them get one, or none does.
 import { type Pieces, sharedIn } from "../../engine/piece.ts";
-import type { Piece, Widget } from "../../formats/types.ts";
+import type { Widget } from "../../formats/types.ts";
 import { without } from "../pick/part/shared.ts";
 import type { Doc, Made } from "./document.ts";
 import type { Files } from "./files.ts";
@@ -27,23 +27,14 @@ const has = (widget: Widget | undefined, id: string) => widget !== undefined && 
 const never = { waits: () => false };
 
 /**
- * The document as its file is now. One that nobody looks at here hears of nothing as long as it knows its steps back, and what was done just
+ * The widget as its file is now. One that nobody looks at here hears of nothing as long as it knows its steps back, and what was done just
  * now can still be on its way to this window.
  */
-async function asItIs<T extends object>(file: Doc<T>): Promise<T | undefined> {
+async function asItIs(file: Doc<Widget>): Promise<Widget | undefined> {
   // No file ever has this version, so it is read again.
   file.told("?");
   await file.flush();
   return (await settled(file, never)).doc;
-}
-
-/** The shared part as its file is now. The list of them hears of a change a moment later, and a copy would be without it. */
-export async function sharedNow(files: Files, id: string): Promise<Piece | undefined> {
-  const file = files.open("pieces", id);
-  const stop = file.listen(() => {});
-  const doc = await asItIs(file);
-  stop();
-  return doc;
 }
 
 /** Gives each of them its copy. `why`: one can't have it, and then nothing was changed. */

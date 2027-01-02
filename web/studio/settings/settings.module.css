@@ -142,6 +142,17 @@
   font-weight: 500;
 }
 
+/* More rows in a low window. */
+@media (max-height: 640px) {
+  .inner {
+    padding-top: var(--s16);
+  }
+
+  .row {
+    padding-block: var(--s8);
+  }
+}
+
 /* The one that was looked for. */
 .marked {
   border-radius: var(--r3);

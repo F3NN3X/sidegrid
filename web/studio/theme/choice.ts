@@ -98,11 +98,11 @@ export function wearersOf(theme: string, screens: Iterable<{ id: string; screen:
   });
 }
 
-/** These in a sentence: one, two and three. */
 /** The first few of many, and how many more there are. */
 export const firstOf = (words: string[], few = 3) =>
   words.length > few + 1 ? [...words.slice(0, few), `${words.length - few} more`] : words;
 
+/** These in a sentence: one, two and three. */
 export const listed = (words: string[]) =>
   words.length < 2 ? (words[0] ?? "") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
 
