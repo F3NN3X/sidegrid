@@ -1463,7 +1463,7 @@ pub struct Ask {
         skip_serializing_if = "::std::option::Option::is_none"
     )]
     pub connection: ::std::option::Option<Id>,
-    ///For older readings, so that graphs don't begin empty: for how many seconds each one holds, such as 300. The ask is then done once for each connection, and never again once it worked. Its function returns for each name a list of [time, number] in place of a value, such as { "cpu": [[1767225600000, 12], [1767225900000, 15]] }. Only for values with history, up to 30 days back, and only from before Sidegrid's own first reading.
+    ///For older readings, so that graphs don't begin empty: for how many seconds each one holds, such as 300. The ask is then done once for each connection, and never again once it worked. Its function returns for each name a list of [time, number] in place of a value, such as { "cpu": [[1767225600000, 12], [1767225900000, 15]] }. Only for values with history, up to 30 days back, and only from before Sidegrid's own first reading. All such asks of a connection together have room for 100 values and 30,000 readings, 3,000 of each, and one value takes them from one ask.
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",

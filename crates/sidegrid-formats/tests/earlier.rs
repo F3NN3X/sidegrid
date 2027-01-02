@@ -6,7 +6,8 @@ use std::fs;
 
 const SCRIPT: &str = "
 export const now = ({ now }) => ({ load: now.load, disks: [{ id: 'sda', used: 1 }] });
-export const past = ({ all }) => all;";
+export const past = ({ all }) => all;
+export const more = past;";
 
 fn good() -> (Value, Value) {
     let plugin = json!({
@@ -16,7 +17,8 @@ fn good() -> (Value, Value) {
             "fields": [{ "type": "secret", "id": "key", "title": "Password" }] }],
         "asks": {
             "now": { "every": 5, "get": { "now": "api/now" } },
-            "past": { "every": 60, "earlier": 300, "get": { "all": "api/past" } }
+            "past": { "every": 60, "earlier": 300, "get": { "all": "api/past" } },
+            "more": { "every": 60, "earlier": 3600, "get": { "all": "api/more" } }
         },
         "values": {
             "load": { "label": "Load", "unit": "%", "max": 100, "history": true },
@@ -39,7 +41,8 @@ fn check(name: &str, (plugin, past): (Value, Value), needs: Option<&str>) -> Rep
         Some(needs) => doc["needs"] = json!({ "sidegrid": needs }),
         None => doc["needs"] = json!({}),
     });
-    let answers = json!({ "answers": { "api/now": { "load": 5 }, "api/past": past } });
+    let answers =
+        json!({ "answers": { "api/now": { "load": 5 }, "api/past": past, "api/more": {} } });
     for (file, text) in [
         ("plugin/plugin.json", plugin.to_string()),
         ("dev/answer.json", answers.to_string()),
@@ -67,7 +70,7 @@ fn several_cookies_and_older_readings_are_read_and_say_what_they_need() {
 #[test]
 fn what_does_not_fit_is_said() {
     type Change = fn(&mut Value, &mut Value);
-    let cases: [(&str, Change); 9] = [
+    let cases: [(&str, Change); 10] = [
         ("is named twice", |plugin, _| {
             plugin["connections"][0]["auth"]["session"]["cookie"] = json!(["SID", "SID"]);
         }),
@@ -88,6 +91,9 @@ fn what_does_not_fit_is_said() {
         ("which keeps none", |_, past| *past = json!({ "plain": [] })),
         ("isn't a list of [time, number]", |_, past| {
             *past = json!({ "load": [1, 2] });
+        }),
+        ("only the first to come", |plugin, _| {
+            plugin["asks"]["more"]["get"]["all"] = "api/past".into();
         }),
         ("invalid timestamp", |_, past| {
             *past = json!({ "load": [[1_767_225_600, 2]] });

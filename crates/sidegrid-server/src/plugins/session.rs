@@ -129,6 +129,13 @@ fn cookie_of<'a>(cookie: &'a str, name: &str) -> Option<&'a str> {
     is_it.then_some(value)
 }
 
+/// What the last cookie of this name in an answer holds.
+fn came<'a>(said: &'a Said, name: &str) -> Option<&'a str> {
+    let all = said.headers.get_all("set-cookie").iter();
+    let mut all = all.filter_map(|cookie| cookie_of(cookie.to_str().ok()?, name));
+    all.next_back()
+}
+
 impl Session {
     /// `from` has the fields, also those that are secret: this is the only place where one is sent.
     pub fn new(url: Url, says: &Value, from: &Map<String, Value>) -> Self {
@@ -222,7 +229,7 @@ impl Session {
     /// The name and the password go out here, and nowhere else. What comes of it decides how long they don't go out again.
     async fn sign_in(&self, now: &mut Now, door: &Door) -> Result<Signed, No> {
         if now.refused.is_on() {
-            return Err(No::SignIn);
+            return Err(No::SignIn(None));
         }
         if now.quiet.is_on() {
             return Err(now.why.clone());
@@ -256,7 +263,7 @@ impl Session {
             now.quiet.end();
             now.refused.begin();
             lock(&self.worked).clear();
-            return Err(No::SignIn);
+            return Err(No::SignIn(is_taken.then(|| self.lacks(&said)).flatten()));
         };
         door.keys().add(&given);
         now.quiet.end();
@@ -283,6 +290,13 @@ impl Session {
         }
     }
 
+    /// The first cookie that didn't come.
+    fn lacks(&self, said: &Said) -> Option<String> {
+        let mut all = self.cookies().into_iter();
+        all.find(|name| came(said, name).is_none())
+            .map(str::to_string)
+    }
+
     /// The session in what the server answers: each of its cookies with its name, or the one value. None when a part of it is missing.
     fn given(&self, said: &Said) -> Option<Vec<(Option<&str>, String)>> {
         let cookies = self.cookies();
@@ -294,11 +308,7 @@ impl Session {
             };
             vec![(None, text)]
         } else {
-            let one = |name| {
-                let all = said.headers.get_all("set-cookie").iter();
-                let mut all = all.filter_map(|cookie| cookie_of(cookie.to_str().ok()?, name));
-                Some((Some(name), all.next_back()?.to_string()))
-            };
+            let one = |name| Some((Some(name), came(said, name)?.to_string()));
             cookies.into_iter().map(one).collect::<Option<_>>()?
         };
         let is_fine = |text: &str| {

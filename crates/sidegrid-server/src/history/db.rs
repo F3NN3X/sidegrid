@@ -1,6 +1,6 @@
 //! `state/history.db`: a row for every minute with the steps of all values in it, and one for every five minutes. All of them
 //! are in one row, because a row for each value would write as many pages as there are values.
-use super::earlier::Rows;
+use super::earlier::{self, Earlier, Handed, Kept, packed, unpacked};
 use super::recent::{MINUTE, Ring, STEP, Step, Steps};
 use rusqlite::{Connection, Error, ErrorCode, OpenFlags, OptionalExtension};
 use rusqlite::{Transaction, TransactionBehavior, params};
@@ -17,9 +17,9 @@ const TABLES: &str = "
     CREATE TABLE IF NOT EXISTS names (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE);
     CREATE TABLE IF NOT EXISTS tens (start INTEGER PRIMARY KEY, steps BLOB NOT NULL);
     CREATE TABLE IF NOT EXISTS fives (start INTEGER PRIMARY KEY, steps BLOB NOT NULL);
-    CREATE TABLE IF NOT EXISTS readings (id INTEGER PRIMARY KEY, readings BLOB NOT NULL);";
-const EMPTIED: &str =
-    "DELETE FROM tens; DELETE FROM fives; DELETE FROM readings; DELETE FROM names;";
+    CREATE TABLE IF NOT EXISTS readings (id INTEGER PRIMARY KEY, readings BLOB NOT NULL);
+    CREATE TABLE IF NOT EXISTS earlier (name TEXT PRIMARY KEY, holds INTEGER NOT NULL, until INTEGER NOT NULL, readings BLOB NOT NULL);";
+const EMPTIED: &str = "DELETE FROM tens; DELETE FROM fives; DELETE FROM readings; DELETE FROM names; DELETE FROM earlier;";
 /// As many names can have a number.
 const NAMES: u16 = 60_000;
 
@@ -56,7 +56,7 @@ impl From<Error> for Trouble {
 }
 
 /// The lowest, the mean and the highest.
-pub type Three = [f32; 3];
+type Three = [f32; 3];
 
 const EMPTY: Three = [f32::NAN; 3];
 const THREE: usize = 12;
@@ -157,19 +157,6 @@ fn join(db: &Connection, start: u64) -> Result<(), Error> {
             *own = old;
         }
     }
-    write_fives(db, start, fives)
-}
-
-fn is_over(start: u64, now: u64) -> bool {
-    start + FIVE <= now
-}
-
-fn join_all(db: &Connection, unjoined: &BTreeSet<u64>, now: u64) -> Result<(), Error> {
-    let mut over = unjoined.iter().filter(|start| is_over(**start, now));
-    over.try_for_each(|start| join(db, *start))
-}
-
-fn write_fives(db: &Connection, start: u64, fives: Fives) -> Result<(), Error> {
     let mut bytes = Vec::with_capacity(fives.len() * FIVE_SIZE);
     for (id, (count, step)) in fives {
         bytes.extend_from_slice(&id.to_le_bytes());
@@ -255,74 +242,12 @@ impl Db {
             write_tens(&all, start, tens)?;
             self.unjoined.insert(start / FIVE * FIVE);
         }
-        join_all(&all, &self.unjoined, now)?;
-        all.commit()?;
-        self.unjoined.retain(|start| !is_over(*start, now));
-        Ok(())
-    }
-
-    /// When the first reading was that is kept of each of these. Of one that has none nothing is said.
-    pub fn first(&self, names: &HashSet<&str>) -> Result<HashMap<String, u64>, Trouble> {
-        let of = self
-            .ids
-            .iter()
-            .filter(|(name, _)| names.contains(name.as_str()));
-        let of: HashMap<u16, &String> = of.map(|(name, id)| (*id, name)).collect();
-        let mut first = HashMap::<String, u64>::new();
-        for (table, size) in [("tens", TEN_SIZE), ("fives", FIVE_SIZE)] {
-            let mut left = of.clone();
-            let mut rows = self
-                .db
-                .prepare(&format!("SELECT start, steps FROM {table} ORDER BY start"))?;
-            let mut rows = rows.query([])?;
-            while !left.is_empty()
-                && let Some(row) = rows.next()?
-            {
-                let start = row.get::<_, i64>(0)? as u64;
-                for (id, _) in each(row.get_ref(1)?.as_blob().map_err(Error::from)?, size) {
-                    if let Some(name) = left.remove(&id) {
-                        let own = first.entry(name.clone()).or_insert(start);
-                        *own = start.min(*own);
-                    }
-                }
-            }
-        }
-        Ok(first)
-    }
-
-    /// Writes readings from elsewhere, all or none. What a row has of a value stays as it is.
-    pub fn hand_over(&mut self, rows: Rows, now: u64) -> Result<(), Trouble> {
-        let all = Self::begin(&mut self.db)?;
-        if self.ids.len() + rows.names.len() > usize::from(NAMES) {
-            free_numbers(&all, &mut self.ids)?;
-        }
-        let mut ids = Vec::with_capacity(rows.names.len());
-        for name in &rows.names {
-            ids.push(number_of(&all, &mut self.ids, name)?);
-        }
-        for (start, steps) in rows.tens {
-            let mut tens = NewTens::new();
-            for (name, at, three) in steps {
-                if let Some(id) = ids[name] {
-                    tens.entry(id).or_insert([(EMPTY, None); 6])[at] = (three, None);
-                }
-            }
-            write_tens(&all, start, tens)?;
-            self.unjoined.insert(start / FIVE * FIVE);
-        }
-        // First, as a row of five minutes that is there says that it has all of its own.
-        join_all(&all, &self.unjoined, now)?;
-        for (start, steps) in rows.fives {
-            let mut fives = read_fives(&row(&all, "fives", start)?);
-            for (name, count, three) in steps {
-                if let Some(id) = ids[name] {
-                    fives.entry(id).or_insert((count, three));
-                }
-            }
-            write_fives(&all, start, fives)?;
+        let over = |start: &u64| start + FIVE <= now;
+        for start in self.unjoined.iter().filter(|s| over(s)) {
+            join(&all, *start)?;
         }
         all.commit()?;
-        self.unjoined.retain(|start| !is_over(*start, now));
+        self.unjoined.retain(|start| !over(start));
         Ok(())
     }
 
@@ -347,12 +272,79 @@ impl Db {
                 all.execute(&after, [now as i64, (now + DAY) as i64])?;
             }
         }
+        if right {
+            let old = now.saturating_sub(earlier::OLDEST);
+            all.execute("DELETE FROM earlier WHERE until < ?", [old as i64])?;
+        }
         all.commit()?;
         if right {
             self.unjoined
                 .retain(|start| *start <= now || *start > now + DAY);
         }
         Ok(())
+    }
+
+    /// Keeps readings from elsewhere, all or none, in a row for each value. `source`: how the names of their connection begin. Of a value
+    /// that has some already the first stay.
+    pub fn hand_over(
+        &mut self,
+        source: &str,
+        all: &[Earlier],
+        (holds, now): (u64, u64),
+        first: &HashMap<&str, u64>,
+    ) -> Result<Handed, Trouble> {
+        let mut handed = Handed::default();
+        let db = Self::begin(&mut self.db)?;
+        let (mut names, mut room) = (HashSet::new(), earlier::READINGS);
+        {
+            let of_it = "SELECT name, length(readings) FROM earlier WHERE substr(name, 1, ?) = ?";
+            let mut of_it = db.prepare(of_it)?;
+            let front = format!("{source}.");
+            let mut of_it = of_it.query(params![front.chars().count() as i64, front])?;
+            while let Some(row) = of_it.next()? {
+                names.insert(row.get::<_, String>(0)?);
+                room = room.saturating_sub(row.get::<_, i64>(1)? as usize / 12);
+            }
+        }
+        for own in all {
+            let Some(first) = first.get(&*own.name) else {
+                handed.left.push(
+                    "some are of values that have no reading now, so their older ones are left out",
+                );
+                continue;
+            };
+            handed.known += 1;
+            if names.contains(&*own.name) {
+                handed
+                    .left
+                    .push("some are of values that had theirs from another ask, which stay");
+                continue;
+            }
+            let until = now.min(*first) / STEP * STEP;
+            let before = own.readings.partition_point(|(at, _)| *at < until);
+            if before == 0 {
+                continue;
+            }
+            if names.len() >= earlier::NAMES || room == 0 {
+                handed
+                    .left
+                    .push("the last values are left out, the connection has too many");
+                break;
+            }
+            let from = before.saturating_sub(room);
+            if from > 0 {
+                handed
+                    .left
+                    .push("the oldest are left out, the connection has too many");
+            }
+            let readings = packed(&own.readings[from..before]);
+            room -= before - from;
+            let put = "INSERT INTO earlier VALUES (?, ?, ?, ?)";
+            db.execute(put, params![own.name, holds as i64, until as i64, readings])?;
+            names.insert(own.name.to_string());
+        }
+        db.commit()?;
+        Ok(handed)
     }
 
     /// Takes the numbers back of names that are in no row any more.
@@ -428,10 +420,18 @@ impl Db {
     pub fn forget(&mut self, is_it: &dyn Fn(&str) -> bool) -> Result<(), Trouble> {
         let gone = self.ids.iter().filter(|(name, _)| is_it(name));
         let gone: HashSet<u16> = gone.map(|(_, id)| *id).collect();
-        if gone.is_empty() {
+        let all = Self::begin(&mut self.db)?;
+        let handed = all
+            .prepare("SELECT name FROM earlier")?
+            .query_map([], |row| row.get::<_, String>(0))?
+            .collect::<Result<Vec<_>, _>>()?;
+        let handed: Vec<_> = handed.into_iter().filter(|name| is_it(name)).collect();
+        if gone.is_empty() && handed.is_empty() {
             return Ok(());
         }
-        let all = Self::begin(&mut self.db)?;
+        for name in handed {
+            all.execute("DELETE FROM earlier WHERE name = ?", [name])?;
+        }
         for (table, size) in [("tens", TEN_SIZE), ("fives", FIVE_SIZE)] {
             let starts = all
                 .prepare(&format!("SELECT start FROM {table}"))?
@@ -515,6 +515,50 @@ impl Reader {
     fn id(&self, name: &str) -> Result<Option<u16>, Error> {
         let id = "SELECT id FROM names WHERE name = ?";
         self.0.query_row(id, [name], |row| row.get(0)).optional()
+    }
+
+    /// When the first own reading was that is kept of each of these. Of one that has none nothing is said.
+    pub fn first<'a>(
+        &self,
+        names: impl Iterator<Item = &'a str>,
+    ) -> Result<HashMap<&'a str, u64>, Trouble> {
+        let mut of = HashMap::new();
+        for name in names {
+            if let Some(id) = self.id(name)? {
+                of.insert(id, name);
+            }
+        }
+        let mut first = HashMap::new();
+        for (table, size) in [("fives", FIVE_SIZE), ("tens", TEN_SIZE)] {
+            let mut left = of.clone();
+            let rows = format!("SELECT start, steps FROM {table} ORDER BY start");
+            let mut rows = self.0.prepare(&rows)?;
+            let mut rows = rows.query([])?;
+            while !left.is_empty()
+                && let Some(row) = rows.next()?
+            {
+                let start = row.get::<_, i64>(0)? as u64;
+                let steps = row.get_ref(1)?.as_blob().map_err(Error::from)?;
+                for name in each(steps, size).filter_map(|(id, _)| left.remove(&id)) {
+                    let own = first.entry(name).or_insert(start);
+                    *own = start.min(*own);
+                }
+            }
+        }
+        Ok(first)
+    }
+
+    /// What was handed over of a value.
+    pub fn earlier(&self, name: &str) -> Result<Option<Kept>, Trouble> {
+        let row = "SELECT holds, until, readings FROM earlier WHERE name = ?";
+        let row = self.0.query_row(row, [name], |row| {
+            Ok(Kept {
+                holds: row.get::<_, i64>(0)? as u64,
+                until: row.get::<_, i64>(1)? as u64,
+                readings: unpacked(row.get_ref(2)?.as_blob()?),
+            })
+        });
+        Ok(row.optional()?)
     }
 
     /// Goes through what the rows of a table have of one value, in the order of time.

@@ -279,7 +279,7 @@ What is asked together, and how often. plugin.js has a function with the same na
 | `get` | object of [Request](#request), by name | What to ask, by the name the answer gets. | no |
 | `then` | object of text, by name | What the function may ask afterwards, such as once for each server: nodes/{node}/status. | no |
 | `watches` | list of text | Names under values with one *, such as plays.*. The function gets in its second argument `watched`: for each of these names a list of what stands for its * in what open pages show now, as watched["plays.*"]. 50 at most in all. When there is a new one, the ask is done at once. Whoever installs the plugin is told of it. | no |
-| `earlier` | number (10 to 86400) | For older readings, so that graphs don't begin empty: for how many seconds each one holds, such as 300. The ask is then done once for each connection, and never again once it worked. Its function returns for each name a list of [time, number] in place of a value, such as { "cpu": [[1767225600000, 12], [1767225900000, 15]] }. Only for values with history, up to 30 days back, and only from before Sidegrid's own first reading. | no |
+| `earlier` | number (10 to 86400) | For older readings, so that graphs don't begin empty: for how many seconds each one holds, such as 300. The ask is then done once for each connection, and never again once it worked. Its function returns for each name a list of [time, number] in place of a value, such as { "cpu": [[1767225600000, 12], [1767225900000, 15]] }. Only for values with history, up to 30 days back, and only from before Sidegrid's own first reading. All such asks of a connection together have room for 100 values and 30,000 readings, 3,000 of each, and one value takes them from one ask. | no |
 
 ## Request
 

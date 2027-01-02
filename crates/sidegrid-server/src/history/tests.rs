@@ -154,12 +154,21 @@ fn older_readings_go_only_before_the_first_own_one() {
         };
         names.iter().map(one).collect()
     };
-    let give = |names: &[&str]| {
-        let mut kept = lock(&history.history.kept);
+    let give = |names: &[&str], may: bool| {
         let holds = Duration::from_millis(FIVE);
-        history.hand_over_at(&mut kept, &earlier(names), holds, (now, &|| true))
+        history.hand_over_at("cpu", &earlier(names), holds, (now, &|| may))
     };
-    give(&["cpu.load", "new.load"]).expect("kept");
+    assert!(give(&["cpu.load"], false).is_err());
+    assert_eq!(read(&history, 24 * 60, now).max, own.max);
+    // One that nothing is measured of gets none.
+    let handed = give(&["cpu.load", "cpu.gone"], true).expect("kept");
+    assert_eq!((handed.known, handed.left.len()), (1, 1));
+    assert!(
+        history
+            .read_at("cpu.gone", DAY, now, KEEP)
+            .points
+            .is_empty()
+    );
     assert_eq!(others(&history), before);
     assert_eq!(read(&history, 9, now).points, own.points);
     let day = read(&history, 24 * 60, now);
@@ -169,18 +178,15 @@ fn older_readings_go_only_before_the_first_own_one() {
     assert_eq!((gaps(&month), month.max), (0, Some(50.0)));
     assert!(month.points.len() > 500);
 
-    // A second time changes nothing, also after a new start, and one that is over by then isn't heard.
-    give(&["cpu.load"]).expect("kept");
+    // A second time changes nothing, and taking the value's history away takes these too.
+    let again = give(&["cpu.load"], true).expect("kept");
+    assert_eq!((again.known, again.left.len()), (1, 1));
     assert_eq!(read(&history, 24 * 60, now).points, day.points);
-    let mut kept = lock(&history.history.kept);
-    let gone = history.hand_over_at(
-        &mut kept,
-        &earlier(&["gone"]),
-        KEEP.expect("a time"),
-        (now, &|| false),
-    );
-    drop(kept);
-    assert!(gone.is_ok() && history.read_at("gone", DAY, now, KEEP).points.is_empty());
+    history
+        .forget(&|name| name == "cpu.load")
+        .expect("forgotten");
+    assert!(read(&history, 24 * 60, now).points.is_empty());
+    assert_eq!(others(&history), before);
     history.close();
     let _ = fs::remove_dir_all(&root);
 }

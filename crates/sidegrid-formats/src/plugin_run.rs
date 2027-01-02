@@ -356,6 +356,8 @@ impl Trial<'_> {
             .cloned()
             .unwrap_or_default();
         let mut last = Map::new();
+        // The older readings, and which ask brought them.
+        let mut brought = BTreeMap::new();
         let mut ran = false;
         let mut missing = BTreeSet::new();
         let doc = self.doc;
@@ -385,7 +387,7 @@ impl Trial<'_> {
                     ran = true;
                     self.logged(&name, &outcome.log);
                     match ask.get("earlier") {
-                        Some(_) => self.earlier(&name, &outcome.value),
+                        Some(_) => self.earlier(&name, &outcome.value, &mut brought),
                         None => self.fit(&name, &outcome.value),
                     }
                     // What `last` holds is the answer as the server sent it, not what the function made of it. An ask whose
@@ -630,7 +632,7 @@ impl Trial<'_> {
     }
 
     /// The same of older readings: for each name a list of a time and a number. Of one name only the first mistake is said.
-    fn earlier(&mut self, ask: &str, value: &Value) {
+    fn earlier(&mut self, ask: &str, value: &Value, brought: &mut BTreeMap<String, String>) {
         let Some(all) = value.as_object() else {
             self.script_sink.error(
                 Rule::Meaning,
@@ -651,6 +653,16 @@ impl Trial<'_> {
                 );
                 continue;
             };
+            let kind = |ask: &str| self.doc["asks"][ask].get("connection");
+            let other = brought.insert(name.clone(), ask.to_string());
+            if let Some(other) = other.filter(|other| kind(other) == kind(ask)) {
+                self.script_sink.error(
+                    Rule::Meaning,
+                    &at,
+                    format!("\"{other}\" brings older readings of \"{name}\" too, and only the first to come are kept"),
+                    "bring all older readings of a value with one ask",
+                );
+            }
             let pair = |one: &'_ Value| match one.as_array().map(Vec::as_slice) {
                 Some([when, number]) if when.is_number() => Some((when.clone(), number.clone())),
                 _ => None,

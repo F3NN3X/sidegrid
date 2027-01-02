@@ -3,18 +3,23 @@
 use super::fit::{LONGEST_NAME, is_name};
 use super::one::One;
 use crate::clock;
-use crate::history::{Earlier, OLDEST};
+use crate::history::{Earlier, NOT_SET, OLDEST};
 use crate::packages::notes_in;
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use std::time::Duration;
 
-/// So many values one ask can bring, so many readings of each, and so many of all together.
-const NAMES: usize = 100;
+/// So many readings a value can have. The history says how many a connection can have together.
 const OF_ONE: usize = 3000;
-const OF_ALL: usize = 30_000;
-/// One that failed is tried again after this at the earliest. Nobody waits for it.
-pub const AGAIN: Duration = Duration::from_secs(600);
+/// One that failed is tried again after this, and after twice as long each time. Nobody waits for it.
+const AGAIN: Duration = Duration::from_secs(600);
+/// After so many tries, which take most of a day, it isn't tried again until the next start.
+pub const TRIES: u32 = 8;
+
+/// How long after this many tries the next one is.
+pub fn again(tries: u32) -> Duration {
+    AGAIN * 2u32.pow(tries.clamp(1, TRIES) - 1)
+}
 
 /// Where it is written what a connection has handed over, from `state` down.
 pub fn done_of(package: &str, connection: &str) -> String {
@@ -25,6 +30,8 @@ pub fn done_of(package: &str, connection: &str) -> String {
 #[derive(Default)]
 pub struct Found {
     pub all: Vec<Earlier>,
+    /// There was something, fit or not.
+    pub is_any: bool,
     pub dropped: BTreeSet<String>,
 }
 
@@ -39,16 +46,13 @@ pub fn read(got: Value, source: &str, has_history: impl Fn(&str) -> bool, now: u
         drop("a function returns an object");
         return found;
     };
-    let mut left = OF_ALL;
+    let mut is_any = false;
     for (name, readings) in got {
         let whole = format!("{source}.{name}");
+        is_any |= readings.as_array().is_none_or(|all| !all.is_empty());
         if name.len() > LONGEST_NAME || !is_name(&name) || !has_history(&whole) {
             drop("a name is left out that keeps no history");
             continue;
-        }
-        if found.all.len() >= NAMES || left == 0 {
-            drop("the last names are left out, there are too many");
-            break;
         }
         let Value::Array(readings) = readings else {
             drop("a name is left out that has no list");
@@ -66,12 +70,10 @@ pub fn read(got: Value, source: &str, has_history: impl Fn(&str) -> bool, now: u
         }
         pairs.sort_by_key(|(at, _)| *at);
         pairs.dedup_by_key(|(at, _)| *at);
-        let most = OF_ONE.min(left);
-        if pairs.len() > most {
-            drop("the oldest are left out, there are too many");
-            pairs.drain(..pairs.len() - most);
+        if pairs.len() > OF_ONE {
+            drop("the oldest are left out, there are too many of one value");
+            pairs.drain(..pairs.len() - OF_ONE);
         }
-        left -= pairs.len();
         if !pairs.is_empty() {
             found.all.push(Earlier {
                 name: whole.into(),
@@ -79,6 +81,7 @@ pub fn read(got: Value, source: &str, has_history: impl Fn(&str) -> bool, now: u
             });
         }
     }
+    found.is_any = is_any;
     found
 }
 
@@ -106,21 +109,36 @@ impl One {
         }
     }
 
-    /// Keeps what an ask brought, and that it did. Gives what was left out, or why nothing could be kept.
+    /// Keeps what an ask brought, and that it did. Gives whether it is done, and what there is to say in the log. It isn't done when
+    /// something came and nothing of it could be used: the plugin can be mended, and a value can get its first reading later.
     pub fn hand_over(
         &self,
         ask: &str,
         got: Value,
         holds: Duration,
-    ) -> Result<BTreeSet<String>, String> {
+    ) -> Result<(bool, BTreeSet<String>), String> {
+        let now = clock::millis();
+        if now < NOT_SET {
+            return Err("the clock of this PC isn't set".into());
+        }
         let has_history = |name: &str| self.values.has_history(name);
-        let found = read(got, &self.source, has_history, clock::millis());
+        let mut found = read(got, &self.source, has_history, now);
+        let mut known = 0;
         if !found.all.is_empty() {
             let may = || !self.is_over();
-            self.values.hand_over(&found.all, holds, &may)?;
+            let all = (&*self.source, &*found.all);
+            let handed = self.values.hand_over(all, holds, &may)?;
+            known = handed.known;
+            let left = handed.left.iter();
+            found
+                .dropped
+                .extend(left.map(|why| format!("older readings: {why}")));
         }
-        self.has_handed_over(ask);
-        Ok(found.dropped)
+        let is_done = known > 0 || !found.is_any;
+        if is_done {
+            self.has_handed_over(ask);
+        }
+        Ok((is_done, found.dropped))
     }
 }
 

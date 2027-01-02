@@ -10,13 +10,15 @@ mod recent;
 #[cfg(test)]
 mod tests;
 
-pub use earlier::{Earlier, OLDEST};
+pub use earlier::{Earlier, Handed, OLDEST};
+pub use recent::NOT_SET;
 
 use crate::store::{Store, disk};
 use crate::{clock, lock, log};
 use db::{Db, FIVE, Reader, TENS_FOR, Trouble};
 use points::Read;
-use recent::{MINUTE, NOT_SET, READINGS, Recent, SECOND, STEP, Step, Track};
+use recent::{MINUTE, READINGS, Recent, SECOND, STEP, Step, Track};
+use std::collections::HashMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
@@ -260,7 +262,7 @@ impl History {
         let tens = reader.as_ref().map(|r| r.tens(name, from, now));
         let mut tens = tens.and_then(Result::ok).unwrap_or_default();
         join_recent(&mut tens, &recent, from, now);
-        tens
+        before(reader.as_ref(), name, (from, now), STEP, tens)
     }
 
     fn reader(&self) -> Option<Reader> {
@@ -293,6 +295,9 @@ impl History {
         let tens = reader.as_ref().map(|r| r.tens(name, from_tens, now));
         let mut tens = tens.and_then(Result::ok).unwrap_or_default();
         join_recent(&mut tens, &recent, from_tens, now);
+        if each != FIVE {
+            tens = before(reader.as_ref(), name, (from, now), STEP, tens);
+        }
         if span <= READINGS {
             let own = recent.readings.iter();
             let own = own.filter(|(at, _)| (from..=now).contains(at));
@@ -314,6 +319,9 @@ impl History {
             steps.extend(own);
         } else {
             steps.extend(tens);
+        }
+        if each == FIVE {
+            steps = before(reader.as_ref(), name, (from, now), FIVE, steps);
         }
         let keep = keep.map(|keep| keep.as_millis() as u64);
         points::read(name, (from, now), each, keep, &steps)
@@ -341,53 +349,55 @@ impl History {
         self.take_away(|db| db.forget(is_it), |recent| recent.forget(is_it))
     }
 
-    /// Puts readings from before Sidegrid measured to what is kept: see [`earlier`]. `may` is asked when nobody else can write any more.
+    /// Keeps readings from before Sidegrid measured: see [`earlier`]. Only of values that are measured now, which has an end already.
+    /// `may` is asked when nobody else can write any more.
     pub fn hand_over(
         &self,
+        source: &str,
         all: &[Earlier],
         holds: Duration,
         may: &dyn Fn() -> bool,
-    ) -> Result<(), String> {
-        let mut kept = lock(&self.kept);
-        self.hand_over_at(&mut kept, all, holds, (clock::millis(), may))
+    ) -> Result<Handed, String> {
+        self.hand_over_at(source, all, holds, (clock::millis(), may))
     }
 
     fn hand_over_at(
         &self,
-        kept: &mut Kept,
+        source: &str,
         all: &[Earlier],
         holds: Duration,
         (now, may): (u64, &dyn Fn() -> bool),
-    ) -> Result<(), String> {
-        if now < NOT_SET {
-            return Err("the clock of this PC isn't set".into());
-        }
-        if !may() {
-            return Ok(());
-        }
-        let usable = self.usable(kept, self.began.elapsed());
-        let done = usable.and_then(|()| {
-            let Some(db) = &mut kept.db else {
-                return Ok(());
-            };
-            let mut first = db.first(&all.iter().map(|own| &*own.name).collect())?;
+    ) -> Result<Handed, String> {
+        let why = |trouble: Trouble| match trouble {
+            Trouble::Broken(why) | Trouble::Not(why) => why,
+        };
+        // Before what is written, or what is written meanwhile would be in neither.
+        let mut first: HashMap<&str, u64> = {
             let recent = lock(&self.recent);
-            for own in all {
-                if let Some(at) = recent.track(&own.name).and_then(Track::first) {
-                    let first = first.entry(own.name.to_string()).or_insert(at);
-                    *first = at.min(*first);
-                }
-            }
-            drop(recent);
-            let rows = earlier::rows(all, holds.as_millis() as u64, now, &first);
-            db.hand_over(rows, now)
-        });
-        done.map_err(|trouble| {
+            let of = |own: &Earlier| recent.track(&own.name).and_then(Track::first);
+            let of = all.iter().map(|own| (&*own.name, of(own)));
+            of.filter_map(|(name, at)| Some((name, at?))).collect()
+        };
+        // A large history takes a while to look through, and nobody has to wait for that.
+        let reader = self.reader().ok_or("its file can't be read")?;
+        let written = reader.first(first.keys().copied()).map_err(why)?;
+        drop(reader);
+        for (name, at) in written {
+            first.entry(name).and_modify(|own| *own = at.min(*own));
+        }
+        let mut kept = lock(&self.kept);
+        if !may() {
+            return Err("the connection is over".into());
+        }
+        self.usable(&mut kept, self.began.elapsed()).map_err(why)?;
+        let Some(db) = &mut kept.db else {
+            return Err("its file can't be used".into());
+        };
+        let handed = db.hand_over(source, all, (holds.as_millis() as u64, now), &first);
+        handed.map_err(|trouble| {
             // The next minute tries it from the start.
             kept.db = None;
-            match trouble {
-                Trouble::Broken(why) | Trouble::Not(why) => why,
-            }
+            why(trouble)
         })
     }
 
@@ -405,6 +415,25 @@ impl History {
         in_memory(&mut lock(&self.recent));
         Ok(())
     }
+}
+
+/// The steps, with what was handed over from before the first of them.
+fn before(
+    reader: Option<&Reader>,
+    name: &str,
+    (from, now): (u64, u64),
+    length: u64,
+    own: Vec<Step>,
+) -> Vec<Step> {
+    let kept = reader.and_then(|reader| reader.earlier(name).ok().flatten());
+    let Some(kept) = kept else {
+        return own;
+    };
+    let mut steps = kept.steps(from, now, length);
+    steps.extend(own);
+    // Five minutes in which the own readings begin are there twice, each with its part.
+    steps.sort_by_key(|step| step.start);
+    steps
 }
 
 /// Puts what isn't written yet to the steps that are.

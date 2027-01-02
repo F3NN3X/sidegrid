@@ -186,6 +186,8 @@ fn a_session_of_several_cookies_goes_along_whole_and_is_told_to_nobody() {
     let other = studio.add(&at_box(&half, PASSWORD));
     assert!(studio.until(&other, "wrong").contains("lock you out"));
     assert_eq!((logins(&half), half.asked().len()), (1, 1));
+    assert!(studio.log("no cookie \"seal\"") > 0);
+    assert!(studio.until(&home, "ok").contains("the cookie \"seal\""));
 
     let (first, second) = (session(0), session(1));
     let keys = [PASSWORD, SEAL, &first, &second];
@@ -228,7 +230,7 @@ fn older_readings_are_handed_over_once() {
     });
     let script = "export const now = ({ now }) => ({ load: now.n, plain: 1, disks: [{ id: 'sda', used: 7 }] });
         export const past = ({ all }) => { const own = all.map(({ t, load }) => [t * 1000, load]);
-            return { load: own, 'disks.sda.used': own, plain: own }; };";
+            return { load: own, 'disks.sda.used': own, plain: own, 'disks.gone.used': own }; };";
     let file = made.package("acme.box", "acme", "1.0.0", (&brings, script));
     install(&studio, &made, &file);
     let home = json!({ "for": "acme.box/box", "title": "Home", "address": server.url() });
@@ -253,6 +255,8 @@ fn older_readings_are_handed_over_once() {
     a_while();
     assert_eq!(server.count("/api/past"), 1);
     assert_eq!(past(&studio, "load")["max"], 40.0);
+    assert_eq!(past(&studio, "disks.gone.used")["points"], json!([]));
+    assert!(studio.log("no reading now") > 0);
     studio.stops();
 }
 

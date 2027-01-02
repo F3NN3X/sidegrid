@@ -2,7 +2,7 @@
 //! which of the listed paths, and gets what came back. It never sees a key, and no answer can send one anywhere else: a redirect is an
 //! error, and a link in an answer is only text.
 use super::device::Device;
-use super::keys::{Keys, SHORTEST};
+use super::keys::{Keys, Repeated, SHORTEST};
 use super::limit::Limit;
 use super::sending::{Sends, body, texts};
 use super::session::{Session, Signed, is_refusal};
@@ -32,7 +32,17 @@ const PICTURES: usize = 3;
 const MOVED: &str = "Connection settings changed. Try again.";
 
 /// Said of a connection whose server answers with a key of it.
-pub const REPEATS: &str = "Response blocked because it contained the access key. Check server settings. An ordinary word as password can cause this: choose another.";
+const REPEATS: &str = "Response blocked because it contained the access key. Check server settings. An ordinary word as password can cause this: choose another.";
+
+/// The same with the name of the cookie that was in it, when it was one.
+pub fn repeats(what: &Repeated) -> String {
+    match what {
+        Repeated::Own => REPEATS.into(),
+        Repeated::Cookie(name) => format!(
+            "Response blocked because it contained the access key, here the cookie \"{name}\" of the sign-in. If that cookie is no secret, the plugin's author can leave it out."
+        ),
+    }
+}
 
 const NOT_TAKEN: &str = "It doesn't take the name and the password. Correct them here. With the same ones Sidegrid tries again in half an hour, and later each time, so that the server doesn't lock you out.";
 const UNANSWERED: &str = "Sign-in timed out. Retrying automatically.";
@@ -50,13 +60,13 @@ pub enum No {
     /// It answers with something else than was asked for.
     Form,
     /// There is a key of the connection in the answer.
-    Key,
+    Key(Repeated),
     /// The key wasn't taken, so it isn't sent now.
     Waits,
     /// The connection is read no more.
     Over,
-    /// The name and the password aren't taken, so there is no session.
-    SignIn,
+    /// The name and the password aren't taken, so there is no session. With the name of a cookie that didn't come, for the log.
+    SignIn(Option<String>),
     /// Nobody knows whether they are: the server didn't say.
     Unanswered,
     /// The server can't say yet whether they are.
@@ -75,10 +85,10 @@ impl No {
             Self::Limit => "Rate limit reached. Retrying automatically.".into(),
             Self::Path(_) => "Complete the required connection fields.".into(),
             Self::Form => "Unexpected response. Check the server address.".into(),
-            Self::Key => REPEATS.into(),
+            Self::Key(what) => repeats(what),
             Self::Waits => KEY_REFUSED.into(),
             Self::Over => "It isn't read now.".into(),
-            Self::SignIn => NOT_TAKEN.into(),
+            Self::SignIn(_) => NOT_TAKEN.into(),
             Self::Unanswered => UNANSWERED.into(),
             Self::Unready => UNREADY.into(),
             Self::Unsure => UNSURE.into(),
