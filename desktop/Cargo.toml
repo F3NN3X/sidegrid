@@ -1,6 +1,6 @@
 [package]
 name = "sidegrid-desktop"
-version = "2027.102.4-beta"
+version = "2027.102.5"
 edition = "2024"
 publish = false
 
