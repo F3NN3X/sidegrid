@@ -73,6 +73,7 @@
 
 .dialog > footer {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--s8);
   padding: var(--apart) var(--inset);

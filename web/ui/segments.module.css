@@ -23,8 +23,8 @@
     border-color var(--fast);
 }
 
+/* Without the line of the chosen one, or two would look chosen. */
 .segments > button:hover:not(:disabled) {
-  border-color: var(--edge);
   background: var(--key-up);
   color: var(--text);
 }

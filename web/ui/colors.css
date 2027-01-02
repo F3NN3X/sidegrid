@@ -37,8 +37,8 @@
   --warn: light-dark(#774000, #f2b23a);
   --bad: light-dark(#a3231d, #ff9191);
   /* What lies behind a sentence about them */
-  --warn-tint: color-mix(in srgb, var(--warn) 13%, var(--tray));
-  --bad-tint: color-mix(in srgb, var(--bad) 13%, var(--tray));
+  --warn-tint: color-mix(in srgb, var(--warn) 13%, transparent);
+  --bad-tint: color-mix(in srgb, var(--bad) 13%, transparent);
 
   /* The button that closes the window, under the pointer: Windows' own red */
   --shut: #c42b1c;
