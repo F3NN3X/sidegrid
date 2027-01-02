@@ -4,7 +4,6 @@ import type { Card } from "../../../formats/types.ts";
 import { giveUp } from "../../frame/follow.ts";
 import { isKey } from "../../frame/keys/list.ts";
 import { say } from "../../frame/messages.tsx";
-import { learned } from "../../frame/tip.tsx";
 import type { DeskApi } from "../desk/api.ts";
 import { type Editing, nameOfAll, titleOf } from "../editing.ts";
 import { placeItems } from "../pinned/changes.ts";
@@ -73,7 +72,6 @@ export function usePlacing(edit: Editing, desk: DeskApi): Placing {
     file.change(isLayer ? placeItems(to) : placeCards(page.id, to), how);
     // One that gives way can have other pages than the one that is seen.
     if (isLayer && file.state().doc === before) say("An item on another page blocks the move.");
-    learned("place");
     return true;
   };
 

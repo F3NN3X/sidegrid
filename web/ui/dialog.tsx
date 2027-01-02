@@ -1,4 +1,4 @@
-import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
+import { type ReactNode, type RefObject, useEffect, useId, useLayoutEffect, useRef } from "react";
 import { Button } from "./button.tsx";
 import styles from "./dialog.module.css";
 
@@ -18,11 +18,50 @@ interface Props {
 /** So many letters are read out at once when it opens. More than that is something to go through. */
 const SHORT = 500;
 
+const ALERT = '[role="alert"]';
+
+/**
+ * Why something was refused is brought into view, also when it lands under the fold: without it the button that was pressed looks dead. Only
+ * after a press, so nothing jumps while somebody types, and only when it comes alone: what comes with more is read from its beginning.
+ */
+function useSeenAlerts(body: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const own = body.current;
+    const dialog = own?.closest("dialog");
+    if (!own || !dialog) return;
+    let isAsked = false;
+    const asked = () => {
+      isAsked = true;
+    };
+    const typed = () => {
+      isAsked = false;
+    };
+    const changes = new MutationObserver((all) => {
+      if (!isAsked) return;
+      const came = all.flatMap(({ addedNodes, target }) => (addedNodes.length > 0 ? [...addedNodes] : [target]));
+      const alerts = came.map((node) => (node instanceof Element ? node : node.parentElement)?.closest(ALERT));
+      const isOther = came.some((node, at) => node instanceof Element && node.isConnected && !alerts[at]);
+      if (!isOther) alerts.find((alert) => alert?.isConnected)?.scrollIntoView({ block: "nearest" });
+    });
+    changes.observe(own, { childList: true, characterData: true, subtree: true });
+    dialog.addEventListener("click", asked, true);
+    dialog.addEventListener("submit", asked, true);
+    dialog.addEventListener("input", typed, true);
+    return () => {
+      changes.disconnect();
+      dialog.removeEventListener("click", asked, true);
+      dialog.removeEventListener("submit", asked, true);
+      dialog.removeEventListener("input", typed, true);
+    };
+  }, [body]);
+}
+
 /** Something to decide or to fill in before anything else. It is open as long as it is there. A press beside it does nothing. */
 export function Dialog({ title, isWide, help, foot, onClose, children }: Props) {
   const own = useRef<HTMLDialogElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const said = useId();
+  useSeenAlerts(body);
   useLayoutEffect(() => {
     const dialog = own.current;
     const before = document.activeElement;

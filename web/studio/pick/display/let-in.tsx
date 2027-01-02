@@ -1,5 +1,5 @@
 import { type FormEvent, useId, useRef, useState } from "react";
-import type { WireDisplays, WireLetIn } from "../../../formats/types.ts";
+import type { WireDisplays, WireError, WireLetIn } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Choice } from "../../../ui/choice.tsx";
 import { Dialog } from "../../../ui/dialog.tsx";
@@ -9,7 +9,7 @@ import { Switch } from "../../../ui/switch.tsx";
 import { useIsOpen } from "../../files/on-its-way.ts";
 import { useNetwork } from "../../frame/network.ts";
 import { isTyped, useUnsaved } from "../../frame/unsaved.tsx";
-import { NOT_THERE, send, whyNot } from "../../server.ts";
+import { NOT_THERE, send } from "../../server.ts";
 import styles from "./let-in.module.css";
 
 /** Where the plugin for the Stream Deck can be had. */
@@ -28,6 +28,11 @@ const WAYS = {
 const AGAIN = "display:";
 export const again = (id: string) => AGAIN + id;
 const isWay = (kind: string): kind is keyof typeof WAYS => Object.hasOwn(WAYS, kind);
+/** Each of these shows a code of six letters. The server makes nothing of whatever else is typed between them (displays/pairing.rs). */
+const LETTERS = 6;
+const lettersIn = (typed: string) => typed.replace(/[^a-z]/gi, "").toUpperCase();
+/** These refusals are about the code, and not about what it is for. */
+const OF_CODE = ["code", "wait"];
 /** Where the page of a display is, on this PC. */
 export const PAGE = `http://localhost:${location.port}/`;
 
@@ -57,6 +62,8 @@ export function LetIn({ displays, which, screens = [], others, editors, onClose,
   const [kind, setKind] = useState(which ?? NEW);
   const [screen, setScreen] = useState(screens[0]?.value);
   const [said, setSaid] = useState("");
+  /** What is wrong with the code. */
+  const [wrong, setWrong] = useState("");
   const [busy, setBusy] = useState(false);
   const isOpen = useIsOpen();
   const form = useId();
@@ -69,18 +76,29 @@ export function LetIn({ displays, which, screens = [], others, editors, onClose,
   const open = network?.secure ? "What goes over the network is encrypted only at an https address." : undefined;
   const pc = network?.pc ? `http://${network.pc.toLowerCase()}:${network.port}/` : PAGE;
 
+  const codeField = useRef<HTMLInputElement>(null);
+
+  /** Says it at the code, which is ready to be typed again. */
+  const refuse = (why: string) => {
+    codeField.current?.select();
+    setWrong(why);
+  };
   const letIn = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const typed = new FormData(event.currentTarget);
     const title = String(typed.get("title") ?? "").trim();
+    const code = lettersIn(String(typed.get("code")));
+    if (code.length !== LETTERS) return refuse("Enter the six letters that the device shows.");
     const body = {
-      code: typed.get("code"),
+      code,
       ...(title && { title }),
       ...(!isNew && { display: kind.slice(AGAIN.length) }),
       ...(kind === NEW && screen && { screen }),
       ...(kind === REMOTE && { reads: typed.has("reads") }),
     };
     setBusy(true);
+    setSaid("");
+    setWrong("");
     try {
       const answer = await send("POST", way.path, body);
       if (answer.ok) {
@@ -88,7 +106,9 @@ export function LetIn({ displays, which, screens = [], others, editors, onClose,
         isIn();
         return onDone(`Paired ${title || way.word}${isEditor ? " with editing access" : ""}.`, id, isOpen.current);
       }
-      setSaid(await whyNot(answer));
+      const { error } = (await answer.json()) as WireError;
+      if (OF_CODE.includes(error.code)) refuse(error.say);
+      else setSaid(error.say);
     } catch {
       setSaid(NOT_THERE);
     }
@@ -150,9 +170,16 @@ export function LetIn({ displays, which, screens = [], others, editors, onClose,
           </small>
         </>
       )}
-      <form ref={fields} id={form} className={styles.form} onSubmit={letIn}>
-        <Field label="Code">
-          <Text name="code" className={styles.code} maxLength={20} required />
+      <form ref={fields} id={form} className={styles.form} onSubmit={letIn} noValidate>
+        <Field label="Code" wrong={wrong}>
+          <Text
+            ref={codeField}
+            name="code"
+            className={styles.code}
+            maxLength={20}
+            required
+            onChange={() => setWrong("")}
+          />
         </Field>
         <Field label="Device type">
           <Choice

@@ -11,6 +11,9 @@ const SIZES = [
   { width: 1920, height: 550 },
   { width: 550, height: 1920 },
   { width: 800, height: 480 },
+  { width: 480, height: 192 },
+  { width: 320, height: 240 },
+  { width: 240, height: 320 },
 ];
 const one = { port: "a", usb: "222A:0001", ready: true };
 const usb = (at, more) => ({ at, fingers: 1, usb: true, ...more });
@@ -31,6 +34,9 @@ const SHOWN = {
   "points-4": steps.shown(last),
   try: steps.shown(button),
   "try-held": steps.shown(after(button, usb([0.35, 0.62]))),
+  // The longest there are.
+  "points-windows": steps.shown(after(points, usb([0.1, 0.1], { usb: false }))),
+  "try-on-page": steps.shown(steps.touched(button, usb([0.35, 0.62]), true)),
   missing: steps.shown(points, { state: "missing" }),
   off: steps.shown(points, { off: true }),
   done: steps.shown(after(button, usb([0.35, 0.62], { pressed: true }))),
@@ -39,23 +45,26 @@ const SHOWN = {
 /** What of it is cut off, or lies over something else. */
 function looked() {
   const found = [];
-  const boxes = [...document.querySelectorAll(".targets h1, .targets p, .targets .circle, .targets button")].map(
-    (node) => ({
+  /** Words keep away from what is touched (web/screen/panel/words.ts). Half a px is only how it was rounded. */
+  const isTouched = ({ name }) => name === "circle" || name === "button";
+  const clear = (a, b) => (isTouched(a) !== isTouched(b) ? 7.5 : 0);
+  const boxes = [...document.querySelectorAll(".targets h1, .targets p, .targets .circle, .targets button")]
+    .filter((node) => node.offsetParent !== null || node.className === "circle")
+    .map((node) => ({
       name: node.className || node.localName,
       box: node.getBoundingClientRect(),
-    }),
-  );
+    }));
   for (const { name, box } of boxes)
     if (box.left < 0 || box.top < 0 || box.right > innerWidth || box.bottom > innerHeight)
       found.push(`${name} is cut off`);
   boxes.forEach((a, i) => {
     for (const b of boxes.slice(i + 1)) {
       const isApart =
-        a.box.right <= b.box.left ||
-        b.box.right <= a.box.left ||
-        a.box.bottom <= b.box.top ||
-        b.box.bottom <= a.box.top;
-      if (!isApart) found.push(`${a.name} and ${b.name} lie over each other`);
+        a.box.right + clear(a, b) <= b.box.left ||
+        b.box.right + clear(a, b) <= a.box.left ||
+        a.box.bottom + clear(a, b) <= b.box.top ||
+        b.box.bottom + clear(a, b) <= a.box.top;
+      if (!isApart) found.push(`${a.name} and ${b.name} lie over each other, or nearly`);
     }
   });
   return found;
@@ -89,7 +98,7 @@ export async function lookTargets() {
       for (const [name, { panel, ...show }] of Object.entries(SHOWN)) {
         display.say("setup", { show });
         await page.locator(".targets h1", { hasText: show.say }).waitFor();
-        await page.locator(".targets p", { hasText: show.about }).waitFor();
+        await page.locator(".targets p", { hasText: show.about }).waitFor({ state: "attached" });
         await page.screenshot({ path: `${OUT}/${name}-${size.width}x${size.height}.png` });
         for (const what of await page.evaluate(looked)) console.log(`${name}-${size.width}x${size.height}: ${what}`);
       }
