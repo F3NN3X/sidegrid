@@ -1,5 +1,9 @@
 # What's new in Sidegrid
 
+## Next
+
+- In Data sources the cards stay beside each other when you open one. They turned into a list.
+
 ## 2027.102.3-beta, 2 January 2027
 
 - The page a new display shows while it waits to be paired has its code first and large, with what to do under it, and a button you can hit with a finger. It fits every display, also a very low or narrow one.

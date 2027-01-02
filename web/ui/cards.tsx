@@ -2,12 +2,11 @@ import { type ReactNode, useId } from "react";
 import styles from "./cards.module.css";
 import { Dot, type State } from "./dot.tsx";
 
-/** Things that are there, as many beside each other as there is room for. `small`: no more than their names. `isOne`: one under the other. */
-export function Cards(props: { label: string; small?: boolean; isOne?: boolean; children: ReactNode }) {
-  const { label, small, isOne, children } = props;
-  const classes = [styles.cards, small && styles.small, isOne && styles.one].filter(Boolean).join(" ");
+/** Things that are there, as many beside each other as there is room for. `small`: no more than their names. */
+export function Cards(props: { label: string; small?: boolean; children: ReactNode }) {
+  const { label, small, children } = props;
   return (
-    <ul className={classes} aria-label={label}>
+    <ul className={small ? `${styles.cards} ${styles.small}` : styles.cards} aria-label={label}>
       {children}
     </ul>
   );
