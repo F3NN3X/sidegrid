@@ -1,6 +1,6 @@
 # What's new in Sidegrid
 
-## Next
+## 2027.102.1-beta, 2 January 2027
 
 - When a pairing code is refused, the reason stands at the code, which is selected so that you can type it again. In a small window it was out of sight, and Pair seemed to do nothing. Fewer or more than six letters are noticed before they are sent.
 - Other dialogs, too, bring the reason into view when something couldn't be done.

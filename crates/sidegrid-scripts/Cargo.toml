@@ -1,6 +1,6 @@
 [package]
 name = "sidegrid-scripts"
-version = "2027.101.6"
+version = "2027.102.1-beta"
 edition = "2024"
 publish = false
 
