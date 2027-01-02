@@ -1,6 +1,6 @@
 # What's new in Sidegrid
 
-## Next
+## 2027.102.5, 2 January 2027
 
 Everything of the betas since 2027.101.6.
 
