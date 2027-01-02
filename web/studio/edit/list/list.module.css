@@ -3,9 +3,14 @@
   position: absolute;
   z-index: 4;
   top: var(--rim);
-  bottom: 70px;
-  left: calc(var(--rim) * 2 + var(--dock));
-  max-width: calc(100% - var(--dock) - var(--rim) * 3);
+  bottom: calc(var(--rim) + 40px + var(--s8));
+  left: var(--in-left);
+  max-width: calc(100% - var(--in-left) - var(--in-right));
+}
+
+/* Without room beside the screen it lies over that, and under the pages. */
+.panel[data-over-screen] {
+  top: calc(var(--rim) + 40px + var(--s8));
 }
 
 .box {
@@ -14,9 +19,9 @@
   height: 100%;
   overflow: hidden;
   border: 1px solid var(--hair);
-  border-radius: 14px;
+  border-radius: var(--r3);
   background: var(--tray);
-  box-shadow: var(--lift);
+  box-shadow: var(--float);
 }
 
 .box > header {
@@ -24,7 +29,7 @@
   flex: none;
   align-items: center;
   min-height: 44px;
-  padding: 0 6px 0 16px;
+  padding: 0 var(--s8) 0 var(--s16);
 }
 
 .box > header > h2 {
@@ -32,14 +37,14 @@
 }
 
 .none {
-  padding: 4px 16px;
+  padding: var(--s4) var(--s16);
   color: var(--dim);
 }
 
 .box > ul {
   flex: 1;
   margin: 0;
-  padding: 0 8px 8px;
+  padding: 0 var(--s8) var(--s8);
   overflow: auto;
   list-style: none;
 }
@@ -47,7 +52,7 @@
 .box li {
   display: flex;
   align-items: center;
-  border-radius: 8px;
+  border-radius: var(--r2);
 }
 
 .box li:hover {
@@ -55,7 +60,7 @@
 }
 
 .box li[data-on] {
-  background: color-mix(in srgb, var(--pick) 20%, transparent);
+  background: var(--selected);
 }
 
 .line {
@@ -64,9 +69,9 @@
   align-content: center;
   min-width: 0;
   min-height: 44px;
-  padding: 4px 8px;
+  padding: var(--s4) var(--s8);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r2);
   background: none;
   text-align: left;
 }
@@ -85,15 +90,14 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 28px;
-  height: 32px;
+  width: var(--target);
+  height: var(--target);
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--r2);
   background: none;
   color: var(--dim);
   opacity: 0;
-  --icon: 15px;
 }
 
 .does:hover {

@@ -2,11 +2,11 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 8px;
-  min-height: 28px;
-  padding: 0 8px;
+  gap: var(--s8);
+  min-height: var(--target);
+  padding: 0 var(--s8);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r2);
   background: none;
   color: var(--dim);
   font-size: 12px;
@@ -33,19 +33,19 @@ button.saved[aria-expanded="true"] {
 
 .why:popover-open {
   display: grid;
-  gap: 2px;
+  gap: var(--s4);
 }
 
 .why > p {
-  padding: 7px 10px;
+  padding: var(--s8) var(--s8);
 }
 
 .finding {
   display: grid;
-  gap: 2px;
-  padding: 8px 10px;
+  gap: var(--s4);
+  padding: var(--s8) var(--s8);
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--r2);
   background: none;
   text-align: left;
   overflow-wrap: anywhere;

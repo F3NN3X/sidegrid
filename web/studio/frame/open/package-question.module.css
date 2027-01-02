@@ -1,17 +1,17 @@
 .question,
 .bare {
   display: grid;
-  gap: 14px;
+  gap: var(--s16);
   overflow-wrap: anywhere;
 }
 
 .question {
   max-width: 680px;
-  padding: 18px 20px;
+  padding: var(--s16) var(--s24);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--r3);
   background: var(--pop);
-  box-shadow: var(--lift);
+  box-shadow: var(--float);
 }
 
 .question h2,
@@ -26,19 +26,19 @@
 .question fieldset,
 .bare fieldset {
   display: grid;
-  gap: 8px;
+  gap: var(--s8);
 }
 
 .question legend,
 .bare legend {
-  padding: 0 0 8px;
+  padding: 0 0 var(--s8);
 }
 
 .may {
   display: grid;
-  gap: 6px;
+  gap: var(--s8);
   margin: 0;
-  padding-left: 18px;
+  padding-left: var(--s16);
   list-style: revert;
 }
 
@@ -54,12 +54,12 @@
 
 .inside {
   display: grid;
-  gap: 4px;
+  gap: var(--s4);
   overflow-wrap: anywhere;
 }
 
 .inside b {
-  margin-right: 4px;
+  margin-right: var(--s4);
   font-weight: 500;
 }
 
@@ -69,8 +69,8 @@
 
 .use {
   display: grid;
-  gap: 12px;
-  padding-top: 14px;
+  gap: var(--s12);
+  padding-top: var(--s16);
   border-top: 1px solid var(--line);
 }
 
@@ -80,7 +80,7 @@
 
 .alerts {
   display: grid;
-  gap: 4px;
+  gap: var(--s4);
 }
 
 .alerts small {
@@ -90,15 +90,15 @@
 
 .alerts ul {
   display: grid;
-  gap: 6px;
+  gap: var(--s8);
   margin: 0;
-  padding: 0 0 4px 25px;
+  padding: 0 0 var(--s4) 25px;
   list-style: none;
 }
 
 .picture {
   max-width: 100%;
   max-height: 240px;
-  border-radius: 8px;
+  border-radius: var(--r2);
   object-fit: contain;
 }

@@ -6,11 +6,15 @@ Here you put widgets on a page, move them, and change what each one shows.
 
 The canvas previews the page with live readings. Select the screen name at the top to switch screens. Pages appear above the canvas. The right side shows settings for the selected widget or, when none is selected, the page.
 
+For more room, fold a side away with the arrow at its top, and press it again to bring the side back. Drag the edge of a side to change its width, and double-click the edge for the usual width.
+
 ## Add a widget
 
 1. Press **Add**, or `/`.
 2. Search for a widget, or go to **Values** and choose one thing you want to see.
 3. Select it, and it goes where there is room. Or drag it to where you want it.
+
+The list stays open when you go to another page or make a new one with **+**. It closes once you have added something, or when you press the canvas or `Esc`. To add several, choose **Dock beside screen** at its top: then it stays until you close it. A small window has no room for it beside the screen, so there it closes as before.
 
 A widget marked **Unavailable** has nothing to show yet. You can still add it: see [When a widget shows nothing](shows-nothing.md).
 
@@ -73,5 +77,7 @@ What is there on every page, such as the page rail, is under **Pinned** beside t
 - **Preview** shows the screen alone, as on a display, and it can be touched.
 - **Preview with other data** draws it with no data, very long names or maximum values.
 - **Preview another size** shows it in the shape of another display. **Create copy at this size…** then copies the screen to that size and keeps yours unchanged. **Resize screen…** in the same menu changes the screen itself.
+
+In a small window, one button has both: **Preview other data or another size**.
 
 To have it on a monitor or a tablet, see [Displays](displays.md). For other colours and cards, see [Themes](themes.md).

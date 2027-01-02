@@ -61,7 +61,7 @@ export function BackgroundGroup({ edit }: { edit: Editing }) {
     set((now) => put(now, "tint", by > 0 ? { color: now.tint?.color ?? "accent", by } : undefined), "tint");
   return (
     <Group title="Background">
-      <Line isWide label="Behind">
+      <Line label="Behind">
         <Segments options={WHERE} value={where} onValue={look} />
       </Line>
       {where === "screen" && page.background && (

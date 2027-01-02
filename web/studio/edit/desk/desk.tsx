@@ -17,7 +17,7 @@ import { keep, kept } from "../../frame/kept.ts";
 import { isCtrl, isKey, isMore, keysOf } from "../../frame/keys/list.ts";
 import { isTaken, useKeys } from "../../frame/keys.ts";
 import { AddButton, PickerPanel } from "../add/panel.tsx";
-import { focusSearch, usePicker } from "../add/picker.ts";
+import { CANVAS, focusSearch, usePicker } from "../add/picker.ts";
 import type { Editing } from "../editing.ts";
 import { CardList } from "../list/list.tsx";
 import { seen } from "../pinned/items.ts";
@@ -25,7 +25,7 @@ import { useGroundMenu } from "../several/ground-menu.tsx";
 import { useMarquee } from "../several/marquee.tsx";
 import { placeOf, RIGHT } from "../several/menu.tsx";
 import { TooSmallThere } from "../shapes/too-small.tsx";
-import { linesOf, TryButtons, TryLines, useMenus } from "../try/bar.tsx";
+import { TryButtons, TryLines, useMenus } from "../try/bar.tsx";
 import type { Looked } from "../try/looked.ts";
 import { useSource } from "../try/trying.ts";
 import styles from "./desk.module.css";
@@ -34,13 +34,13 @@ import { useView } from "./view.ts";
 
 /** So much one turn of the wheel zooms at most. */
 const TURN = 60;
-/** How high each line over the bar at the bottom is. */
-const LINE = 44;
 const NONE: ReadonlySet<string> = new Set();
 /** What the picker leaves free beside it. */
 const RIM = 12;
+/** What both bars at the bottom need beside each other. With less, what to preview is one button and not two. */
+const BOTH = 480;
 /** The list of what is on the page. */
-const LIST = { name: "onpage", usual: 250, least: 190, most: 460 };
+const LIST = { name: "onpage", usual: [250], least: 190, most: 460 } as const;
 /** What a press on the canvas does: it chooses one, or one more, or it moves the view. */
 type Tool = "one" | "several" | "hand";
 
@@ -66,11 +66,22 @@ function useSpace(isOn: (down: boolean) => void) {
   }, [isOn]);
 }
 
+interface Props {
+  edit: Editing;
+  looked: Looked;
+  /** The bar that lies over it at the top, once it is there. */
+  above: HTMLElement | null;
+  /** Whether the screen is there, with all that lies on it. */
+  onDrawn: (isDrawn: boolean) => void;
+}
+
 /** The canvas: the screen as large as its display and drawn smaller, with what can be chosen lying over it. */
-export function Desk({ edit, looked }: { edit: Editing; looked: Looked }) {
+export function Desk({ edit, looked, above, onDrawn }: Props) {
   const { id, screen, page, isLayer, picked, drawn } = edit;
   const { trying, shape, isPreview } = looked;
   const { width, height } = shape ?? screen.size;
+  const { grid } = screen;
+  const size = `${width} × ${height}`;
   // Of what is pinned all is there on the canvas, also what a display shows only now and then. In another size it is as there.
   const isAll = isLayer && !shape;
   const swiped = picked.flatMap((card) => ((card as { drawer?: boolean }).drawer ? [card.id] : [])).join(" ");
@@ -94,20 +105,35 @@ export function Desk({ edit, looked }: { edit: Editing; looked: Looked }) {
     keep(LIST.name, isOpen ? "open" : "");
     if (isOpen && picker.isOpen) picker.close();
   };
-  // The picker has its place while it is open.
-  const hasList = isListed && !picker.isOpen && !shape;
   /** A press on the page closed the picker, and the page stays where it was pressed until it is fitted again. */
   const [isHeld, setHeld] = useState(false);
   const hold = useCallback(() => setHeld(true), []);
+  // The picker has its place while it is open, and until the press that closed it is over: the list isn't as wide.
+  const hasList = isListed && !picker.isOpen && !isHeld && !shape;
+  useEffect(() => {
+    if (!isHeld || !isListed) return;
+    // The click comes after that.
+    const over = () => setTimeout(() => setHeld(false));
+    window.addEventListener("pointerup", over);
+    window.addEventListener("pointercancel", over);
+    return () => {
+      window.removeEventListener("pointerup", over);
+      window.removeEventListener("pointercancel", over);
+    };
+  }, [isHeld, isListed]);
   const own = hasList ? listSide : (picker.isOpen || isHeld) && !shape ? picker.side : undefined;
   const wide = own ? own.width + RIM : 0;
-  const { view, labels, beside, isFitted, zoom, step, move, see, ...inside } = useView(
-    box,
+  const [under, setUnder] = useState<HTMLElement | null>(null);
+  const { view, labels, room, beside, isFitted, zoom, step, move, see, ...inside } = useView(
+    { box, above, under, wide },
     { width, height },
-    wide,
-    linesOf(looked) * LINE,
   );
   const { fit: fitInside } = inside;
+  const isDrawn = view !== undefined;
+  useEffect(() => {
+    onDrawn(isDrawn);
+    return () => onDrawn(false);
+  }, [isDrawn, onDrawn]);
   const fit = useCallback(() => {
     setHeld(false);
     fitInside();
@@ -122,9 +148,9 @@ export function Desk({ edit, looked }: { edit: Editing; looked: Looked }) {
   }, [picker.isOpen, isFitted]);
   useLayoutEffect(() => {
     // What floats in the middle of the canvas goes to the middle of what is left of it.
-    document.documentElement.style.setProperty("--beside", `${beside}px`);
+    document.documentElement.style.setProperty("--picker-room", `${beside}px`);
     return () => {
-      document.documentElement.style.removeProperty("--beside");
+      document.documentElement.style.removeProperty("--picker-room");
     };
   }, [beside]);
   const [tool, setTool] = useState<Tool>("one");
@@ -230,13 +256,13 @@ export function Desk({ edit, looked }: { edit: Editing; looked: Looked }) {
     width: width * view.k,
     height: height * view.k,
     "--k": view.k,
-    ...labels,
   };
   return (
     <>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: the keys do all of this too, wherever the focus is. */}
       <div
         ref={box}
+        {...{ [CANVAS]: "" }}
         className={classes.filter(Boolean).join(" ")}
         onPointerDownCapture={pressed}
         onPointerMove={moved}
@@ -256,10 +282,10 @@ export function Desk({ edit, looked }: { edit: Editing; looked: Looked }) {
           <div ref={frame} className={`${edge.edge} ${styles.frame}`} style={at as CSSProperties}>
             <p className={edge.plate}>
               <span>{isLayer ? `Pinned, over ${page.title}` : page.title}</span>
-              <span>{`${width} × ${height}`}</span>
+              <span>{shape ? size : `${size}, ${grid.columns} × ${grid.rows} cells`}</span>
             </p>
             {!isPreview && <Drawing name={`mine/${id}`} drawn={canvas} page={page.id} size={shape} source={source} />}
-            <div data-over className={edge.over}>
+            <div data-over className={edge.over} style={labels as CSSProperties}>
               {shape ? (
                 <TooSmallThere key={`${width} ${height}`} edit={edit} size={shape} frame={frame} told={setSmall} />
               ) : (
@@ -272,23 +298,7 @@ export function Desk({ edit, looked }: { edit: Editing; looked: Looked }) {
           </div>
         )}
       </div>
-      <div
-        role="toolbar"
-        aria-label="Add"
-        data-part-of-window
-        className={`${styles.bar} ${styles.tools}`}
-        hidden={shape !== undefined}
-      >
-        <AddButton picker={picker} />
-        <Button
-          kind="bare"
-          icon="list"
-          tip={isLayer ? "Pinned items" : "Page contents"}
-          aria-expanded={hasList}
-          onClick={() => list(!hasList)}
-        />
-      </div>
-      {hasList && <CardList edit={edit} side={listSide} onClose={() => list(false)} />}
+      {hasList && <CardList edit={edit} side={listSide} isBeside={beside > 0} onClose={() => list(false)} />}
       {ground.menu}
       {picker.isOpen && !shape && (
         <PickerPanel
@@ -298,39 +308,65 @@ export function Desk({ edit, looked }: { edit: Editing; looked: Looked }) {
           hasMoved={!picker.isPinned && beside > 0}
         />
       )}
-      <div
-        role="toolbar"
-        aria-label="View"
-        data-part-of-window
-        className={`${styles.bar} ${styles.view}`}
-        // A press on the bar leaves the focus where it was, so the keys go on with that.
-        onMouseDown={(event) => event.preventDefault()}
-      >
-        <Button kind="bare" icon="pointer" tip="Choose" aria-pressed={tool === "one"} onClick={() => setTool("one")} />
-        <Button
-          kind="bare"
-          icon="several"
-          tip="Select multiple (Ctrl+click)"
-          aria-pressed={tool === "several"}
-          onClick={() => setTool("several")}
-        />
-        <Button kind="bare" icon="hand" tip="Pan (hold Space)" aria-pressed={isHand} onClick={() => setTool("hand")} />
-        <i />
-        <Button kind="bare" icon="minus" tip={`Zoom out (${keysOf("zoomOut")})`} onClick={() => step(-1)} />
-        <Button
-          kind="bare"
-          className={styles.zoom}
-          tip={`Zoom to fit (${keysOf("fit")})`}
-          aria-pressed={isFitted && !isHeld}
-          onClick={fit}
-        >
-          {`${Math.round((view?.k ?? 1) * 100)} %`}
-        </Button>
-        <Button kind="bare" icon="plus" tip={`Zoom in (${keysOf("zoomIn")})`} onClick={() => step(1)} />
-        <i />
-        <TryButtons edit={edit} looked={looked} menus={menus} />
+      <div ref={setUnder} className={styles.foot}>
+        <div className={styles.bars}>
+          <div role="toolbar" aria-label="Add" data-part-of-window className={styles.bar} hidden={shape !== undefined}>
+            <AddButton picker={picker} />
+            <Button
+              kind="bare"
+              icon="list"
+              tip={isLayer ? "Pinned items" : "Page contents"}
+              aria-expanded={hasList}
+              onClick={() => list(!hasList)}
+            />
+          </div>
+          <div
+            role="toolbar"
+            aria-label="View"
+            data-part-of-window
+            className={styles.bar}
+            // A press on the bar leaves the focus where it was, so the keys go on with that.
+            onMouseDown={(event) => event.preventDefault()}
+          >
+            <Button
+              kind="bare"
+              icon="pointer"
+              tip="Choose"
+              aria-pressed={tool === "one"}
+              onClick={() => setTool("one")}
+            />
+            <Button
+              kind="bare"
+              icon="several"
+              tip="Select multiple (Ctrl+click)"
+              aria-pressed={tool === "several"}
+              onClick={() => setTool("several")}
+            />
+            <Button
+              kind="bare"
+              icon="hand"
+              tip="Pan (hold Space)"
+              aria-pressed={isHand}
+              onClick={() => setTool("hand")}
+            />
+            <i />
+            <Button kind="bare" icon="minus" tip={`Zoom out (${keysOf("zoomOut")})`} onClick={() => step(-1)} />
+            <Button
+              kind="bare"
+              className={styles.zoom}
+              tip={`Zoom to fit (${keysOf("fit")})`}
+              aria-pressed={isFitted && !isHeld}
+              onClick={fit}
+            >
+              {`${Math.round((view?.k ?? 1) * 100)} %`}
+            </Button>
+            <Button kind="bare" icon="plus" tip={`Zoom in (${keysOf("zoomIn")})`} onClick={() => step(1)} />
+            <i />
+            <TryButtons edit={edit} looked={looked} menus={menus} isOne={room !== undefined && room < BOTH} />
+          </div>
+        </div>
+        <TryLines edit={edit} looked={looked} small={small} menus={menus} />
       </div>
-      <TryLines edit={edit} looked={looked} small={small} menus={menus} />
     </>
   );
 }

@@ -474,6 +474,20 @@ export function Bench(props: BenchProps) {
       {inTop}
       <Layout
         isCanvas
+        isTree
+        listHead={
+          !widget.script && (
+            <Segments
+              label="List contents"
+              options={[
+                { value: "parts", title: "Parts" },
+                { value: "values", title: "Values" },
+              ]}
+              value={tab}
+              onValue={setTab}
+            />
+          )
+        }
         list={
           // biome-ignore lint/a11y/noStaticElementInteractions: Escape in the search is heard here.
           <div
@@ -487,15 +501,6 @@ export function Bench(props: BenchProps) {
           >
             {!widget.script && (
               <div className={styles.head}>
-                <Segments
-                  label="List contents"
-                  options={[
-                    { value: "parts", title: "Parts" },
-                    { value: "values", title: "Values" },
-                  ]}
-                  value={tab}
-                  onValue={setTab}
-                />
                 <Button
                   icon="plus"
                   tip={`Add a part beside the chosen one, or into it (${keysOf("addPart")})`}
@@ -553,7 +558,7 @@ export function Bench(props: BenchProps) {
                           <Button onClick={() => toNormal(part.at)}>Turn into normal parts</Button>
                         </Buttons>
                       )}
-                      <Buttons>
+                      <div className={panel.does}>
                         <Button
                           icon="copy"
                           tip={`Duplicate part (${keysOf("copyPart")})`}
@@ -580,7 +585,7 @@ export function Bench(props: BenchProps) {
                           tip={`Move down (${keysOf("later")})`}
                           onClick={() => step(part.at, "later")}
                         />
-                      </Buttons>
+                      </div>
                       {isMine && !isPiece && !isShared(part.spec) && (
                         <Buttons>
                           <Button onClick={() => setSharing(true)}>Make shared part…</Button>

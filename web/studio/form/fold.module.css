@@ -9,9 +9,9 @@
 .fold > summary {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--s8);
   min-height: 44px;
-  padding: 0 16px;
+  padding: 0 var(--s16);
   color: var(--dim);
   font-size: 12px;
   font-weight: 600;
@@ -24,7 +24,7 @@
 
 .fold > summary:focus-visible {
   outline-offset: -3px;
-  border-radius: 8px;
+  border-radius: var(--r2);
 }
 
 .fold > summary > span {
@@ -36,7 +36,7 @@
 }
 
 .fold > summary > svg {
-  transition: rotate 0.12s;
+  transition: rotate var(--fast);
 }
 
 .fold[open] > summary > svg {
@@ -49,6 +49,6 @@
 
 .inside {
   display: grid;
-  gap: 12px;
-  padding: 2px 16px 18px;
+  gap: var(--s12);
+  padding: var(--s4) var(--s16) var(--s16);
 }

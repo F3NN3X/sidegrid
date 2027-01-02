@@ -10,7 +10,7 @@
 
 .levels {
   display: grid;
-  gap: 10px;
+  gap: var(--s8);
   width: 100%;
   min-width: 0;
 }

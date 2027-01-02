@@ -1,5 +1,5 @@
-import { type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
-import { Icon } from "../../ui/icon.tsx";
+import { type KeyboardEvent, type PointerEvent, useRef, useState, useSyncExternalStore } from "react";
+import { Button } from "../../ui/button.tsx";
 import styles from "./edge.module.css";
 import { keep, kept } from "./kept.ts";
 
@@ -10,35 +10,47 @@ const FAR = 70;
 interface Limits {
   /** What its width is kept under. */
   name: string;
-  usual: number;
+  /** How wide it is until the user pulls it: in a usual window, and in a small one. */
+  usual: readonly [number, number?];
   least: number;
   most: number;
 }
 
-export interface Side extends Limits {
+export interface Side extends Omit<Limits, "usual"> {
   width: number;
   open: boolean;
-  setWidth: (width: number) => void;
+  /** Undefined: as wide as it usually is. */
+  setWidth: (width: number | undefined) => void;
   setOpen: (open: boolean) => void;
 }
 
-/** A side that can be pulled wider and folded away. Its width is kept on this PC, and it is open at the start. */
+/** Where the gaps get smaller too (frame.module.css). */
+const SMALL = matchMedia("(max-width: 1040px)");
+const listen = (call: () => void) => {
+  SMALL.addEventListener("change", call);
+  return () => SMALL.removeEventListener("change", call);
+};
+
+/** A side that can be pulled wider and folded away. Its width is kept on this PC once it was pulled, and it is open at the start. */
 export function useSide(limits: Limits): Side {
   const { name, usual, least, most } = limits;
-  const [width, setWidth] = useState(() => {
+  const [own, setWidth] = useState(() => {
     const before = Number(kept(`width.${name}`));
-    return before >= least && before <= most ? before : usual;
+    return before >= least && before <= most ? before : undefined;
   });
   const [open, setOpen] = useState(true);
-  return { ...limits, width, open, setWidth, setOpen };
+  const isSmall = useSyncExternalStore(listen, () => SMALL.matches);
+  const width = own ?? ((isSmall && usual[1]) || usual[0]);
+  return { name, least, most, width, open, setWidth, setOpen };
 }
 
 /**
  * The edge between a side and the middle. Pull it, or use the arrow keys. Twice: the usual width. Pulled far in, the side closes. Escape
- * puts it back as it was.
+ * puts it back as it was. In the head of the side is a button that folds it away. `hasClose`: it has one of its own that closes it.
  */
-export function Edge({ side, at, label }: { side: Side; at: "left" | "right"; label: string }) {
-  const { name, usual, least, most, width, open, setWidth, setOpen } = side;
+export function Edge(props: { side: Side; at: "left" | "right"; label: string; hasClose?: boolean }) {
+  const { side, at, label, hasClose = false } = props;
+  const { name, least, most, width, open, setWidth, setOpen } = side;
   /** While it is pulled: from where, and how wide the side really was. In a small window that is less than it would like. */
   const pulled = useRef<{ x: number; from: number; width: number }>(undefined);
   const button = useRef<HTMLButtonElement>(null);
@@ -47,6 +59,10 @@ export function Edge({ side, at, label }: { side: Side; at: "left" | "right"; la
   const set = (next: number) => {
     setWidth(within(next));
     keep(`width.${name}`, String(within(next)));
+  };
+  const reset = () => {
+    setWidth(undefined);
+    keep(`width.${name}`, "");
   };
   const shown = (line: Element) => line.closest("[data-side]")?.getBoundingClientRect().width ?? width;
 
@@ -94,8 +110,10 @@ export function Edge({ side, at, label }: { side: Side; at: "left" | "right"; la
     }
   };
   const isOut = (at === "left") === open;
+  const where = `${styles.edge} ${styles[at]}`;
+  const words = open ? "Collapse pane" : "Show pane";
   return (
-    <div className={`${styles.edge} ${styles[at]}`} data-open={open}>
+    <>
       {/* biome-ignore lint/a11y/useSemanticElements: a line of the browser can't be pulled. */}
       <div
         role="separator"
@@ -105,23 +123,26 @@ export function Edge({ side, at, label }: { side: Side; at: "left" | "right"; la
         aria-valuemin={least}
         aria-valuemax={most}
         aria-valuenow={open ? width : 0}
-        className={isPulled ? styles.pulled : undefined}
+        data-open={open}
+        className={isPulled ? `${where} ${styles.pulled}` : where}
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={up}
         onPointerCancel={back}
-        onDoubleClick={() => set(usual)}
+        onDoubleClick={reset}
         onKeyDown={key}
       />
-      <button
-        ref={button}
-        type="button"
-        aria-label={open ? "Collapse pane" : "Show pane"}
-        data-tip={open ? "Collapse pane" : "Show pane"}
-        onClick={() => setOpen(!open)}
-      >
-        <Icon name={isOut ? "left" : "right"} />
-      </button>
-    </div>
+      {!hasClose && (
+        <Button
+          ref={button}
+          kind="bare"
+          icon={isOut ? "left" : "right"}
+          tip={words}
+          data-open={open}
+          className={`${styles.fold} ${styles[at]}`}
+          onClick={() => setOpen(!open)}
+        />
+      )}
+    </>
   );
 }

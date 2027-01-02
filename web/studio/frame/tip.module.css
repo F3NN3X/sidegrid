@@ -1,7 +1,7 @@
 .tip {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s8);
   color: var(--dim);
   font-size: 12px;
 }

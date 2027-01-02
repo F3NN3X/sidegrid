@@ -42,7 +42,7 @@ export function Panel(props: Props) {
   return (
     <Details title={title} about={isTried ? `${from}, preview only` : from}>
       <Group>
-        <Line label="Apply to">
+        <Line isTall label="Apply to">
           <Segments
             options={[
               { value: "screen", title: "Whole screen" },

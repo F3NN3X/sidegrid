@@ -29,7 +29,7 @@ export function Label({ edit, title, about, box, onCopy, onRemove, onUnlock, onM
   const left = px(box.left);
   // 100 % is its own width here.
   const inScreen = `max(0px, min(${left}, ${px(edit.screen.size.width)} - 100%))`;
-  const inView = `max(var(--from), min(${inScreen}, var(--to) - 100%))`;
+  const inView = `max(var(--label-from), min(${inScreen}, var(--label-to) - 100%))`;
   return (
     <div
       data-label
@@ -37,7 +37,7 @@ export function Label({ edit, title, about, box, onCopy, onRemove, onUnlock, onM
       style={{
         left,
         translate: `calc(${inView} - ${left})`,
-        top: `max(var(--free), min(${px(box.top)} - 40px, var(--low)))`,
+        top: `max(var(--label-top), min(${px(box.top)} - 40px, var(--label-low)))`,
       }}
     >
       <b>{title}</b>

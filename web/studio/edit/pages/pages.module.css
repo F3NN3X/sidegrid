@@ -1,18 +1,33 @@
-.pages {
+/* The row of pages, and under it what is told of them. Its height is measured: the screen has its room below. */
+.head {
   position: absolute;
-  z-index: 3;
-  top: 10px;
-  left: calc(50% + (var(--dock) + var(--rim) + var(--beside, 0px)) / 2);
+  /* Over the picker, which begins under it where it has no place of its own. */
+  z-index: 5;
+  top: var(--rim);
+  right: calc(var(--in-right) + var(--corner-right, 0px));
+  left: calc(var(--in-left) + var(--picker-room, 0px));
+  display: grid;
+  grid-template-columns: minmax(0, max-content);
+  justify-content: center;
+  justify-items: center;
+  gap: var(--s8);
+  pointer-events: none;
+}
+
+.head > * {
+  pointer-events: auto;
+}
+
+.pages {
   display: flex;
   align-items: center;
-  gap: 3px;
-  max-width: calc(100% - var(--dock) - var(--beside, 0px) - var(--rim) * 3);
-  padding: 5px 6px;
-  translate: -50% 0;
+  gap: var(--s4);
+  max-width: 100%;
+  padding: var(--s4);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r3);
   background: var(--pop);
-  box-shadow: var(--lift);
+  box-shadow: var(--float);
   overflow: auto hidden;
   scrollbar-width: none;
   white-space: nowrap;
@@ -20,8 +35,6 @@
 
 .pages > button {
   flex: none;
-  width: 34px;
-  min-height: 30px;
 }
 
 .pages > [role="radiogroup"] {
@@ -31,7 +44,7 @@
 
 .tabs {
   display: flex;
-  gap: 2px;
+  gap: var(--s4);
   min-width: 48px;
   overflow: auto hidden;
   scrollbar-width: none;
@@ -52,11 +65,11 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 7px;
-  min-height: 30px;
-  padding: 0 10px;
+  gap: var(--s8);
+  min-height: var(--target);
+  padding: 0 var(--s12);
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: var(--r2);
   background: none;
   color: var(--dim);
   font-weight: 500;
@@ -68,8 +81,8 @@
 }
 
 .tabs button[aria-current] {
-  border-color: var(--line);
-  background: var(--bar);
+  border-color: var(--edge);
+  background: var(--on);
   color: var(--text);
 }
 
@@ -90,26 +103,23 @@
 .tabs input.name {
   flex: none;
   width: 170px;
-  min-height: 30px;
 }
 
 /* A group is one thing in the row: its first page, and behind a line those that came to it. */
 .group {
   display: flex;
   flex: none;
-  gap: 2px;
+  gap: var(--s4);
   min-width: 0;
-  margin: 0 3px;
-  padding: 0 2px;
   border: 0;
-  border-radius: 8px;
-  background: var(--on);
-  box-shadow: inset 0 0 0 1px var(--line-up);
+  border-radius: var(--r2);
+  background: var(--key);
+  box-shadow: inset 0 0 0 1px var(--edge);
 }
 
 .group > :first-child {
   position: relative;
-  margin-right: 5px;
+  margin-right: var(--s8);
 }
 
 .group > button:first-child::after {
@@ -118,7 +128,7 @@
   right: -5px;
   bottom: 7px;
   width: 1px;
-  background: var(--line-up);
+  background: var(--edge);
   content: "";
 }
 
@@ -134,7 +144,7 @@
   bottom: 2px;
   left: -3px;
   width: 4px;
-  border-radius: 2px;
+  border-radius: var(--r1);
   background: var(--pick);
   forced-color-adjust: none;
   content: "";
@@ -147,7 +157,7 @@
 
 .tabs button[data-into],
 .group[data-into] {
-  background: color-mix(in srgb, var(--pick) 22%, transparent);
+  background: var(--drop);
   box-shadow: inset 0 0 0 2px var(--pick);
   color: var(--text);
 }

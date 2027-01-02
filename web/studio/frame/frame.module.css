@@ -6,6 +6,14 @@
   --dock: 52px;
   /* How far the frame keeps off the window's edges */
   --rim: 12px;
+  /* And its parts off each other */
+  --pane-gap: 12px;
+}
+
+@media (max-width: 1040px) {
+  .frame {
+    --pane-gap: 8px;
+  }
 }
 
 .desk {

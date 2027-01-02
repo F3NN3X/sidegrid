@@ -10,11 +10,11 @@
 .plate {
   position: absolute;
   right: 0;
-  bottom: calc(100% + 8px);
+  bottom: calc(100% + var(--s8));
   left: 0;
   display: flex;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--s16);
   color: var(--dim);
   pointer-events: none;
 }
@@ -27,10 +27,8 @@
 
 .plate > span:last-child {
   flex: none;
-  font:
-    12px / 1.5 "Geist Mono",
-    Consolas,
-    monospace;
+  font: var(--type-mono);
+  line-height: 20px;
 }
 
 .over {

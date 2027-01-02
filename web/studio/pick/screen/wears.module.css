@@ -2,8 +2,9 @@
 .wears {
   display: flex;
   flex: 0 1 auto;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--s4) var(--s8);
   min-width: 0;
   color: var(--dim);
 }

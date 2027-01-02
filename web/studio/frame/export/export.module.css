@@ -1,6 +1,6 @@
 .form {
   display: grid;
-  gap: 16px;
+  gap: var(--s16);
 }
 
 .about,
@@ -10,7 +10,7 @@
 
 .list {
   display: grid;
-  gap: 8px;
+  gap: var(--s8);
 }
 
 .list > h3 {
@@ -19,7 +19,7 @@
 
 .list > ul {
   display: grid;
-  gap: 8px;
+  gap: var(--s8);
   overflow-wrap: anywhere;
 }
 

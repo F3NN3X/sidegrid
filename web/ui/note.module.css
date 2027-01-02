@@ -66,3 +66,9 @@
 .empty > button {
   margin-top: var(--s8);
 }
+
+/* One with many words goes on in a second line, rather than being cut. */
+.note > div > button {
+  padding-block: var(--s4);
+  white-space: normal;
+}

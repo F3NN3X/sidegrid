@@ -7,7 +7,7 @@ import type { How, Made } from "../files/document.ts";
 import { ActionChooser } from "../pick/action/action.tsx";
 import { IconChoice } from "../pick/icon/icon.tsx";
 import { ValueButton } from "../pick/value/button.tsx";
-import { OneOf, SomeOf } from "./choice.tsx";
+import { isInRow, OneOf, SomeOf } from "./choice.tsx";
 import { MeasuredControl, NumberControl, PictureControl, TYPED, ValuesControl } from "./controls.tsx";
 import { Moment } from "./draft.tsx";
 import styles from "./field.module.css";
@@ -31,7 +31,11 @@ const LONGEST = 2000;
 const TALL: readonly Setting["type"][] = ["list", "values", "picture", "action"];
 const isTall = ({ type, ...rest }: Setting) => TALL.includes(type) || ("many" in rest && rest.many === true);
 /** These are as wide as each other. */
-const isWide = (setting: Setting) => !isTall(setting) && setting.type !== "switch" && setting.type !== "number";
+const isWide = (setting: Setting) =>
+  !isTall(setting) &&
+  setting.type !== "switch" &&
+  setting.type !== "number" &&
+  !(setting.type === "choice" && isInRow(setting));
 
 /** One setting. It is drawn again only when it is another, or what is chosen for it. */
 export const FormField = memo(function FormField({ setting, value, onChange }: Props) {

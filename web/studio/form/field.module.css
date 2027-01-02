@@ -2,7 +2,7 @@
   display: grid;
   flex: 1;
   justify-items: start;
-  gap: 6px;
+  gap: var(--s8);
   min-width: 0;
 }
 

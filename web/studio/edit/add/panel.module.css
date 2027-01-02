@@ -3,9 +3,14 @@
   position: absolute;
   z-index: 5;
   top: var(--rim);
-  bottom: 70px;
-  left: calc(var(--rim) * 2 + var(--dock));
-  max-width: calc(100% - var(--dock) - var(--rim) * 3);
+  bottom: calc(var(--rim) + 40px + var(--s8));
+  left: var(--in-left);
+  max-width: calc(100% - var(--in-left) - var(--in-right));
+}
+
+/* Without room beside the screen it lies over that, and under the pages: one can go to another with it open. */
+.panel[data-over-screen] {
+  top: calc(var(--rim) + 40px + var(--s8));
 }
 
 /* It isn't seen while something is dragged, and comes back as it was. What has the focus in it keeps that. */
@@ -17,21 +22,21 @@
 .box {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--s8);
   height: 100%;
-  padding: 4px 12px 0;
+  padding: var(--s4) var(--s12) 0;
   overflow: hidden;
   border: 1px solid var(--hair);
-  border-radius: 14px;
+  border-radius: var(--r3);
   background: var(--tray);
-  box-shadow: var(--lift);
+  box-shadow: var(--float);
 }
 
 .box > header {
   display: flex;
   flex: none;
   align-items: center;
-  margin: 0 -6px 0 0;
+  margin-right: calc(-1 * var(--s4));
   min-height: 40px;
 }
 
@@ -47,6 +52,6 @@
 .nothing {
   display: grid;
   justify-items: start;
-  gap: 10px;
+  gap: var(--s8);
   color: var(--dim);
 }

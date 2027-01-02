@@ -15,7 +15,7 @@ import { onServer } from "../server.ts";
 import { closeHelp, tearOff, useHelpIs } from "./open.ts";
 import styles from "./panel.module.css";
 
-const SIDE = { name: "help", usual: 380, least: 300, most: 640 };
+const SIDE = { name: "help", usual: [380], least: 300, most: 640 } as const;
 /** What the rest keeps when Help is beside it, in px: as much as the smallest window has. With less, Help lies over it. */
 const ROOM = 960;
 
@@ -86,7 +86,7 @@ export function HelpPanel() {
       <aside className={styles.card} aria-label="Help">
         <Articles tools={tools} />
       </aside>
-      <Edge side={{ ...side, setOpen }} at="right" label="Help pane width" />
+      <Edge side={{ ...side, setOpen }} at="right" label="Help pane width" hasClose />
     </div>
   );
 }

@@ -6,13 +6,13 @@
   min-width: 0;
   max-height: 40vh;
   margin: 0;
-  padding: 0 0 4px;
+  padding: 0 0 var(--s4);
   overflow: auto;
   border: 0;
 }
 
 .all > legend {
-  margin-bottom: 8px;
+  margin-bottom: var(--s8);
   padding: 0;
   color: var(--dim);
 }

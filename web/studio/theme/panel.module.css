@@ -6,7 +6,7 @@
 .wrong,
 .files {
   display: grid;
-  gap: 4px;
+  gap: var(--s4);
   overflow-wrap: anywhere;
 }
 
@@ -16,8 +16,5 @@
 }
 
 .files {
-  font:
-    12px / 1.5 "Geist Mono",
-    Consolas,
-    monospace;
+  font: var(--type-mono);
 }

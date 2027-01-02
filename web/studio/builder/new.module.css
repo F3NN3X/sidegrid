@@ -1,6 +1,6 @@
 .new {
   display: grid;
-  gap: 18px;
+  gap: var(--s16);
   max-width: 900px;
   margin: 0 auto;
 }
@@ -12,11 +12,11 @@
 .starts {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-  gap: 10px;
+  gap: var(--s8);
 }
 
 .starts > legend {
-  margin-bottom: 6px;
+  margin-bottom: var(--s8);
   padding: 0;
   color: var(--dim);
 }
@@ -25,16 +25,16 @@
   position: relative;
   display: grid;
   align-content: start;
-  gap: 2px;
+  gap: var(--s4);
   min-width: 0;
-  padding: 8px 8px 10px;
+  padding: var(--s8) var(--s8) var(--s8);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r2);
   background: var(--bar);
 }
 
 .start:hover {
-  border-color: var(--line-up);
+  border-color: var(--edge);
 }
 
 /* It lies over the whole tile, and says by its edge whether it is chosen. */
@@ -43,7 +43,7 @@
   z-index: 1;
   inset: -1px;
   margin: 0;
-  border-radius: 10px;
+  border-radius: var(--r2);
   appearance: none;
 }
 
@@ -53,8 +53,8 @@
 }
 
 .start > div {
-  margin-bottom: 6px;
-  border-radius: 6px;
+  margin-bottom: var(--s8);
+  border-radius: var(--r2);
 }
 
 .start b {

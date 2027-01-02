@@ -6,21 +6,21 @@
   left: var(--rim);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--s4);
   align-items: center;
   width: var(--dock);
-  padding: 6px 5px;
+  padding: var(--s8) 0;
   overflow: hidden auto;
   border: 1px solid var(--hair);
-  border-radius: 16px;
+  border-radius: var(--r3);
   background: var(--tray);
-  box-shadow: var(--lift);
+  box-shadow: var(--float);
   scrollbar-width: none;
 }
 
 .joined {
   border-right-color: transparent;
-  border-radius: 16px 0 0 16px;
+  border-radius: var(--r3) 0 0 var(--r3);
   box-shadow: none;
 }
 
@@ -33,11 +33,11 @@
   height: 40px;
   padding: 0;
   border: 0;
-  border-radius: 11px;
+  border-radius: var(--r2);
   background: none;
   color: var(--dim);
-  transition: background 0.12s;
-  --icon: 19px;
+  transition: background var(--fast);
+  --icon: 20px;
 }
 
 .dock > button:hover {
@@ -57,17 +57,25 @@
 
 .badge {
   position: absolute;
-  top: 3px;
-  right: 1px;
-  min-width: 16px;
-  padding: 0 4px;
+  top: 0;
+  right: 0;
+  min-width: 20px;
+  padding: 0 var(--s4);
   border: 2px solid var(--tray);
-  border-radius: 9px;
+  border-radius: var(--r2);
   background: var(--bad);
   color: var(--tray);
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 14px;
+  font: var(--type-caption);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Too low for all of them in their usual size */
+@media (max-height: 535px) {
+  .dock > button {
+    width: var(--target);
+    height: var(--target);
+  }
 }
 
 /* Nothing is wrong: something waits. */

@@ -1,7 +1,7 @@
 .pictures {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  gap: 10px;
+  gap: var(--s8);
 }
 
 .narrow {
@@ -19,7 +19,7 @@
 .pictures > button {
   display: grid;
   align-content: end;
-  gap: 5px;
+  gap: var(--s8);
   min-width: 0;
   padding: 0;
   border: 0;
@@ -30,7 +30,7 @@
 .pictures > button > span {
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r2);
   background: var(--desk);
 }
 
@@ -42,7 +42,7 @@
 }
 
 .pictures > button:hover > span {
-  border-color: var(--line-up);
+  border-color: var(--edge);
 }
 
 .pictures > button[aria-checked="true"] {

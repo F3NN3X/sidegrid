@@ -103,3 +103,44 @@ test("a page pulled onto another one is in a group with it, with keys there, and
   await expect.poll(pages).toEqual(["vms", "main", "lab", "nas"]);
   await expect(nav.getByRole("group", { name: /^Group / })).toHaveCount(0);
 });
+
+test("a page is made while the picker is open, and what is added next goes on it", async ({
+  page: studio,
+  context,
+}) => {
+  await server.kill();
+  const token = await server.start();
+  const headers = { Authorization: `Bearer ${token}` };
+  const path = new URL("/api/files/screens/more", server.display()).href;
+  const data = { ...screen, title: "More", pages: [page("main", "Main")], pinned: [] };
+  const made = await context.request.put(path, { data, headers: { ...headers, "If-None-Match": "*" } });
+  expect(made.status(), await made.text()).toBe(201);
+  const cards = async () => {
+    const { pages } = await (await context.request.get(path, { headers })).json();
+    return pages.map((one) => one.cards.length);
+  };
+
+  await studio.goto(server.studio("edit/more/main"));
+  await giveToken(studio, token);
+  const button = (name) => studio.getByRole("button", { name, exact: true });
+  // The list of the page was open: it is narrower than the picker, and must not take its place under the press.
+  await button("Page contents").click();
+  await button("Add").click();
+  const search = studio.getByLabel("Search the widgets");
+  await search.fill("clock");
+  await button("New page").click();
+  await expect.poll(cards).toEqual([0, 0]);
+  await expect(search).toHaveValue("clock");
+  await search.press("Enter");
+  await expect.poll(cards).toEqual([0, 1]);
+
+  // That closes it, and so does a press on the canvas. Then the list is there again.
+  const contents = studio.getByRole("region", { name: "On the page" });
+  await expect(contents).toBeVisible();
+  await button("Add").click();
+  await expect(contents).toBeHidden();
+  await expect(search).toBeVisible();
+  await studio.getByRole("button", { name: /^Clock, \d+ by \d+ cells$/ }).click();
+  await expect(search).toBeHidden();
+  await expect(contents).toBeVisible();
+});

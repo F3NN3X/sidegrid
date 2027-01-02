@@ -2,7 +2,7 @@
   display: flex;
   flex: none;
   align-self: stretch;
-  margin: 0 -14px 0 6px;
+  margin: 0 calc(-1 * var(--rim)) 0 var(--s8);
 }
 
 .buttons > button {

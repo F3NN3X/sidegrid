@@ -1,6 +1,6 @@
 .draft {
   display: grid;
-  gap: 4px;
+  gap: var(--s4);
   width: 100%;
   min-width: 0;
 }

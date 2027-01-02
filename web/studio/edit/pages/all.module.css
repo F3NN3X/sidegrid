@@ -3,23 +3,23 @@
   position: absolute;
   z-index: 6;
   top: var(--rim);
-  right: var(--rim);
+  right: var(--in-right);
   bottom: var(--rim);
-  left: calc(var(--rim) * 2 + var(--dock));
+  left: var(--in-left);
   display: flex;
   flex-direction: column;
   border: 1px solid var(--hair);
-  border-radius: 14px;
+  border-radius: var(--r3);
   background: var(--tray);
-  box-shadow: var(--lift);
+  box-shadow: var(--float);
 }
 
 .under {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--s8);
   min-height: 34px;
-  padding-left: 2px;
+  padding-left: var(--s4);
 }
 
 /* Under a narrow picture this gives way, and the name stays. */
@@ -34,14 +34,14 @@
 
 .under > button {
   width: 28px;
-  min-height: 28px;
+  min-height: var(--target);
 }
 
 .under > span {
   display: flex;
   flex: 1 1 auto;
   align-items: center;
-  gap: 7px;
+  gap: var(--s8);
   min-width: 0;
   font-weight: 500;
 }
@@ -49,15 +49,15 @@
 .under > input {
   flex: 1;
   min-width: 0;
-  min-height: 30px;
+  min-height: var(--target);
 }
 
 .all > header {
   display: flex;
   flex: none;
   align-items: baseline;
-  gap: 12px;
-  padding: 12px 10px 8px 18px;
+  gap: var(--s12);
+  padding: var(--s12) var(--s8) var(--s8) var(--s16);
 }
 
 .all > header > small {
@@ -74,9 +74,9 @@
   flex: 1;
   grid-template-columns: repeat(auto-fill, minmax(max(120px, min(190px, 200px * var(--shape))), 1fr));
   align-content: start;
-  gap: 22px 16px;
+  gap: var(--s24) var(--s16);
   margin: 0;
-  padding: 8px 18px 18px;
+  padding: var(--s8) var(--s16) var(--s16);
   overflow: auto;
   list-style: none;
 }
@@ -97,7 +97,7 @@
   bottom: 0;
   left: -10px;
   width: 4px;
-  border-radius: 2px;
+  border-radius: var(--r1);
   background: var(--pick);
   forced-color-adjust: none;
   content: "";
@@ -115,13 +115,13 @@
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r2);
   background: var(--field);
   touch-action: pan-y;
 }
 
 .face:hover {
-  border-color: var(--line-up);
+  border-color: var(--edge);
 }
 
 .face[aria-current] {
@@ -130,7 +130,7 @@
 }
 
 .learn {
-  padding: 0 16px 8px;
+  padding: 0 var(--s16) var(--s8);
 }
 
 .all li[data-carried] .face {
@@ -142,7 +142,7 @@
   position: absolute;
   z-index: -1;
   inset: -7px -8px;
-  border: solid var(--line-up);
+  border: solid var(--edge);
   border-width: 1px 0;
   background: var(--on);
   content: "";
@@ -150,12 +150,12 @@
 
 .all li[data-grouped="first"]::after {
   border-left-width: 1px;
-  border-radius: 12px 0 0 12px;
+  border-radius: var(--r3) 0 0 var(--r3);
 }
 
 .all li[data-grouped="last"]::after {
   border-right-width: 1px;
-  border-radius: 0 12px 12px 0;
+  border-radius: 0 var(--r3) var(--r3) 0;
 }
 
 /* Where it goes when it is let go: into this group, or into one with this page. */

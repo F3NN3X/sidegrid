@@ -3,7 +3,7 @@ import type { Drawn } from "../../engine/source.ts";
 import type { Page } from "../../formats/types.ts";
 import { Drawing } from "../draw/drawing.tsx";
 import edge from "../draw/edge.module.css";
-import { useMeasured } from "../draw/measured.ts";
+import { fitted, useFree } from "../draw/free.ts";
 import styles from "./canvas.module.css";
 import { cardOf, firstOf, PARTS, type PartName, partAt, partOf } from "./parts.ts";
 
@@ -20,9 +20,6 @@ interface Props {
   children?: ReactNode;
 }
 
-/** What is left free round the page: beside it, over it for its name, and under it for what floats there. */
-const [ROUND, HIGH, LOW] = [24, 56, 92];
-
 type Place = { left: number; top: number; width: number; height: number };
 
 /** The page as its display draws it, as large as there is room for. A press chooses a part of it. */
@@ -30,9 +27,10 @@ export function Canvas({ name, drawn, page, part, onPart, children }: Props) {
   const { width, height } = drawn.own.screen?.size ?? { width: 1, height: 1 };
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
-  const room = useMeasured(box);
-  const across = room ? (room.width - ROUND * 2) / width : 0;
-  const k = room ? Math.max(0.05, Math.min(1, across, (room.height - HIGH - LOW) / height)) : 0;
+  const [above, setAbove] = useState<HTMLElement | null>(null);
+  const [under, setUnder] = useState<HTMLElement | null>(null);
+  const free = useFree(box, above, under);
+  const { k, ...corner } = free ? fitted(free, { width, height }) : { k: 0 };
 
   const rootOf = useCallback(() => frame.current?.querySelector(".host")?.shadowRoot ?? undefined, []);
   const [over, setOver] = useState<{ part: PartName; at: Place }>();
@@ -69,12 +67,12 @@ export function Canvas({ name, drawn, page, part, onPart, children }: Props) {
     const root = onPart && rootOf();
     return root && partAt(root, clientX, clientY);
   };
-  const size = { width: width * k, height: height * k, "--k": k } as CSSProperties;
+  const place = { ...corner, width: width * k, height: height * k, "--k": k } as CSSProperties;
   const title = over && PARTS[over.part]?.title;
   return (
     <div ref={box} className={styles.canvas}>
       {k > 0 && (
-        <div ref={frame} className={`${edge.edge} ${styles.frame}`} style={size}>
+        <div ref={frame} className={`${edge.edge} ${styles.frame}`} style={place}>
           <p className={edge.plate}>
             <span>{page.title}</span>
             <span>{`${width} × ${height}`}</span>
@@ -104,7 +102,10 @@ export function Canvas({ name, drawn, page, part, onPart, children }: Props) {
           </div>
         </div>
       )}
-      {children}
+      <div ref={setAbove} className={styles.head} />
+      <div ref={setUnder} className={styles.foot}>
+        {children}
+      </div>
     </div>
   );
 }

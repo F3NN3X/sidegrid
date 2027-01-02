@@ -18,6 +18,12 @@ interface Option {
 const AUTO = "auto";
 /** So few letters in all have room beside each other. */
 const [FEW, LETTERS] = [3, 14];
+const areShort = (options: readonly Option[]) =>
+  options.length <= FEW && options.reduce((sum, { title }) => sum + title.length, 0) <= LETTERS;
+
+/** Whether its options stand beside each other, whatever is chosen. They take the room they need then, and not that of a field. */
+export const isInRow = ({ many, from, auto, options, default: usual }: ChoiceSetting): boolean =>
+  !many && !from && !auto && options !== undefined && areShort(options) && options.some(({ value }) => value === usual);
 
 /** What a row of a list is called. */
 function titleOf(row: Record<string, unknown>, key: Scalar): string {
@@ -98,8 +104,7 @@ export function OneOf(props: {
   const options = used ? all.filter((one) => one.value === value || !used.has(one.value)) : all;
   const shown = options.map((one) => ({ value: String(one.value), title: one.title }));
   const choose = (text: string) => onValue(options.find((one) => String(one.value) === text)?.value ?? text);
-  const isShort = options.length <= FEW && options.reduce((sum, { title }) => sum + title.length, 0) <= LETTERS;
-  if (isShort && setting.options && options.some((one) => one.value === value))
+  if (areShort(options) && setting.options && options.some((one) => one.value === value))
     return <Segments options={shown} value={String(value)} onValue={choose} />;
   return <Choice options={shown} value={String(value)} onChange={({ target }) => choose(target.value)} />;
 }

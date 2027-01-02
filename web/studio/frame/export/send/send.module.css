@@ -1,6 +1,6 @@
 .step {
   display: grid;
-  gap: 16px;
+  gap: var(--s16);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -13,9 +13,9 @@
 
 .code {
   justify-self: stretch;
-  padding: 14px;
+  padding: var(--s16);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r2);
   background: var(--field);
   font-family: "Geist Mono", ui-monospace, monospace;
   font-size: 30px;
@@ -29,7 +29,7 @@
   display: flex;
   flex: 1;
   align-items: center;
-  gap: 6px;
+  gap: var(--s8);
   min-width: 0;
 }
 
@@ -44,9 +44,9 @@
 .area {
   width: 100%;
   min-width: 0;
-  padding: 8px 10px;
+  padding: var(--s8) var(--s8);
   border: 1px solid var(--edge);
-  border-radius: 8px;
+  border-radius: var(--r2);
   background: var(--field);
   caret-color: var(--pick);
   resize: vertical;
@@ -58,7 +58,7 @@
 
 .list {
   display: grid;
-  gap: 8px;
+  gap: var(--s8);
 }
 
 .list > h3 {
@@ -72,12 +72,12 @@
 
 .choices {
   display: grid;
-  gap: 10px;
+  gap: var(--s8);
 }
 
 .choices > li {
   display: grid;
-  gap: 6px;
+  gap: var(--s8);
 }
 
 .choices small {
@@ -88,7 +88,7 @@
 .media {
   width: 100%;
   max-height: 260px;
-  border-radius: 8px;
+  border-radius: var(--r2);
   background: var(--field);
   object-fit: contain;
 }
@@ -100,8 +100,8 @@
 
 .findings {
   display: grid;
-  gap: 6px;
-  margin: 8px 0 0;
+  gap: var(--s8);
+  margin: var(--s8) 0 0;
   padding: 0;
   list-style: none;
 }
@@ -115,11 +115,11 @@
   position: sticky;
   bottom: calc(-1 * var(--inset));
   display: grid;
-  gap: 8px;
+  gap: var(--s8);
   max-height: 40vh;
   margin-bottom: calc(-1 * var(--inset));
   overflow: auto;
-  padding: 14px 0 var(--inset);
+  padding: var(--s16) 0 var(--inset);
   background: var(--pop);
   border-top: 1px solid var(--line);
 }
@@ -131,13 +131,13 @@
 
 .stands {
   display: grid;
-  gap: 2px;
+  gap: var(--s4);
 }
 
 .stands > b {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--s8);
 }
 
 .stands > span {

@@ -1,14 +1,14 @@
 .found {
-  margin-top: 8px;
+  margin-top: var(--s8);
 }
 
 .found > div {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--s8);
   height: 40px;
-  padding: 0 10px;
-  border-radius: 8px;
+  padding: 0 var(--s8);
+  border-radius: var(--r2);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -39,7 +39,7 @@
 
 .more {
   min-height: 1.4em;
-  margin-top: 6px;
+  margin-top: var(--s8);
   color: var(--dim);
   font-size: 12px;
 }
