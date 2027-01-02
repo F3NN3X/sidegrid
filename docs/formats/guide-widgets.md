@@ -80,6 +80,7 @@ Until `needs` holds, the widget shows `idle` instead. `repeat` draws its `as` on
 - Mark everything the widget can do without with `drop`. The highest number goes first, only what makes room goes, and a part is shown whole or not at all. Without it parts shrink until they can't be read. Most widgets need no second layout.
 - When `drop` is not enough, `pick` chooses another arrangement from `layouts`, for cards below a `width` or `height`. With `"rail": "across"` or `"down"` it is only for a rail that lies or stands. Let it follow settings only, never a value that changes: the layout would jump.
 - Lists: `limit` them and say what happens to the rest with `overflow`; give a list or a graph `grow`.
+- In a long list that scrolls, give a picture `"waits": true` and a `size`, or a `ratio` with `across`. It is then loaded shortly before it is scrolled into view, and nothing jumps when it comes. The package then needs the version of Sidegrid that `check` names; for a script nobody can check that, so write it yourself.
 - Say what is missing: `needs`, `idle` and `hint`.
 - Say nothing about smooth graphs and gauges: the card, the display and the theme choose that.
 - With a cover or a banner behind it all, give its `backdrop` a `dim`: Sidegrid then covers as much of the picture as the text needs. Let `dim` and `blur` name settings, such as `set.blur`, and give those settings the same `group`.

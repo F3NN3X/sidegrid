@@ -265,11 +265,13 @@ How this card is shaped, and how its graphs and bars are drawn. What is left out
 - `smooth` (`true` or `false`): Whether this card moves smoothly. Gauges, bars and rings whose value comes about every second, or every few seconds, then move evenly. The lines of graphs are curves. A graph over time shows the middle of the readings about each place, or the one that stands out, and slides on between two of them where the display lets things move. One in steps keeps those and slides. It does nothing to a graph over time that is drawn by hand or made of columns. What a card chooses counts for more than the display and the theme, and true also moves it when animation effects are off in Windows.
 - `bar` (`solid` or `cells`): How bars are drawn: solid is one piece, cells is many small blocks, the theme's own where it has some.
 - `thick` (number (0.3 to 2)): How thick bars are against the usual: 0.5 is half as thick.
+- `ringThick` (number (0.3 to 2)): How thick rings are against the usual: 0.5 is half as thick. Several inside each other get only as thick as leaves room in the middle. It does nothing to a gauge that the theme draws itself.
 - `corners` (number (0 to 60) or `pill`): How round its corners are, in px, or pill for as round as they can be. It does nothing in a theme that draws the corners itself: one with cut corners, corner pieces or a frame.
 - `pad` (number (0 to 48)): The room between its edge and what is on it, in px. A side on which the theme has more keeps as much more. A small card takes less, and round corners take what they need.
 - `edge` (number (0 to 12)): How wide the line round it is, in px. 0 for none. It does nothing in a theme that draws a frame.
 - `blur` (number (0 to 24)): How much what is behind it is blurred, in px. 0 for not at all, also where the theme does it. It is seen on a card that isn't solid, by its `opacity` or in its theme. A solid card has none, nor does one without a surface, or any on a display where blur is off.
 - `glow` (`none`, `soft` or `strong`): Light round the card, in its accent.
+- `graphGlow` (`none`, `soft` or `strong`): Light round the lines of its graphs, each in its own colour. Columns, dots and segments have none.
 - `numberGlow` (`none`, `soft` or `strong`): Light round its numbers and other large text, such as the time on a clock, in its accent, or in the colour of an alarm. It is weaker where the number could not be read on it.
 
 ## CardBackdrop

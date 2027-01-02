@@ -17,6 +17,10 @@ const CLASSIC = Object.fromEntries(
 );
 /** Gauges a theme only names. The usual one, arc, needs no drawing. */
 const GAUGES: Record<string, string> = { ring: gaugeRing, hex: gaugeHex };
+/** How thick those are, and as what their drawings have it. */
+const THICK = 7;
+const thickened = (drawing: string, by: number) =>
+  drawing.replaceAll(`stroke-width="${THICK}"`, `stroke-width="${THICK * by}"`);
 
 export class Kit {
   /** What isn't drawn as the theme has it, and why, in a sentence each. */
@@ -64,26 +68,32 @@ export class Kit {
     return mine?.cell ? mine : ready;
   };
 
-  /** For a gauge, or undefined for a plain ring. `number` says which it is on the page, for a theme that deals out several. */
-  gauge(number: () => number): Drawing | undefined {
+  /**
+   * For a gauge, or undefined for a plain ring. `number` says which it is on the page, for a theme that deals out several. `chosen` is how thick
+   * a card has its rings: what the theme draws itself stays as it is.
+   */
+  gauge(number: () => number, chosen?: CardLook["ringThick"]): Drawing | undefined {
     const { style = "arc", vary = [] } = this.#whole.elements.gauge ?? {};
     const dealt = Array.isArray(vary) && vary.length > 0 ? this.own(vary[number() % vary.length]) : undefined;
     const found = dealt ?? this.own("gauge");
-    return found?.slots.has("number") ? found : this.#from(GAUGES, style);
+    if (found?.slots.has("number")) return found;
+    const by = Math.min(Math.max(Number(chosen ?? this.#whole.elements.rings?.thick) || 1, 0.3), 2);
+    return this.#from(GAUGES, style, by);
   }
 
-  #from(all: Record<string, string>, name: string): Drawing | undefined {
-    const known = this.#ready.get(name);
+  #from(all: Record<string, string>, name: string, thick = 1): Drawing | undefined {
+    const key = thick === 1 ? name : `${name} ${thick}`;
+    const known = this.#ready.get(key);
     const text = own(all, name);
-    if (known || text === undefined || this.#ready.has(name)) return known;
+    if (known || text === undefined || this.#ready.has(key)) return known;
     let made: Drawing | undefined;
     try {
-      made = readDrawing(text, this.#whole.palette);
+      made = readDrawing(thickened(text, thick), this.#whole.palette);
     } catch (error) {
       // It is our own, so it is the theme's colours it can't be drawn in.
       console.info(`The drawing ${name} isn't there in this theme: ${error}`);
     }
-    this.#ready.set(name, made);
+    this.#ready.set(key, made);
     return made;
   }
 }

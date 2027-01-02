@@ -289,6 +289,7 @@ const OF: Readonly<Record<string, Kind>> = {
       fit,
       align,
       spin,
+      f("waits", "Load when needed", SWITCH, "Shortly before it is scrolled into view. For long lists."),
     ],
   },
   video: {

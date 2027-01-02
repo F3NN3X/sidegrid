@@ -11,7 +11,7 @@ import { common } from "../common";
 import { Drawn } from "../drawn";
 import { Line } from "../text/text";
 import { curve, type Spot } from "../trend/smooth";
-import { axis, COLUMNED, ink, isSmooth, placing, scaleOf } from "../trend/trend";
+import { axis, COLUMNED, ink, isLit, isSmooth, placing, scaleOf, shine } from "../trend/trend";
 
 const [WIDTH, HEIGHT] = [1000, 100];
 /** The most places along the time: the same as a list has rows. */
@@ -170,9 +170,12 @@ export function ChartElement({ spec, scope }: { spec: Chart; scope: Scope }) {
         );
         const current = when.order[near] ?? 0;
         const draws = isSmooth(scope, look, node) ? curved : path;
+        const glows = isLit(scope, look);
         values.forEach((one, i) => {
           const at = placing(drawn[i], scale, spec.scale === "log");
-          mark(drawings[i].children[0], "d", draws(one, when, at));
+          const line = drawings[i].lastElementChild as Element;
+          mark(line, "d", draws(one, when, at));
+          shine(drawings[i], line, glows);
           if (i === 0 && !roles) mark(drawings[i], "data-role", all[0].all[current]?.role);
         });
         if (columnsNow && columned) {

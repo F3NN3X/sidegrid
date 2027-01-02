@@ -43,6 +43,16 @@ interface Sized {
   times?: number;
 }
 const SIZED = {
+  ringThick: {
+    label: "Ring thickness",
+    size: "Ring width",
+    first: 1,
+    min: 30,
+    max: 200,
+    step: 5,
+    unit: "%",
+    times: 100,
+  },
   thick: { label: "Bar thickness", size: "Thickness", first: 1, min: 30, max: 200, step: 5, unit: "%", times: 100 },
   corners: { label: "Corners", size: "Corner radius", first: 16, max: 60, unit: "px" },
   pad: { label: "Padding", size: "Spacing", first: 14, max: 48, unit: "px" },
@@ -51,8 +61,11 @@ const SIZED = {
 } satisfies Record<string, Sized>;
 
 /** The chart of a list, such as that of a forecast, has its own lines. */
-const WITH: Record<"graph" | "moves" | "bar" | "thick" | "numberGlow", RegExp> = {
+const WITH: Record<"graph" | "lines" | "moves" | "rings" | "gauge" | "bar" | "thick" | "numberGlow", RegExp> = {
   graph: /"trend":/,
+  lines: /"(trend|chart)":/,
+  rings: /"rings":/,
+  gauge: /"gauge":/,
   // A symbol can fill up as a bar does.
   moves: /"(chart|bar|gauge|rings)":|"symbol":[^{}]*"fill":/,
   bar: /"bar":/,
@@ -83,7 +96,7 @@ export function Shape({ edit, card, widget, setCard, box, differs = new Set() }:
     hint: isOther(key) && DIFFER,
     onReset: look[key] === undefined && !isOther(key) ? undefined : () => set(key, undefined),
   });
-  const words = (key: "graph" | "bar" | "glow" | "numberGlow", label: string, options: typeof GRAPHS) => (
+  const words = (key: "graph" | "graphGlow" | "bar" | "glow" | "numberGlow", label: string, options: typeof GRAPHS) => (
     <Line label={label} isWide {...about(key)}>
       <Choice
         options={options}
@@ -126,6 +139,10 @@ export function Shape({ edit, card, widget, setCard, box, differs = new Set() }:
   // The lines of a list are never in steps, by hand or columns.
   const isLine = !["bars", "dots", "segments", "hand"].includes(look.graph ?? "");
   const isSmoothed = draws(widget, "moves") || (draws(widget, "graph") && (isLine || look.smooth !== undefined));
+  const isLined = draws(widget, "lines") && (isLine || look.graph === "hand" || look.graphGlow !== undefined);
+  // Most themes draw their gauges themselves, and those stay as they are.
+  const isDrawn = worn?.whole.files.drawings?.gauge !== undefined;
+  const isRinged = draws(widget, "rings") || look.ringThick !== undefined || (draws(widget, "gauge") && !isDrawn);
   const others = [...differs].filter((one) => one.startsWith("look.")).length;
   return (
     <Fold id="card.shape" title="Shape and style" changed={Object.keys(look).length + others}>
@@ -139,6 +156,8 @@ export function Shape({ edit, card, widget, setCard, box, differs = new Set() }:
           />
         </Line>
       )}
+      {isLined && words("graphGlow", "Graph glow", GLOWS)}
+      {isRinged && sized("ringThick")}
       {draws(widget, "bar") && words("bar", "Bars", BARS)}
       {draws(widget, "thick") && sized("thick")}
       {sized("corners", can.corners ? undefined : "Theme controls the corners.")}

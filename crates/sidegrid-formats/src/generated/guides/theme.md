@@ -76,6 +76,8 @@ A style is named for a part (`card`, `title`, `number`, `bar`, `tab` and so on) 
 - Lights on every card go with `data-loop="blink …"`, which costs almost nothing; anything that moves without a stop belongs on the page or in a gauge. The theme file's page has an example of each.
 - A card can be without a surface, and its text then stands on the page itself. `sidegrid picture` knows the colours of the page there, and not what a drawing puts behind the text, so look at that yourself. Over bright stripes or shapes, give the text of the card a shadow in the colour of the page, `"card": { "text": { "shadow": [{ "blur": 4, "color": "screen" }, { "blur": 10, "color": "screen" }] } }`, or keep the drawing quiet in the middle.
 - A theme can have smooth graphs with `"elements": { "trend": { "smooth": true } }`: curves that slide along, and gauges, bars and rings that move evenly. A card can choose otherwise. Where animation effects are off in Windows, a theme's choice alone moves nothing.
+- The lines of graphs can glow with `"elements": { "trend": { "glow": "soft" } }`, or `"strong"`, each in its own colour. `"elements": { "rings": { "thick": 1.4 } }` makes rings thicker, and the gauges that you have no drawing for. A card can choose both otherwise.
+- What came with a later version of Sidegrid, such as `smooth`, `glow` and `rings`, an older one refuses. `check` says which version to write under `needs` in `sidegrid.json`, so that it can say why.
 - Give each ornament (`decor`) a `name`, so the user can hide it.
 - `check` says that a theme has moving parts when something in it moves or flashes by itself: a loop in a drawing, unless it is Classic's own, unchanged, and `theme.json` doesn't name it, `glitch`, `flicker`, an effect of your own, or a lamp that pulses when all is well. A lamp that pulses only for `warning` or `danger` does not count. Scan lines, a dark edge and grain lie still. What is under `motion` happens once, when a card, a row, a value or a page changes, and does not count.
 - Respect people who want less motion: an effect marked `"calm": false` is left out when they ask for less.
@@ -384,6 +386,7 @@ Ready-made choices for the elements a theme doesn't draw itself.
 
 - `heading` (HeadingStyle): The title line of a card.
 - `gauge` (GaugeStyle): Every gauge.
+- `rings` (RingsStyle): Rings inside each other, and every gauge that the theme has no drawing for.
 - `bar` (BarStyle): Every bar.
 - `trend` (TrendStyle): Every graph over time, and the charts of lists.
 - `lamp` (LampStyle): Every lamp.
@@ -403,6 +406,12 @@ Every gauge.
 
 - `style` (`arc`, `ring` or `hex`): The form of a gauge that the theme has no drawing for: arc is open at the foot, ring is closed, hex has six sides.
 - `vary` (list of text): Two to six of your drawings, dealt out gauge by gauge. One that all gauges have needs no word here: it is the file drawings/gauge.svg.
+
+## RingsStyle
+
+Rings inside each other, and every gauge that the theme has no drawing for.
+
+- `thick` (number (0.3 to 2)): How thick a ring is against the usual: 0.5 is half as thick. Several inside each other get only as thick as leaves room in the middle.
 
 ## BarStyle
 
@@ -424,6 +433,7 @@ Every graph over time, and the charts of lists.
 - `smooth` (`true` or `false`): With area or line the lines are curves. With those and steps a graph over time slides on between two readings. Gauges, bars and rings move evenly too. Where animation effects are off in Windows nothing moves, unless the display or the card chose it as well.
 - `color` (LineColor): While nothing is wrong. Also for what is under the line, and for the first line of a chart.
 - `pitch` (number (2 to 40)): With segments: from one piece to the next, in px.
+- `glow` (`none`, `soft` or `strong`): Light round each line, in its own colour. none when left out. Columns, dots and segments have none.
 
 ## LampStyle
 

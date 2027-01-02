@@ -182,17 +182,22 @@ const [FAINT, FILL] = [6, 14];
 /** The theme as this card has it: all but its own box, which has less when its surface has. */
 export function lookedAt(whole: Whole, look: CardLook | undefined): Whole {
   if (!look) return whole;
-  const { graph, bar, thick, numberGlow } = look;
+  const { graph, graphGlow, ringThick, bar, thick, numberGlow } = look;
   const styles = new Map(whole.styles);
   if (numberGlow) unlit(styles);
-  const { trend, bar: bars } = whole.elements;
+  const { trend, rings, bar: bars } = whole.elements;
   const isFaint = graph === "area" && (trend?.fill ?? FILL) < FAINT;
   return {
     ...whole,
     styles,
     elements: {
       ...whole.elements,
-      ...(graph && { trend: { ...trend, style: graph, ...(isFaint && { fill: FILL }) } }),
+      trend: {
+        ...trend,
+        ...(graph && { style: graph, ...(isFaint && { fill: FILL }) }),
+        ...(graphGlow && { glow: graphGlow }),
+      },
+      rings: { ...rings, ...(ringThick !== undefined && { thick: ringThick }) },
       bar: { ...bars, ...(bar && { style: bar }), ...(thick !== undefined && { thick }) },
     },
   };

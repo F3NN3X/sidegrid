@@ -537,7 +537,10 @@ fn other_rules_have_another_number() {
     assert_eq!(kinds, every.split(' ').collect(), "one of each is in it");
     let said = short_hash(&json!(all));
     // By the number of the checks. When this fails, raise CHECKS and add a line. A line that is there never changes.
-    let known = [(5, "8d869a4776f790273824379f7b45f47a")];
+    let known = [
+        (5, "8d869a4776f790273824379f7b45f47a"),
+        (6, "8d869a4776f790273824379f7b45f47a"),
+    ];
     assert_eq!(
         known.last(),
         Some(&(crate::CHECKS, said.as_str())),
