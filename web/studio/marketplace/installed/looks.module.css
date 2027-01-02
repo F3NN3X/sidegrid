@@ -2,7 +2,7 @@
 .looks {
   --high: 124px;
   display: flex;
-  gap: 10px;
+  gap: var(--s8);
   overflow: hidden;
 }
 
@@ -13,7 +13,7 @@
   max-width: 100%;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r2);
   background: var(--desk);
 }
 

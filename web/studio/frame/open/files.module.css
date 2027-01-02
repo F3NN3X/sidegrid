@@ -15,7 +15,7 @@
   justify-items: center;
   gap: var(--s8);
   max-width: 400px;
-  padding: var(--s32) var(--s32);
+  padding: var(--s32);
   border-radius: var(--r3);
   background: var(--pop);
   box-shadow: var(--float);

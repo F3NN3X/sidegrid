@@ -1,6 +1,6 @@
 .about {
   display: grid;
-  gap: 10px;
+  gap: var(--s8);
   min-width: 0;
 }
 
@@ -9,7 +9,7 @@
 }
 
 .does > :not(summary) {
-  margin-top: 8px;
+  margin-top: var(--s8);
 }
 
 .name,

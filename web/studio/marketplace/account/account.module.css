@@ -1,13 +1,13 @@
 .bought {
   display: grid;
-  gap: 8px;
+  gap: var(--s8);
 }
 
 .bought > ul {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--s8);
   min-width: 0;
 }
 

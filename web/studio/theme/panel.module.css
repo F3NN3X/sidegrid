@@ -3,6 +3,16 @@
   font-size: 12px;
 }
 
+.places {
+  display: grid;
+  gap: var(--s4);
+  max-height: 200px;
+  margin-top: var(--s8);
+  padding-left: var(--s16);
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
 .wrong,
 .files {
   display: grid;

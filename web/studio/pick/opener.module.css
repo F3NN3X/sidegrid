@@ -2,20 +2,20 @@
   display: inline-flex;
   flex: 1;
   align-items: center;
-  gap: 8px;
+  gap: var(--s8);
   width: 100%;
   min-width: 0;
-  min-height: 32px;
-  padding: 0 9px 0 10px;
+  min-height: var(--target);
+  padding: 0 var(--s8) 0 var(--s12);
   border: 1px solid var(--edge);
-  border-radius: 8px;
+  border-radius: var(--r2);
   background: var(--field);
   text-align: left;
-  transition: border-color 0.12s;
+  transition: border-color var(--fast);
 }
 
 .opener:hover {
-  border-color: var(--line-up);
+  border-color: var(--text);
 }
 
 .opener > span {
@@ -27,5 +27,4 @@
 
 .opener > svg:last-child {
   color: var(--dim);
-  --icon: 14px;
 }

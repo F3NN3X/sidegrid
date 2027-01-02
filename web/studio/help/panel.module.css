@@ -17,9 +17,9 @@
   height: 100%;
   overflow: hidden;
   border: 1px solid var(--hair);
-  border-radius: 14px;
+  border-radius: var(--r3);
   background: var(--tray);
-  box-shadow: var(--lift);
+  box-shadow: var(--float);
 }
 
 .over > .card {
@@ -29,20 +29,20 @@
 .bar {
   display: flex;
   justify-content: flex-end;
-  padding: 10px;
+  padding: var(--s8);
 }
 
 .dialog {
   width: min(420px, 94vw);
   height: calc(100vh - 24px);
   max-height: none;
-  margin: 12px 12px 12px auto;
+  margin: var(--s12) var(--s12) var(--s12) auto;
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--r3);
   background: var(--tray);
-  box-shadow: var(--lift);
+  box-shadow: var(--float);
   color: var(--text);
 }
 

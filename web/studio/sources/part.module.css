@@ -27,7 +27,7 @@
   margin-bottom: var(--s4);
 }
 
-/* One line, but for the least room there is beside the details. */
+/* One line, also in the least room there is beside the details: the search gives way, and the state is read whole. */
 .tools {
   display: flex;
   flex-wrap: wrap;
@@ -35,13 +35,13 @@
 }
 
 .tools > :first-child {
-  flex: 1 1 130px;
+  flex: 3 1 80px;
   max-width: 400px;
 }
 
 .tools > .filter {
-  flex: 0 1 200px;
-  min-width: 130px;
+  flex: 1 1 130px;
+  max-width: 200px;
 }
 
 .card {

@@ -63,7 +63,7 @@ export default function Certificate() {
   if (isOn === undefined) return null;
   if (!isOn)
     return (
-      <main>
+      <main className="certificate">
         <p>There is no certificate. On the PC, turn on Secure connection (https) in Sidegrid › Settings › Network.</p>
       </main>
     );

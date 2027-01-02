@@ -1,6 +1,6 @@
 .certificate {
   display: grid;
-  gap: 8px;
+  gap: var(--s8);
   justify-items: start;
 }
 
@@ -11,21 +11,22 @@
 
 .fingerprint {
   display: grid;
-  gap: 2px;
+  gap: var(--s4);
   overflow-wrap: anywhere;
   user-select: text;
 }
 
 .never {
-  margin: 4px 0 0;
-  padding-left: 18px;
+  margin: var(--s4) 0 0;
+  padding-left: var(--s16);
   list-style: revert;
   overflow-wrap: anywhere;
 }
 
 /* What is to be compared. */
 .fingerprint > b {
-  font-size: 18px;
+  font: var(--type-title);
+  font-family: var(--fixed);
   letter-spacing: 0.04em;
 }
 

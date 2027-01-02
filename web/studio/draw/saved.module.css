@@ -37,13 +37,13 @@ button.saved[aria-expanded="true"] {
 }
 
 .why > p {
-  padding: var(--s8) var(--s8);
+  padding: var(--s8);
 }
 
 .finding {
   display: grid;
   gap: var(--s4);
-  padding: var(--s8) var(--s8);
+  padding: var(--s8);
   border: 0;
   border-radius: var(--r2);
   background: none;

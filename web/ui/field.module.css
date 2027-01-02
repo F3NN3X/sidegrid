@@ -46,6 +46,27 @@
   grid-column: 1 / -1;
 }
 
+/* Where it is wide the hint stands under its label, with the control beside both. */
+@container (min-width: 520px) {
+  .hinted > .control {
+    grid-row: 1 / span 2;
+  }
+
+  .hinted > .label {
+    align-self: end;
+  }
+
+  .hinted > .hint {
+    grid-row: 2;
+    grid-column: 1;
+    align-self: start;
+  }
+
+  .hinted > .wrong {
+    grid-row: 3;
+  }
+}
+
 .text {
   width: 100%;
   min-width: 0;

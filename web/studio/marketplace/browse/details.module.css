@@ -1,6 +1,6 @@
 .pictures {
   display: grid;
-  gap: 8px;
+  gap: var(--s8);
 }
 
 .pictures button {
@@ -9,22 +9,18 @@
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r2);
   background: none;
 }
 
-.others > button {
-  border-radius: 7px;
-}
-
 .pictures button:hover {
-  border-color: var(--line-up);
+  border-color: var(--edge);
 }
 
 .others {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
-  gap: 8px;
+  gap: var(--s8);
 }
 
 .others > button[aria-pressed="true"] {
@@ -45,8 +41,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 6px;
-  --icon: 14px;
+  gap: var(--s4) var(--s8);
 }
 
 .liked path {
@@ -62,12 +57,12 @@
 .list,
 .changes {
   display: grid;
-  gap: 4px;
+  gap: var(--s4);
   overflow-wrap: anywhere;
 }
 
 .changes {
-  gap: 12px;
+  gap: var(--s12);
 }
 
 .changes small {
@@ -75,5 +70,5 @@
 }
 
 details > .changes {
-  margin-top: 12px;
+  margin-top: var(--s12);
 }

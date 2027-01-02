@@ -1,6 +1,6 @@
 .programs {
   display: grid;
-  gap: 12px;
+  gap: var(--s12);
   align-content: start;
   min-width: 0;
 }
@@ -18,12 +18,12 @@
 .programs button {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--s8);
   width: 100%;
   min-height: 38px;
-  padding: 4px 8px;
+  padding: var(--s4) var(--s8);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r2);
   background: none;
   cursor: default;
   text-align: left;

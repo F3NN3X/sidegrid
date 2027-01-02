@@ -1,10 +1,10 @@
 .exact {
   display: grid;
-  gap: 6px;
+  gap: var(--s8);
   min-width: 0;
-  padding: 9px 11px;
+  padding: var(--s8) var(--s12);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r2);
   background: var(--field);
   cursor: text;
   font-size: 12px;
@@ -17,9 +17,9 @@
 
 .exact ol {
   display: grid;
-  gap: 4px;
+  gap: var(--s4);
   margin: 0;
-  padding: 0 0 0 22px;
+  padding: 0 0 0 var(--s24);
   list-style: revert;
   color: var(--dim);
 }
@@ -34,8 +34,8 @@
 
 /* Where one begins and ends is seen, also when it ends in a space. */
 .exact li > code {
-  padding: 1px 4px;
-  border-radius: 4px;
+  padding: 1px var(--s4);
+  border-radius: var(--r1);
   background: var(--on);
   box-decoration-break: clone;
   color: var(--text);
@@ -44,7 +44,7 @@
 .list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
+  gap: var(--s8);
 }
 
 .list > h3 {
@@ -59,9 +59,9 @@
 .area {
   width: 100%;
   min-height: 68px;
-  padding: 7px 10px;
+  padding: var(--s8);
   border: 1px solid var(--edge);
-  border-radius: 8px;
+  border-radius: var(--r2);
   background: var(--field);
   resize: vertical;
   white-space: pre;
@@ -70,12 +70,12 @@
 .list button {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--s8);
   width: 100%;
   min-height: 44px;
-  padding: 4px 8px;
+  padding: var(--s4) var(--s8);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r2);
   background: none;
   cursor: default;
   text-align: left;

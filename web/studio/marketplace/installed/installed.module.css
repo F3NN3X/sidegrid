@@ -1,7 +1,7 @@
 .packages {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
+  gap: var(--s12);
 }
 
 /* What is read isn't wider than can be read. Pictures and lines have all the room. */
@@ -11,15 +11,11 @@
 
 .group {
   display: grid;
-  gap: 2px;
+  gap: var(--s4);
 }
 
 .group:not(:first-child) {
-  margin-top: 10px;
-}
-
-.group > h3 {
-  font-size: 13px;
+  margin-top: var(--s8);
 }
 
 .group > p {
@@ -31,7 +27,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--s8);
 }
 
 .tools > input {

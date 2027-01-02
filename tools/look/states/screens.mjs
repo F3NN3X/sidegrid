@@ -493,6 +493,6 @@ export const states = [
   {
     name: "gone",
     answers: { "/api/displays": "gone" },
-    until: text("Waiting for Sidegrid. Studio opens in the desktop app."),
+    until: text("Connecting…"),
   },
 ];

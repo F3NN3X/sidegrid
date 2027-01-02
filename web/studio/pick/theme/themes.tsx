@@ -15,6 +15,8 @@ interface Props {
   shown: Exclude<ThemeChoice, string>;
   /** The one that is on. It is another one while one is only tried. */
   worn: string;
+  /** Something else comes before them, which is to be seen first: nothing is scrolled. */
+  isBelow?: boolean;
   onTheme: (name: string) => void;
 }
 
@@ -31,7 +33,7 @@ function Broken({ name }: { name: string }) {
 }
 
 /** All themes there are, each on the same mock-up. The one that is chosen is seen on the page itself. */
-export function Themes({ themes, known, shown, worn, onTheme }: Props) {
+export function Themes({ themes, known, shown, worn, isBelow = false, onTheme }: Props) {
   const read = useMemo(() => readBy(known), [known]);
   const now = useRested(shown);
   // Each stays the same object when another one is chosen, so that only the chosen one is drawn again.
@@ -46,9 +48,10 @@ export function Themes({ themes, known, shown, worn, onTheme }: Props) {
   const list = useRef<HTMLDivElement>(null);
   // The one that is on can be far down.
   useLayoutEffect(() => {
+    if (isBelow) return;
     // Newer browsers give a promise here, which React would take for what ends the effect.
     list.current?.querySelector('[aria-checked="true"]')?.scrollIntoView({ block: "nearest" });
-  }, []);
+  }, [isBelow]);
   const groups = GROUPS.map(({ title, has }) => {
     const own = all.filter(({ id }) => has(id));
     const options = own.flatMap((one) =>

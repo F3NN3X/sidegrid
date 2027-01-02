@@ -10,7 +10,7 @@
 
 .programs {
   display: grid;
-  gap: 12px;
+  gap: var(--s12);
   width: 100%;
   min-width: 0;
 }
@@ -18,7 +18,7 @@
 .programs li {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--s8);
   min-height: 36px;
 }
 
@@ -32,7 +32,7 @@
   display: grid;
   grid-auto-rows: max-content;
   max-height: 240px;
-  padding-block: 4px;
+  padding-block: var(--s4);
   overflow-y: auto;
   overflow-wrap: anywhere;
 }
@@ -41,8 +41,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  padding-top: 12px;
+  gap: var(--s8);
+  padding-top: var(--s12);
   border-top: 1px solid var(--line);
 }
 

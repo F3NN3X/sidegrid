@@ -1,5 +1,5 @@
 .large > span {
-  border-radius: 10px;
+  border-radius: var(--r2);
 }
 
 .facts {

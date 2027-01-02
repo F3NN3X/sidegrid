@@ -1,7 +1,7 @@
 .middle {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
+  gap: var(--s12);
   max-width: 860px;
 }
 
@@ -19,7 +19,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 20px;
+  gap: var(--s8) var(--s24);
 }
 
 .list {
@@ -27,7 +27,7 @@
   grid-template-columns: minmax(0, 1fr);
   overflow: hidden;
   border: 1px solid var(--hair);
-  border-radius: 12px;
+  border-radius: var(--r3);
   background: var(--tray);
 }
 
@@ -39,9 +39,9 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: baseline;
-  gap: 2px 10px;
+  gap: var(--s4) var(--s8);
   width: 100%;
-  padding: 10px 14px;
+  padding: var(--s8) var(--s16);
   border: 0;
   background: none;
   text-align: left;

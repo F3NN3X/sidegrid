@@ -1,16 +1,16 @@
 .tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--s8);
 }
 
 .tags > li {
   display: flex;
   align-items: center;
   max-width: 100%;
-  padding-left: 10px;
+  padding-left: var(--s8);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r2);
   background: var(--key);
 }
 
@@ -18,10 +18,4 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.tags button {
-  width: 26px;
-  min-height: 26px;
-  --icon: 13px;
 }

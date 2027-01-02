@@ -215,18 +215,21 @@ export default function Library({ rest: [asked = ALL.id, tag] }: SectionProps) {
           onDelete={() => askDelete()}
         />
       );
+  /** What happens to them is said before they are chosen, and while they are held over the window. */
+  const hint = `A picture larger than your largest screen needs, ${screen.width}\u00a0×\u00a0${screen.height}, is made smaller, and its camera data is removed. A very large PNG becomes a JPEG. Your own files stay where they are.`;
   const addButton = (kind?: "main") => (
-    <Button kind={kind} icon="plus" disabled={!canAdd} onClick={() => pick.current?.click()}>
+    <Button kind={kind} icon="plus" tip={hint} disabled={!canAdd} onClick={() => pick.current?.click()}>
       Add files
     </Button>
   );
-  const hint = `A picture that is larger than your largest screen needs, ${screen.width}\u00a0×\u00a0${screen.height}, is made smaller, and its camera data is removed. A very large PNG becomes a JPEG. The files you add stay where they are.`;
+  const isEmpty = library !== undefined && files.length === 0 && group === ALL && !things;
   const spare = group.id === "same" ? extra(found) : [];
   const ownFound = things ? (own[things.id] ?? []).filter(({ name, title }) => isFound(name, title)) : [];
   const isNone = things ? ownFound.length === 0 : found.length === 0;
 
   const body = () => {
-    if (!library)
+    // Files are made to fit the screens, so none can be added before those are known.
+    if (!library || (isEmpty && !canAdd))
       return why ? (
         <Empty icon="alert" title="The library can't be read">
           <p>{why}</p>
@@ -234,11 +237,11 @@ export default function Library({ rest: [asked = ALL.id, tag] }: SectionProps) {
       ) : (
         <Waiting />
       );
-    if (files.length === 0 && group === ALL && !things)
+    if (isEmpty)
       return (
         <Empty icon="library" title="Your library is empty">
-          <p>Your pictures, videos, icons and fonts, for every screen. Drop them here, or choose them.</p>
-          <p>{hint}</p>
+          <p>Your pictures, videos, icons and fonts, for every screen.</p>
+          <p>Drop them here, or choose them.</p>
           {addButton("main")}
         </Empty>
       );
@@ -264,7 +267,7 @@ export default function Library({ rest: [asked = ALL.id, tag] }: SectionProps) {
         title="Library"
         about={library && `${count(files.length, "file")}, ${sizeOf(files.reduce((n, f) => n + f.bytes, 0))}`}
       >
-        {addButton()}
+        {!isEmpty && addButton()}
       </Top>
       <input
         ref={pick}

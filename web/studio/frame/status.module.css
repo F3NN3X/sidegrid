@@ -47,7 +47,7 @@
 .part {
   display: grid;
   gap: var(--s8);
-  padding: var(--s16) var(--s16);
+  padding: var(--s16);
 }
 
 .panel > * + .part {

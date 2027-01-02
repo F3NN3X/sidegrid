@@ -1,13 +1,13 @@
 .middle {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: var(--s16);
   max-width: 1000px;
 }
 
 .head {
   display: grid;
-  gap: 4px;
+  gap: var(--s4);
 }
 
 .head > p,

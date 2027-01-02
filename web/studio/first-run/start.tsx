@@ -44,7 +44,14 @@ export function StartWith({ around, starts, widgets, size, start, usual, found, 
       {around.themes.size > 1 && (
         <section>
           <h3>Theme</h3>
-          <Themes themes={around.themes} known={around.known} shown={{ use: worn }} worn={worn} onTheme={onTheme} />
+          <Themes
+            isBelow
+            themes={around.themes}
+            known={around.known}
+            shown={{ use: worn }}
+            worn={worn}
+            onTheme={onTheme}
+          />
         </section>
       )}
     </>

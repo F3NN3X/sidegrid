@@ -1,7 +1,13 @@
 .window {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-columns: 224px minmax(0, 1fr);
   height: 100%;
+}
+
+@media (max-width: 1040px) {
+  .window {
+    grid-template-columns: 192px minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 640px) {
@@ -36,12 +42,12 @@
 .trouble {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
+  gap: var(--s8);
   width: 100%;
-  max-width: 700px;
+  max-width: 720px;
   max-height: 75vh;
   margin: 0 auto;
-  padding: 16px 24px 12px;
+  padding: var(--s16) var(--s24) var(--s12);
   overflow: auto;
 }
 
@@ -51,9 +57,9 @@
 
 .moved {
   display: grid;
-  gap: 6px;
+  gap: var(--s8);
   margin: 0;
-  padding-left: 18px;
+  padding-left: var(--s16);
   list-style: revert;
 }
 
@@ -65,16 +71,31 @@
 
 .inner {
   display: grid;
-  gap: 14px;
+  gap: var(--s16);
   align-content: start;
-  max-width: 700px;
+  max-width: 720px;
   min-height: 100%;
   margin: 0 auto;
-  padding: 22px 24px 48px;
+  padding: var(--s24) var(--s24) var(--s48);
 }
 
 .inner > h2 {
-  font-size: 18px;
+  font: var(--type-heading);
+}
+
+/* A part of what is chosen, with a name of its own. */
+.group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s12);
+}
+
+.group + .group {
+  margin-top: var(--s12);
+}
+
+.group > h3 {
+  font: var(--type-title);
 }
 
 .tools {
@@ -86,7 +107,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   border: 1px solid var(--hair);
-  border-radius: 14px;
+  border-radius: var(--r3);
   background: var(--tray);
 }
 
@@ -98,8 +119,8 @@
 .row {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
-  padding: 12px 16px;
+  gap: var(--s8);
+  padding: var(--s12) var(--s16);
   outline-offset: -2px;
   --control-max: 360px;
 }
@@ -123,14 +144,14 @@
 
 /* The one that was looked for. */
 .marked {
-  border-radius: 14px;
+  border-radius: var(--r3);
   box-shadow: inset 0 0 0 2px var(--pick);
 }
 
 .part {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
+  gap: var(--s8);
   justify-items: start;
 }
 
@@ -150,17 +171,13 @@
   width: 100%;
   height: 260px;
   margin: 0;
-  padding: 10px 12px;
+  padding: var(--s8) var(--s12);
   overflow: auto;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r2);
   background: var(--field);
   cursor: text;
-  font:
-    12px / 1.5 "Geist Mono",
-    Consolas,
-    ui-monospace,
-    monospace;
+  font: var(--type-mono);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
@@ -176,7 +193,7 @@
 .typed,
 .lines {
   display: grid;
-  gap: 6px;
+  gap: var(--s8);
   width: 100%;
   min-width: 0;
 }
@@ -192,16 +209,16 @@
 
 .lines > ul {
   display: grid;
-  gap: 4px;
+  gap: var(--s4);
 }
 
 .lines li {
   display: flex;
   align-items: center;
-  min-height: 34px;
-  padding: 0 2px 0 10px;
+  min-height: var(--target);
+  padding: 0 var(--s4) 0 var(--s8);
   border: 1px solid var(--hair);
-  border-radius: 9px;
+  border-radius: var(--r2);
   background: var(--bar);
 }
 
@@ -213,34 +230,34 @@
 
 .lines > form {
   display: flex;
-  gap: 8px;
+  gap: var(--s8);
   max-width: 420px;
 }
 
 .found {
   display: grid;
-  gap: 8px;
+  gap: var(--s8);
 }
 
 .found button {
   display: grid;
-  gap: 3px;
+  gap: var(--s4);
   width: 100%;
-  padding: 10px 14px;
+  padding: var(--s8) var(--s16);
   border: 1px solid var(--hair);
-  border-radius: 12px;
+  border-radius: var(--r3);
   background: var(--tray);
   text-align: left;
 }
 
 .found button:hover {
-  border-color: var(--line-up);
+  border-color: var(--edge);
 }
 
 .found button > span {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 10px;
+  gap: 0 var(--s8);
   align-items: baseline;
 }
 

@@ -444,7 +444,7 @@ const madeGroup = (page, onto) => async (p) => {
   await p.mouse.up();
   await p.getByRole("region", { name: "Group buttons" }).waitFor();
 };
-const none = { widgets: [], themes: [], screens: [], commands: [], units: {}, scripts: false };
+const none = { widgets: [], pieces: [], themes: [], screens: [], commands: [], units: {}, scripts: false };
 
 /** Two pages, and nothing on the first that leads to the other. */
 const pages = [
@@ -958,7 +958,7 @@ export const states = [
       await onRail("rail")(p);
       await button(p, "Add to the rail").click();
       await item(p, "A widget…").click();
-      await p.getByRole("dialog").getByText("Processor").first().waitFor();
+      await p.getByRole("dialog").locator(".host").first().waitFor();
       await p.waitForTimeout(1500);
     },
   },

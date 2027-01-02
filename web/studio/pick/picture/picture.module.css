@@ -1,7 +1,7 @@
 .both {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  gap: 20px;
+  gap: var(--s24);
   align-items: start;
 }
 
@@ -14,7 +14,7 @@
 .from,
 .beside {
   display: grid;
-  gap: 12px;
+  gap: var(--s12);
   align-content: start;
   min-width: 0;
 }
@@ -26,28 +26,28 @@
 [data-over] > .from {
   outline: 2px dashed var(--pick);
   outline-offset: 6px;
-  border-radius: 8px;
+  border-radius: var(--r2);
 }
 
 .tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
   grid-auto-rows: max-content;
-  gap: 8px;
+  gap: var(--s8);
   max-height: min(400px, 48vh);
-  padding: 2px;
+  padding: var(--s4);
   overflow: auto;
   scrollbar-width: thin;
 }
 
 .tiles > button {
   display: grid;
-  gap: 4px;
+  gap: var(--s4);
   min-width: 0;
-  padding: 0 0 5px;
+  padding: 0 0 var(--s4);
   overflow: hidden;
   border: 1px solid var(--hair);
-  border-radius: 9px;
+  border-radius: var(--r2);
   background: var(--tray);
 }
 
@@ -57,11 +57,12 @@
 }
 
 .tiles > button:hover {
-  border-color: var(--line-up);
+  border-color: var(--edge);
 }
 
 .tiles > button[aria-checked="true"] {
   border-color: var(--pick);
+  background: var(--selected);
   box-shadow: 0 0 0 1px var(--pick);
 }
 
@@ -79,7 +80,7 @@
 .tiles > button > .lines {
   --fit: contain;
   --round: 16%;
-  background: var(--line-up);
+  background: var(--edge);
 }
 
 .tiles img {
@@ -92,7 +93,7 @@
 }
 
 .tiles small {
-  padding: 0 7px;
+  padding: 0 var(--s8);
   overflow: hidden;
   color: var(--dim);
   text-overflow: ellipsis;
@@ -102,16 +103,16 @@
 .drop {
   display: grid;
   justify-items: center;
-  gap: 10px;
-  padding: 34px 20px;
-  border: 1px dashed var(--line-up);
-  border-radius: 12px;
+  gap: var(--s8);
+  padding: var(--s32) var(--s24);
+  border: 1px dashed var(--edge);
+  border-radius: var(--r3);
   text-align: center;
 }
 
 .lies {
   display: grid;
-  gap: 6px;
+  gap: var(--s8);
   justify-self: center;
   width: 100%;
 }
@@ -120,7 +121,7 @@
   position: relative;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r2);
 }
 
 .lies > small {
@@ -160,6 +161,6 @@
   flex: none;
   width: 30px;
   height: 20px;
-  border-radius: 4px;
+  border-radius: var(--r1);
   object-fit: cover;
 }

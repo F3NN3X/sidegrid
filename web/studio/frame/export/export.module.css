@@ -13,10 +13,6 @@
   gap: var(--s8);
 }
 
-.list > h3 {
-  font-size: 13px;
-}
-
 .list > ul {
   display: grid;
   gap: var(--s8);

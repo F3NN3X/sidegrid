@@ -1,20 +1,20 @@
 .middle {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--s12);
   min-height: 100%;
 }
 
 .notes {
   display: grid;
-  gap: 8px;
+  gap: var(--s8);
 }
 
 .broken,
 .values,
 .places {
   display: grid;
-  gap: 8px;
+  gap: var(--s8);
   width: 100%;
 }
 
@@ -24,7 +24,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 4px 12px;
+  gap: var(--s4) var(--s12);
 }
 
 .broken > li > span,
@@ -62,53 +62,61 @@
 
 .places > li {
   display: grid;
-  gap: 6px;
+  gap: var(--s8);
 }
 
 /* As high for every size, so nothing under it moves when another is chosen. */
 .stand {
   display: grid;
   place-items: center;
-  height: 260px;
+  height: var(--high);
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r2);
   background: var(--desk);
+  --high: 260px;
+}
+
+/* In a low window there is room for the buttons under it. */
+@media (max-height: 640px) {
+  .stand {
+    --high: 180px;
+  }
 }
 
 /* As large as it is, or as there is room for. */
 .stand > div {
-  width: min(100%, var(--own), 260px * var(--shape));
+  width: min(100%, var(--own), var(--high) * var(--shape));
 }
 
 .sizes {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
+  gap: var(--s8);
 }
 
 .pages {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 12px;
+  gap: var(--s12);
 }
 
 .pages button {
   display: grid;
   align-content: end;
-  gap: 4px;
+  gap: var(--s4);
   width: 100%;
   height: 100%;
-  padding: 6px;
+  padding: var(--s8);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r2);
   background: var(--key);
   text-align: left;
 }
 
 .pages button:enabled:hover {
-  border-color: var(--line-up);
+  border-color: var(--edge);
   background: var(--key-up);
 }
 
@@ -125,6 +133,5 @@
   place-items: center;
   min-height: 44px;
   color: var(--dim);
-  font-size: 22px;
-  font-style: normal;
+  font: var(--type-heading);
 }

@@ -14,8 +14,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
-  margin-bottom: 16px;
+  gap: var(--s8) var(--s12);
+  margin-bottom: var(--s16);
 }
 
 .search {
@@ -26,14 +26,14 @@
 
 .search > svg {
   position: absolute;
-  top: 8px;
-  left: 10px;
+  top: var(--s8);
+  left: var(--s8);
   color: var(--dim);
   pointer-events: none;
 }
 
 .search > input {
-  padding-left: 34px;
+  padding-left: var(--s32);
 }
 
 .count {

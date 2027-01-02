@@ -3,25 +3,24 @@
   inset: 0;
   z-index: 10;
   display: grid;
-  place-content: center;
+  place-content: safe center;
   overflow: auto;
-  padding: 24px;
+  padding: var(--s24);
   background: var(--desk);
 }
 
 .card {
   display: grid;
-  gap: 14px;
-  width: min(440px, 100vw - 48px);
-  padding: 28px;
+  gap: var(--s16);
+  width: min(448px, 100vw - 48px);
+  padding: var(--s24);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--r3);
   background: var(--tray);
 }
 
 .card h1 {
-  font-size: 18px;
-  line-height: 1.45;
+  font: var(--type-heading);
 }
 
 .card p {
@@ -29,15 +28,13 @@
 }
 
 .code {
-  padding: 14px;
-  border-radius: 10px;
+  padding: var(--s12);
+  border-radius: var(--r2);
   background: var(--field);
-  font:
-    600 34px / 1.2 "Geist Mono",
-    monospace;
-  letter-spacing: 0.22em;
+  font: var(--type-code);
+  letter-spacing: 0.16em;
   text-align: center;
-  text-indent: 0.22em;
+  text-indent: 0.16em;
   user-select: text;
 }
 

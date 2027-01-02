@@ -1,15 +1,15 @@
 .news {
   display: grid;
-  gap: 8px;
-  padding: 8px 14px;
+  gap: var(--s8);
+  padding: var(--s8) var(--s16);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r2);
 }
 
 .now {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 16px;
+  gap: var(--s8) var(--s16);
   align-items: center;
   justify-content: space-between;
 }
@@ -27,9 +27,9 @@
 
 .news ul {
   display: grid;
-  gap: 4px;
+  gap: var(--s4);
   max-height: 200px;
-  margin: 8px 0 0;
+  margin: var(--s8) 0 0;
   padding: 0;
   overflow: auto;
   overflow-wrap: anywhere;

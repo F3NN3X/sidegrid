@@ -1,25 +1,25 @@
 .pop {
   width: 340px;
-  padding: 10px;
+  padding: var(--s8);
 }
 
 .list {
   max-height: min(380px, 50vh);
-  margin-top: 6px;
+  margin-top: var(--s8);
   overflow: auto;
   scrollbar-width: thin;
 }
 
 .of {
-  padding: 10px 8px 4px;
+  padding: var(--s8) var(--s8) var(--s4);
   color: var(--dim);
   font-size: 12px;
 }
 
 .list > div {
   display: grid;
-  padding: 7px 8px;
-  border-radius: 7px;
+  padding: var(--s8);
+  border-radius: var(--r2);
   overflow-wrap: anywhere;
 }
 
@@ -44,6 +44,6 @@
 }
 
 .none {
-  padding: 8px 8px 2px;
+  padding: var(--s8) var(--s8) var(--s4);
   color: var(--dim);
 }

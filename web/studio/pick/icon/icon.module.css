@@ -1,7 +1,7 @@
 .choice {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--s8);
   width: 100%;
   min-width: 0;
 }
@@ -9,7 +9,7 @@
 .sign {
   flex: none;
   min-width: 18px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   text-align: center;
 }
@@ -39,18 +39,18 @@
 
 .pop {
   width: 364px;
-  padding: 10px;
+  padding: var(--s8);
 }
 
 .box {
   display: grid;
-  gap: 8px;
+  gap: var(--s8);
 }
 
 .head {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s8);
 }
 
 .grid {
@@ -70,7 +70,7 @@
   place-items: center;
   width: calc(100% / 8);
   height: 42px;
-  border-radius: 8px;
+  border-radius: var(--r2);
 }
 
 .grid > div > div[data-at] {
@@ -92,13 +92,13 @@
 /* Lines can be black or white, and are seen on this. */
 .grid img {
   box-sizing: content-box;
-  padding: 3px;
-  border-radius: 5px;
-  background: var(--line-up);
+  padding: var(--s4);
+  border-radius: var(--r1);
+  background: var(--edge);
 }
 
 .none {
-  padding: 12px 4px;
+  padding: var(--s12) var(--s4);
   color: var(--dim);
 }
 

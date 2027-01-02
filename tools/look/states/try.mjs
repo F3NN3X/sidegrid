@@ -99,8 +99,8 @@ export const states = [
   }),
   state("sizes", {
     async open(p) {
-      await p.keyboard.press("Escape");
-      await button(p, SIZE).click();
+      // A small window has one button for both menus.
+      await p.getByRole("button", { name: /^Preview (another|other data or another) size$/ }).click();
       await p.getByRole("menuitemradio", { name: /^16:9/ }).waitFor();
       await p.waitForTimeout(300);
     },

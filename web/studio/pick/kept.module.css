@@ -3,7 +3,7 @@
   flex: 1;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 8px;
+  gap: var(--s8);
   min-width: 0;
 }
 

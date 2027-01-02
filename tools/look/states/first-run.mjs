@@ -1,9 +1,5 @@
-import { button, LONG, stream, text } from "../made-up.mjs";
+import { button, LONG, monitors, stream, text } from "../made-up.mjs";
 
-const monitors = [
-  { title: "Example 27", width: 2560, height: 1440, path: "made-up-1", main: true, shared: false },
-  { title: "Example bar", width: 1920, height: 550, path: "made-up-2", main: false, shared: false },
-];
 /** Windows says of neither where it is, so no window can be on them. */
 const unnamed = { monitors: monitors.map((one) => ({ ...one, path: "" })) };
 /** The bar's display is a window there. */

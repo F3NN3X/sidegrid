@@ -1,6 +1,6 @@
 .groups {
   display: grid;
-  gap: 10px;
+  gap: var(--s8);
 }
 
 .groups h3 {
@@ -11,17 +11,17 @@
 .parts {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-  gap: 10px;
+  gap: var(--s8);
 }
 
 .parts > button {
   display: grid;
   align-content: start;
-  gap: 2px;
+  gap: var(--s4);
   min-width: 0;
-  padding: 8px 8px 10px;
+  padding: var(--s8);
   border: 1px solid var(--hair);
-  border-radius: 10px;
+  border-radius: var(--r2);
   background: var(--bar);
   text-align: left;
 }
@@ -31,8 +31,8 @@
 }
 
 .parts > button > :first-child {
-  margin-bottom: 6px;
-  border-radius: 6px;
+  margin-bottom: var(--s8);
+  border-radius: var(--r2);
 }
 
 .none {

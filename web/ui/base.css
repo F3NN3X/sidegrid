@@ -169,6 +169,8 @@ summary {
     forced-color-adjust: none;
     /* biome-ignore lint/complexity/noImportantStyles: over what each part gives it otherwise. */
     background: Highlight !important;
+    /* What a part of it lies on, such as an icon. */
+    --key-up: Highlight;
     /* Not by its colour alone. */
     box-shadow: inset 0 0 0 1px HighlightText;
   }

@@ -2,7 +2,7 @@
 .fields {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: var(--s16);
   width: 100%;
   min-width: 0;
 }
@@ -12,13 +12,13 @@
 }
 
 .fields {
-  gap: 12px;
+  gap: var(--s12);
 }
 
 .place {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
-  gap: 12px 20px;
+  gap: var(--s12) var(--s24);
 }
 
 .space {
@@ -32,11 +32,11 @@
 }
 
 .sub {
-  margin: 4px 0 -4px;
+  margin-top: var(--s4);
 }
 
 .screens {
-  padding: 14px 8px 4px;
+  padding: var(--s12) var(--s8) var(--s4);
 }
 
 .dim,
@@ -49,13 +49,13 @@
   flex-wrap: wrap;
   align-items: start;
   justify-content: space-between;
-  gap: 10px 20px;
+  gap: var(--s8) var(--s24);
 }
 
 .head > div:first-child {
   display: grid;
   flex: 1 1 260px;
-  gap: 4px;
+  gap: var(--s4);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -64,37 +64,35 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 12px;
+  gap: var(--s8) var(--s12);
 }
 
 .on {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 10px;
-  min-height: 32px;
+  gap: var(--s8);
+  min-height: var(--target);
 }
 
 /* It stays while what is under it is changed: that is what it is for. */
 .preview {
   position: sticky;
   z-index: 2;
-  top: 0;
+  /* As high as the space over it once it stays: nothing is seen going by there. */
+  top: calc(-1 * var(--s24));
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-  margin-top: 8px;
-  padding: 10px 0;
+  gap: var(--s8);
+  margin-top: calc(-1 * var(--s8));
+  padding: var(--s24) 0 var(--s8);
   background: var(--desk);
-  /* As high as the space over it once it stays: nothing is seen going by there. */
-  box-shadow: 0 -24px 0 var(--desk);
 }
 
 /* In a low window it would leave no room for what is changed. "Show it" goes back to it. */
 @media (max-height: 760px) {
   .preview {
     position: static;
-    box-shadow: none;
   }
 }
 
@@ -102,8 +100,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  min-height: 32px;
+  gap: var(--s8);
+  min-height: var(--target);
 }
 
 .which {
@@ -116,7 +114,7 @@
   height: min(var(--high), 300px, 36vh);
   overflow: clip;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r3);
   background: var(--desk);
 }
 
@@ -148,10 +146,10 @@
 .part {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-  padding: 16px;
+  gap: var(--s12);
+  padding: var(--s16);
   border: 1px solid var(--hair);
-  border-radius: 12px;
+  border-radius: var(--r3);
   background: var(--tray);
 }
 
@@ -160,13 +158,13 @@
 .alerts {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
+  gap: var(--s8);
 }
 
 .rule {
   min-width: 0;
   border: 1px solid var(--hair);
-  border-radius: 10px;
+  border-radius: var(--r2);
   background: var(--bar);
 }
 
@@ -178,8 +176,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 10px;
-  padding: 6px 12px 6px 14px;
+  gap: var(--s4) var(--s8);
+  padding: var(--s8) var(--s12) var(--s8) var(--s16);
 }
 
 .number {
@@ -191,11 +189,11 @@
 .words {
   display: grid;
   flex: 1 1 220px;
-  gap: 3px;
+  gap: var(--s4);
   min-width: 0;
-  padding: 6px 8px;
+  padding: var(--s8);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r2);
   background: none;
   color: var(--dim);
   cursor: default;
@@ -218,13 +216,13 @@
 .words > small {
   display: flex;
   align-items: baseline;
-  gap: 7px;
+  gap: var(--s8);
 }
 
 .ready > li > span {
   display: grid;
   flex: 1;
-  gap: 2px;
+  gap: var(--s4);
   min-width: 0;
 }
 
@@ -236,15 +234,15 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 10px;
+  gap: var(--s8);
   margin-left: auto;
 }
 
 .inside {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-  padding: 14px;
+  gap: var(--s12);
+  padding: var(--s12);
   border-top: 1px solid var(--hair);
 }
 
@@ -253,7 +251,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--s8);
 }
 
 .new > small,
@@ -269,26 +267,26 @@
 .ready > li {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--s12);
   min-width: 0;
-  padding: 8px 12px;
+  padding: var(--s8) var(--s12);
   border: 1px solid var(--hair);
-  border-radius: 10px;
+  border-radius: var(--r2);
 }
 
 .alerts {
-  gap: 2px;
+  gap: var(--s4);
 }
 
 .alerts button {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--s8);
   width: 100%;
-  min-height: 32px;
-  padding: 6px 8px;
+  min-height: var(--target);
+  padding: var(--s8);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r2);
   background: none;
   cursor: default;
   overflow-wrap: anywhere;
@@ -303,14 +301,14 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
   align-items: start;
-  gap: 14px 20px;
+  gap: var(--s12) var(--s24);
 }
 
 .tree {
   display: flex;
   max-height: 360px;
-  padding: 6px;
+  padding: var(--s8);
   border: 1px solid var(--hair);
-  border-radius: 8px;
+  border-radius: var(--r2);
   background: var(--tray);
 }

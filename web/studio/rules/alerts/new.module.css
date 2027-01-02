@@ -10,7 +10,7 @@
 .tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 8px;
+  gap: var(--s8);
 }
 
 .first > span {
@@ -27,14 +27,14 @@
 .new {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-  border-radius: 12px;
+  gap: var(--s12);
+  border-radius: var(--r3);
 }
 
 .first,
 .tiles button {
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r3);
   background: var(--tray);
 }
 
@@ -42,8 +42,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 14px;
-  padding: 14px 16px;
+  gap: var(--s8) var(--s12);
+  padding: var(--s12) var(--s16);
 }
 
 .tiles > li {
@@ -53,14 +53,14 @@
 .tiles button {
   display: grid;
   align-content: center;
-  gap: 2px;
+  gap: var(--s4);
   min-height: 58px;
-  padding: 10px 14px;
+  padding: var(--s8) var(--s16);
   text-align: left;
 }
 
 .tiles button:hover {
-  border-color: var(--line-up);
+  border-color: var(--edge);
   background: var(--key-up);
 }
 

@@ -1,6 +1,6 @@
 .action {
   display: grid;
-  gap: 6px;
+  gap: var(--s8);
   width: 100%;
   min-width: 0;
 }
@@ -12,6 +12,6 @@
 
 .other {
   display: grid;
-  gap: 6px;
+  gap: var(--s8);
   min-width: 0;
 }

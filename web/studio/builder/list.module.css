@@ -17,15 +17,15 @@
   position: fixed;
   z-index: 8;
   border-radius: var(--r1);
-  background: #6ea8ff;
+  background: #83b5ff;
   box-shadow: 0 0 0 1px var(--keyline-dark);
   pointer-events: none;
 }
 
 .into {
-  background: color-mix(in srgb, #6ea8ff 28%, transparent);
+  background: color-mix(in srgb, #83b5ff 28%, transparent);
   box-shadow:
-    0 0 0 2px #6ea8ff,
+    0 0 0 2px #83b5ff,
     0 0 0 3px var(--keyline-dark);
 }
 
