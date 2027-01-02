@@ -30,7 +30,7 @@ Choose it, and look on the right.
 - **Opens automatically** is there for a widget that shows more when something happens, such as a drive that gets too hot. Each has a switch for this card only.
 - **Tap, hold and swipe** sets what touching the whole card does. With a swipe action of its own, swiping on the card won't change pages.
 - **Card appearance** has its colours, transparency and content size, for this card only. **Background picture** is in [Backgrounds and pictures](backgrounds.md#behind-one-card).
-- **Shape and style** overrides the theme's graphs, smooth movement, bars, corners, padding, border, blur and glow for this card. Select **Theme default** to reset an option. Themes with custom frames or corners control those details.
+- **Shape and style** overrides the theme's graphs, smooth movement, graph glow, rings, bars, corners, padding, border, blur and glow for this card. Select **Theme default** to reset an option. Themes with custom frames or corners control those details.
 - **Content** turns off parts of the widget, such as its icon, and sets how long lists are shown. Some widgets also have an **Arrangement** to choose.
 - **Value units, limits and names** says when a value counts as too high, and what it is called here.
 

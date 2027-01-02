@@ -24,6 +24,12 @@
       "maximum": 2,
       "description": "How thick bars are against the usual: 0.5 is half as thick."
     },
+    "ringThick": {
+      "type": "number",
+      "minimum": 0.3,
+      "maximum": 2,
+      "description": "How thick rings are against the usual: 0.5 is half as thick. Several inside each other get only as thick as leaves room in the middle. It does nothing to a gauge that the theme draws itself."
+    },
     "corners": {
       "anyOf": [{ "type": "number", "minimum": 0, "maximum": 60 }, { "const": "pill" }],
       "description": "How round its corners are, in px, or pill for as round as they can be. It does nothing in a theme that draws the corners itself: one with cut corners, corner pieces or a frame."
@@ -49,6 +55,10 @@
     "glow": {
       "$ref": "sound-glow.schema.json",
       "description": "Light round the card, in its accent."
+    },
+    "graphGlow": {
+      "$ref": "sound-glow.schema.json",
+      "description": "Light round the lines of its graphs, each in its own colour. Columns, dots and segments have none."
     },
     "numberGlow": {
       "$ref": "sound-glow.schema.json",

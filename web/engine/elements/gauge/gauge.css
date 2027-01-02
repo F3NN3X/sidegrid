@@ -21,6 +21,11 @@
   fill: none;
   stroke-width: 7;
 }
+/* It gets thicker inwards. */
+.gauge > svg > circle {
+  r: calc((48.5 - 3.5 * var(--ring, 1)) * 1px);
+  stroke-width: calc(7px * var(--ring, 1));
+}
 .gauge .track {
   stroke: var(--own-track);
 }

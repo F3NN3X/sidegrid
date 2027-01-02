@@ -4894,6 +4894,14 @@ pub struct CardLook {
         skip_serializing_if = "::std::option::Option::is_none"
     )]
     pub graph: ::std::option::Option<CardLookGraph>,
+    ///Light round the lines of its graphs, each in its own colour. Columns, dots and segments have none.
+    #[serde(
+        rename = "graphGlow",
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub graph_glow: ::std::option::Option<SoundGlow>,
     ///Light round its numbers and other large text, such as the time on a clock, in its accent, or in the colour of an alarm. It is weaker where the number could not be read on it.
     #[serde(
         rename = "numberGlow",
@@ -4909,6 +4917,14 @@ pub struct CardLook {
         skip_serializing_if = "::std::option::Option::is_none"
     )]
     pub pad: ::std::option::Option<f64>,
+    ///How thick rings are against the usual: 0.5 is half as thick. Several inside each other get only as thick as leaves room in the middle. It does nothing to a gauge that the theme draws itself.
+    #[serde(
+        rename = "ringThick",
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub ring_thick: ::std::option::Option<f64>,
     ///Whether this card moves smoothly. Gauges, bars and rings whose value comes about every second, or every few seconds, then move evenly. The lines of graphs are curves. A graph over time shows the middle of the readings about each place, or the one that stands out, and slides on between two of them where the display lets things move. One in steps keeps those and slides. It does nothing to a graph over time that is drawn by hand or made of columns. What a card chooses counts for more than the display and the theme, and true also moves it when animation effects are off in Windows.
     #[serde(
         default,
@@ -12764,6 +12780,12 @@ pub struct ElementStyles {
         deserialize_with = "::json_serde::deserialize_some",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
+    pub rings: ::std::option::Option<RingsStyle>,
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
     pub spectrum: ::std::option::Option<SpectrumStyle>,
     #[serde(
         default,
@@ -17409,6 +17431,13 @@ pub struct Image {
         skip_serializing_if = "::std::option::Option::is_none"
     )]
     pub tint: ::std::option::Option<ValueName>,
+    ///It is loaded only shortly before it can be seen, and not while its card is covered or the display is dark. For long lists that scroll. Its place is as large before as after.
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub waits: ::std::option::Option<bool>,
     ///With letters: all of the name instead of its first letters.
     #[serde(
         default,
@@ -34351,6 +34380,27 @@ for RingsState {
         Self::Object(value)
     }
 }
+///Rings inside each other, and every gauge that the theme has no drawing for.
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Default,
+    PartialEq,
+    PartialOrd
+)]
+#[serde(deny_unknown_fields)]
+pub struct RingsStyle {
+    ///How thick a ring is against the usual: 0.5 is half as thick. Several inside each other get only as thick as leaves room in the middle.
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub thick: ::std::option::Option<f64>,
+}
 ///`RingsWhenItem`
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq, PartialOrd)]
 #[serde(untagged)]
@@ -50516,6 +50566,13 @@ pub struct TrendStyle {
         skip_serializing_if = "::std::option::Option::is_none"
     )]
     pub fill: ::std::option::Option<f64>,
+    ///Light round each line, in its own colour. none when left out. Columns, dots and segments have none.
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub glow: ::std::option::Option<SoundGlow>,
     ///Three thin lines behind it.
     #[serde(
         default,

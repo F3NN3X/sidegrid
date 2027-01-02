@@ -35,6 +35,10 @@
       "type": "boolean",
       "description": "As wide as its place, and as high as its ratio makes it, instead of as high as there is room. For covers in a list that scrolls."
     },
+    "waits": {
+      "type": "boolean",
+      "description": "It is loaded only shortly before it can be seen, and not while its card is covered or the display is dark. For long lists that scroll. Its place is as large before as after."
+    },
     "style": {
       "type": "string",
       "enum": [
