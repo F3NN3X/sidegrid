@@ -32,6 +32,8 @@
   /* Under the head, which stays. */
   scroll-margin-top: 56px;
   display: grid;
+  /* What has one long line doesn't make the pane wider. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s12);
   padding: var(--s16);
 }

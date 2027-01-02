@@ -35,6 +35,8 @@ import { useView } from "./view.ts";
 /** So much one turn of the wheel zooms at most. */
 const TURN = 60;
 const NONE: ReadonlySet<string> = new Set();
+/** A card that is less far from the top of the screen has its label over that, in px. */
+const OVER_TOP = 32;
 /** What the picker leaves free beside it. */
 const RIM = 12;
 /** What both bars at the bottom need beside each other. With less, what to preview is one button and not two. */
@@ -100,13 +102,14 @@ export function Desk({ edit, looked, above, onDrawn }: Props) {
   const picker = usePicker(edit.around);
   const listSide = useSide(LIST);
   const [isListed, setListed] = useState(() => kept(LIST.name) === "open");
+  /** A press on the page closed the picker, and the page stays where it was pressed until it is fitted again. */
+  const [isHeld, setHeld] = useState(false);
   const list = (isOpen: boolean) => {
     setListed(isOpen);
     keep(LIST.name, isOpen ? "open" : "");
+    if (isOpen) setHeld(false);
     if (isOpen && picker.isOpen) picker.close();
   };
-  /** A press on the page closed the picker, and the page stays where it was pressed until it is fitted again. */
-  const [isHeld, setHeld] = useState(false);
   const hold = useCallback(() => setHeld(true), []);
   // The picker has its place while it is open, and until the press that closed it is over: the list isn't as wide.
   const hasList = isListed && !picker.isOpen && !isHeld && !shape;
@@ -124,7 +127,7 @@ export function Desk({ edit, looked, above, onDrawn }: Props) {
   const own = hasList ? listSide : (picker.isOpen || isHeld) && !shape ? picker.side : undefined;
   const wide = own ? own.width + RIM : 0;
   const [under, setUnder] = useState<HTMLElement | null>(null);
-  const { view, labels, room, beside, isFitted, zoom, step, move, see, ...inside } = useView(
+  const { view, labels, top, room, beside, isFitted, zoom, step, move, see, ...inside } = useView(
     { box, above, under, wide },
     { width, height },
   );
@@ -159,6 +162,9 @@ export function Desk({ edit, looked, above, onDrawn }: Props) {
   /** Where the pointer was last while it moves the view. */
   const [from, setFrom] = useState<{ x: number; y: number }>();
   const desk = useDeskApi(edit, frame);
+  /** The label of what is chosen lies where the name and the size of the screen are, and would cover a part of them. */
+  const isLabelled =
+    !shape && view && edit.picked.some((card) => (desk.boxes.get(card.id)?.top ?? Infinity) * view.k < OVER_TOP);
   useSpace(setSpace);
   const add = () => {
     flushSync(picker.open);
@@ -280,7 +286,7 @@ export function Desk({ edit, looked, above, onDrawn }: Props) {
       >
         {at && (
           <div ref={frame} className={`${edge.edge} ${styles.frame}`} style={at as CSSProperties}>
-            <p className={edge.plate}>
+            <p className={edge.plate} hidden={isLabelled}>
               <span>{isLayer ? `Pinned, over ${page.title}` : page.title}</span>
               <span>{shape ? size : `${size}, ${grid.columns} × ${grid.rows} cells`}</span>
             </p>
@@ -298,7 +304,9 @@ export function Desk({ edit, looked, above, onDrawn }: Props) {
           </div>
         )}
       </div>
-      {hasList && <CardList edit={edit} side={listSide} isBeside={beside > 0} onClose={() => list(false)} />}
+      {hasList && (
+        <CardList edit={edit} side={listSide} top={beside > 0 ? undefined : top} onClose={() => list(false)} />
+      )}
       {ground.menu}
       {picker.isOpen && !shape && (
         <PickerPanel
@@ -306,6 +314,7 @@ export function Desk({ edit, looked, above, onDrawn }: Props) {
           onLeave={hold}
           isBeside={picker.isPinned && beside > 0}
           hasMoved={!picker.isPinned && beside > 0}
+          top={beside > 0 ? undefined : top}
         />
       )}
       <div ref={setUnder} className={styles.foot}>

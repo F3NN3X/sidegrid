@@ -143,4 +143,13 @@ test("a page is made while the picker is open, and what is added next goes on it
   await studio.getByRole("button", { name: /^Clock, \d+ by \d+ cells$/ }).click();
   await expect(search).toBeHidden();
   await expect(contents).toBeVisible();
+
+  // The list that was closed opens at the first press after the canvas closed the picker.
+  await button("Page contents").click();
+  await expect(contents).toBeHidden();
+  await button("Add").click();
+  await studio.getByRole("button", { name: /^Clock, \d+ by \d+ cells$/ }).click();
+  await expect(search).toBeHidden();
+  await button("Page contents").click();
+  await expect(contents).toBeVisible();
 });

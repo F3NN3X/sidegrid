@@ -58,6 +58,8 @@ interface Props {
   isBeside: boolean;
   /** The screen lies beside it for as long as it is open. */
   hasMoved: boolean;
+  /** Where it begins when it lies over the screen: under the pages, and what is told of them, so one can go to another with it open. */
+  top?: number;
   /** The canvas is about to be pressed, and that closes it. */
   onLeave: () => void;
   /** A card came that somebody wants to see. */
@@ -99,7 +101,7 @@ function useLeave(
 }
 
 /** Widgets and values, to be put on the page: a press puts one where there is room, and it can be dragged to where it should be. */
-export function PickerPanel({ edit, desk, picker, isBeside, hasMoved, onLeave, onAdded }: Props) {
+export function PickerPanel({ edit, desk, picker, isBeside, hasMoved, top, onLeave, onAdded }: Props) {
   const now = useRef({ edit, desk });
   now.current = { edit, desk };
   const { side, isPinned, close, pin } = picker;
@@ -278,8 +280,7 @@ export function PickerPanel({ edit, desk, picker, isBeside, hasMoved, onLeave, o
         data-side
         aria-label={isLayer ? "Pin to every page" : "Add to the page"}
         className={isAway ? `${styles.panel} ${styles.away}` : styles.panel}
-        data-over-screen={(!isBeside && !hasMoved) || undefined}
-        style={{ width: side.width }}
+        style={{ width: side.width, top }}
       >
         <div className={styles.box}>
           <header>

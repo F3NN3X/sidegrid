@@ -52,7 +52,7 @@ export function Edge(props: { side: Side; at: "left" | "right"; label: string; h
   const { side, at, label, hasClose = false } = props;
   const { name, least, most, width, open, setWidth, setOpen } = side;
   /** While it is pulled: from where, and how wide the side really was. In a small window that is less than it would like. */
-  const pulled = useRef<{ x: number; from: number; width: number }>(undefined);
+  const pulled = useRef<{ x: number; from: number; width: number; hasMoved?: boolean }>(undefined);
   const button = useRef<HTMLButtonElement>(null);
   const [isPulled, setPulled] = useState(false);
   const within = (next: number) => Math.round(Math.min(most, Math.max(least, next)));
@@ -74,7 +74,9 @@ export function Edge(props: { side: Side; at: "left" | "right"; label: string; h
   };
   const move = (event: PointerEvent) => {
     if (!pulled.current) return;
-    const { x, from } = pulled.current;
+    const { x, from, hasMoved } = pulled.current;
+    if (!hasMoved && event.clientX === x) return;
+    pulled.current.hasMoved = true;
     const next = from + (event.clientX - x) * (at === "left" ? 1 : -1);
     const isOpen = next > least - FAR;
     setOpen(isOpen);
@@ -83,8 +85,9 @@ export function Edge(props: { side: Side; at: "left" | "right"; label: string; h
   };
   const up = () => {
     if (!pulled.current) return;
-    if (open) set(width);
-    else button.current?.focus();
+    // A press alone says nothing of how wide it should be.
+    if (open && pulled.current.hasMoved) set(width);
+    else if (!open) button.current?.focus();
     pulled.current = undefined;
     setPulled(false);
   };

@@ -8,11 +8,6 @@
   max-width: calc(100% - var(--in-left) - var(--in-right));
 }
 
-/* Without room beside the screen it lies over that, and under the pages: one can go to another with it open. */
-.panel[data-over-screen] {
-  top: calc(var(--rim) + 40px + var(--s8));
-}
-
 /* It isn't seen while something is dragged, and comes back as it was. What has the focus in it keeps that. */
 .away {
   opacity: 0;

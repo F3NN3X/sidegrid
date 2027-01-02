@@ -33,9 +33,12 @@ function widgetOf(card: Card, edit: Editing): string {
   return title ?? "Unavailable";
 }
 
-/** Every card of the page, the hidden ones too. One can be chosen, several too, locked and hidden. */
-export function CardList(props: { edit: Editing; side: Side; isBeside: boolean; onClose: () => void }) {
-  const { edit, side, isBeside, onClose } = props;
+/**
+ * Every card of the page, the hidden ones too. One can be chosen, several too, locked and hidden. `top`: where it begins when it has no
+ * room beside the screen, under the pages.
+ */
+export function CardList(props: { edit: Editing; side: Side; top?: number; onClose: () => void }) {
+  const { edit, side, top, onClose } = props;
   const { isLayer, page, picked, pick, choose, show } = edit;
   const { open, menu } = useCardMenu(edit);
   const list = useRef<HTMLUListElement>(null);
@@ -78,8 +81,7 @@ export function CardList(props: { edit: Editing; side: Side; isBeside: boolean; 
       data-part-of-window
       aria-label={isLayer ? "Pinned" : "On the page"}
       className={styles.panel}
-      data-over-screen={!isBeside || undefined}
-      style={{ width: side.width }}
+      style={{ width: side.width, top }}
     >
       <div className={styles.box}>
         <header>

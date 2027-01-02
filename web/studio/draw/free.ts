@@ -11,13 +11,21 @@ export interface Free {
   bottom: number;
 }
 
-/** What a fitted screen keeps from the bars, and what its name and size over it take. */
-const [APART, NAME] = [8, 28];
+/** What a fitted screen keeps from the bars, what its name and size over it take, and the line round it. */
+const [APART, NAME, LINE] = [8, 28, 1];
 /** So small a fitted screen can be: what is larger than the canvas by more isn't a display. */
 const LEAST = 0.02;
 
 /** How far a message keeps from the bars under it. */
 const OVER = 8;
+const SIDES = ["left", "right", "low"] as const;
+
+/** Only when it is another: all of the page is styled again for it, and while the window gets another size it mostly stays. */
+function tell(side: (typeof SIDES)[number], px: number) {
+  const { style } = document.documentElement;
+  const [name, next] = [`--canvas-${side}`, `${px}px`];
+  if (style.getPropertyValue(name) !== next) style.setProperty(name, next);
+}
 
 /**
  * Measures it, now and each time something is another. `above` is what lies over the canvas at the top, and `under` at the bottom: that one
@@ -53,22 +61,24 @@ export function useFree(
   useLayoutEffect(() => {
     if (!free || !box.current) return;
     // A message stands in the middle of it, over the bars (messages.module.css).
-    const { style } = document.documentElement;
     const { left, top } = box.current.getBoundingClientRect();
-    style.setProperty("--canvas-left", `${left + free.left}px`);
-    style.setProperty("--canvas-right", `${innerWidth - left - free.right}px`);
-    style.setProperty("--canvas-low", `${innerHeight - top - free.bottom + OVER}px`);
-    return () => {
-      for (const side of ["left", "right", "low"]) style.removeProperty(`--canvas-${side}`);
-    };
+    tell("left", left + free.left);
+    tell("right", innerWidth - left - free.right);
+    tell("low", innerHeight - top - free.bottom + OVER);
   }, [free, box]);
+  useLayoutEffect(
+    () => () => {
+      for (const side of SIDES) document.documentElement.style.removeProperty(`--canvas-${side}`);
+    },
+    [],
+  );
   return free;
 }
 
 /** As large as there is room for, in the middle of that, with its name over it. `beside`: what something at the left takes of it. */
 export function fitted(free: Free, { width, height }: Size, beside = 0): { k: number } & Pick<Box, "left" | "top"> {
-  const [left, top] = [free.left + beside, free.top + APART + NAME];
-  const [across, down] = [free.right - left, free.bottom - APART - top];
+  const [left, top] = [free.left + beside + LINE, free.top + APART + NAME];
+  const [across, down] = [free.right - LINE - left, free.bottom - APART - top];
   const k = Math.max(LEAST, Math.min(1, across / width, down / height));
   return { k, left: left + (across - width * k) / 2, top: top + (down - height * k) / 2 };
 }

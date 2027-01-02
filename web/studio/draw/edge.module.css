@@ -19,6 +19,10 @@
   pointer-events: none;
 }
 
+.plate[hidden] {
+  display: none;
+}
+
 .plate > span:first-child {
   overflow: hidden;
   text-overflow: ellipsis;

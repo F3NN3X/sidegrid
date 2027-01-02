@@ -8,11 +8,6 @@
   max-width: calc(100% - var(--in-left) - var(--in-right));
 }
 
-/* Without room beside the screen it lies over that, and under the pages. */
-.panel[data-over-screen] {
-  top: calc(var(--rim) + 40px + var(--s8));
-}
-
 .box {
   display: flex;
   flex-direction: column;

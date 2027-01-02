@@ -107,6 +107,8 @@ export function useView({ box, above, under, wide }: Round, { width, height }: S
   return {
     view: now,
     labels: now && labelsIn(now, free, beside),
+    /** Where it is free under the bar at the top. */
+    top: free && free.top + APART,
     /** How wide it is between the bars. */
     room: free && free.right - free.left,
     beside,
