@@ -53,8 +53,8 @@ test("only what makes room is dropped, and never a graph for a long name", async
 test("text in a tile keeps off its edge", async ({ page }) => {
   for (const [widget, size] of [
     ["glance", "280x72"],
-    ["uptime", "240x80"],
-    ["on-air", "360x210"],
+    ["uptime", "280x72"],
+    ["on-air", "240x80"],
   ]) {
     const query = `widget=sidegrid/${widget}&sizes=${size}&theme=sidegrid/brutal&samples=usual`;
     await drawn(page, `${widget}-tiles`, query);
@@ -70,6 +70,12 @@ test("text in a tile keeps off its edge", async ({ page }) => {
     expect(free.length, widget).toBeGreaterThan(0);
     expect(Math.min(...free), widget).toBeGreaterThan(3);
   }
+  // A graph may reach there, and makes no text smaller.
+  const { presets } = JSON.parse(readFileSync("builtin/widgets/strip/widget.json", "utf8"));
+  const settings = encodeURIComponent(JSON.stringify(presets.find(({ id }) => id === "menu").settings));
+  await drawn(page, "strip-tiles", `widget=sidegrid/strip&sizes=360x210&samples=usual&settings=${settings}`);
+  const label = page.locator(".host [data-part=tile] .text").first();
+  expect(await label.evaluate((node) => Number.parseFloat(getComputedStyle(node).fontSize))).toBeGreaterThan(13);
 });
 
 test("a bar leaves out whole items for want of room, and a wider one never shows fewer", async ({ page }) => {

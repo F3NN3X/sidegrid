@@ -196,6 +196,7 @@ export const lacksIn = ({ boxes }: Parts, isOpen: boolean): Lack[] =>
 
 /** A small tile has less room to give away: no more than this part of its side stays free at each edge, as on a small card (theme/look.ts). */
 const LEAST_PAD = 0.12;
+const WRITTEN = ".text, .number";
 /**
  * By how many px what is in each tile comes too near to its edge, on the side where that is the most. What a box has in its own padding
  * doesn't stick out of it, so `lacksIn` only sees what comes after that.
@@ -212,8 +213,10 @@ export const intoPads = ({ tiles }: Parts) =>
     return Math.max(
       0,
       ...[...tile.children].flatMap((one) => {
+        // A graph or an icon may reach there: only what is read has to keep off.
+        if (!one.matches(WRITTEN) && !one.querySelector(WRITTEN)) return [];
         const { top, right, bottom, left, width, height } = one.getBoundingClientRect();
-        if (width === 0 || height === 0 || one.matches(".backdrop")) return [];
+        if (width === 0 || height === 0) return [];
         return [
           near(paddingTop, box.height, top - box.top),
           near(paddingRight, box.width, box.right - right),
