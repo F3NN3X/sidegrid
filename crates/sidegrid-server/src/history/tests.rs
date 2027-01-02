@@ -191,6 +191,27 @@ fn older_readings_go_only_before_the_first_own_one() {
     let _ = fs::remove_dir_all(&root);
 }
 
+/// The five minutes that a value began in are written as one step soon after, and older readings still go up to the first own one.
+#[test]
+fn older_readings_go_up_to_the_first_own_one_also_when_that_is_written() {
+    let root = folder("joined");
+    let history = open(&root);
+    let first = START + 4 * MINUTE + 50 * SECOND;
+    let now = START + 5 * MINUTE + 20 * SECOND;
+    run(&history, first, now);
+    history.write(now, false);
+    let all = [Earlier {
+        name: "cpu.load".into(),
+        readings: vec![(START - 20 * MINUTE, Some(50.0))],
+    }];
+    let handed = history.hand_over_at("cpu", &all, Duration::from_secs(3600), (now, &|| true));
+    assert_eq!(handed.expect("kept").known, 1);
+    let steps = history.tens("cpu.load", START, first);
+    assert_eq!(steps.iter().filter(|step| step.mean == 50.0).count(), 29);
+    history.close();
+    let _ = fs::remove_dir_all(&root);
+}
+
 #[test]
 fn one_value_is_forgotten_and_the_others_keep_theirs() {
     let root = folder("forget");

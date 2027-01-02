@@ -529,7 +529,7 @@ impl Reader {
             }
         }
         let mut first = HashMap::new();
-        for (table, size) in [("fives", FIVE_SIZE), ("tens", TEN_SIZE)] {
+        for (table, size) in [("tens", TEN_SIZE), ("fives", FIVE_SIZE)] {
             let mut left = of.clone();
             let rows = format!("SELECT start, steps FROM {table} ORDER BY start");
             let mut rows = self.0.prepare(&rows)?;
@@ -539,9 +539,21 @@ impl Reader {
             {
                 let start = row.get::<_, i64>(0)? as u64;
                 let steps = row.get_ref(1)?.as_blob().map_err(Error::from)?;
-                for name in each(steps, size).filter_map(|(id, _)| left.remove(&id)) {
+                for (id, bytes) in each(steps, size) {
+                    let Some(name) = left.remove(&id) else {
+                        continue;
+                    };
+                    if size == TEN_SIZE {
+                        let steps = bytes.as_chunks::<THREE>().0.iter();
+                        let empty = steps.take_while(|step| read_three(&step[..])[1].is_nan());
+                        first.insert(name, start + empty.count() as u64 * STEP);
+                        continue;
+                    }
+                    // The five minutes that it begins in start before it, and the steps of ten seconds know when it was.
                     let own = first.entry(name).or_insert(start);
-                    *own = start.min(*own);
+                    if *own / FIVE * FIVE > start {
+                        *own = start;
+                    }
                 }
             }
         }
