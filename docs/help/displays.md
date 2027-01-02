@@ -197,7 +197,7 @@ Studio works best on a large screen. Phones and tablets open a display by defaul
 
 Under [Screens](studio:screens), each display has a line of its own: its name, whether it is connected, and the screen you chose for it. Choose another one there, or drag a screen onto the line. With **Default screen** it shows the **Default screen for unassigned displays**, set under your displays.
 
-**Now** under the name is what the display shows at the moment: its page, and whether a [rule](sidegrid.md#rules) or an alert brought that, or the screen, where a remote or a button changed it for a while. For a monitor of this PC you also see its size.
+**Now** under the name is what the display shows at the moment: its page, and whether a [rule](sidegrid.md#rules) or an alert brought that, or the screen, where a remote or a button changed it for a while. For a display in a window of its own on a monitor of this PC you also see the size of that monitor.
 
 Select a display, and choose on the right:
 

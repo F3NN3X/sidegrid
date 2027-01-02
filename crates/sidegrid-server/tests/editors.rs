@@ -358,6 +358,17 @@ fn what_it_saves_gives_no_new_power() {
         let own = &all["displays"][0];
         (own["page"] == "ruled" && own["by"] == "rule").then_some(())
     });
+    // What is locked stays, whether the rule still holds or not.
+    for (lock, by) in [(true, Value::Null), (false, json!("rule"))] {
+        let body = json!({ "lock": lock }).to_string();
+        let done = server.as_app("POST", "/api/control", &[], body.as_bytes());
+        assert_eq!(done.status, 204);
+        support::until("the lock is told", || {
+            let all = told(&server.as_app("GET", "/api/displays", &[], b""));
+            let own = &all["displays"][0];
+            (own["page"] == "ruled" && own["locked"] == lock && own["by"] == by).then_some(())
+        });
+    }
     let (_, all) = editor.ask("GET", "/api/displays", &Value::Null);
     let own = &all["displays"][0];
     // Which page it shows can be by a rule about a private value.

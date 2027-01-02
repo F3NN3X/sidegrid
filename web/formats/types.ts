@@ -10964,7 +10964,7 @@ export interface WireDisplay {
   screen?: string;
   page: string;
   /**
-   * What brought that page, when nobody chose it. Left out: somebody did, or it is where the display begins. Another PC that edits isn't told.
+   * What brought that page, when nobody chose it. Left out: somebody did, a lock or a touch holds a rule's page there, or it is where the display begins. Another PC that edits isn't told.
    */
   by?: "rule" | "alert";
   /**

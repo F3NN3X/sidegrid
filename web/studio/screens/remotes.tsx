@@ -62,7 +62,7 @@ export function Remotes({ remotes, letIn, onPair, onRead, onSendAway }: Props) {
           <Icon name="right" />
           What remotes can do
         </summary>
-        <p>{REMOTES_MAY}</p>
+        <p>{REMOTES_MAY} Reading values requires separate permission.</p>
       </details>
     </section>
   );

@@ -250,7 +250,9 @@ impl Desk {
                 about[key] = from.clone();
             }
         }
-        if matches!(page["why"].as_str(), Some("rule" | "alert")) {
+        // While a lock or a touch holds the page, the rule that brought it can be long over.
+        let is_held = state.locked || state.wait_until.is_some();
+        if page["why"] == "alert" || (page["why"] == "rule" && !is_held) {
             about["by"] = page["why"].clone();
         }
         let version = is_screen["version"]

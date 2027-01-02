@@ -260,9 +260,10 @@ export function Values({ list, source, onSource, onAbout, chosen, onChoose, clea
   }, [chosen, lines]);
 
   const offered = every.flatMap(({ id, title, given, hidden, values }): Offered[] =>
-    values.length > 0 ? [{ id, title, given, count: values.length, isHidden: hidden }] : [],
+    // The chosen one has its name also while it has none.
+    values.length > 0 || id === source ? [{ id, title, given, count: values.length, isHidden: hidden }] : [],
   );
-  if (offered.length === 0)
+  if (!offered.some(({ count }) => count > 0))
     return (
       <Empty icon="sources" title="No values yet">
         <p>Values appear when a source connects. Check Sources for connection issues.</p>
@@ -304,7 +305,7 @@ export function Values({ list, source, onSource, onAbout, chosen, onChoose, clea
       </div>
       {lines.length === 0 ? (
         <Empty icon="search" title="No matches">
-          <Button onClick={() => search("")}>Show all</Button>
+          <Button onClick={() => (typed.trim() ? search("") : onSource(undefined))}>Show all</Button>
         </Empty>
       ) : (
         <List cleared={cleared} rows={rows} lines={lines} chosen={chosen} onChoose={onChoose} onFold={fold} />

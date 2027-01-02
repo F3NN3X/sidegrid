@@ -20,6 +20,9 @@ export interface Offered {
 }
 
 const ALL = "All sources";
+/** So many letters have room in the list, and so many beside the note that it is hidden, or on the button in the smallest window. What is longer is said whole under the pointer. */
+const [FITS, FITS_LITTLE] = [24, 12];
+const tipOf = (title: string, room: number) => (title.length > room ? title : undefined);
 
 interface ListProps {
   sources: readonly Offered[];
@@ -98,6 +101,7 @@ function List({ sources, chosen, onChoose }: ListProps) {
             id={`${id}-${i}`}
             role="option"
             aria-selected={one.id === chosen}
+            data-tip={tipOf(one.title, one.isHidden ? FITS_LITTLE : FITS)}
             data-at={i === on || undefined}
             // Not when the lines go by under a pointer that stands still.
             onPointerMove={(event) => i !== on && (event.movementX || event.movementY) && setAt(i)}
@@ -139,6 +143,7 @@ export function SourceChooser({ sources, chosen, onChoose }: Props) {
         type="button"
         className={opener.opener}
         aria-label={`Source: ${own?.title ?? chosen}`}
+        data-tip={tipOf(own?.title ?? chosen, FITS_LITTLE)}
         aria-haspopup="listbox"
         aria-expanded={by !== undefined}
         onPointerDown={() => {

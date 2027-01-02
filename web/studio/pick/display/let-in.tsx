@@ -45,7 +45,7 @@ export const READS = {
 
 /** What any remote may do, without being asked again. */
 export const REMOTES_MAY =
-  "Remotes can change screens and brightness, switch or lock pages, control the island, reload displays and manage alerts. They receive screen, display, page and alert names, current assignments and pending alert and agent counts. Reading values requires separate permission.";
+  "Until unpaired, remotes can change screens, brightness and the island, turn and lock pages, reload displays and manage alerts. They see the names of these, what displays show, and how many alerts and agents wait.";
 
 interface Props {
   displays: WireDisplays["displays"];
@@ -157,15 +157,13 @@ export function LetIn({ displays, which, screens = [], others, editors, onClose,
       ) : kind === REMOTE ? (
         <>
           <p className={styles.lead}>
-            The remote shows a code of six letters. On a Stream Deck, install the{" "}
+            The remote shows a six-letter code. On a Stream Deck, add a key of the{" "}
             <a href={THEMELY} target="_blank" rel="noreferrer">
               Themely plugin
-            </a>
-            , add one of its keys and select <b>Get a code</b> in the settings of that key.
+            </a>{" "}
+            and select <b>Get a code</b> in its settings.
           </p>
-          <small className={styles.lead}>
-            {REMOTES_MAY} This one can do so until you unpair it. A Stream Deck is paired once, for all its keys.
-          </small>
+          <small className={styles.lead}>{REMOTES_MAY} A Stream Deck is paired only once.</small>
         </>
       ) : (
         <>

@@ -80,6 +80,14 @@ const called = (all) => ({
     one.id === "pc" ? { ...one, given: one.title, title: "The tower", hidden: true } : one,
   ),
 });
+/** Names that are cut off, and a source that has no values now. */
+const longer = (all) => ({
+  ...all,
+  sources: [
+    ...all.sources.map((one) => (one.id === "pc" ? { ...one, title: LONG } : one)),
+    { id: "work", title: "Work calendar", reader: "calendar" },
+  ],
+});
 /** A device that speaks SNMP, with the fields that the app brings itself. */
 const either = (...all) => all.map((value) => ({ value, title: value }));
 const nas = {
@@ -644,6 +652,22 @@ export const states = [
       await p.getByRole("combobox").fill(typed);
     },
   })),
+  {
+    name: "chooser-long",
+    at: "sources/values/pc",
+    answers: { "/api/values": longer },
+    until: (p) => p.getByRole("table"),
+    act: async (p) => {
+      await p.getByRole("button", { name: /^Source: / }).click();
+      await p.getByRole("option", { name: LONG }).first().hover();
+    },
+  },
+  {
+    name: "values-none",
+    at: "sources/values/work",
+    answers: { "/api/values": longer },
+    until: text("No matches"),
+  },
   {
     name: "clear",
     at: "sources/values",

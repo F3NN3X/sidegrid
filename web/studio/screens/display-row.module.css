@@ -159,6 +159,11 @@
   padding: var(--s8) calc(var(--s12) + var(--target) + var(--s12)) var(--s8) var(--s16);
 }
 
+/* As wide as those, however short what is chosen is. */
+.usual > div {
+  grid-template-columns: minmax(0, 1fr) 200px;
+}
+
 /* Beside the details: what is chosen gets a line of its own. */
 @container (max-width: 620px) {
   .row {

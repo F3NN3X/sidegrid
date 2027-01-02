@@ -101,9 +101,10 @@ const ruled = (() => {
     display("desk", "Desk panel", "desk", 1, { page: "music", by: "rule" }),
     display("kitchen", "Kitchen tablet", "wall"),
     display("hall", "Hall", "hall", 1, { by: "alert" }),
+    display("porch", "Porch", "desk", 1, { page: "late", by: "rule" }),
   ];
   const doc = documentOf(all);
-  const screens = ["mine/desk", "mine/hall", undefined];
+  const screens = ["mine/desk", "mine/hall", undefined, "mine/hall"];
   return answers(all, own, {
     "/api/files/displays": { ...doc, displays: doc.displays.map((one, i) => ({ ...one, screen: screens[i] })) },
   });

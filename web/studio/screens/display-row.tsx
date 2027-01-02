@@ -21,14 +21,19 @@ export function wordsOf(
 }
 
 /** What brought a page that nobody chose. */
-const BY = { rule: ", by a rule", alert: ", by an alert" };
+const BY = { rule: "by a rule", alert: "by an alert" };
 
-/** What is on it now, as far as that isn't what was chosen for it: the screen, and which of its pages. */
-function nowOn({ connections, screen, page, pages, by }: WireDisplay, chosen: string, titleOf: TitleOf) {
-  if (connections === 0) return "";
+/**
+ * What is on it now, as far as that isn't what was chosen for it: the screen, and which of its pages. What brought the page stands before
+ * it, where a long name doesn't hide it, and on a line of its own: it didn't bring the screen.
+ */
+function nowOn({ connections, screen, page, pages, by }: WireDisplay, chosen: string, titleOf: TitleOf): string[] {
+  if (connections === 0) return [];
   const title = pages.length > 1 ? pages.find(({ id }) => id === page)?.title : undefined;
-  const all = [screen !== undefined && screen !== chosen && titleOf(screen), title].filter(Boolean);
-  return all.length > 0 ? `Now: ${all.join(" · ")}${title && by ? BY[by] : ""}` : "";
+  const other = screen !== undefined && screen !== chosen ? titleOf(screen) : undefined;
+  if (title && by) return [...(other ? [`Now: ${other}`] : []), `Now ${BY[by]}: ${title}`];
+  const all = [other, title].filter(Boolean);
+  return all.length > 0 ? [`Now: ${all.join(" · ")}`] : [];
 }
 
 /** Which monitor it is on, and how large that is. Of a page in a browser nobody is told its size. */
@@ -77,9 +82,8 @@ export function DisplayRow(props: Props) {
   const { display, own, chosen, screens, touch, onShow } = props;
   const { id, title } = display;
   const [state, words] = wordsOf(display, own.kind === "window", props.isTaken);
-  const about = [placeOf(own, props.monitor, props.isInRustPanel), nowOn(display, chosen, props.titleOf)].filter(
-    (one) => one !== "",
-  );
+  const place = placeOf(own, props.monitor, props.isInRustPanel);
+  const about = [...(place ? [place] : []), ...nowOn(display, chosen, props.titleOf)];
   const all = [title, ...about];
   return (
     <article

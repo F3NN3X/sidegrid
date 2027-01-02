@@ -102,7 +102,8 @@ export function useInstead(displays: readonly Display[] | undefined) {
   }, [displays]);
   const isAsked = displays?.some((one) => one.kind === "window") === true;
   const read = useCallback(async () => {
-    if (!isAsked) return;
+    // What was known of them gets old from here on.
+    if (!isAsked) return setKnown([]);
     const now = Date.now();
     try {
       const answer = await ask("/api/monitors");

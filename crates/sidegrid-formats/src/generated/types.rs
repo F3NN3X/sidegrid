@@ -58231,7 +58231,7 @@ impl<'de> ::serde::Deserialize<'de> for WireDeckName {
 #[serde(deny_unknown_fields)]
 pub struct WireDisplay {
     pub brightness: f64,
-    ///What brought that page, when nobody chose it. Left out: somebody did, or it is where the display begins. Another PC that edits isn't told.
+    ///What brought that page, when nobody chose it. Left out: somebody did, a lock or a touch holds a rule's page there, or it is where the display begins. Another PC that edits isn't told.
     #[serde(
         default,
         deserialize_with = "::json_serde::deserialize_some",
@@ -58280,7 +58280,7 @@ pub struct WireDisplay {
     )]
     pub waits: ::std::option::Option<i64>,
 }
-///What brought that page, when nobody chose it. Left out: somebody did, or it is where the display begins. Another PC that edits isn't told.
+///What brought that page, when nobody chose it. Left out: somebody did, a lock or a touch holds a rule's page there, or it is where the display begins. Another PC that edits isn't told.
 #[derive(
     ::serde::Deserialize,
     ::serde::Serialize,
