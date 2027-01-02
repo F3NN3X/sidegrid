@@ -8,6 +8,23 @@
   "linter": { "rules": { "preset": "recommended" } },
   "overrides": [
     {
+      "includes": ["web/studio/**", "!web/studio/frame/every.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "setInterval": "Use whileSeen, everySeen or useEvery (web/studio/frame/every.ts): they rest while nobody sees the window."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": ["web/screen/**"],
       "linter": {
         "rules": {

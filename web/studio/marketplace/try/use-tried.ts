@@ -1,6 +1,7 @@
 // The package that is tried now: got when it is asked for, and let go of when the user leaves.
 import { useEffect, useState } from "react";
 import type { WireMarketTry } from "../../../formats/types.ts";
+import { whileSeen } from "../../frame/every.ts";
 import { whyNot } from "../../frame/open/offer.ts";
 import { ask, NOT_THERE, onServer } from "../../server.ts";
 
@@ -61,7 +62,7 @@ export function useTried(id: string): { now: Trying; again: () => void } {
       isAsked = true;
       void begin();
     });
-    const timer = setInterval(look, EVERY);
+    const rest = whileSeen(EVERY, look);
     const end = () => {
       stop.abort();
       if (!isAsked) return;
@@ -71,7 +72,7 @@ export function useTried(id: string): { now: Trying; again: () => void } {
     window.addEventListener("pagehide", end);
     return () => {
       leave();
-      clearInterval(timer);
+      rest();
       window.removeEventListener("pagehide", end);
       end();
     };

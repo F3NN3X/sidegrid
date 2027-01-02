@@ -3,6 +3,7 @@ import type { Alert, WireValue } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { useFormAround } from "../../form/around.tsx";
 import { go } from "../../frame/address.ts";
+import { whileSeen } from "../../frame/every.ts";
 import { isUnchosen } from "../../pick/condition/sentence.ts";
 import { useNameOf } from "../../pick/value/now.ts";
 import { useReadings } from "../../pick/value/readings.ts";
@@ -40,10 +41,7 @@ function Graph({ name, begins, ends, ago }: GraphProps) {
   const isKept = hasHistory(known, name);
   const readings = useReadings(name, isKept, MINUTES);
   const [, again] = useReducer((count: number) => count + 1, 0);
-  useEffect(() => {
-    const timer = setInterval(again, 1000);
-    return () => clearInterval(timer);
-  }, []);
+  useEffect(() => whileSeen(1000, again), []);
   const info = names.info(name);
   const now = Date.now();
   const limits = [...begins, ...ends];

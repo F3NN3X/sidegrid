@@ -84,6 +84,7 @@ function useOpened(box: RefObject<HTMLElement | null>, isOpen: boolean) {
       island.dispatchEvent(new PointerEvent("pointercancel", about));
     };
     touch();
+    // biome-ignore lint/style/noRestrictedGlobals: it asks nobody, and holds the island open.
     const timer = setInterval(touch, AGAIN);
     return () => clearInterval(timer);
   }, [box, isOpen]);

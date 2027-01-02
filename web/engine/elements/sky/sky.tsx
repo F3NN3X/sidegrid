@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useContext, useEffect, useMemo, useRef } from "react";
 import type { Sky } from "../../../formats/types";
 import type { Scope } from "../../scope";
-import { useSeen } from "../../seen";
+import { Behind, useSeen } from "../../seen";
 import { luminance } from "../../theme/colors";
 import type { Look } from "../../values/readers";
 import { mark } from "../../write";
@@ -93,7 +93,8 @@ export function SkyLayer({ spec, scope, isCovered }: { spec: Sky; scope: Scope; 
     },
     [spec, scope, layer, drawn],
   );
-  const isSeen = useSeen(layer) && !isCovered;
+  const isBehind = useContext(Behind);
+  const isSeen = useSeen(layer) && !isCovered && !isBehind;
   // Another drawing has to be told as well.
   // biome-ignore lint/correctness/useExhaustiveDependencies: see above.
   useEffect(() => drawn.current?.away(!isSeen), [isSeen, ref]);

@@ -1,5 +1,12 @@
 # What's new in Sidegrid
 
+## Next
+
+- A display no longer gets its own fonts again each time it loads, only when they changed.
+- A moving sky behind a card rests while another card fills the display.
+- Studio asks less while its window is minimised or covered.
+- Help says how new versions and betas work, and its pictures show Studio as it is now.
+
 ## 2027.101.6, 1 January 2027
 
 Everything of the betas since 2026.1230.5.

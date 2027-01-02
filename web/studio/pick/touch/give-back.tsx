@@ -36,6 +36,7 @@ export function GiveBack({ display, touchscreen, file, onClose }: Props) {
   const isHeld = isBusy || went === "goes-on";
   useEffect(() => {
     if (!isHeld || display === undefined) return;
+    // biome-ignore lint/style/noRestrictedGlobals: a display keeps showing this for as long as it is said again.
     const timer = setInterval(() => void put(display, SHOWS).catch(() => {}), AGAIN);
     return () => {
       clearInterval(timer);

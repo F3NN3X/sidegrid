@@ -75,6 +75,7 @@ A style is named for a part (`card`, `title`, `number`, `bar`, `tab` and so on) 
 - Keep names from one version to the next: `my-` colours, palettes, fonts and named ornaments. People choose their own colours, boxes and ornaments by those names, so renaming or removing one undoes their choice.
 - Lights on every card go with `data-loop="blink …"`, which costs almost nothing; anything that moves without a stop belongs on the page or in a gauge. The theme file's page has an example of each.
 - A card can be without a surface, and its text then stands on the page itself. `sidegrid picture` knows the colours of the page there, and not what a drawing puts behind the text, so look at that yourself. Over bright stripes or shapes, give the text of the card a shadow in the colour of the page, `"card": { "text": { "shadow": [{ "blur": 4, "color": "screen" }, { "blur": 10, "color": "screen" }] } }`, or keep the drawing quiet in the middle.
+- A theme can have smooth graphs with `"elements": { "trend": { "smooth": true } }`: curves that slide along, and gauges, bars and rings that move evenly. A card can choose otherwise. Where animation effects are off in Windows, a theme's choice alone moves nothing.
 - Give each ornament (`decor`) a `name`, so the user can hide it.
 - `check` says that a theme has moving parts when something in it moves or flashes by itself: a loop in a drawing, unless it is Classic's own, unchanged, and `theme.json` doesn't name it, `glitch`, `flicker`, an effect of your own, or a lamp that pulses when all is well. A lamp that pulses only for `warning` or `danger` does not count. Scan lines, a dark edge and grain lie still. What is under `motion` happens once, when a card, a row, a value or a page changes, and does not count.
 - Respect people who want less motion: an effect marked `"calm": false` is left out when they ask for less.
@@ -420,7 +421,7 @@ Every graph over time, and the charts of lists.
 - `fill` (number (0 to 100)): How strong the colour under the line is, in per cent.
 - `grid` (`none`, `lines` or `dashed`): Three thin lines behind it.
 - `lead` (`none`, `dot` or `square`): A mark at the last value.
-- `smooth` (`true` or `false`): With area or line the lines are curves. With those and steps a graph over time slides on between two readings. Gauges, bars and rings move evenly too.
+- `smooth` (`true` or `false`): With area or line the lines are curves. With those and steps a graph over time slides on between two readings. Gauges, bars and rings move evenly too. Where animation effects are off in Windows nothing moves, unless the display or the card chose it as well.
 - `color` (LineColor): While nothing is wrong. Also for what is under the line, and for the first line of a chart.
 - `pitch` (number (2 to 40)): With segments: from one piece to the next, in px.
 
