@@ -117,6 +117,101 @@ fn each_span_has_its_points_and_a_new_start_goes_on() {
     let _ = fs::remove_dir_all(&root);
 }
 
+/// Readings from elsewhere go before what was measured and never over it, what is missing in them stays missing, and nobody else's change.
+#[test]
+fn older_readings_go_only_before_the_first_own_one() {
+    let root = folder("earlier");
+    let history = open(&root);
+    let now = START + 40 * DAY;
+    // Another value has the whole time, and this one begins ten minutes ago.
+    let other = |at: u64| history.record(at, &[("gpu.load".into(), Some(70.0))]);
+    (now - 2 * HOUR..now - 10 * MINUTE)
+        .step_by(STEP as usize)
+        .for_each(other);
+    history.write(now - 10 * MINUTE, false);
+    run(&history, now - 10 * MINUTE, now);
+    history.write(now, false);
+    let own = read(&history, 9, now);
+    let others = |history: &Run| {
+        let read = history.read_at("gpu.load", DAY, now, KEEP);
+        serde_json::to_value(read).expect("JSON")
+    };
+    let before = others(&history);
+
+    // Every five minutes for 35 days, also where there are own ones, but for an hour that nobody knows and a time that is said to be none.
+    let hole = now - 6 * HOUR..now - 5 * HOUR;
+    let none = now - 3 * HOUR;
+    let times = (now - 35 * DAY..now).step_by(FIVE as usize);
+    let times = times.filter(|at| !hole.contains(at));
+    let earlier = |names: &[&str]| -> Vec<Earlier> {
+        let readings = times
+            .clone()
+            .map(|at| (at, (at != none).then_some(50.0_f32)));
+        let readings: Vec<_> = readings.collect();
+        let one = |name: &&str| Earlier {
+            name: (*name).into(),
+            readings: readings.clone(),
+        };
+        names.iter().map(one).collect()
+    };
+    let give = |names: &[&str], may: bool| {
+        let holds = Duration::from_millis(FIVE);
+        history.hand_over_at("cpu", &earlier(names), holds, (now, &|| may))
+    };
+    assert!(give(&["cpu.load"], false).is_err());
+    assert_eq!(read(&history, 24 * 60, now).max, own.max);
+    // One that nothing is measured of gets none.
+    let handed = give(&["cpu.load", "cpu.gone"], true).expect("kept");
+    assert_eq!((handed.known, handed.left.len()), (1, 1));
+    assert!(
+        history
+            .read_at("cpu.gone", DAY, now, KEEP)
+            .points
+            .is_empty()
+    );
+    assert_eq!(others(&history), before);
+    assert_eq!(read(&history, 9, now).points, own.points);
+    let day = read(&history, 24 * 60, now);
+    assert_eq!((gaps(&day), day.min, day.max), (2, Some(10.0), Some(50.0)));
+    assert!(day.points.len() > 500);
+    let month = read(&history, 30 * 24 * 60, now);
+    assert_eq!((gaps(&month), month.max), (0, Some(50.0)));
+    assert!(month.points.len() > 500);
+
+    // A second time changes nothing, and taking the value's history away takes these too.
+    let again = give(&["cpu.load"], true).expect("kept");
+    assert_eq!((again.known, again.left.len()), (1, 1));
+    assert_eq!(read(&history, 24 * 60, now).points, day.points);
+    history
+        .forget(&|name| name == "cpu.load")
+        .expect("forgotten");
+    assert!(read(&history, 24 * 60, now).points.is_empty());
+    assert_eq!(others(&history), before);
+    history.close();
+    let _ = fs::remove_dir_all(&root);
+}
+
+/// The five minutes that a value began in are written as one step soon after, and older readings still go up to the first own one.
+#[test]
+fn older_readings_go_up_to_the_first_own_one_also_when_that_is_written() {
+    let root = folder("joined");
+    let history = open(&root);
+    let first = START + 4 * MINUTE + 50 * SECOND;
+    let now = START + 5 * MINUTE + 20 * SECOND;
+    run(&history, first, now);
+    history.write(now, false);
+    let all = [Earlier {
+        name: "cpu.load".into(),
+        readings: vec![(START - 20 * MINUTE, Some(50.0))],
+    }];
+    let handed = history.hand_over_at("cpu", &all, Duration::from_secs(3600), (now, &|| true));
+    assert_eq!(handed.expect("kept").known, 1);
+    let steps = history.tens("cpu.load", START, first);
+    assert_eq!(steps.iter().filter(|step| step.mean == 50.0).count(), 29);
+    history.close();
+    let _ = fs::remove_dir_all(&root);
+}
+
 #[test]
 fn one_value_is_forgotten_and_the_others_keep_theirs() {
     let root = folder("forget");

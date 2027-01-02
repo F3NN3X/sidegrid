@@ -1119,6 +1119,10 @@ export interface Ask {
     | [string, string, string, string, string, string]
     | [string, string, string, string, string, string, string]
     | [string, string, string, string, string, string, string, string];
+  /**
+   * For older readings, so that graphs don't begin empty: for how many seconds each one holds, such as 300. The ask is then done once for each connection, and never again once it worked. Its function returns for each name a list of [time, number] in place of a value, such as { "cpu": [[1767225600000, 12], [1767225900000, 15]] }. Only for values with history, up to 30 days back, and only from before Sidegrid's own first reading. All such asks of a connection together have room for 100 values and 30,000 readings, 3,000 of each, and one value takes them from one ask.
+   */
+  earlier?: number;
 }
 export interface RequestOptions {
   /**
@@ -1252,9 +1256,18 @@ export interface SessionLogin {
    */
   body?: {};
   /**
-   * The name of the cookie that comes back. It goes along with every request.
+   * The name of the cookie that comes back, or a list of names when the server needs several. All of them have to come. They go along with every request.
    */
-  cookie?: string;
+  cookie?:
+    | string
+    | [string]
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string]
+    | [string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string];
   /**
    * In place of cookie: where the session stands in the JSON that comes back, such as data.sid. It is sent as headers or query say.
    */

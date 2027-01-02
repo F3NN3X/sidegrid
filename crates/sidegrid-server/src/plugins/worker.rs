@@ -2,7 +2,7 @@
 //! hangs on is only its own.
 mod open;
 
-use super::door::REPEATS;
+use super::earlier;
 use super::fit::{Fit, Room};
 use super::one::One;
 use super::pictures::Found;
@@ -30,6 +30,8 @@ const AWAY: Duration = Duration::from_secs(60);
 pub(super) const SOON: Duration = Duration::from_secs(30);
 /// What watches the pages isn't done again sooner than this, however fast they turn.
 const APART: Duration = Duration::from_secs(3);
+/// Older readings are asked for this long after the start at the earliest.
+const SETTLES: Duration = Duration::from_secs(5);
 /// So many different lines one connection writes in the log.
 const MOST_LINES: usize = 200;
 /// What stands in for a connection that is closed because nobody looks is done at most this often, and its values last until the next time.
@@ -45,6 +47,10 @@ struct Due {
     after: Option<String>,
     /// The connection that it stands in for.
     when_down: Option<String>,
+    /// It brings older readings, each of which holds for so long, and is done once.
+    earlier: Option<Duration>,
+    /// So often it failed.
+    tries: u32,
     /// The values it brought the last time.
     names: BTreeSet<String>,
     /// The names it watches, and what stood for their `*` when it was done last, at `began`.
@@ -55,7 +61,14 @@ struct Due {
     failures: Failures,
     /// How it went the last time, and what there is to say of it when it went well.
     went: Option<Result<(), Wrong>>,
-    note: Option<&'static str>,
+    note: Option<String>,
+}
+
+impl Due {
+    /// Whether it brought its older readings.
+    fn is_over(&self) -> bool {
+        self.earlier.is_some() && matches!(self.went, Some(Ok(())))
+    }
 }
 
 fn names(all: &Value) -> Vec<String> {
@@ -74,17 +87,22 @@ fn all(plugin: &Value, kind: &str, now: Instant) -> Vec<Due> {
     let one = |(name, ask): (&String, &Value)| {
         let every = seconds(ask, "every").unwrap_or(SOON);
         let every = every.max(Duration::from_secs(1));
+        let earlier = seconds(ask, "earlier");
+        // A connection that stays open gets a moment to bring the first values, as older readings need those.
+        let first = earlier.map_or(now, |_| now + SETTLES);
         Due {
             name: name.clone(),
             every,
             keep: seconds(ask, "keep").unwrap_or(every * 10),
             after: ask["after"].as_str().map(str::to_string),
             when_down: ask["whenDown"].as_str().map(str::to_string),
+            earlier,
+            tries: 0,
             names: BTreeSet::new(),
             watches: names(&ask["watches"]),
             watched: Watched::new(),
             began: None,
-            next: now,
+            next: first,
             failures: Failures::default(),
             went: None,
             note: None,
@@ -96,7 +114,8 @@ fn all(plugin: &Value, kind: &str, now: Instant) -> Vec<Due> {
 /// What is tried before anything is saved: one ask, after those it needs. One that is fine with no answer at all would say of any server
 /// that it works, so it is only taken when there is no other.
 pub fn tried(plugin: &Value, kind: &str) -> Vec<String> {
-    let all = all(plugin, kind, Instant::now());
+    let mut all = all(plugin, kind, Instant::now());
+    all.retain(|due| due.earlier.is_none());
     let is_sure = |due: &&Due| {
         let get = plugin["asks"][&due.name]["get"].as_object();
         get.is_none_or(|get| get.is_empty() || get.values().any(|r| r["mayFail"] != true))
@@ -133,8 +152,14 @@ pub struct Worker {
 impl Worker {
     pub fn new(one: Arc<One>) -> Self {
         let kind = one.kind["id"].as_str().unwrap_or_default();
+        let mut due = all(&one.brought.plugin, kind, Instant::now());
+        if due.iter().any(|due| due.earlier.is_some()) {
+            let done = one.handed_over();
+            let is_done = |name: &String| done.as_ref().is_none_or(|done| done.contains(name));
+            due.retain(|due| due.earlier.is_none() || !is_done(&due.name));
+        }
         Self {
-            due: all(&one.brought.plugin, kind, Instant::now()),
+            due,
             opens: open::all(&one.brought.plugin, kind, Instant::now()),
             next_call: Instant::now(),
             turn: 0,
@@ -226,15 +251,19 @@ impl Worker {
     fn next(&self) -> Option<(usize, Instant)> {
         let is_free = |due: &Due| {
             let after = due.after.as_ref();
-            after.is_none_or(|after| self.last.contains_key(after))
+            !due.is_over()
+                && after.is_none_or(|after| self.last.contains_key(after))
                 && !self.instead(due).is_some_and(Open::works)
         };
+        // Older readings are only for values that have one now.
+        let has_new = |due: &Due| due.earlier.is_none() && due.went.is_none() && is_free(due);
+        let is_too_soon = self.due.iter().any(has_new);
         let next = |due: &Due| match due.began.filter(|_| self.is_unseen(due)) {
             Some(began) => self.due_at(due).max(began + UNSEEN),
             None => self.due_at(due),
         };
         let all = self.due.iter().enumerate();
-        let all = all.filter(|(_, due)| is_free(due));
+        let all = all.filter(|(_, due)| is_free(due) && !(is_too_soon && due.earlier.is_some()));
         let all = all.map(|(at, due)| (at, next(due)));
         let first = |(at, next): &(usize, Instant)| {
             let due = &self.due[*at];
@@ -269,13 +298,19 @@ impl Worker {
         for line in runs.cuts.take() {
             self.write(line);
         }
-        self.due[at].note = runs.repeats.take().then_some(REPEATS);
-        let mut went = done.map(|(outcome, got)| {
-            self.keep(at, outcome);
-            self.last.insert(name.clone(), got);
+        self.due[at].note = runs.repeats.take();
+        let mut went = done.and_then(|(outcome, got)| {
+            match self.due[at].earlier {
+                Some(holds) => self.hand_over(&name, outcome, holds)?,
+                None => {
+                    self.keep(at, outcome);
+                    self.last.insert(name.clone(), got);
+                }
+            }
             if let Some(script) = &runs.script {
                 self.one.note(script.notes());
             }
+            Ok(())
         });
         if let Err(wrong) = &went {
             let line = wrong.log.as_ref();
@@ -301,7 +336,7 @@ impl Worker {
                 began + due.every
             }
             // How long it waits is in the waits: a command can end those.
-            Err(_) if is_refused => now + due.every.min(SOON),
+            Err(_) if is_refused && due.earlier.is_none() => now + due.every.min(SOON),
             Err(wrong) => {
                 due.failures.failed(now);
                 let pause = due.failures.wait(now);
@@ -310,11 +345,29 @@ impl Worker {
                 } else {
                     pause
                 };
-                now + pause.max(due.every.min(SOON))
+                due.tries = due.tries.saturating_add(1);
+                match due.earlier {
+                    Some(_) => now + earlier::again(due.tries),
+                    None => now + pause.max(due.every.min(SOON)),
+                }
             }
         };
         due.went = Some(went);
         self.say();
+    }
+
+    /// Keeps the older readings that the script made, once.
+    fn hand_over(&mut self, name: &str, outcome: Outcome, holds: Duration) -> Result<(), Wrong> {
+        for line in outcome.log {
+            self.write(format!("says {line}"));
+        }
+        let kept = self.one.hand_over(name, outcome.value, holds);
+        let (is_done, dropped) = kept.map_err(|why| Wrong::unkept(&why))?;
+        dropped.into_iter().for_each(|line| self.write(line));
+        match is_done {
+            true => Ok(()),
+            false => Err(Wrong::unusable()),
+        }
     }
 
     /// Hands over what the script made for an ask.
@@ -337,7 +390,7 @@ impl Worker {
             self.lose(&gone, keep);
         }
         if is_full {
-            self.due[at].note = Some(TOO_MUCH);
+            self.due[at].note = Some(TOO_MUCH.into());
         }
     }
 
@@ -409,8 +462,14 @@ impl Worker {
 
     /// Says how the connection is doing: well when any ask works, with what doesn't as a note.
     fn say(&self) {
-        let went = || self.due.iter().filter_map(|due| due.went.as_ref());
+        // Older readings say nothing of how it is now, so what is wrong with them is said last.
+        let (now, older): (Vec<_>, Vec<_>) = self.due.iter().partition(|due| due.earlier.is_none());
+        let went = || now.iter().filter_map(|due| due.went.as_ref());
         let wrong = went().find_map(|went| went.as_ref().err());
+        let of_older = || {
+            let mut went = older.iter().filter_map(|due| due.went.as_ref());
+            went.find_map(|went| went.as_ref().err())
+        };
         let is_open = self.opens.iter().any(Open::works);
         // What stands in for a lost one is done in a moment.
         let is_soon = wrong.is_none() && self.is_stood_in_for();
@@ -418,8 +477,8 @@ impl Worker {
         let (lost, lost_shows) = self.down().unzip();
         let lost_shows = lost_shows.flatten();
         let note = || {
-            let note = self.due.iter().find_map(|due| due.note);
-            note.or(self.left_out.then_some(LEFT_OUT))
+            let note = self.due.iter().find_map(|due| due.note.clone());
+            note.or(self.left_out.then(|| LEFT_OUT.into()))
         };
         let plain = |wrong: &Wrong| match wrong.is_refused {
             true => self.one.waits.plain().to_string(),
@@ -450,7 +509,8 @@ impl Worker {
                 note: wrong
                     .map(plain)
                     .or(lost)
-                    .or_else(|| note().map(str::to_string)),
+                    .or_else(note)
+                    .or_else(|| of_older().map(plain)),
             },
         };
         let shows = wrong.and_then(|wrong| wrong.shows.as_deref());

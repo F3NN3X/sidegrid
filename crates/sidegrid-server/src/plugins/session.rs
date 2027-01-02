@@ -22,8 +22,9 @@ pub(super) const QUIET: Duration = Duration::from_secs(60);
 const IN_VAIN: Duration = Duration::from_secs(60);
 /// So many addresses are remembered that a session worked for.
 const MOST: usize = 500;
-/// No session is longer.
+/// No session is longer, and no cookie of one. All its cookies together are no longer than the second.
 const LONGEST: usize = 4096;
+const TOGETHER: usize = 8192;
 
 /// What goes along with a request.
 #[derive(Clone)]
@@ -128,6 +129,13 @@ fn cookie_of<'a>(cookie: &'a str, name: &str) -> Option<&'a str> {
     is_it.then_some(value)
 }
 
+/// What the last cookie of this name in an answer holds.
+fn came<'a>(said: &'a Said, name: &str) -> Option<&'a str> {
+    let all = said.headers.get_all("set-cookie").iter();
+    let mut all = all.filter_map(|cookie| cookie_of(cookie.to_str().ok()?, name));
+    all.next_back()
+}
+
 impl Session {
     /// `from` has the fields, also those that are secret: this is the only place where one is sent.
     pub fn new(url: Url, says: &Value, from: &Map<String, Value>) -> Self {
@@ -221,7 +229,7 @@ impl Session {
     /// The name and the password go out here, and nowhere else. What comes of it decides how long they don't go out again.
     async fn sign_in(&self, now: &mut Now, door: &Door) -> Result<Signed, No> {
         if now.refused.is_on() {
-            return Err(No::SignIn);
+            return Err(No::SignIn(None));
         }
         if now.quiet.is_on() {
             return Err(now.why.clone());
@@ -255,11 +263,9 @@ impl Session {
             now.quiet.end();
             now.refused.begin();
             lock(&self.worked).clear();
-            return Err(No::SignIn);
+            return Err(No::SignIn(is_taken.then(|| self.lacks(&said)).flatten()));
         };
-        let named = self.says["cookie"].as_str();
-        let named = named.map(|name| format!("{name}={given}"));
-        door.keys().add(&given, named);
+        door.keys().add(&given);
         now.quiet.end();
         now.refused.end();
         now.since = Some(Instant::now());
@@ -276,35 +282,60 @@ impl Session {
         (now.refused.until, now.quiet.until, now.in_vain.until) = (None, None, None);
     }
 
-    /// The session in what the server answers.
-    fn given(&self, said: &Said) -> Option<String> {
-        let found = if let Some(name) = self.says["cookie"].as_str() {
-            let all = said.headers.get_all("set-cookie").iter();
-            let mut all = all.filter_map(|cookie| cookie_of(cookie.to_str().ok()?, name));
-            all.next_back()?.to_string()
-        } else {
-            match at(&said.json(), self.says["at"].as_str()?)? {
+    /// The cookies that are the session. None when it stands in the answer.
+    fn cookies(&self) -> Vec<&str> {
+        match &self.says["cookie"] {
+            Value::Array(all) => all.iter().filter_map(Value::as_str).collect(),
+            one => one.as_str().into_iter().collect(),
+        }
+    }
+
+    /// The first cookie that didn't come.
+    fn lacks(&self, said: &Said) -> Option<String> {
+        let mut all = self.cookies().into_iter();
+        all.find(|name| came(said, name).is_none())
+            .map(str::to_string)
+    }
+
+    /// The session in what the server answers: each of its cookies with its name, or the one value. None when a part of it is missing.
+    fn given(&self, said: &Said) -> Option<Vec<(Option<&str>, String)>> {
+        let cookies = self.cookies();
+        let found: Vec<_> = if cookies.is_empty() {
+            let text = match at(&said.json(), self.says["at"].as_str()?)? {
                 Value::String(text) => text.clone(),
                 Value::Number(number) => number.to_string(),
                 _ => return None,
-            }
+            };
+            vec![(None, text)]
+        } else {
+            let one = |name| Some((Some(name), came(said, name)?.to_string()));
+            cookies.into_iter().map(one).collect::<Option<_>>()?
         };
-        let is_plain = found.chars().all(|c| c.is_ascii() && !c.is_ascii_control());
-        (is_plain && !found.is_empty() && found.len() <= LONGEST).then_some(found)
+        let is_fine = |text: &str| {
+            let is_plain = text.chars().all(|c| c.is_ascii() && !c.is_ascii_control());
+            is_plain && !text.is_empty() && text.len() <= LONGEST
+        };
+        let together: usize = found.iter().map(|(_, text)| text.len()).sum();
+        (together <= TOGETHER && found.iter().all(|(_, text)| is_fine(text))).then_some(found)
     }
 
-    fn signed(&self, given: &str, number: u64) -> Signed {
+    fn signed(&self, given: &[(Option<&str>, String)], number: u64) -> Signed {
+        let value = given.first().map_or("", |(_, text)| text);
         let held = |way: &str| {
             let all = self.says[way].as_object().into_iter().flatten();
             let one = |(name, text): (&String, &Value)| {
                 let text = text.as_str().unwrap_or_default();
-                (name.clone(), Secret::new(text.replace("{session}", given)))
+                (name.clone(), Secret::new(text.replace("{session}", value)))
             };
             all.map(one).collect()
         };
-        let headers = match self.says["cookie"].as_str() {
-            Some(name) => vec![("Cookie".into(), Secret::new(format!("{name}={given}")))],
-            None => held("headers"),
+        let cookies = given
+            .iter()
+            .filter_map(|(name, text)| Some(format!("{}={text}", (*name)?)));
+        let cookies: Vec<_> = cookies.collect();
+        let headers = match cookies.is_empty() {
+            true => held("headers"),
+            false => vec![("Cookie".into(), Secret::new(cookies.join("; ")))],
         };
         Signed {
             number,

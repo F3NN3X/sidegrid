@@ -194,7 +194,7 @@ impl Open {
                 wait
             }
             Why::Script(Trouble::Kept(_)) => TOO_MUCH,
-            Why::Script(_) | Why::End(End::Key | End::Large | End::Form) => longest,
+            Why::Script(_) | Why::End(End::Key(_) | End::Large | End::Form) => longest,
             Why::End(end) => about(next).max(end.wait().unwrap_or_default()),
         }
     }
@@ -391,7 +391,7 @@ impl Worker {
             self.write(format!("{name}: a message that isn't text is left out"));
         }
         // What came before it was lost is still so, unless one is missing.
-        let is_whole = !matches!(seen.end, Some(End::Key | End::Large | End::Form));
+        let is_whole = !matches!(seen.end, Some(End::Key(_) | End::Large | End::Form));
         if let Some(end) = seen.end.filter(|_| !is_whole || !seen.has_messages) {
             self.fall(at, Why::End(end));
             return Some(Instant::now());

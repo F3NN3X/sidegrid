@@ -4,7 +4,8 @@
 //!
 //! Nothing that came is dropped, because then what the script knows would be wrong. When the line is full nothing more is read from the
 //! server until there is room, so one that says too much only holds itself.
-use super::door::{No, REPEATS};
+use super::door::{No, repeats};
+use super::keys::Repeated;
 use super::one::{One, lock};
 use super::sending::holds;
 use serde_json::{Value, json};
@@ -38,12 +39,17 @@ pub enum End {
     /// The key was sent, and it never said whether that was right: it closed, or was silent.
     Unsure,
     /// It repeated a key.
-    Key,
+    Key(Repeated),
     /// A message was too large.
     Large,
     /// A message wasn't JSON.
     Form,
     Lost,
+}
+
+/// For the log: never what the cookie holds.
+pub fn has_cookie(name: &str) -> String {
+    format!("what came is held back, as it has the cookie \"{name}\" of the sign-in in it")
 }
 
 impl End {
@@ -54,7 +60,7 @@ impl End {
             Self::No(_) => "Can't open a live connection.".into(),
             Self::Refused | Self::Forbidden => "Live connection rejected the access key.".into(),
             Self::Unsure => "Live connection sign-in wasn't confirmed.".into(),
-            Self::Key => REPEATS.into(),
+            Self::Key(what) => repeats(what),
             Self::Large | Self::Form | Self::Lost => "Live connection lost.".into(),
         }
     }
@@ -64,6 +70,7 @@ impl End {
         match self {
             Self::No(No::Path(why)) => Some(why.clone()),
             Self::No(no) => Some(no.plain()),
+            Self::Key(Repeated::Cookie(name)) => Some(has_cookie(name)),
             Self::Large => Some("a message was too large".into()),
             Self::Form => Some("a message wasn't JSON".into()),
             _ => None,
@@ -217,7 +224,7 @@ fn late<T>(_: T) -> End {
 /// A server that doesn't know the key says so at once, also after a session was renewed.
 fn not_open(no: No) -> End {
     match &no {
-        No::SignIn => End::Refused,
+        No::SignIn(_) => End::Refused,
         No::Net(Fail::Error(why)) => match why.as_str() {
             "HTTP 401" => End::Refused,
             "HTTP 403" => End::Forbidden,
@@ -349,8 +356,8 @@ impl Holder<'_> {
 
     /// What a message says, or none when it isn't JSON and should be.
     fn read(&self, text: &str) -> Result<Option<Value>, End> {
-        if self.one.door.keys().are_in(text) {
-            return Err(End::Key);
+        if let Some(what) = self.one.door.keys().found_in(text) {
+            return Err(End::Key(what));
         }
         let load = Load::default();
         let read = match self.says["as"] == "text" {
@@ -366,8 +373,9 @@ impl Holder<'_> {
 
     fn event(&self, event: Event) -> Result<(), End> {
         let keys = self.one.door.keys();
-        if keys.are_in(&event.event) || keys.are_in(&event.id) {
-            return Err(End::Key);
+        let found = keys.found_in(&event.event);
+        if let Some(what) = found.or_else(|| keys.found_in(&event.id)) {
+            return Err(End::Key(what));
         }
         // With nothing in it, its name says it all.
         let data = match event.data.is_empty() {

@@ -6,6 +6,7 @@
 mod command;
 mod device;
 mod door;
+mod earlier;
 mod fit;
 mod keys;
 mod limit;
@@ -301,15 +302,16 @@ impl Plugins {
         self.look_soon();
     }
 
-    /// A connection was taken away: its notes go with it.
+    /// A connection was taken away: its notes go with it, and that it handed over older readings.
     pub fn forget(&self, belongs: &str, id: &str) {
         if let Some(own) = lock(&self.running).get(id) {
             own.one.end(false);
         }
         lock(&self.limits).remove(id);
-        let _ = self
-            .store
-            .remove_own_file(&notes_of(package_of(belongs), id));
+        let package = package_of(belongs);
+        for file in [notes_of(package, id), earlier::done_of(package, id)] {
+            let _ = self.store.remove_own_file(&file);
+        }
     }
 
     /// Asks once with a connection that isn't saved, and gives what a device calls itself. When it doesn't work: why, and the certificate

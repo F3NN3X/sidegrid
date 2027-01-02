@@ -95,6 +95,8 @@ A widget in the same package then reads the values as `this.cpu`, `this.name` an
 }
 ```
 
+When the server needs several cookies, name them all: `"cookie": ["session", "xsrf"]`, 8 at most. All of them have to come with the answer to the sign-in, or it counts as not taken, so leave out those that only come sometimes; the log names the first that was missing. Name only those the server needs, and of them only secrets where you can: an answer with the text of a cookie in it isn't given to the code, so one such as `user=administrator` or `d=1` blocks every answer that says `administrator` or `d=1`. The connection then names the cookie. Together they have room for 8 KB, and they go only to the address of the connection. A cookie that comes with a later answer isn't taken. A package with such a list has to say in `needs` which Sidegrid it needs: `check` names the version.
+
 Send a `body` in place of `form` when the server wants JSON. When the session comes in the answer and not as a cookie, say where it stands and how it goes along: `"at": "data.sid", "query": { "_sid": "{session}" }`. When the server says with 200 that the session is over, name the field: `"ended": { "at": "error.code", "is": [106, 119] }`. A name and password that weren't taken are tried again after half an hour, then after an hour, and so on up to a day, since some servers lock out whoever tries often. Saving the connection tries them at once. A key that is answered with 401 waits the same way. When something else of the connection got a yes with it, only the ask that was refused waits: the path may be closed to that key. When two were refused and none got a yes, or there is only one, all of them wait. An ask that worked before has all wait too, for a minute at first and up to half an hour. A 401 that your script catches counts as nothing, so let it through. When the server doesn't answer, or answers with 502, 503 or 504, it is tried again after a minute, and later each time up to half an hour. A command that is answered with another page isn't sent a second time, because it may have been done: give one the address that answers with 200. An answer that sends the app on to a page counts as signed in when the session comes with it. Give the page of the sign-in as `path`: whoever installs the plugin reads where the name and the password go.
 
 **The key is optional.** Leave `required` out of the secret field. While it is empty, the header, the query word or the session that holds it isn't sent at all, also when it holds more than that, so one kind of connection does for a server with a key and one without.
@@ -135,6 +137,26 @@ export async function plays(_, { ask, watched }) {
 ```
 
 To try it with `check`, put `"watched": { "plays.*": ["game-1"] }` in `dev/answer.json`.
+
+**It has older readings.** Many servers keep their own history. Hand it over once, and graphs don't begin empty. Give an ask of its own `earlier`: for how many seconds each reading holds, which is how far apart the server keeps them. The function returns for each name a list of `[time, number]`, with the time in milliseconds since 1970.
+
+```json
+"asks": { "past": { "every": 60, "earlier": 300, "get": { "cpu": "api/history?hours=24" } } }
+```
+
+```js
+export const past = ({ cpu }) => ({ cpu: cpu.map(({ time, load }) => [time * 1000, load * 100]) });
+```
+
+- It is for values with `history: true`. A field in a list has the name that a page reads it by, such as `disks.sda.used`, with the `key` in small letters, digits and dashes.
+- It is asked once for each connection, as soon as the other asks were done, and never again once it worked, also after a new start or when the user clears the history. Only values that have a reading by then can take older ones; the rest is left out. When it fails, or nothing of what came can be used, it is tried again after ten minutes and later each time, up to once a day. So nothing can wait for it with `after` or ask for it with `refresh`.
+- Sidegrid takes only what is from before its own first reading of that value. What it measured itself always stays.
+- The order doesn't matter: they are sorted by time. Of two with the same time the first counts. What lies in the future, or is older than 30 days, is left out.
+- **A gap stays a gap.** Where the next reading is later than `earlier` says, nothing is drawn between them. Leave out what the server doesn't know, or write `null`, and never 0.
+- Bring all older readings of a value with one ask. Of two asks only the first to come counts, and `check` says so.
+- A connection has room for older readings of 100 values, 3,000 of each (the newest stay) and 30,000 in all, whatever the number of asks. That is less than 1 MB. Of a list only the items that have a history can take some: 32 at most. Ask for five minutes or an hour as one reading rather than for each second. An answer is 4 MB at most.
+
+`check` tries the function with the answers in `dev/answer.json`. Such a package has to say in `needs` which Sidegrid it needs, and `check` names the version.
 
 **It says by itself when something changes.** Keep a connection open with `live`, a WebSocket or server-sent events, and the values change at once. The app opens it, signs in and sends what `start` says. A function with the same name gets `messages`, all that came since the last call, and only reads them: it can't send or ask. A server often tells just what changed, so remember the rest in `kept`: change it in place, 1 MB at most. It is empty each time the connection was opened again. Until you know enough to show something, return `{}` and what is shown stays.
 
@@ -307,7 +329,7 @@ Signs in with a name and a password, and goes on with what the server gives for 
 - `path` (text, needed): Where the name and the password go, always by POST.
 - `form` (Form): What is sent there, with fields in braces: { "username": "{user}", "password": "{password}" }. Only here and in body may a secret be sent.
 - `body` (object): The same as JSON, in place of form.
-- `cookie` (text): The name of the cookie that comes back. It goes along with every request.
+- `cookie` (text or list of text): The name of the cookie that comes back, or a list of names when the server needs several. All of them have to come. They go along with every request.
 - `at` (text): In place of cookie: where the session stands in the JSON that comes back, such as data.sid. It is sent as headers or query say.
 - `headers` (object of text, by name): With at: headers that hold it, as {session}.
 - `query` (object of text, by name): With at: words in the address that hold it, as {session}.
@@ -429,6 +451,7 @@ What is asked together, and how often. plugin.js has a function with the same na
 - `get` (object of Request, by name): What to ask, by the name the answer gets.
 - `then` (object of text, by name): What the function may ask afterwards, such as once for each server: nodes/{node}/status.
 - `watches` (list of text): Names under values with one *, such as plays.*. The function gets in its second argument `watched`: for each of these names a list of what stands for its * in what open pages show now, as watched["plays.*"]. 50 at most in all. When there is a new one, the ask is done at once. Whoever installs the plugin is told of it.
+- `earlier` (number (10 to 86400)): For older readings, so that graphs don't begin empty: for how many seconds each one holds, such as 300. The ask is then done once for each connection, and never again once it worked. Its function returns for each name a list of [time, number] in place of a value, such as { "cpu": [[1767225600000, 12], [1767225900000, 15]] }. Only for values with history, up to 30 days back, and only from before Sidegrid's own first reading. All such asks of a connection together have room for 100 values and 30,000 readings, 3,000 of each, and one value takes them from one ask.
 
 ## Request
 
