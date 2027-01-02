@@ -173,3 +173,45 @@ test("a copied address opens the display in a fresh browser without a code, and 
   await expect(code).toBeVisible();
   await fresh.close();
 });
+
+// Good test: without the reason in sight, Pair seems to do nothing, and nobody gets any further.
+test("a refused code says why at the code, in the smallest window too, and can be typed again", async ({
+  page,
+  context,
+}) => {
+  await server.kill();
+  const token = await server.start();
+  await page.goto(server.display());
+  const code = page.getByRole("heading", { name: /^[A-Z]{6}$/ });
+  const typed = await code.textContent();
+  const studio = await context.newPage();
+  await studio.setViewportSize({ width: 800, height: 560 });
+  await studio.goto(server.studio("screens"));
+  await giveToken(studio, token);
+  await studio.getByRole("button", { name: "Add a display" }).click();
+  await studio.getByRole("menuitem", { name: "A browser or another device" }).click();
+  const dialog = studio.getByRole("dialog");
+  const field = dialog.getByLabel("Code");
+  const why = dialog.getByRole("alert");
+  const sent = [];
+  studio.on("request", (request) => request.url().endsWith("/api/displays/pair") && sent.push(request.postDataJSON()));
+
+  await field.fill("AB");
+  await dialog.getByRole("button", { name: "Pair" }).click();
+  await expect(why).toBeInViewport({ ratio: 1 });
+  expect(sent).toEqual([]);
+
+  // No code has a Z.
+  await field.fill("zzz-zzz");
+  await dialog.getByRole("button", { name: "Pair" }).click();
+  await expect(why).toContainText("Invalid or expired code");
+  await expect(why).toBeInViewport({ ratio: 1 });
+  // It is selected, so what is typed next takes its place.
+  await expect(field).toBeFocused();
+  await studio.keyboard.type(` ${typed.slice(0, 3).toLowerCase()} ${typed.slice(3).toLowerCase()} `);
+  await expect(why).toBeHidden();
+  await studio.keyboard.press("Enter");
+  await expect(dialog).toBeHidden();
+  await expect(code).toBeHidden();
+  expect(sent.map((one) => one.code)).toEqual(["ZZZZZZ", typed]);
+});

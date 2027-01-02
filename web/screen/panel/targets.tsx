@@ -1,10 +1,11 @@
 // What a display shows over its page while its touch is set up in the studio: a sentence, and a circle or a button to touch. It tells what
 // was touched, and decides nothing. The words come from the studio, so they are the same there.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { howIs } from "../../engine/actions/touchscreen.ts";
 import type { WirePanel, WireSetupSaid, WireShowsSetup } from "../../formats/types.ts";
 import { send } from "../server.ts";
 import "./targets.css";
+import { place as putWords } from "./words.ts";
 
 const tell = (said: WireSetupSaid) => void send("/api/setup", said).catch(() => {});
 
@@ -58,19 +59,30 @@ function useTouches(step: string) {
   return { pressed, dot };
 }
 
-/** Beside what is touched: a circle in the middle has the words above it. */
-const isInMiddle = ([, y]: number[]) => y > 0.35 && y < 0.7;
-
 export function Targets({ show, panel }: { show: WireShowsSetup; panel?: WirePanel }) {
   const { step, say, about, at, button } = show;
   const { pressed, dot } = useTouches(step);
   const isElsewhere = panel?.state === "elsewhere";
+  const text = isElsewhere ? howIs(panel) : about;
+  const words = useRef<HTMLDivElement>(null);
+  const [x, y] = at ?? [];
+  // biome-ignore lint/correctness/useExhaustiveDependencies: other words take other room.
+  useLayoutEffect(() => {
+    const own = words.current;
+    if (!own) return;
+    const put = () => putWords(own, x === undefined || y === undefined ? undefined : [x, y]);
+    put();
+    addEventListener("resize", put);
+    return () => removeEventListener("resize", put);
+  }, [say, text, x, y, button]);
   const place = at && { left: `${at[0] * 100}%`, top: `${at[1] * 100}%` };
   return (
-    <div className="targets" role="alert" data-above={at && isInMiddle(at) ? "" : undefined}>
-      <div className="words">
-        <h1>{say}</h1>
-        {(isElsewhere || about) && <p>{isElsewhere ? howIs(panel) : about}</p>}
+    <div className="targets" role="alert">
+      <div ref={words} className="words">
+        <div>
+          <h1>{say}</h1>
+          {text && <p>{text}</p>}
+        </div>
       </div>
       {place && !button && <i key={step} className="circle" style={place} />}
       {place && button && (
