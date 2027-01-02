@@ -86,7 +86,7 @@ export function PagePanel({ edit }: { edit: Editing }) {
           />
         </Line>
         <InGroup edit={edit} />
-        {cards.length > 0 && <Tip name="choose">Select a widget to edit it.</Tip>}
+        {cards.length > 0 && <Tip name="choose">Select a widget to edit it, and drag it to move it.</Tip>}
       </Group>
       <GroupPages edit={edit} />
       <CommonConnection edit={edit} cards={cards} />

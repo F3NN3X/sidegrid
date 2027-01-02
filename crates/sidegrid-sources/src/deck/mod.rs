@@ -24,6 +24,7 @@ mod wire;
 pub use decks::{DECKS, Deck, FORGOTTEN, Gone, KEY, LARGEST, MOST, PLACE};
 pub use decks::{decks_of, gone_of, is_free, is_same};
 
+use crate::asleep::{Sleep, Sleeps};
 use crate::{Command, Context, Run, Source};
 use desk::Desk;
 use futures_util::StreamExt;
@@ -49,6 +50,8 @@ enum Ask {
     Up(u32, String),
     Gone(String),
     Page(Page),
+    /// Every key goes up, and the PC waits for that.
+    Lift(Sleep),
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -92,6 +95,7 @@ impl Source for StreamDeck {
 async fn run(desk: &Desk<'_>) {
     let mut slots = FuturesUnordered::new();
     let mut doors: HashMap<String, Sender<Ask>> = HashMap::new();
+    let mut sleeps = Sleeps::default();
     desk.look();
     loop {
         for id in desk.ids() {
@@ -104,6 +108,11 @@ async fn run(desk: &Desk<'_>) {
         tokio::select! {
             biased;
             () = desk.ctx.stopped() => break,
+            sleep = sleeps.next() => {
+                for door in doors.values() {
+                    let _ = door.try_send(Ask::Lift(sleep.clone()));
+                }
+            }
             () = desk.ctx.changed() => desk.look(),
             () = desk.apps.read.notified() => desk.look(),
             Some(id) = slots.next(), if !slots.is_empty() => { doors.remove(&id); }

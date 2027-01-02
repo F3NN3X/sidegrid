@@ -2,9 +2,15 @@
 
 ## Next
 
+- When a pairing code is refused, the reason stands at the code, which is selected so that you can type it again. In a small window it was out of sight, and Pair seemed to do nothing. Fewer or more than six letters are noticed before they are sent.
+- Other dialogs, too, bring the reason into view when something couldn't be done.
+- While the touch of a display is set up, the circle no longer covers the instructions on a small display.
+- The tip for new users in Edit no longer lies over the screen.
 - A display no longer gets its own fonts again each time it loads, only when they changed.
 - A moving sky behind a card rests while another card fills the display.
 - Studio asks less while its window is minimised or covered.
+- Lights can go off while your PC sleeps and come back on when it wakes: turn on **Turn lights off while the PC sleeps** under Data sources › OpenRGB. It is for lights you changed with Sidegrid, and off until you turn it on.
+- A key you hold on a Stream Deck goes up when your PC goes to sleep.
 - The lines of graphs can glow, and rings can be thicker or thinner: for one card under Shape and style, or in a theme. Both are as before until you choose them.
 - Help says how new versions and betas work, and its pictures show Studio as it is now.
 - Graphs of a plugin no longer have to begin empty: a plugin can bring the older readings that its server kept, once for each connection. They never replace what Sidegrid measured itself. Plugin authors write `"earlier"` on an ask.

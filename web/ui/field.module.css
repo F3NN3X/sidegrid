@@ -23,6 +23,10 @@
   color: var(--dim);
 }
 
+.wrong {
+  color: var(--bad);
+}
+
 .across {
   grid-template-columns: minmax(var(--label, 0), 1fr) auto;
   align-items: center;
@@ -36,7 +40,8 @@
   max-width: var(--control, 200px);
 }
 
-.across > .hint {
+.across > .hint,
+.across > .wrong {
   grid-column: 1 / -1;
 }
 
@@ -55,6 +60,11 @@
 
 .text:hover:not(:disabled) {
   border-color: var(--text);
+}
+
+.text[aria-invalid="true"],
+.text[aria-invalid="true"]:hover:not(:disabled) {
+  border-color: var(--bad);
 }
 
 .text[type="number"] {

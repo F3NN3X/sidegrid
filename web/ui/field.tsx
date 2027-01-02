@@ -6,6 +6,8 @@ interface Ids {
   /** Of the label, for what isn't one control but several. */
   label: string;
   hint?: string;
+  /** Of why it isn't right. */
+  wrong?: string;
 }
 
 const InField = createContext<Ids | undefined>(undefined);
@@ -16,7 +18,8 @@ export const NoField = ({ children }: { children: ReactNode }) => <InField value
 /** What a control inside a field is given, so the field's label is its name. */
 export function useField() {
   const field = useContext(InField);
-  return { id: field?.id, "aria-describedby": field?.hint };
+  const wrong = field?.wrong && { "aria-invalid": true, "aria-errormessage": field.wrong };
+  return { id: field?.id, "aria-describedby": field?.hint, ...wrong };
 }
 
 /** The same for a control of several parts, such as segments. */
@@ -29,6 +32,8 @@ interface Props {
   label: string;
   /** What helps to fill it in. */
   hint?: ReactNode;
+  /** Why what is in it was refused. It is an alert, so it isn't also the field's description: it would be read out twice. */
+  wrong?: string;
   /** The label beside the control. Without it the label is over it. */
   across?: boolean;
   /** Stands behind the label, such as a button that takes back what was changed. */
@@ -37,9 +42,9 @@ interface Props {
 }
 
 /** One thing to fill in or to choose: a label, one control, and what helps. */
-export function Field({ label, hint, across, mark, children }: Props) {
+export function Field({ label, hint, wrong, across, mark, children }: Props) {
   const id = useId();
-  const ids = { id, label: `${id}l`, hint: hint ? `${id}h` : undefined };
+  const ids = { id, label: `${id}l`, hint: hint ? `${id}h` : undefined, wrong: wrong ? `${id}w` : undefined };
   return (
     <div className={across ? `${styles.field} ${styles.across}` : styles.field}>
       <span className={styles.label}>
@@ -51,6 +56,11 @@ export function Field({ label, hint, across, mark, children }: Props) {
       <div className={styles.control}>
         <InField value={ids}>{children}</InField>
       </div>
+      {wrong && (
+        <small role="alert" className={styles.wrong} id={ids.wrong}>
+          {wrong}
+        </small>
+      )}
       {hint && (
         <small className={styles.hint} id={ids.hint}>
           {hint}

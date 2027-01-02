@@ -5,7 +5,7 @@ import { Button } from "../../ui/button.tsx";
 import { keep, kept } from "./kept.ts";
 import styles from "./tip.module.css";
 
-export type TipName = "place" | "pages" | "choose";
+export type TipName = "pages" | "choose";
 
 const listeners = new Set<() => void>();
 const listen = (call: () => void) => {

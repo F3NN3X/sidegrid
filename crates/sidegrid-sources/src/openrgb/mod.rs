@@ -1,6 +1,7 @@
 //! OpenRGB, over the SDK server that its user turns on: the lights it knows, its profiles, and one color, brightness or nothing for them.
 //! Only on this PC. It answers for nothing it is told, so what is done here is that it was sent. Nobody owns the lights in it: whoever
 //! speaks last is right, so nothing is sent again to win them back.
+use crate::asleep::{self, Sleeps};
 use crate::connection::Connection;
 use crate::host::{Context, Run, Source};
 use crate::reading::{Asked, Command, NOT_RUNNING, State, Stop, Went};
@@ -9,9 +10,10 @@ use crate::wake::Wakes;
 use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::time::Duration;
-use tokio::time::{Instant, sleep_until};
+use tokio::time::{Instant, sleep_until, timeout_at};
 
 mod before;
+mod dark;
 mod lights;
 mod link;
 #[cfg(test)]
@@ -21,6 +23,7 @@ mod tests;
 mod wire;
 
 use before::{Before, Pictures};
+use dark::{Dark, Off};
 use lights::{ALL, Kept, Want};
 use link::{Fail, Link};
 use wire::{Device, Put};
@@ -57,6 +60,11 @@ const AFTER: Duration = Duration::from_secs(1);
 /// Somebody else can change the lights, and nobody says so. The first is for when somebody looks here.
 const LOOKS: [Duration; 2] = [Duration::from_secs(10), Duration::from_secs(60)];
 
+/// The field of the connection that has the lights go off while the PC sleeps.
+const SLEEPS_DARK: &str = "sleeps-dark";
+const UNREAD: &str = "Sidegrid can't read how your lights were before this PC slept. Try again.";
+const ASLEEP: &str = "This PC is going to sleep. Try again once it is awake.";
+
 #[derive(Default)]
 pub struct OpenRgb;
 
@@ -91,6 +99,7 @@ pub(crate) async fn attempt(connection: &Connection) -> Result<(), String> {
 
 async fn run(ctx: &Context) -> Result<(), Stop> {
     let (mut memory, mut pictures) = (Memory::new(), Pictures::default());
+    let mut dark = Dark::default();
     loop {
         let saved = ctx.connections().into_iter().next();
         let changed = ctx.another(saved.as_ref());
@@ -98,7 +107,7 @@ async fn run(ctx: &Context) -> Result<(), Stop> {
             biased;
             () = ctx.stopped() => return Ok(()),
             () = changed => {}
-            () = keep(ctx, saved.as_ref(), &mut memory, &mut pictures) => {}
+            () = keep(ctx, saved.as_ref(), (&mut memory, &mut pictures, &mut dark)) => {}
         }
     }
 }
@@ -107,8 +116,7 @@ async fn run(ctx: &Context) -> Result<(), Stop> {
 async fn keep(
     ctx: &Context,
     saved: Option<&Connection>,
-    memory: &mut Memory,
-    pictures: &mut Pictures,
+    (memory, pictures, dark): (&mut Memory, &mut Pictures, &mut Dark),
 ) {
     let nothing = || {
         ctx.publish(lights::nothing());
@@ -132,11 +140,17 @@ async fn keep(
             Ok(link) => {
                 ctx.connection(&saved.id, State::Ok { note: None });
                 wait = AGAIN[0];
-                let why = Session::new(ctx, &saved.id, link, (memory, pictures))
+                let ended = Session::new(ctx, saved, link, (memory, pictures, dark))
                     .run()
                     .await;
                 nothing();
-                why
+                match ended {
+                    Ok(()) => {
+                        refuse(ctx, ASLEEP, pictures, asleep::over()).await;
+                        continue;
+                    }
+                    Err(why) => why,
+                }
             }
             Err(why) => why,
         };
@@ -224,9 +238,12 @@ struct Session<'a> {
     id: &'a str,
     note: Option<String>,
     link: Link,
+    sleeps: Sleeps,
     memory: &'a mut Memory,
     /// How the lights were before each scene.
     pictures: &'a mut Pictures,
+    dark: &'a mut Dark,
+    sleeps_dark: bool,
     devices: Vec<Device>,
     profiles: Vec<String>,
     /// What waits until its device may be changed again.
@@ -259,17 +276,21 @@ fn twins(devices: &[Device], id: &str) -> usize {
 impl<'a> Session<'a> {
     fn new(
         ctx: &'a Context,
-        id: &'a str,
+        saved: &'a Connection,
         link: Link,
-        (memory, pictures): (&'a mut Memory, &'a mut Pictures),
+        (memory, pictures, dark): (&'a mut Memory, &'a mut Pictures, &'a mut Dark),
     ) -> Self {
+        dark.begins();
         Self {
             ctx,
-            id,
+            id: &saved.id,
             note: None,
             link,
+            sleeps: Sleeps::default(),
             memory,
             pictures,
+            dark,
+            sleeps_dark: saved.fields.get(SLEEPS_DARK) == Some(&json!(true)),
             devices: Vec::new(),
             profiles: Vec::new(),
             waits: BTreeMap::new(),
@@ -279,12 +300,24 @@ impl<'a> Session<'a> {
         }
     }
 
-    /// Until the line is cut: why.
-    async fn run(mut self) -> Fail {
+    /// Until the line is cut: why. Or until the PC goes to sleep: then the line is let go of as at the end, and what is remembered
+    /// of the lights stays.
+    async fn run(mut self) -> Result<(), Fail> {
+        // It began while this line was opened, before anybody listened here.
+        if asleep::is_on() {
+            return Ok(());
+        }
         let mut tick = every(Duration::from_millis(250));
         loop {
             let went = tokio::select! {
                 biased;
+                sleep = self.sleeps.next() => {
+                    if self.sleeps_dark {
+                        // However far it came, what it did is known.
+                        let _ = timeout_at(sleep.until.into(), self.darken()).await;
+                    }
+                    return Ok(());
+                }
                 _ = tick.tick() => self.beat().await,
                 Some(asked) = self.ctx.asked() => self.answer(asked).await,
                 said = self.link.hear() => {
@@ -295,9 +328,7 @@ impl<'a> Session<'a> {
                     said.map(|_| ())
                 }
             };
-            if let Err(why) = went {
-                return why;
-            }
+            went?;
         }
     }
 
@@ -321,8 +352,94 @@ impl<'a> Session<'a> {
         }
         if self.looks <= Instant::now() {
             self.look().await?;
+            self.light_up().await?;
         }
         Ok(())
+    }
+
+    /// Turns off what was changed from here, for as long as the PC sleeps. What writes each change to its own memory is left alone, and so is
+    /// what somebody else has changed since. Nothing of it is remembered as a change: what can be given back stays.
+    async fn darken(&mut self) -> Result<(), Fail> {
+        if !self.dark.read(self.ctx).await {
+            return Ok(());
+        }
+        let mut all = Vec::new();
+        for (key, kept) in self.memory.clone() {
+            let Some(at) = self.find(&key).await? else {
+                continue;
+            };
+            let device = &self.devices[at];
+            if device.is_hidden || device.saves_itself() || !kept.is_left(device) {
+                continue;
+            }
+            let twins = twins(&self.devices, &key.0);
+            let (next, _, went) = device.with(&[Want::Off], Some(kept), twins);
+            let is_off = went.iter().all(Result::is_ok) && !next.saves_itself();
+            if !is_off || next.puts(Some(device)).is_empty() {
+                continue;
+            }
+            if let Some(off) = Off::new(key.clone(), device, &next) {
+                self.dark.add(off);
+                all.push((key, next));
+            }
+        }
+        // One that isn't written down stays on, or nobody would know of it after a crash.
+        if all.is_empty() || !self.dark.write(self.ctx).await {
+            return Ok(());
+        }
+        for (key, next) in all {
+            let Some(at) = self.find(&key).await? else {
+                continue;
+            };
+            for put in &next.puts(Some(&self.devices[at])) {
+                self.link.put(at, put).await?;
+            }
+        }
+        // It has read all of that before the line is closed.
+        self.link.settle().await
+    }
+
+    /// Lights that are off for a sleep come on again, each once it is in the list.
+    async fn light_up(&mut self) -> Result<(), Fail> {
+        if !self.dark.read(self.ctx).await || asleep::is_on() {
+            return Ok(());
+        }
+        for key in keys(&self.devices) {
+            if !self.dark.has(&key.0) {
+                continue;
+            }
+            let Some(at) = self.find(&key).await? else {
+                continue;
+            };
+            let Some(next) = self.dark.next(&key, &self.devices[at]) else {
+                continue;
+            };
+            for put in &next.puts(Some(&self.devices[at])) {
+                self.link.put(at, put).await?;
+            }
+            self.devices[at] = next;
+            self.publish();
+        }
+        if let Some(due) = self.dark.due() {
+            self.looks = self.looks.min(due);
+        }
+        self.dark.write(self.ctx).await;
+        Ok(())
+    }
+
+    /// Before a command: lights what is still off for a sleep, or its darkness would be taken for how it was. Why nothing may be done now.
+    async fn ready(&mut self) -> Result<Went, Fail> {
+        if !self.dark.read(self.ctx).await {
+            return Ok(Err(UNREAD.into()));
+        }
+        if !self.dark.is_empty() {
+            self.look().await?;
+            self.light_up().await?;
+        }
+        Ok(match asleep::is_on() {
+            true => Err(ASLEEP.into()),
+            false => Ok(()),
+        })
     }
 
     /// Reads all of it. A device keeps its place only until the list is another one.
@@ -357,6 +474,21 @@ impl<'a> Session<'a> {
         // They were told that it wasn't done.
         if asked.is_gone() {
             return Ok(());
+        }
+        let why = match self.ready().await {
+            Ok(Ok(())) => None,
+            Ok(Err(say)) => Some((say, Ok(()))),
+            Err(why) => Some((why.say().into(), Err(why))),
+        };
+        if let Some((say, went)) = why {
+            tell(
+                &asked,
+                self.pictures,
+                self.waits_for.values(),
+                (None, false),
+            );
+            asked.answer(Err(say));
+            return went;
         }
         let scene = asked.command.with[SCENE].as_str().map(str::to_string);
         let scene = scene.as_deref();
@@ -486,6 +618,7 @@ impl<'a> Session<'a> {
         let Some(at) = self.find(key).await? else {
             return Ok(Err("OpenRGB doesn't have this light now.".into()));
         };
+        self.dark.forget(&key.0);
         let device = &self.devices[at];
         let twins = twins(&self.devices, &key.0);
         let (next, kept, mut went) = device.with(wants, self.memory.get(key).cloned(), twins);
@@ -571,6 +704,7 @@ impl<'a> Session<'a> {
                 found = self.find(&key).await?;
             }
             let Some(at) = found else { continue };
+            self.dark.forget(&key.0);
             let device = &self.devices[at];
             match scene.zip(befores.remove(&key)) {
                 Some((scene, before)) => self.pictures.note(scene, &key, before, device),
@@ -635,6 +769,7 @@ impl<'a> Session<'a> {
                 continue;
             };
             let memory = picture.memory();
+            self.dark.forget(&key.0);
             let puts = next.puts(Some(&self.devices[at]));
             for put in &puts {
                 self.link.put(at, put).await?;

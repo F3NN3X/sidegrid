@@ -31,6 +31,8 @@ struct Kept {
     /// What each source keeps on the disk, and how long that takes to write.
     disk: BTreeMap<String, Value>,
     writing: Duration,
+    /// Another program holds what is on the disk.
+    unread: bool,
     /// What every connection is signed in with.
     token: Option<Secret>,
 }
@@ -113,6 +115,11 @@ impl Recorder {
     /// Has the disk take this long for each write.
     pub fn set_writing(&self, time: Duration) {
         self.kept().writing = time;
+    }
+
+    /// Whether what a source kept can't be read now.
+    pub fn set_unread(&self, unread: bool) {
+        self.kept().unread = unread;
     }
 
     fn kept(&self) -> MutexGuard<'_, Kept> {
@@ -276,7 +283,11 @@ impl Host for Recorder {
     }
 
     fn kept(&self, source: &str) -> Result<Option<Value>, Unread> {
-        Ok(self.kept().disk.get(source).cloned())
+        let kept = self.kept();
+        match kept.unread {
+            true => Err(Unread),
+            false => Ok(kept.disk.get(source).cloned()),
+        }
     }
 
     fn keep(&self, source: &str, what: &Value) -> bool {
