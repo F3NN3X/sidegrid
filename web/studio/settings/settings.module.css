@@ -13,9 +13,9 @@
 .list {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: var(--s4);
   min-height: 0;
-  padding: 14px 10px;
+  padding: var(--s12) var(--s8);
   overflow: auto;
   border-right: 1px solid var(--hair);
   background: var(--tray);
@@ -23,7 +23,7 @@
 
 .list > input {
   flex: none;
-  margin-bottom: 10px;
+  margin-bottom: var(--s8);
 }
 
 .side {
@@ -101,9 +101,7 @@
   gap: 10px;
   padding: 12px 16px;
   outline-offset: -2px;
-  --control: 360px;
-  /* In a small window the control gives way, and not the name. */
-  --label: min-content;
+  --control-max: 360px;
 }
 
 .row + .row {

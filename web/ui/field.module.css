@@ -1,13 +1,13 @@
 .field {
   display: grid;
-  gap: 6px;
+  gap: var(--s4);
   min-width: 0;
 }
 
 .label {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--s4);
   min-width: 0;
   color: var(--dim);
 }
@@ -15,7 +15,7 @@
 .control {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--s8);
   min-width: 0;
 }
 
@@ -28,16 +28,17 @@
 }
 
 .across {
-  grid-template-columns: minmax(var(--label, 0), 1fr) auto;
+  /* In a small window the control gives way, and not the name. */
+  grid-template-columns: minmax(min-content, 1fr) auto;
   align-items: center;
-  gap: 4px 14px;
-  min-height: 34px;
+  gap: var(--s4) var(--s12);
+  min-height: var(--target);
 }
 
 .across > .control {
   justify-content: flex-end;
   /* What is wider says so where it is. */
-  max-width: var(--control, 200px);
+  max-width: var(--control-max, 200px);
 }
 
 .across > .hint,
@@ -48,14 +49,14 @@
 .text {
   width: 100%;
   min-width: 0;
-  min-height: 32px;
-  padding: 0 10px;
+  min-height: var(--target);
+  padding: 0 var(--s12);
   /* Its edge is all that says where one can type. */
   border: 1px solid var(--edge);
-  border-radius: 8px;
+  border-radius: var(--r2);
   background: var(--field);
   caret-color: var(--pick);
-  transition: border-color 0.12s;
+  transition: border-color var(--fast);
 }
 
 .text:hover:not(:disabled) {

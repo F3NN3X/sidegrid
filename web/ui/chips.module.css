@@ -1,7 +1,7 @@
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--s4);
   min-width: 0;
 }
 
@@ -18,12 +18,12 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 6px;
+  gap: var(--s8);
   max-width: 220px;
-  min-height: 28px;
-  padding: 0 11px;
+  min-height: var(--target);
+  padding: 0 var(--s12);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--r2);
   background: none;
   color: var(--dim);
   font-weight: 500;
@@ -31,10 +31,12 @@
 }
 
 .chips > button:hover {
-  border-color: var(--line-up);
+  border-color: var(--edge);
+  background: var(--key-up);
   color: var(--text);
 }
 
+.chips > button:active,
 .chips > button[aria-pressed="true"] {
   border-color: var(--edge);
   background: var(--on);
@@ -43,6 +45,5 @@
 
 .chips small {
   color: var(--dim);
-  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }

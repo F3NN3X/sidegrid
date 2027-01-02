@@ -2,46 +2,64 @@
   position: relative;
   flex: none;
   appearance: none;
-  width: 34px;
-  height: 20px;
+  width: 48px;
+  height: var(--target);
   margin: 0;
-  border-radius: 10px;
-  background: var(--edge);
+  border: 1px solid var(--edge);
+  border-radius: var(--r3);
+  background: var(--on);
   forced-color-adjust: none;
-  transition: background 0.15s;
+  transition:
+    background var(--fast),
+    border-color var(--fast);
 }
 
 .switch::after {
   content: "";
   position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 14px;
-  height: 14px;
+  top: 7px;
+  left: 7px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
-  background: var(--bar);
-  transition: translate 0.15s cubic-bezier(0.2, 0.8, 0.2, 1);
+  background: var(--text);
+  transition: translate var(--fast) cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .switch:checked {
+  border-color: var(--solid);
   background: var(--solid);
 }
 
 .switch:checked::after {
-  translate: 14px 0;
+  background: var(--on-solid);
+  translate: 16px 0;
 }
 
+.switch:hover:not(:checked, :disabled) {
+  border-color: var(--text);
+}
+
+/* As high as a control when it says one line. More lines need no more room than they take. */
 .tick {
   display: flex;
+  flex-wrap: wrap;
+  align-content: center;
   align-items: flex-start;
-  gap: 9px;
+  gap: var(--s8);
+  min-height: var(--target);
   /* Room for its focus line where a list of them is scrolled. */
-  padding-left: 4px;
+  padding-left: var(--s4);
+}
+
+.tick > span {
+  flex: 1;
+  min-width: 0;
 }
 
 .tick > input {
   flex: none;
   width: 16px;
   height: 16px;
-  margin: 1px 0 0;
+  margin: 2px 0 0;
 }

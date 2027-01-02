@@ -4,14 +4,14 @@
   max-width: calc(100vw - 16px);
   max-height: calc(100vh - 16px);
   margin: 0;
-  padding: 5px;
+  padding: var(--s4);
   overflow: auto;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r3);
   background: var(--pop);
-  box-shadow: var(--lift);
+  box-shadow: var(--float);
   color: var(--text);
-  transition: opacity 0.1s;
+  transition: opacity var(--fast);
 }
 
 @starting-style {

@@ -3,13 +3,13 @@
   inset: auto;
   max-width: 320px;
   margin: 0;
-  padding: 5px 10px;
+  padding: var(--s8) var(--s12);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r2);
   background: var(--pop);
-  box-shadow: var(--lift);
+  box-shadow: var(--float);
   color: var(--text);
-  font-size: 12px;
+  font: var(--type-caption);
   overflow-wrap: anywhere;
   pointer-events: none;
 }

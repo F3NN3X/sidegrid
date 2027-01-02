@@ -1,0 +1,33 @@
+/* The studio's sizes by name. What is measured from a screen or a pointer has its own. Like the colours, none has a name that web/engine reads. */
+:root {
+  /* Room: within one thing, between controls, within a small card, within a group, between groups, between parts, after the last */
+  --s4: 4px;
+  --s8: 8px;
+  --s12: 12px;
+  --s16: 16px;
+  --s24: 24px;
+  --s32: 32px;
+  --s48: 48px;
+
+  /* Corners: of what is in a control, of a control or a row, of what holds them */
+  --r1: 4px;
+  --r2: 8px;
+  --r3: 12px;
+
+  /* How high a control is */
+  --target: 32px;
+
+  --fast: 0.12s;
+
+  --sans: Geist, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --fixed: "Geist Mono", Consolas, ui-monospace, monospace;
+
+  /* Text, for `font`: what stands below another, numbers and addresses, all else, what names a control, the head of a card or a dialog, that of a page, and a code to type over */
+  --type-caption: 400 12px / 16px var(--sans);
+  --type-mono: 400 12px / 16px var(--fixed);
+  --type-body: 400 13px / 20px var(--sans);
+  --type-label: 500 13px / 20px var(--sans);
+  --type-title: 600 16px / 24px var(--sans);
+  --type-heading: 600 20px / 28px var(--sans);
+  --type-code: 600 32px / 40px var(--fixed);
+}

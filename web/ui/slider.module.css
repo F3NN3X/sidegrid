@@ -1,7 +1,7 @@
 .slider {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--s8);
   width: 100%;
   min-width: 0;
 }
@@ -11,9 +11,9 @@
   appearance: none;
   width: 120px;
   min-width: 0;
-  height: 20px;
+  height: var(--target);
   margin: 0;
-  border-radius: 10px;
+  border-radius: var(--r2);
   background: none;
   forced-color-adjust: none;
 }
@@ -21,19 +21,19 @@
 .slider > input::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 2px;
-  /* The knob is 14 wide, and its middle is never at the very end. */
+  /* The knob is 16 wide, and its middle is never at the very end. */
   background:
-    linear-gradient(var(--solid), var(--solid)) no-repeat left / calc(7px + (100% - 14px) * var(--part)) var(--edge);
+    linear-gradient(var(--solid), var(--solid)) no-repeat left / calc(8px + (100% - 16px) * var(--part)) var(--edge);
 }
 
 .slider > input::-webkit-slider-thumb {
   appearance: none;
-  width: 14px;
-  height: 14px;
-  margin-top: -5px;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
   border-radius: 50%;
   background: var(--solid);
-  box-shadow: 0 0 0 3px var(--tray);
+  box-shadow: 0 0 0 2px var(--tray);
 }
 
 .slider > output {

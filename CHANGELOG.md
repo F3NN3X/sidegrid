@@ -9,6 +9,7 @@
 - A display no longer gets its own fonts again each time it loads, only when they changed.
 - A moving sky behind a card rests while another card fills the display.
 - Studio asks less while its window is minimised or covered.
+- Studio begins to look new: buttons, fields, switches, lists, menus and dialogs have the same sizes everywhere, what is chosen stands out more, and lines and small text are easier to see, in dark and in light. Everything is where it was.
 - Lights can go off while your PC sleeps and come back on when it wakes: turn on **Turn lights off while the PC sleeps** under Data sources › OpenRGB. It is for lights you changed with Sidegrid, and off until you turn it on.
 - A key you hold on a Stream Deck goes up when your PC goes to sleep.
 - The lines of graphs can glow, and rings can be thicker or thinner: for one card under Shape and style, or in a theme. Both are as before until you choose them.

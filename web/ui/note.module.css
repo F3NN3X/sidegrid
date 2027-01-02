@@ -1,15 +1,15 @@
 .note {
   display: flex;
-  gap: 10px;
+  gap: var(--s8);
   min-width: 0;
-  padding: 10px 14px 10px 12px;
+  padding: var(--s12);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r2);
   background: var(--key);
 }
 
 .note > svg {
-  margin-top: 1px;
+  margin-top: 2px;
   color: var(--dim);
 }
 
@@ -25,7 +25,7 @@
   display: grid;
   flex: 1;
   grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
+  gap: var(--s8);
   justify-items: start;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -33,11 +33,11 @@
 
 .empty {
   display: grid;
-  gap: 8px;
+  gap: var(--s8);
   place-content: center;
   justify-items: center;
   min-height: 100%;
-  padding: 24px;
+  padding: var(--s24);
   color: var(--dim);
   text-align: center;
   text-wrap: balance;
@@ -48,16 +48,15 @@
   place-items: center;
   width: 56px;
   height: 56px;
-  margin-bottom: 8px;
+  margin-bottom: var(--s8);
   border: 1px solid var(--hair);
-  border-radius: 16px;
+  border-radius: var(--r3);
   background: var(--tray);
   --icon: 24px;
 }
 
 .empty > h2 {
   color: var(--text);
-  font-size: 15px;
 }
 
 .empty > p {
@@ -65,5 +64,5 @@
 }
 
 .empty > button {
-  margin-top: 10px;
+  margin-top: var(--s8);
 }

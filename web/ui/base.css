@@ -1,4 +1,5 @@
 @import "./colors.css";
+@import "./sizes.css";
 
 @font-face {
   font-family: Geist;
@@ -28,15 +29,10 @@ body {
   overflow: hidden;
   background: var(--desk);
   color: var(--text);
-  font:
-    13px / 1.45 Geist,
-    "Segoe UI Variable Text",
-    "Segoe UI",
-    system-ui,
-    sans-serif;
+  font: var(--type-body);
   accent-color: var(--solid);
   scrollbar-width: thin;
-  scrollbar-color: var(--line-up) transparent;
+  scrollbar-color: var(--edge) transparent;
   /* As in any program: its words aren't text to select. What can be copied says so. */
   cursor: default;
   user-select: none;
@@ -87,7 +83,7 @@ h3 {
 }
 
 h2 {
-  font-size: 14px;
+  font: var(--type-title);
 }
 
 b,
@@ -97,14 +93,11 @@ strong {
 
 small {
   font-size: 12px;
+  line-height: 16px;
 }
 
 code {
-  font:
-    12px / 1.5 "Geist Mono",
-    Consolas,
-    ui-monospace,
-    monospace;
+  font: var(--type-mono);
   overflow-wrap: anywhere;
 }
 
@@ -121,7 +114,7 @@ summary {
 /* What can't be used now. `data-off` is for what has no such state of its own. */
 :where(button, input, select, textarea):where(:disabled),
 [data-off] {
-  opacity: 0.45;
+  opacity: 0.5;
 }
 
 /* The one line round what has the focus. A part only says how far off it lies, where that would be cut off or lie over something. */
@@ -132,7 +125,7 @@ summary {
 
 /* What the keys lead to is scrolled into view with its line. */
 :where(a, button, input, select, textarea, summary, [tabindex]) {
-  scroll-margin: 6px;
+  scroll-margin: var(--s8);
 }
 
 /* A part that is given the focus so the keys go on from there, such as a heading: only who uses the keys is shown that (frame/focus.ts). */
@@ -176,6 +169,8 @@ summary {
     forced-color-adjust: none;
     /* biome-ignore lint/complexity/noImportantStyles: over what each part gives it otherwise. */
     background: Highlight !important;
+    /* Not by its colour alone. */
+    box-shadow: inset 0 0 0 1px HighlightText;
   }
 
   :is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [aria-current], [data-on]):not([data-card]),

@@ -1,23 +1,23 @@
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 256px), 1fr));
+  gap: var(--s16);
 }
 
 .small {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
-  gap: 8px;
+  gap: var(--s8);
 }
 
 .cards > li {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--s4);
   min-width: 0;
-  padding: 12px 14px;
+  padding: var(--s12) var(--s16);
   border: 1px solid var(--hair);
-  border-radius: 12px;
+  border-radius: var(--r3);
   background: var(--tray);
 }
 
@@ -27,25 +27,26 @@
 }
 
 .small > li {
-  padding: 8px 12px;
+  padding: var(--s8) var(--s12);
 }
 
 .cards > li:hover {
-  border-color: var(--line-up);
+  border-color: var(--edge);
   background: var(--key-up);
 }
 
 .cards > li[aria-current] {
   border-color: var(--pick);
+  background: var(--selected);
   box-shadow: 0 0 0 1px var(--pick);
 }
 
 .head {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--s8);
   min-width: 0;
-  min-height: 22px;
+  min-height: 24px;
 }
 
 .head > svg {
@@ -74,7 +75,7 @@
   content: "";
   position: absolute;
   inset: -1px;
-  border-radius: 12px;
+  border-radius: var(--r3);
 }
 
 .head > button:focus-visible {
@@ -91,14 +92,14 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 7px;
+  gap: var(--s8);
   color: var(--dim);
   font-size: 12px;
+  line-height: 16px;
 }
 
 .hint {
-  gap: 4px;
-  --icon: 13px;
+  gap: var(--s4);
 }
 
 .about {
@@ -115,19 +116,19 @@
 
 /* Below the icon and not beside it: a sentence needs the room. */
 .help {
-  margin-top: 6px;
-  padding: 6px 9px;
+  margin-top: var(--s8);
+  padding: var(--s8);
   /* Seen only in high contrast, which takes the background away. */
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--r2);
   background: var(--on);
   overflow-wrap: anywhere;
 }
 
 .warn {
-  background: color-mix(in srgb, var(--warn) 13%, transparent);
+  background: var(--warn-tint);
 }
 
 .bad {
-  background: color-mix(in srgb, var(--bad) 13%, transparent);
+  background: var(--bad-tint);
 }
