@@ -31,6 +31,7 @@ export function Copy({ theming: { choice, title: from, changes, around, where },
   const save = async () => {
     if (!name || isBusy) return;
     setBusy(true);
+    setWhy(undefined);
     const made = await saveAs(choice.use, name, changes, around);
     // Closed meanwhile: it is there, and nothing wears it.
     if (!isOpen.current) {

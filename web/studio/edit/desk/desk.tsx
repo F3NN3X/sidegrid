@@ -16,7 +16,6 @@ import { useSide } from "../../frame/edge.tsx";
 import { keep, kept } from "../../frame/kept.ts";
 import { isCtrl, isKey, isMore, keysOf } from "../../frame/keys/list.ts";
 import { isTaken, useKeys } from "../../frame/keys.ts";
-import { Tip } from "../../frame/tip.tsx";
 import { AddButton, PickerPanel } from "../add/panel.tsx";
 import { focusSearch, usePicker } from "../add/picker.ts";
 import type { Editing } from "../editing.ts";
@@ -289,11 +288,6 @@ export function Desk({ edit, looked }: { edit: Editing; looked: Looked }) {
           onClick={() => list(!hasList)}
         />
       </div>
-      {linesOf(looked) === 0 && !isPreview && !picker.isOpen && edit.cards.length > 0 && (
-        <Tip name="place" className={styles.learn}>
-          Select a widget to edit it, and drag it to move it. Hold Space to move the view.
-        </Tip>
-      )}
       {hasList && <CardList edit={edit} side={listSide} onClose={() => list(false)} />}
       {ground.menu}
       {picker.isOpen && !shape && (

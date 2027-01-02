@@ -2,6 +2,10 @@
 
 ## Next
 
+- When a pairing code is refused, the reason stands at the code, which is selected so that you can type it again. In a small window it was out of sight, and Pair seemed to do nothing. Fewer or more than six letters are noticed before they are sent.
+- Other dialogs, too, bring the reason into view when something couldn't be done.
+- While the touch of a display is set up, the circle no longer covers the instructions on a small display.
+- The tip for new users in Edit no longer lies over the screen.
 - A display no longer gets its own fonts again each time it loads, only when they changed.
 - A moving sky behind a card rests while another card fills the display.
 - Studio asks less while its window is minimised or covered.

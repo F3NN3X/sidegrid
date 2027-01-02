@@ -9,7 +9,6 @@ import { same } from "../../files/parts.ts";
 import { follow, giveUp } from "../../frame/follow.ts";
 import { isKey } from "../../frame/keys/list.ts";
 import { say } from "../../frame/messages.tsx";
-import { learned } from "../../frame/tip.tsx";
 import type { Editing } from "../editing.ts";
 import { carry, focusCard, type Placer } from "../place/drag.ts";
 import { isOnScreen } from "../place/ground.ts";
@@ -107,7 +106,6 @@ export function moveOnEdge({ now, hide }: Placer, id: string, event: PointerEven
         hide();
         if (isDone && change) now().edit.file.change(change);
       });
-      if (isDone) learned("place");
       focusCard(id);
     },
   });
