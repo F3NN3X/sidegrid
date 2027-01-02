@@ -459,6 +459,7 @@ impl Session<'_> {
                 let up = self.fingers.gone(&by);
                 self.up(up).await
             }
+            Ask::Lift(_sleep) => self.lift().await,
             Ask::Page(Page::Next) => self.say(Us::NextPage(wire::NextPage {})).await,
             Ask::Page(Page::Previous) => self.say(Us::PreviousPage(wire::PreviousPage {})).await,
             Ask::Page(Page::Number(index)) => {

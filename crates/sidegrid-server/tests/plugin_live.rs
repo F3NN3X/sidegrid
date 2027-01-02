@@ -650,12 +650,12 @@ fn a_value_that_no_longer_fits_is_not_shown_as_live() {
     studio.stops();
 }
 
-/// Tells the server, and no other program, what Windows says when the PC wakes up.
+/// Tells the server, and no other program, what Windows says when the PC goes to sleep and wakes up, each of it twice.
 #[allow(unsafe_code)]
 fn wakes(pid: u32) {
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        FindWindowExW, GetWindowThreadProcessId, PBT_APMRESUMEAUTOMATIC, SendMessageW,
-        WM_POWERBROADCAST,
+        FindWindowExW, GetWindowThreadProcessId, PBT_APMRESUMEAUTOMATIC, PBT_APMSUSPEND,
+        SendMessageW, WM_POWERBROADCAST,
     };
     let class: Vec<u16> = "SidegridSession\0".encode_utf16().collect();
     let mut window = std::ptr::null_mut();
@@ -670,15 +670,11 @@ fn wakes(pid: u32) {
             owner
         };
         if owner == pid {
-            // SAFETY: only numbers, to a window of the server that this test started.
-            unsafe {
-                SendMessageW(
-                    window,
-                    WM_POWERBROADCAST,
-                    PBT_APMRESUMEAUTOMATIC as usize,
-                    0,
-                )
-            };
+            let (sleeps, wakes) = (PBT_APMSUSPEND, PBT_APMRESUMEAUTOMATIC);
+            for says in [sleeps, sleeps, wakes, wakes] {
+                // SAFETY: only numbers, to a window of the server that this test started.
+                unsafe { SendMessageW(window, WM_POWERBROADCAST, says as usize, 0) };
+            }
             return;
         }
     }
