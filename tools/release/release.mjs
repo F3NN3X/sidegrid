@@ -68,7 +68,7 @@ function give() {
   if (!values.go) return;
   git("tag", tag, main);
   git("push", "--quiet", "origin", `refs/tags/${tag}`);
-  console.log(`\n${tag} is pushed. Follow it with: gh run watch`);
+  console.log(`\n${tag} is pushed. Follow it with: gh run watch -i 60`);
 }
 
 /** The first step. What is being made is the top part of the changelog, and gets the version as its heading. */

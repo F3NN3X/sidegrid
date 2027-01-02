@@ -83,6 +83,7 @@ Until `needs` holds, the widget shows `idle` instead. `repeat` draws its `as` on
 - When `drop` is not enough, `pick` chooses another arrangement from `layouts`, for cards below a `width` or `height`. With `"rail": "across"` or `"down"` it is only for a rail that lies or stands. Let it follow settings only, never a value that changes: the layout would jump.
 - Lists: `limit` them and say what happens to the rest with `overflow`; give a list or a graph `grow`.
 - Say what is missing: `needs`, `idle` and `hint`.
+- Say nothing about smooth graphs and gauges: the card, the display and the theme choose that.
 - With a cover or a banner behind it all, give its `backdrop` a `dim`: Sidegrid then covers as much of the picture as the text needs. Let `dim` and `blur` name settings, such as `set.blur`, and give those settings the same `group`.
 - Give the parts a user may not want an `id` and an `optional` name, so a card can hide them. Never change an `id` after the widget is shared.
 - Try it at 2 by 3 cells and at 12 by 12, with nothing to show, and with the longest name you can think of.

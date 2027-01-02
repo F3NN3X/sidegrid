@@ -92,6 +92,7 @@ export function useAccount(): Account {
   const isWaiting = now?.signIn !== undefined;
   useEffect(() => {
     if (!isWaiting || isBusy) return;
+    // biome-ignore lint/style/noRestrictedGlobals: only until the sign-in on another page is done, while this one is covered.
     const timer = setInterval(() => void poll(""), WAITS);
     return () => clearInterval(timer);
   }, [isWaiting, isBusy, poll]);
@@ -115,6 +116,7 @@ export function useAccount(): Account {
         void poll("?now=true");
       }
     };
+    // biome-ignore lint/style/noRestrictedGlobals: only until the purchase on another page is done, while this one is covered.
     const timer = setInterval(() => {
       if (went && Date.now() - went.at < LASTS) askSoon();
     }, EVERY);

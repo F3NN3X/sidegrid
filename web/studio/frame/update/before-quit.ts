@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { WireBeforeQuit } from "../../../formats/types.ts";
 import { ask } from "../../server.ts";
+import { whileSeen } from "../every.ts";
 
 /** What changes outside Sidegrid when it closes, such as a call that is unmuted then. It can become so while this is open. */
 export function useBeforeQuit(isAsked = true): string | undefined {
@@ -15,10 +16,10 @@ export function useBeforeQuit(isAsked = true): string | undefined {
     };
     const again = () => void look().catch(() => {});
     again();
-    const every = setInterval(again, 3000);
+    const end = whileSeen(3000, again);
     return () => {
       isOpen = false;
-      clearInterval(every);
+      end();
     };
   }, [isAsked]);
   return isAsked ? say : undefined;

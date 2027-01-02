@@ -16,7 +16,7 @@ Themely supplies pictures, ratings, prices and descriptions. Signatures determin
 
 A package that costs something says its price. See [Buy one](#buy-one).
 
-When Themely can't be reached, you see the last list, and installed packages still work. An expired list can't be installed from until it is refreshed. Select **Check again** to retry.
+The Marketplace opens with the last list, and shows the new one when it is there. When Themely can't be reached, you keep the last list, and installed packages still work. An expired list can't be installed from until it is refreshed. Select **Check again** to retry.
 
 ## Your favourites and downloads
 

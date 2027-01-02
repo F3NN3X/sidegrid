@@ -50,6 +50,7 @@ export function useSender(): Sender {
   const isWaiting = now?.signIn !== undefined || (now?.state === "in" && !isReady && !now.missing && !now.say);
   useEffect(() => {
     if (!isWaiting || isBusy) return;
+    // biome-ignore lint/style/noRestrictedGlobals: only until the sign-in on another page is done, while this one is covered.
     const timer = setInterval(() => void get(), WAITS);
     return () => clearInterval(timer);
   }, [isWaiting, isBusy, get]);

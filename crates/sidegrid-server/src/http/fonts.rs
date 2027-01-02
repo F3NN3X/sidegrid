@@ -1,5 +1,5 @@
 //! `/api/fonts`: the fonts of the library with all their weights, for whoever draws with them, and one from Google for who edits.
-use super::answer::{Answer, Wrong, json};
+use super::answer::{Answer, Wrong, json, unless_had};
 use super::live::not_on_it;
 use super::{Shared, pages, said};
 use crate::displays::Caller;
@@ -7,8 +7,7 @@ use crate::google_fonts;
 use crate::store::Face;
 use axum::body::Bytes;
 use axum::extract::{Extension, Path, State};
-use axum::http::{StatusCode, header};
-use axum::response::IntoResponse;
+use axum::http::{HeaderMap, StatusCode};
 use serde_json::{Value, json as value};
 use sidegrid_formats::types::{WireAddedFile, WireGetFont};
 use std::sync::Arc;
@@ -68,14 +67,11 @@ pub async fn face(
     State(shared): App,
     Extension(caller): Extension<Caller>,
     Path((name, file)): Path<(String, String)>,
+    headers: HeaderMap,
 ) -> Answer {
     if shared.may(&caller).is_some_and(|may| !may.font(&name)) {
         return Err(not_on_it());
     }
     let bytes = shared.files(move |store| store.face(&name, &file)).await?;
-    let headers = [
-        (header::CONTENT_TYPE, pages::kind(".woff2")),
-        (header::CACHE_CONTROL, "no-cache"),
-    ];
-    Ok((headers, bytes).into_response())
+    Ok(unless_had(&headers, pages::kind(".woff2"), bytes))
 }

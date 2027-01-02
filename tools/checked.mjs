@@ -2,6 +2,7 @@
 // pull request that was just tested. Prints `same=true` or `same=false` for GITHUB_OUTPUT.
 // The check of a pull request leaves an artifact named after the tree it tested. Whatever goes wrong here, everything runs.
 import { execFileSync } from "node:child_process";
+import { gh } from "./release/gate.mjs";
 
 /** Only a run of our own check, for a pull request from this repository and not from a fork, says anything. */
 export const counts = (run) =>
@@ -21,7 +22,7 @@ if (import.meta.main) {
   try {
     const tree = execFileSync("git", ["rev-parse", "HEAD^{tree}"], { encoding: "utf8" }).trim();
     const at = `repos/${process.env.GITHUB_REPOSITORY}`;
-    same = isChecked(tree, (path) => JSON.parse(execFileSync("gh", ["api", `${at}/${path}`], { encoding: "utf8" })));
+    same = isChecked(tree, (path) => JSON.parse(gh("api", `${at}/${path}`)));
   } catch (error) {
     console.error(error.message);
   }

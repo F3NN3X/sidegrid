@@ -1,14 +1,12 @@
 import { useEffect, useState } from "react";
+import { whileSeen } from "../frame/every.ts";
 
 const EVERY = 500;
 
-/** Draws again twice a second, for what is as it is now. */
+/** Draws again twice a second while it is seen, for what is as it is now. */
 export function useTick() {
   const [, setTick] = useState(0);
-  useEffect(() => {
-    const timer = setInterval(() => setTick((tick) => tick + 1), EVERY);
-    return () => clearInterval(timer);
-  }, []);
+  useEffect(() => whileSeen(EVERY, () => setTick((tick) => tick + 1)), []);
 }
 
 /** How long ago something was read. */

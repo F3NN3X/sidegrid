@@ -38,6 +38,7 @@ function useStanding(sent: WireSent | undefined): WireSent | undefined {
       const { sent: all } = (await answer.json()) as WireSentAll;
       setNow(all.find((own) => own.id === id));
     };
+    // biome-ignore lint/style/noRestrictedGlobals: it ends by itself.
     const timer = setInterval(() => (Date.now() - since < LASTS ? void look() : clearInterval(timer)), EVERY);
     return () => clearInterval(timer);
   }, [id]);

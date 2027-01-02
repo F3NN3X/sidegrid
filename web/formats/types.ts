@@ -2376,7 +2376,7 @@ export interface CardLook {
    */
   graph?: "area" | "line" | "steps" | "bars" | "dots" | "hand" | "segments";
   /**
-   * Whether this card moves smoothly. Gauges, bars and rings whose value changes each second then move evenly. The lines of graphs are curves. A graph over time shows the middle of the readings about each place, or the one that stands out, and slides on between two of them where the display lets things move. One in steps keeps those and slides. It does nothing to a graph over time that is drawn by hand or made of columns.
+   * Whether this card moves smoothly. Gauges, bars and rings whose value comes about every second, or every few seconds, then move evenly. The lines of graphs are curves. A graph over time shows the middle of the readings about each place, or the one that stands out, and slides on between two of them where the display lets things move. One in steps keeps those and slides. It does nothing to a graph over time that is drawn by hand or made of columns. What a card chooses counts for more than the display and the theme, and true also moves it when animation effects are off in Windows.
    */
   smooth?: boolean;
   /**
@@ -5441,7 +5441,7 @@ export interface TrendStyle {
    */
   lead?: "none" | "dot" | "square";
   /**
-   * With area or line the lines are curves. With those and steps a graph over time slides on between two readings. Gauges, bars and rings move evenly too.
+   * With area or line the lines are curves. With those and steps a graph over time slides on between two readings. Gauges, bars and rings move evenly too. Where animation effects are off in Windows nothing moves, unless the display or the card chose it as well.
    */
   smooth?: boolean;
   color?: LineColor;

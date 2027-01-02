@@ -1,7 +1,7 @@
 // What the server says of the alerts, and what it is told of them. Whether one holds is only known there.
 import { useEffect, useRef, useState } from "react";
 import type { Alert, WireAlertPast, WireAlertsNow } from "../../../formats/types.ts";
-import { everySeen, watched } from "../../frame/every.ts";
+import { everySeen, watched, whileSeen } from "../../frame/every.ts";
 import { theLive } from "../../live.ts";
 import { ask, send, whyNotDone } from "../../server.ts";
 
@@ -53,11 +53,11 @@ export function usePast(alert: Alert | undefined): WireAlertPast | undefined {
       if (own === last.current) setPast(said);
     };
     const first = setTimeout(look, REST);
-    const timer = setInterval(() => !document.hidden && look(), AGAIN);
+    const end = whileSeen(AGAIN, look);
     return () => {
       last.current++;
       clearTimeout(first);
-      clearInterval(timer);
+      end();
     };
   }, [written]);
   return past;

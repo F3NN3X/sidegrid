@@ -196,7 +196,7 @@ To unlock a page and open another one, send two requests: the first with `"lock"
 
 ## Reading values
 
-A remote may do this once you switch on **May read values** beside it in Sidegrid, under Screens. Until then every address here answers 403 with the code `values`. What it reads goes over the network unencrypted when the remote is on another PC.
+A remote may do this once you switch on **Allow reading values** beside it in Sidegrid, under Screens. Until then every address here answers 403 with the code `values`. What it reads goes over the network unencrypted when the remote is on another PC.
 
 **Which there are.** `GET /api/control/values` lists them:
 
@@ -233,7 +233,7 @@ data: {"values":{"cpu.temp":62}}
 
 Each request takes the place of the one before, so name all you want, up to 200, and wait for the answer before you send another one. An empty list ends it. A new connection has to be asked anew. Names are written out: there is no star for several.
 
-`null` says that there is no value by this name for a remote, or that nothing is known of it now. That is also how a value ends that becomes private, and all of them when you switch **May read values** off.
+`null` says that there is no value by this name for a remote, or that nothing is known of it now. That is also how a value ends that becomes private, and all of them when you switch **Allow reading values** off.
 
 **Only once.** Without a live connection, ask for up to 200 at a time:
 

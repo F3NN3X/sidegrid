@@ -20,7 +20,13 @@ The troubleshooting page lists fixes for the current problem. Retry, change the 
 
 When Sidegrid can't do its work as usual, for example because another program is using a file or the disk is full, a card in a corner of Studio says what happened and what you can do. The same text is at the top of [Settings](settings:start), for as long as it is true.
 
-If Sidegrid can't use a file, it moves it out of the way and goes on. Settings then lists the file, why it was moved and where it is now. It isn't deleted.
+If Sidegrid can't use a file, it moves it out of the way and goes on. Settings then lists the file, why it was moved and where it is now. It isn't deleted. To use it again, quit Sidegrid, repair the file and put it back where it was. Delete those you don't need, and they are no longer listed.
+
+## New versions
+
+Sidegrid looks for a new version when it starts and once a day, and asks before it installs one. You can turn looking off. In [Settings › Updates](settings:updates), **Update channel** says which ones you get: **Stable**, or **Include betas**. Until you choose, a beta version gets betas, and a stable version gets stable ones.
+
+A beta has `-beta` after its number, such as 2027.101.5-beta. Choosing **Stable** on a beta doesn't bring an older version back: you get the next stable one that is newer.
 
 ## A widget shows nothing
 
