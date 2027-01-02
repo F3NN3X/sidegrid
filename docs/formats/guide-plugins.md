@@ -147,7 +147,7 @@ export const past = ({ cpu }) => ({ cpu: cpu.map(({ time, load }) => [time * 100
 ```
 
 - It is for values with `history: true`. A field in a list has the name that a page reads it by, such as `disks.sda.used`, with the `key` in small letters, digits and dashes.
-- It is asked once for each connection, as soon as the other asks were done, and never again once it worked, also after a new start or when the user clears the history. Only values that have a reading by then can take older ones; the rest is left out. When it fails, or nothing of what came can be used, it is tried again after ten minutes and later each time, 8 times until the next start. So nothing can wait for it with `after` or ask for it with `refresh`.
+- It is asked once for each connection, as soon as the other asks were done, and never again once it worked, also after a new start or when the user clears the history. Only values that have a reading by then can take older ones; the rest is left out. When it fails, or nothing of what came can be used, it is tried again after ten minutes and later each time, up to once a day. So nothing can wait for it with `after` or ask for it with `refresh`.
 - Sidegrid takes only what is from before its own first reading of that value. What it measured itself always stays.
 - The order doesn't matter: they are sorted by time. Of two with the same time the first counts. What lies in the future, or is older than 30 days, is left out.
 - **A gap stays a gap.** Where the next reading is later than `earlier` says, nothing is drawn between them. Leave out what the server doesn't know, or write `null`, and never 0.

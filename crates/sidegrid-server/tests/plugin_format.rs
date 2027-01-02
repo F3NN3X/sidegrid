@@ -260,6 +260,39 @@ fn older_readings_are_handed_over_once() {
     studio.stops();
 }
 
+/// What is wrong now is said, and not that older readings can't be used, whatever their ask is called.
+#[test]
+fn older_readings_that_cannot_be_used_hide_no_real_fault() {
+    let made = Made::new("unusable");
+    let server = StandIn::start(|asked| match asked.path.as_str() {
+        // Seconds, where milliseconds are wanted.
+        "/api/past" => yes(&json!([[1_767_225_600, 1]])),
+        _ => no("404 Not Found"),
+    });
+    let studio = Studio::start("plugin-unusable", server.at, "clock");
+    let brings = json!({
+        "format": 1,
+        "connections": [{ "id": "box", "title": "Box", "address": "yours", "example": "http://192.168.1.2:80" }],
+        "asks": { "history": { "every": 1, "earlier": 60, "get": { "all": "api/past" } },
+            "now": { "every": 60, "get": { "now": "api/now" } } },
+        "values": { "load": { "label": "Load", "history": true } }
+    });
+    let script = "export const now = ({ now }) => ({ load: now.n });
+        export const history = ({ all }) => ({ load: all });";
+    let file = made.package("acme.box", "acme", "1.0.0", (&brings, script));
+    install(&studio, &made, &file);
+    let home = json!({ "for": "acme.box/box", "title": "Home", "address": server.url() });
+    let home = studio.add(&home);
+    let before = studio.until(&home, "wrong");
+    studio.wait("the older readings are looked at", || {
+        (studio.log("in the future") > 0).then_some(())
+    });
+    a_while();
+    assert_eq!(studio.until(&home, "wrong"), before);
+    assert!(!before.contains("lder readings"), "{before}");
+    studio.stops();
+}
+
 /// Whatever a server says to a name and a password that aren't right, it hears them once.
 #[test]
 fn a_wrong_password_is_not_sent_again_and_again() {

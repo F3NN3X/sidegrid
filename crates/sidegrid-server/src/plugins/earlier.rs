@@ -11,14 +11,13 @@ use std::time::Duration;
 
 /// So many readings a value can have. The history says how many a connection can have together.
 const OF_ONE: usize = 3000;
-/// One that failed is tried again after this, and after twice as long each time. Nobody waits for it.
+/// One that failed is tried again after this, and after twice as long each time, up to once a day. Nobody waits for it.
 const AGAIN: Duration = Duration::from_secs(600);
-/// After so many tries, which take most of a day, it isn't tried again until the next start.
-pub const TRIES: u32 = 8;
+const DAY: Duration = Duration::from_secs(24 * 3600);
 
 /// How long after this many tries the next one is.
 pub fn again(tries: u32) -> Duration {
-    AGAIN * 2u32.pow(tries.clamp(1, TRIES) - 1)
+    (AGAIN * 2u32.pow(tries.clamp(1, 9) - 1)).min(DAY)
 }
 
 /// Where it is written what a connection has handed over, from `state` down.

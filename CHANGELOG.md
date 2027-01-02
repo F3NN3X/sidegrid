@@ -13,7 +13,7 @@
 - A key you hold on a Stream Deck goes up when your PC goes to sleep.
 - The lines of graphs can glow, and rings can be thicker or thinner: for one card under Shape and style, or in a theme. Both are as before until you choose them.
 - Help says how new versions and betas work, and its pictures show Studio as it is now.
-- Graphs of a plugin no longer have to begin empty: a plugin can bring the older readings that its server kept, once for each connection. They never replace what Sidegrid measured itself. Plugin authors write `"earlier"` on an ask.
+- Graphs of a plugin no longer have to begin empty: a plugin can bring the older readings that its server kept, once for each connection. They never replace what Sidegrid measured itself. If you go back to an older version, "Clear history" there leaves these readings. Plugin authors write `"earlier"` on an ask.
 - Plugins can sign in to servers that need several cookies. Plugin authors write a list of names in `"cookie"`. Packages with either of these have to say in `needs` which Sidegrid they need.
 - For makers of packages: a picture in a long list can wait to load until shortly before it is scrolled into view (`waits`). A theme can set `glow` for graphs and `thick` for rings. The check now says when a package with these, or with `smooth`, has to name the version it needs, because an older Sidegrid refused it without a good reason.
 - Text in the tiles of a card, such as in At a glance, Uptime and Countdown, no longer stands on the edge of its tile or is cut there.

@@ -2,7 +2,7 @@
 //! hangs on is only its own.
 mod open;
 
-use super::earlier::{self, TRIES};
+use super::earlier;
 use super::fit::{Fit, Room};
 use super::one::One;
 use super::pictures::Found;
@@ -65,9 +65,9 @@ struct Due {
 }
 
 impl Due {
-    /// Whether it brought its older readings, or is given up.
+    /// Whether it brought its older readings.
     fn is_over(&self) -> bool {
-        self.earlier.is_some() && (self.tries >= TRIES || matches!(self.went, Some(Ok(()))))
+        self.earlier.is_some() && matches!(self.went, Some(Ok(())))
     }
 }
 
@@ -366,7 +366,7 @@ impl Worker {
         dropped.into_iter().for_each(|line| self.write(line));
         match is_done {
             true => Ok(()),
-            false => Err(Wrong::unkept("nothing of what came can be used")),
+            false => Err(Wrong::unusable()),
         }
     }
 
@@ -462,15 +462,18 @@ impl Worker {
 
     /// Says how the connection is doing: well when any ask works, with what doesn't as a note.
     fn say(&self) {
-        let went = || self.due.iter().filter_map(|due| due.went.as_ref());
+        // Older readings say nothing of how it is now, so what is wrong with them is said last.
+        let (now, older): (Vec<_>, Vec<_>) = self.due.iter().partition(|due| due.earlier.is_none());
+        let went = || now.iter().filter_map(|due| due.went.as_ref());
         let wrong = went().find_map(|went| went.as_ref().err());
+        let of_older = || {
+            let mut went = older.iter().filter_map(|due| due.went.as_ref());
+            went.find_map(|went| went.as_ref().err())
+        };
         let is_open = self.opens.iter().any(Open::works);
         // What stands in for a lost one is done in a moment.
         let is_soon = wrong.is_none() && self.is_stood_in_for();
-        // Older readings say nothing of how it is now.
-        let now = self.due.iter().filter(|due| due.earlier.is_none());
-        let mut now = now.filter_map(|due| due.went.as_ref());
-        let works = is_open || is_soon || now.any(Result::is_ok);
+        let works = is_open || is_soon || went().any(Result::is_ok);
         let (lost, lost_shows) = self.down().unzip();
         let lost_shows = lost_shows.flatten();
         let note = || {
@@ -503,7 +506,11 @@ impl Worker {
                 say: lost.unwrap_or_default(),
             },
             wrong => State::Ok {
-                note: wrong.map(plain).or(lost).or_else(note),
+                note: wrong
+                    .map(plain)
+                    .or(lost)
+                    .or_else(note)
+                    .or_else(|| of_older().map(plain)),
             },
         };
         let shows = wrong.and_then(|wrong| wrong.shows.as_deref());

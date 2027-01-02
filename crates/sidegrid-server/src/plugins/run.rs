@@ -85,6 +85,17 @@ impl Wrong {
         }
     }
 
+    /// Older readings came, and none of them is fit to be kept. Why is in the log already.
+    pub fn unusable() -> Self {
+        Self {
+            say: "The older readings can't be used. Check Sidegrid's log for details.".into(),
+            code: "asked",
+            shows: None,
+            log: None,
+            is_refused: false,
+        }
+    }
+
     /// Whether the server wasn't there, which costs little to find out again.
     pub fn is_away(&self) -> bool {
         !matches!(self.code, "script" | "shut-in")

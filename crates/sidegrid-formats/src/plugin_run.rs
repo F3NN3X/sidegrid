@@ -654,7 +654,9 @@ impl Trial<'_> {
                 continue;
             };
             let kind = |ask: &str| self.doc["asks"][ask].get("connection");
-            let other = brought.insert(name.clone(), ask.to_string());
+            let is_empty = readings.as_array().is_some_and(Vec::is_empty);
+            let other = (!is_empty).then(|| brought.insert(name.clone(), ask.to_string()));
+            let other = other.flatten();
             if let Some(other) = other.filter(|other| kind(other) == kind(ask)) {
                 self.script_sink.error(
                     Rule::Meaning,

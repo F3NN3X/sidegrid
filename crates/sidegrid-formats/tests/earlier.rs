@@ -41,8 +41,7 @@ fn check(name: &str, (plugin, past): (Value, Value), needs: Option<&str>) -> Rep
         Some(needs) => doc["needs"] = json!({ "sidegrid": needs }),
         None => doc["needs"] = json!({}),
     });
-    let answers =
-        json!({ "answers": { "api/now": { "load": 5 }, "api/past": past, "api/more": {} } });
+    let answers = json!({ "answers": { "api/now": { "load": 5 }, "api/past": past, "api/more": { "load": [] } } });
     for (file, text) in [
         ("plugin/plugin.json", plugin.to_string()),
         ("dev/answer.json", answers.to_string()),

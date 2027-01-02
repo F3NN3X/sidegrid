@@ -272,10 +272,9 @@ impl Db {
                 all.execute(&after, [now as i64, (now + DAY) as i64])?;
             }
         }
-        if right {
-            let old = now.saturating_sub(earlier::OLDEST);
-            all.execute("DELETE FROM earlier WHERE until < ?", [old as i64])?;
-        }
+        // With the rows of their time, so the clock has no say here either.
+        let old = "DELETE FROM earlier WHERE until < (SELECT min(start) FROM fives)";
+        all.execute(old, [])?;
         all.commit()?;
         if right {
             self.unjoined
