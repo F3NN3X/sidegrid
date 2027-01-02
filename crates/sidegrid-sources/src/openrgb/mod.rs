@@ -1,6 +1,7 @@
 //! OpenRGB, over the SDK server that its user turns on: the lights it knows, its profiles, and one color, brightness or nothing for them.
 //! Only on this PC. It answers for nothing it is told, so what is done here is that it was sent. Nobody owns the lights in it: whoever
 //! speaks last is right, so nothing is sent again to win them back.
+use crate::asleep::{Sleep, Sleeps};
 use crate::connection::Connection;
 use crate::host::{Context, Run, Source};
 use crate::reading::{Asked, Command, NOT_RUNNING, State, Stop, Went};
@@ -56,6 +57,8 @@ const SAVES: Duration = Duration::from_millis(400);
 const AFTER: Duration = Duration::from_secs(1);
 /// Somebody else can change the lights, and nobody says so. The first is for when somebody looks here.
 const LOOKS: [Duration; 2] = [Duration::from_secs(10), Duration::from_secs(60)];
+
+const ASLEEP: &str = "This PC is going to sleep. Try again once it is awake.";
 
 #[derive(Default)]
 pub struct OpenRgb;
@@ -132,11 +135,17 @@ async fn keep(
             Ok(link) => {
                 ctx.connection(&saved.id, State::Ok { note: None });
                 wait = AGAIN[0];
-                let why = Session::new(ctx, &saved.id, link, (memory, pictures))
+                let ended = Session::new(ctx, &saved.id, link, (memory, pictures))
                     .run()
                     .await;
                 nothing();
-                why
+                match ended {
+                    Ok(sleep) => {
+                        refuse(ctx, ASLEEP, pictures, sleep.over()).await;
+                        continue;
+                    }
+                    Err(why) => why,
+                }
             }
             Err(why) => why,
         };
@@ -224,6 +233,7 @@ struct Session<'a> {
     id: &'a str,
     note: Option<String>,
     link: Link,
+    sleeps: Sleeps,
     memory: &'a mut Memory,
     /// How the lights were before each scene.
     pictures: &'a mut Pictures,
@@ -268,6 +278,7 @@ impl<'a> Session<'a> {
             id,
             note: None,
             link,
+            sleeps: Sleeps::default(),
             memory,
             pictures,
             devices: Vec::new(),
@@ -279,12 +290,14 @@ impl<'a> Session<'a> {
         }
     }
 
-    /// Until the line is cut: why.
-    async fn run(mut self) -> Fail {
+    /// Until the line is cut: why. Or until the PC goes to sleep: then the line is let go of as at the end, with the lights as they are, and
+    /// what is remembered of them stays.
+    async fn run(mut self) -> Result<Sleep, Fail> {
         let mut tick = every(Duration::from_millis(250));
         loop {
             let went = tokio::select! {
                 biased;
+                sleep = self.sleeps.next() => return Ok(sleep),
                 _ = tick.tick() => self.beat().await,
                 Some(asked) = self.ctx.asked() => self.answer(asked).await,
                 said = self.link.hear() => {
@@ -295,9 +308,7 @@ impl<'a> Session<'a> {
                     said.map(|_| ())
                 }
             };
-            if let Err(why) = went {
-                return why;
-            }
+            went?;
         }
     }
 

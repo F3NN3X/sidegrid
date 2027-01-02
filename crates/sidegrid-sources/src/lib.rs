@@ -10,6 +10,7 @@ compile_error!("the feature stand-in is for tests only: with it nothing is asked
 
 pub mod accounts;
 pub mod agents;
+pub mod asleep;
 mod audio;
 mod blocking;
 mod calendar;

@@ -5,6 +5,7 @@
 - A display no longer gets its own fonts again each time it loads, only when they changed.
 - A moving sky behind a card rests while another card fills the display.
 - Studio asks less while its window is minimised or covered.
+- When your PC goes to sleep, Sidegrid lets go of keys you hold on a Stream Deck and of its connection to OpenRGB, and connects again when it wakes. Your lights stay as they are, and **Give back** still works.
 - Help says how new versions and betas work, and its pictures show Studio as it is now.
 
 ## 2027.101.6, 1 January 2027

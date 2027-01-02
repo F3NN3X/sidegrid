@@ -27,6 +27,7 @@ The widget **PC lights** sets one light or all of them to a color, dims them, an
 
 - **Give back** has the lights as they were before Sidegrid first changed them. It works until Sidegrid quits. After that, or when the light has changed in OpenRGB, load a profile.
 - A light that can't be dimmed gets a darker color.
+- When your PC goes to sleep, Sidegrid lets go of the lights and leaves them as they are, as when it quits. **Give back** still works after it wakes.
 - **All lights** shows the average brightness. If only some lights could be changed, OpenRGB says so under Data sources.
 - OpenRGB doesn't say whether a light did what it was told. Sidegrid shows what OpenRGB believes.
 - The last one to change a light is right. The programs of the makers, Windows' Dynamic Lighting, a game or an effect in OpenRGB can change it again, and Sidegrid doesn't win it back.

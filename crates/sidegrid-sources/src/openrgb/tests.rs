@@ -505,6 +505,23 @@ async fn what_waits_ends_as_when_each_is_sent_by_itself() {
 }
 
 #[tokio::test]
+async fn the_line_is_let_go_for_a_sleep_and_the_light_can_still_be_given_back() {
+    let desk = Desk::open(5, vec![keyboard()]).await;
+    let color = json!({ "color": "#0000ff" });
+    assert_eq!(desk.ask("color", color.clone()).await, Ok(()));
+    desk.sent();
+    crate::asleep::falls().await;
+    assert_eq!(desk.ask("color", color).await, Err(ASLEEP.into()));
+    assert_eq!(desk.recorder.values()["openrgb.connected"], false);
+    crate::asleep::ends();
+    desk.line(2).await;
+    assert_eq!(desk.sent(), [], "the light is left as it is");
+    assert_eq!(desk.ask("back", json!({})).await, Ok(()));
+    assert_eq!(desk.server.room().devices[0].active, Some(0));
+    desk.running.stop().await;
+}
+
+#[tokio::test]
 async fn a_line_that_is_cut_between_two_writes_leaves_what_was_there_before() {
     let desk = Desk::open(5, vec![keyboard()]).await;
     // The mode has come, and the colors never do.
