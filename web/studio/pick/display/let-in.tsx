@@ -1,4 +1,5 @@
 import { type FormEvent, useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { WireDisplays, WireError, WireLetIn } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Choice } from "../../../ui/choice.tsx";
@@ -77,14 +78,19 @@ export function LetIn({ displays, which, screens = [], others, editors, onClose,
   const pc = network?.pc ? `http://${network.pc.toLowerCase()}:${network.port}/` : PAGE;
 
   const codeField = useRef<HTMLInputElement>(null);
+  /** Somebody typed after the code was sent. What they type stays theirs. */
+  const isTypedSince = useRef(false);
 
-  /** Says it at the code, which is ready to be typed again. */
+  /** Says it at the code, which is ready to be typed again. Said twice, it comes twice, so that it is seen and read out again. */
   const refuse = (why: string) => {
-    codeField.current?.select();
+    flushSync(() => setWrong(""));
+    if (!isTypedSince.current) codeField.current?.select();
     setWrong(why);
   };
   const letIn = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    isTypedSince.current = false;
+    setSaid("");
     const typed = new FormData(event.currentTarget);
     const title = String(typed.get("title") ?? "").trim();
     const code = lettersIn(String(typed.get("code")));
@@ -97,7 +103,6 @@ export function LetIn({ displays, which, screens = [], others, editors, onClose,
       ...(kind === REMOTE && { reads: typed.has("reads") }),
     };
     setBusy(true);
-    setSaid("");
     setWrong("");
     try {
       const answer = await send("POST", way.path, body);
@@ -107,8 +112,9 @@ export function LetIn({ displays, which, screens = [], others, editors, onClose,
         return onDone(`Paired ${title || way.word}${isEditor ? " with editing access" : ""}.`, id, isOpen.current);
       }
       const { error } = (await answer.json()) as WireError;
-      if (OF_CODE.includes(error.code)) refuse(error.say);
-      else setSaid(error.say);
+      if (!OF_CODE.includes(error.code)) setSaid(error.say);
+      // Another code is there by now, and this is about the one before.
+      else if (lettersIn(codeField.current?.value ?? "") === code) refuse(error.say);
     } catch {
       setSaid(NOT_THERE);
     }
@@ -170,7 +176,16 @@ export function LetIn({ displays, which, screens = [], others, editors, onClose,
           </small>
         </>
       )}
-      <form ref={fields} id={form} className={styles.form} onSubmit={letIn} noValidate>
+      <form
+        ref={fields}
+        id={form}
+        className={styles.form}
+        onSubmit={letIn}
+        onInput={() => {
+          isTypedSince.current = true;
+        }}
+        noValidate
+      >
         <Field label="Code" wrong={wrong}>
           <Text
             ref={codeField}

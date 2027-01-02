@@ -38,10 +38,15 @@ function useSeenAlerts(body: RefObject<HTMLElement | null>) {
     };
     const changes = new MutationObserver((all) => {
       if (!isAsked) return;
-      const came = all.flatMap(({ addedNodes, target }) => (addedNodes.length > 0 ? [...addedNodes] : [target]));
+      const came = all.flatMap(({ type, addedNodes, target }) =>
+        type === "characterData" ? [target] : [...addedNodes],
+      );
       const alerts = came.map((node) => (node instanceof Element ? node : node.parentElement)?.closest(ALERT));
       const isOther = came.some((node, at) => node instanceof Element && node.isConnected && !alerts[at]);
-      if (!isOther) alerts.find((alert) => alert?.isConnected)?.scrollIntoView({ block: "nearest" });
+      const alert = alerts.find((one) => one?.isConnected);
+      if (isOther || !alert) return;
+      alert.scrollIntoView({ block: "nearest" });
+      isAsked = false;
     });
     changes.observe(own, { childList: true, characterData: true, subtree: true });
     dialog.addEventListener("click", asked, true);
