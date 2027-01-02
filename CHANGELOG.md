@@ -14,6 +14,7 @@
 - The lines of graphs can glow, and rings can be thicker or thinner: for one card under Shape and style, or in a theme. Both are as before until you choose them.
 - Help says how new versions and betas work, and its pictures show Studio as it is now.
 - For makers of packages: a picture in a long list can wait to load until shortly before it is scrolled into view (`waits`). A theme can set `glow` for graphs and `thick` for rings. The check now says when a package with these, or with `smooth`, has to name the version it needs, because an older Sidegrid refused it without a good reason.
+- Text in the tiles of a card, such as in At a glance, Uptime and Countdown, no longer stands on the edge of its tile or is cut there.
 
 ## 2027.101.6, 1 January 2027
 
