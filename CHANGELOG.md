@@ -2,7 +2,7 @@
 
 ## 2027.102.4-beta, 2 January 2027
 
-- In Data sources the cards stay beside each other when you open one. They turned into a list.
+- In Data sources the cards stay beside each other when you open one, as many as there is room for. They turned into a list, also in a wide window.
 
 ## 2027.102.3-beta, 2 January 2027
 
