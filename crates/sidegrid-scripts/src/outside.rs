@@ -25,6 +25,12 @@ impl Began {
     fn used_by(self, process: &Running) -> Option<Duration> {
         Some(process.used()?.saturating_sub(self.used?))
     }
+
+    /// How long since then the helper did nothing. None of it where that can't be told.
+    fn waited(self, process: &Running) -> Duration {
+        let all = self.at.elapsed();
+        all.saturating_sub(self.used_by(process).unwrap_or(all))
+    }
 }
 
 /// A script that has been read and found to be a module. Its helper process is kept between calls, and started again when
@@ -37,6 +43,7 @@ pub struct Script {
     notes: Json,
     exports: Vec<(String, bool)>,
     process: Option<Running>,
+    waited: Duration,
 }
 
 // A host may keep a script on one thread and call it from another.
@@ -81,6 +88,7 @@ impl Script {
             notes: Json::Object(Map::new()),
             exports: Vec::new(),
             process: None,
+            waited: Duration::ZERO,
         };
         script.start()?;
         Ok(script)
@@ -128,6 +136,11 @@ impl Script {
         &self.notes
     }
 
+    /// How much of the last call the helper did nothing, most of all because it got no processor. That was no work of the script's.
+    pub fn waited(&self) -> Duration {
+        self.waited
+    }
+
     /// Goes on with notes that were kept from an earlier script. What is no notes, or more than is kept, is none.
     pub fn go_on_with(&mut self, notes: Json) {
         if notes.is_object() && notes.to_string().len() <= MOST_NOTES {
@@ -143,6 +156,7 @@ impl Script {
         extras: &Extras,
         asker: &mut Asker<'_>,
     ) -> Result<Outcome, Trouble> {
+        self.waited = Duration::ZERO;
         self.look()?;
         if self.process.is_none() {
             self.start()?;
@@ -247,14 +261,16 @@ impl Script {
     /// The next message from the helper. When it takes longer than `allowed`, or longer than the call may take all told, the
     /// helper is stopped. One that is late because it gets no processor is waited for a while.
     fn receive(&mut self, allowed: Duration, began: Began) -> Result<Json, Trouble> {
-        let (all, asked) = (self.limits.total, Instant::now());
+        let (all, asked, before) = (self.limits.total, self.begins(), self.waited);
         let mut wait = allowed;
         let which = loop {
             let left = all.saturating_sub(began.at.elapsed());
             let Some(process) = self.process.as_ref() else {
                 return Err(not_running());
             };
-            match process.messages.recv_timeout(wait.min(left)) {
+            let got = process.messages.recv_timeout(wait.min(left));
+            self.waited = before + asked.waited(process);
+            match got {
                 Ok(Ok(message)) => return Ok(message),
                 Ok(Err(why)) => return Err(self.ended(&why)),
                 Err(RecvTimeoutError::Disconnected) => return Err(self.ended(ENDED)),
@@ -268,7 +284,7 @@ impl Script {
             }
             let most = self.limits.time + self.limits.margin;
             let had_its_time = began.used_by(process).is_none_or(|used| used >= most);
-            if had_its_time || asked.elapsed() >= self.limits.patience {
+            if had_its_time || asked.at.elapsed() >= self.limits.patience {
                 let within = if had_its_time {
                     most
                 } else {
