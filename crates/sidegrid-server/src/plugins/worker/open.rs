@@ -7,7 +7,7 @@ use super::super::session::{DAY, QUIET, REFUSED};
 use super::super::waits;
 use super::{Watched, Worker, is_told, names, seconds};
 use serde_json::{Map, Value};
-use sidegrid_scripts::{MOST_OF_CALL, Size, Trouble};
+use sidegrid_scripts::{MOST_OF_CALL, Script, Size, Trouble};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -491,7 +491,9 @@ impl Worker {
         let beside = beside.into_iter().map(|own| own.unwrap_or(MOST_OF_CALL));
         let beside = beside.fold(Size::default(), Size::and);
         let done = runs.hear(&open.name, line.take(beside), &given);
-        let took = began.elapsed();
+        // What it waited for a processor was no work, and would have it rest four times as long on a PC with too much to do.
+        let waited = runs.script.as_ref().map(Script::waited);
+        let took = began.elapsed().saturating_sub(waited.unwrap_or_default());
         let now = Instant::now();
         self.next_call = now + (took * REST).max(APART.saturating_sub(took));
         open.calm_call = now + (took * CALM_REST).min(CALM);
