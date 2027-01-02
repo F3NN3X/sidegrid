@@ -201,6 +201,9 @@ test("a display wears its pages' themes, changes them without building a card ag
   };
   /** Once it stands still: what goes is taken away some time later, and later still on a busy PC. */
   const settledLeft = async () => {
+    // The theme worn at each count has an effect. Its canvas comes when the worker is awake, which can be after the theme already shows,
+    // and it is one node.
+    await expect(page.locator(".effects canvas")).toHaveCount(1);
     let last;
     await expect
       .poll(
