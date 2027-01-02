@@ -10,9 +10,10 @@ use crate::wake::Wakes;
 use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::time::Duration;
-use tokio::time::{Instant, sleep_until};
+use tokio::time::{Instant, sleep_until, timeout_at};
 
 mod before;
+mod dark;
 mod lights;
 mod link;
 #[cfg(test)]
@@ -22,6 +23,7 @@ mod tests;
 mod wire;
 
 use before::{Before, Pictures};
+use dark::{Dark, Off};
 use lights::{ALL, Kept, Want};
 use link::{Fail, Link};
 use wire::{Device, Put};
@@ -58,6 +60,8 @@ const AFTER: Duration = Duration::from_secs(1);
 /// Somebody else can change the lights, and nobody says so. The first is for when somebody looks here.
 const LOOKS: [Duration; 2] = [Duration::from_secs(10), Duration::from_secs(60)];
 
+/// The field of the connection that has the lights go off while the PC sleeps.
+const SLEEPS_DARK: &str = "sleeps-dark";
 const ASLEEP: &str = "This PC is going to sleep. Try again once it is awake.";
 
 #[derive(Default)]
@@ -94,6 +98,7 @@ pub(crate) async fn attempt(connection: &Connection) -> Result<(), String> {
 
 async fn run(ctx: &Context) -> Result<(), Stop> {
     let (mut memory, mut pictures) = (Memory::new(), Pictures::default());
+    let mut dark = Dark::default();
     loop {
         let saved = ctx.connections().into_iter().next();
         let changed = ctx.another(saved.as_ref());
@@ -101,7 +106,7 @@ async fn run(ctx: &Context) -> Result<(), Stop> {
             biased;
             () = ctx.stopped() => return Ok(()),
             () = changed => {}
-            () = keep(ctx, saved.as_ref(), &mut memory, &mut pictures) => {}
+            () = keep(ctx, saved.as_ref(), (&mut memory, &mut pictures, &mut dark)) => {}
         }
     }
 }
@@ -110,8 +115,7 @@ async fn run(ctx: &Context) -> Result<(), Stop> {
 async fn keep(
     ctx: &Context,
     saved: Option<&Connection>,
-    memory: &mut Memory,
-    pictures: &mut Pictures,
+    (memory, pictures, dark): (&mut Memory, &mut Pictures, &mut Dark),
 ) {
     let nothing = || {
         ctx.publish(lights::nothing());
@@ -135,7 +139,8 @@ async fn keep(
             Ok(link) => {
                 ctx.connection(&saved.id, State::Ok { note: None });
                 wait = AGAIN[0];
-                let ended = Session::new(ctx, &saved.id, link, (memory, pictures))
+                dark.read(ctx).await;
+                let ended = Session::new(ctx, saved, link, (memory, pictures, dark))
                     .run()
                     .await;
                 nothing();
@@ -237,6 +242,8 @@ struct Session<'a> {
     memory: &'a mut Memory,
     /// How the lights were before each scene.
     pictures: &'a mut Pictures,
+    dark: &'a mut Dark,
+    sleeps_dark: bool,
     devices: Vec<Device>,
     profiles: Vec<String>,
     /// What waits until its device may be changed again.
@@ -269,18 +276,20 @@ fn twins(devices: &[Device], id: &str) -> usize {
 impl<'a> Session<'a> {
     fn new(
         ctx: &'a Context,
-        id: &'a str,
+        saved: &'a Connection,
         link: Link,
-        (memory, pictures): (&'a mut Memory, &'a mut Pictures),
+        (memory, pictures, dark): (&'a mut Memory, &'a mut Pictures, &'a mut Dark),
     ) -> Self {
         Self {
             ctx,
-            id,
+            id: &saved.id,
             note: None,
             link,
             sleeps: Sleeps::default(),
             memory,
             pictures,
+            dark,
+            sleeps_dark: saved.fields.get(SLEEPS_DARK) == Some(&json!(true)),
             devices: Vec::new(),
             profiles: Vec::new(),
             waits: BTreeMap::new(),
@@ -290,14 +299,20 @@ impl<'a> Session<'a> {
         }
     }
 
-    /// Until the line is cut: why. Or until the PC goes to sleep: then the line is let go of as at the end, with the lights as they are, and
-    /// what is remembered of them stays.
+    /// Until the line is cut: why. Or until the PC goes to sleep: then the line is let go of as at the end, and what is remembered
+    /// of the lights stays.
     async fn run(mut self) -> Result<Sleep, Fail> {
         let mut tick = every(Duration::from_millis(250));
         loop {
             let went = tokio::select! {
                 biased;
-                sleep = self.sleeps.next() => return Ok(sleep),
+                sleep = self.sleeps.next() => {
+                    if self.sleeps_dark {
+                        // However far it came, what it did is known.
+                        let _ = timeout_at(sleep.until.into(), self.darken()).await;
+                    }
+                    return Ok(sleep);
+                }
                 _ = tick.tick() => self.beat().await,
                 Some(asked) = self.ctx.asked() => self.answer(asked).await,
                 said = self.link.hear() => {
@@ -332,7 +347,76 @@ impl<'a> Session<'a> {
         }
         if self.looks <= Instant::now() {
             self.look().await?;
+            self.light_up().await?;
         }
+        Ok(())
+    }
+
+    /// Turns off what was changed from here, for as long as the PC sleeps. What writes each change to its own memory is left alone, and so is
+    /// what somebody else has changed since. Nothing of it is remembered as a change: what can be given back stays.
+    async fn darken(&mut self) -> Result<(), Fail> {
+        if !self.dark.is_read {
+            return Ok(());
+        }
+        let mut all = Vec::new();
+        for (key, kept) in self.memory.clone() {
+            let Some(at) = self.find(&key).await? else {
+                continue;
+            };
+            let device = &self.devices[at];
+            if device.is_hidden || device.saves_itself() || !kept.is_left(device) {
+                continue;
+            }
+            let twins = twins(&self.devices, &key.0);
+            let (next, _, went) = device.with(&[Want::Off], Some(kept), twins);
+            let is_off = went.iter().all(Result::is_ok) && !next.saves_itself();
+            if !is_off || next.puts(Some(device)).is_empty() {
+                continue;
+            }
+            if let Some(off) = Off::new(key.clone(), twins, device, &next) {
+                self.dark.add(off);
+                all.push((key, next));
+            }
+        }
+        // One that isn't written down stays on, or nobody would know of it after a crash.
+        if all.is_empty() || !self.dark.write(self.ctx).await {
+            return Ok(());
+        }
+        for (key, next) in all {
+            let Some(at) = self.find(&key).await? else {
+                continue;
+            };
+            for put in &next.puts(Some(&self.devices[at])) {
+                self.link.put(at, put).await?;
+            }
+        }
+        // It has read all of that before the line is closed.
+        self.link.settle().await
+    }
+
+    /// Lights that are off for a sleep come on again, each once it is in the list. What somebody has changed since stays so.
+    async fn light_up(&mut self) -> Result<(), Fail> {
+        if self.dark.is_empty() && self.dark.write(self.ctx).await {
+            return Ok(());
+        }
+        for key in keys(&self.devices) {
+            let twins = twins(&self.devices, &key.0);
+            let Some(off) = self.dark.find(&key, twins).cloned() else {
+                continue;
+            };
+            let Some(at) = self.find(&key).await? else {
+                continue;
+            };
+            if let Some(next) = off.over(&self.devices[at]) {
+                for put in &next.puts(Some(&self.devices[at])) {
+                    self.link.put(at, put).await?;
+                }
+                self.devices[at] = next;
+            }
+            self.dark.remove(&key);
+        }
+        self.dark.write(self.ctx).await;
+        self.publish();
         Ok(())
     }
 
@@ -368,6 +452,18 @@ impl<'a> Session<'a> {
         // They were told that it wasn't done.
         if asked.is_gone() {
             return Ok(());
+        }
+        // First what is still off for a sleep, or its darkness would be taken for how it was.
+        if !self.dark.is_empty() {
+            let lit = match self.look().await {
+                Ok(()) => self.light_up().await,
+                no => no,
+            };
+            if let Err(why) = lit {
+                tell(&asked, self.pictures, [], (None, false));
+                asked.answer(Err(why.say().into()));
+                return Err(why);
+            }
         }
         let scene = asked.command.with[SCENE].as_str().map(str::to_string);
         let scene = scene.as_deref();

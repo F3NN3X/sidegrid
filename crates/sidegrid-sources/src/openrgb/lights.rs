@@ -91,6 +91,11 @@ impl Kept {
         self.is_unsure |= twins > 0 && twins != self.twins;
     }
 
+    /// Whether this device is as the last change from here left it.
+    pub fn is_left(&self, device: &Device) -> bool {
+        self.left == device.shown()
+    }
+
     /// Whether this device can be made what is remembered.
     pub fn fits(&self, device: &Device) -> bool {
         let is_same = |at: usize| {

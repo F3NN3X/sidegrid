@@ -10,13 +10,15 @@ use tokio::sync::{broadcast, watch};
 const LAST: Duration = Duration::from_secs(1);
 /// Windows can say it twice.
 const ONCE: Duration = Duration::from_secs(5);
-/// Nobody says that a sleep came to nothing. Time goes on while the PC sleeps, so after a real one this is over too.
-const LONGEST: Duration = Duration::from_secs(60);
+/// Windows says each wake. Should one be missed, it is over after this. Time goes on while the PC sleeps, so then it is over at the wake.
+const LONGEST: Duration = Duration::from_secs(600);
 
 /// One sleep, for one who holds something. The PC waits until this is dropped, or until [`Sleep::over`] is waited for.
 #[derive(Debug, Clone)]
 pub(crate) struct Sleep {
     _holds: mpsc::Sender<()>,
+    /// The PC waits no longer than this.
+    pub until: Instant,
     /// The other side goes when the PC wakes.
     woke: watch::Receiver<()>,
 }
@@ -24,7 +26,9 @@ pub(crate) struct Sleep {
 impl Sleep {
     /// All is let go of. Comes back once the PC is awake, at once when it is already.
     pub async fn over(self) {
-        let Self { _holds, mut woke } = self;
+        let Self {
+            _holds, mut woke, ..
+        } = self;
         drop(_holds);
         let _ = tokio::time::timeout(LONGEST, woke.changed()).await;
     }
@@ -45,7 +49,7 @@ impl Nights {
     }
 
     /// What comes back is cut off when everybody has let go. None: it was said already.
-    fn begins(&self) -> Option<Receiver<()>> {
+    fn begins(&self, last: Duration) -> Option<Receiver<()>> {
         let mut now = self.now.lock().unwrap_or_else(PoisonError::into_inner);
         if now.as_ref().is_some_and(|(at, _)| at.elapsed() < ONCE) {
             return None;
@@ -56,6 +60,7 @@ impl Nights {
         // An error: nobody holds anything.
         let _ = self.told.send(Sleep {
             _holds: holds,
+            until: Instant::now() + last,
             woke,
         });
         Some(wait)
@@ -84,7 +89,7 @@ fn nights() -> &'static Nights {
 /// Says that the PC goes to sleep, and waits until all is let go of, or [`LAST`]. False: something was given up. Not to be called from a
 /// task.
 pub fn begins() -> bool {
-    let wait = nights().begins();
+    let wait = nights().begins(LAST);
     wait.is_none_or(|wait| wait.recv_timeout(LAST) != Err(RecvTimeoutError::Timeout))
 }
 
@@ -118,8 +123,9 @@ impl Sleeps {
 /// For the tests of who holds something: the PC goes to sleep, and everybody lets go in time.
 #[cfg(test)]
 pub(crate) async fn falls() {
-    let wait = nights().begins().expect("it is awake");
-    let wait = tokio::task::spawn_blocking(move || wait.recv_timeout(Duration::from_secs(8)));
+    let last = Duration::from_secs(8);
+    let wait = nights().begins(last).expect("it is awake");
+    let wait = tokio::task::spawn_blocking(move || wait.recv_timeout(last));
     let went = wait.await.expect("it waits");
     assert_eq!(went, Err(RecvTimeoutError::Disconnected), "all is let go");
 }

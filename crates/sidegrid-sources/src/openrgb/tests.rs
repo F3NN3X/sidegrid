@@ -521,6 +521,67 @@ async fn the_line_is_let_go_for_a_sleep_and_the_light_can_still_be_given_back() 
     desk.running.stop().await;
 }
 
+/// The same connection, with the lights off while the PC sleeps.
+async fn sleeps_dark(desk: &Desk) {
+    let connection = Connection::new("one", "OpenRGB").with_field("port", desk.server.port);
+    let connection = connection.with_field(SLEEPS_DARK, true);
+    desk.recorder.set_connections("openrgb", vec![connection]);
+    desk.line(2).await;
+}
+
+#[tokio::test]
+async fn a_light_is_off_while_the_pc_sleeps_and_then_as_it_was() {
+    // Nobody has changed the mouse, and the strip writes each change to its own memory.
+    let mouse = device("Mouse", 1, vec![mode("Direct", EACH_FLAG, EACH, &[])]);
+    let desk = Desk::open(5, vec![keyboard(), strip(), mouse]).await;
+    sleeps_dark(&desk).await;
+    for name in ["Keyboard", "Strip"] {
+        let with = json!({ "device": desk.row(name)["id"], "color": "#0000ff" });
+        assert_eq!(desk.ask("color", with).await, Ok(()));
+    }
+    let lit = desk.server.room().devices.clone();
+    crate::asleep::falls().await;
+    let dark = desk.server.room().devices.clone();
+    assert_eq!(dark[0].colors, [0; 3]);
+    assert_eq!(dark[1..], lit[1..]);
+    crate::asleep::ends();
+    desk.until(|desk| desk.server.room().devices == lit).await;
+    desk.line(3).await;
+    // What can be given back is what was there before the color, and not the darkness.
+    assert_eq!(desk.ask("back", json!({})).await, Ok(()));
+    assert_eq!(desk.server.room().devices[0].active, Some(0));
+    desk.running.stop().await;
+}
+
+#[tokio::test]
+async fn a_light_that_is_off_for_a_sleep_comes_on_after_a_restart_unless_somebody_changed_it() {
+    let other = device("Other", 3, keyboard().modes);
+    let desk = Desk::open(5, vec![keyboard(), other]).await;
+    sleeps_dark(&desk).await;
+    let color = json!({ "color": "#0000ff" });
+    assert_eq!(desk.ask("color", color).await, Ok(()));
+    let lit = desk.server.room().devices.clone();
+    crate::asleep::falls().await;
+    desk.running.stop().await;
+    crate::asleep::ends();
+    {
+        let mut room = desk.server.room();
+        assert!(room.devices.iter().all(|device| device.colors == [0; 3]));
+        // Somebody has changed one meanwhile, and OpenRGB has them in another order.
+        room.devices[1].colors = vec![RED; 3];
+        room.devices.reverse();
+    }
+    let running = start(Arc::new(OpenRgb), desk.recorder.clone());
+    let desk = Desk { running, ..desk };
+    desk.until(|desk| desk.server.room().devices[1] == lit[0])
+        .await;
+    assert_eq!(desk.server.room().devices[0].colors, [RED; 3]);
+    let kept = || crate::host::Host::kept(&*desk.recorder, "openrgb");
+    desk.until(|_| kept() == Ok(Some(json!({ "off": [] }))))
+        .await;
+    desk.running.stop().await;
+}
+
 #[tokio::test]
 async fn a_line_that_is_cut_between_two_writes_leaves_what_was_there_before() {
     let desk = Desk::open(5, vec![keyboard()]).await;
