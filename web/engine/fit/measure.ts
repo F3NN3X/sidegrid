@@ -26,6 +26,8 @@ export interface Parts {
   boxes: Element[];
   /** By what they have in common. Those that belong together have the same size, whichever of them is the long one. */
   texts: Map<string, HTMLElement[]>;
+  /** What has an edge of its own in the card, and room between that and what is in it. */
+  tiles: HTMLElement[];
   /** What stands under a text and isn't meant to be larger than that, by what they have in common. */
   under: [over: string, below: string][];
   headings: HTMLElement[];
@@ -88,6 +90,7 @@ export function partsIn(body: HTMLElement): Parts {
       ),
     ],
     texts,
+    tiles: all(":is(.row, .col)[data-part=tile]"),
     under: underIn(all(".col"), lists),
     headings: all(".heading"),
     drops: all("[data-drop]").map((node) => [Number(node.getAttribute("data-drop")), node]),
@@ -190,6 +193,40 @@ export const lacksIn = ({ boxes }: Parts, isOpen: boolean): Lack[] =>
         box.parentElement?.getAttribute("data-overflow") === "scroll");
     return lacks.filter(({ side, by }) => by > 1 && !(isAlong && side === "Height"));
   });
+
+/** A small tile has less room to give away: no more than this part of its side stays free at each edge, as on a small card (theme/look.ts). */
+const LEAST_PAD = 0.12;
+/**
+ * By how many px what is in each tile comes too near to its edge, on the side where that is the most. What a box has in its own padding
+ * doesn't stick out of it, so `lacksIn` only sees what comes after that.
+ */
+export const intoPads = ({ tiles }: Parts) =>
+  tiles.map((tile) => {
+    const box = tile.getBoundingClientRect();
+    if (box.width === 0 || box.height === 0) return 0;
+    const { paddingTop, paddingRight, paddingBottom, paddingLeft } = getComputedStyle(tile);
+    // The page can be drawn smaller than it is.
+    const zoom = tile.offsetWidth / box.width;
+    const near = (pad: string, side: number, free: number) =>
+      Math.min(Number.parseFloat(pad), side * zoom * LEAST_PAD) - free * zoom;
+    return Math.max(
+      0,
+      ...[...tile.children].flatMap((one) => {
+        const { top, right, bottom, left, width, height } = one.getBoundingClientRect();
+        if (width === 0 || height === 0 || one.matches(".backdrop")) return [];
+        return [
+          near(paddingTop, box.height, top - box.top),
+          near(paddingRight, box.width, box.right - right),
+          near(paddingBottom, box.height, box.bottom - bottom),
+          near(paddingLeft, box.width, left - box.left),
+        ];
+      }),
+    );
+  });
+
+/** Whether what is in the tiles keeps off their edges, or comes no nearer than it did before. Up to a px is only how lines are rounded. */
+export const keepsPads = (parts: Parts, had: number[] = []) =>
+  intoPads(parts).every((by, i) => by <= (had[i] ?? 0) + 1);
 
 /** The lists that show fewer rows than are worth a list. One that leaves out what has no room is worth it with one. */
 export const shortIn = ({ lists, leastRows }: Parts, rows: number[]): Lack[] =>

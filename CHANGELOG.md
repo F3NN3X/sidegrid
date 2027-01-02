@@ -6,6 +6,7 @@
 - A moving sky behind a card rests while another card fills the display.
 - Studio asks less while its window is minimised or covered.
 - Help says how new versions and betas work, and its pictures show Studio as it is now.
+- Text in the tiles of a card, such as in At a glance, Uptime and Countdown, no longer stands on the edge of its tile or is cut there.
 
 ## 2027.101.6, 1 January 2027
 
