@@ -1,5 +1,32 @@
 # What's new in Sidegrid
 
+## Next
+
+Everything of the betas since 2027.101.6.
+
+- **Studio has a new look.** Buttons, fields, switches, lists and menus have the same sizes everywhere, what is chosen stands out more, and lines and small text are easier to see, in dark and in light.
+- Edit and Theme show your screen larger, above all in a small window, and no bar lies over it any more. The button that folds a side away is always at the top of that side, and the zoom buttons are at the lower right.
+- Screens has a line for each display: its name, the size of its monitor, whether it is connected, and its screen, which you can change right there. What a rule, a remote or a button shows on it at the moment stands under its name. **Add a display** is now beside **Displays**.
+- What a remote may do is said before you pair it, and can be read under **Remotes** at any time.
+- In Data sources you choose a source for All values from one list, which you can search, and the state of sources from another.
+- The page a new display shows while it waits to be paired has its code first and large, and a button you can hit with a finger. It fits every display, also a very low or narrow one.
+- When a pairing code is refused, the reason stands at the code. In a small window it was out of sight, and Pair seemed to do nothing. Other dialogs, too, bring the reason into view when something couldn't be done.
+- While the touch of a display is set up, the circle no longer covers the instructions on a small display.
+- Settings has units apart from time and date, and explanations that only said the choices again are gone. Library has one button to add files. Search shows as many results as the window has room for.
+- Studio says **Connecting…** while it waits for Sidegrid, and what you can do about it only when that takes long.
+- The list of widgets in Edit stays open when you go to another page or make one, with what you searched for, and what you add then goes on that page.
+- Lights can go off while your PC sleeps and come back on when it wakes: turn on **Turn lights off while the PC sleeps** under Data sources › OpenRGB. It is for lights you changed with Sidegrid, and off until you turn it on.
+- A key you hold on a Stream Deck goes up when your PC goes to sleep.
+- The lines of graphs can glow, and rings can be thicker or thinner: for one card under Shape and style, or in a theme. Both are as before until you choose them.
+- Text in the tiles of a card, such as in At a glance, Uptime and Countdown, no longer stands on the edge of its tile or is cut there.
+- When your PC was very busy for a few seconds, a plugin with a live connection could go on showing an old value for much longer than that. Now it goes on as soon as it gets its turn.
+- A shared part that is deleted right after you changed it leaves its widgets a copy with that change. They could get it as it was before.
+- A display no longer gets its own fonts again each time it loads, only when they changed. A moving sky behind a card rests while another card fills the display, and Studio asks less while its window is minimised or covered.
+- Help says how new versions and betas work, and its pictures show Studio as it is now.
+- Graphs of a plugin no longer have to begin empty: a plugin can bring the older readings that its server kept, once for each connection. They never replace what Sidegrid measured itself. If you go back to an older version, "Clear history" there leaves these readings. Plugin authors write `"earlier"` on an ask.
+- Plugins can sign in to servers that need several cookies. Plugin authors write a list of names in `"cookie"`. Packages with either of these have to say in `needs` which Sidegrid they need.
+- For makers of packages: a picture in a long list can wait to load until shortly before it is scrolled into view (`waits`). A theme can set `glow` for graphs and `thick` for rings. The check now says when a package with these, or with `smooth`, has to name the version it needs, because an older Sidegrid refused it without a good reason.
+
 ## 2027.102.4-beta, 2 January 2027
 
 - In Data sources the cards stay beside each other when you open one, as many as there is room for. They turned into a list, also in a wide window.
