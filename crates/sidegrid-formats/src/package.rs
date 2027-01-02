@@ -4,7 +4,7 @@ use crate::bundle;
 use crate::explain;
 use crate::finding::{Finding, Level, Report, Rule, Sink};
 use crate::known::{Known, plugin_of};
-use crate::later::{LIVE_SINCE, SNMP_SINCE, has_to_need};
+use crate::later::{LIVE_SINCE, SNMP_SINCE, came_with, has_to_need};
 use crate::limit;
 use crate::names::{Catalog, PLUGIN, Scope, device, is_id, reserved};
 use crate::screen::{self, Around};
@@ -601,7 +601,7 @@ impl Run<'_> {
             });
         }
         let of_widgets = for_widgets(kind, Scope::new(catalog));
-        self.items(&top, &WIDGETS, &mut |dir, doc, sink| {
+        let widgets = self.items(&top, &WIDGETS, &mut |dir, doc, sink| {
             let filled = match kind {
                 Folder::Mine => piece::to_check(doc, &itself.pieces, sink),
                 _ => None,
@@ -683,10 +683,24 @@ impl Run<'_> {
             needs: needs.as_ref(),
             is_all: false,
         };
-        self.items(&top, &SCREENS, &mut |dir, doc, sink| {
+        let screens = self.items(&top, &SCREENS, &mut |dir, doc, sink| {
             screen::check(doc, dir, &scope, &around, &mut used, sink)
         });
         if kind == Folder::Package {
+            let all = [
+                (&WIDGETS, &widgets),
+                (&THEMES, &themes),
+                (&SCREENS, &screens),
+            ];
+            let parts = all
+                .iter()
+                .flat_map(|(kind, docs)| docs.iter().map(|(_, doc)| (kind.title, doc)));
+            let found: BTreeSet<_> = parts
+                .flat_map(|(title, doc)| came_with(title, doc))
+                .collect();
+            for (what, since) in found {
+                self.has_to_say("package", what, since);
+            }
             self.access = crate::access::list(
                 name,
                 &self.manifest,
@@ -697,6 +711,23 @@ impl Run<'_> {
         }
 
         self.scan(self.root, &mut Vec::new());
+    }
+
+    /// The package has something that an older Sidegrid refuses, so it has to say which one it needs.
+    fn has_to_say(&mut self, whose: &str, what: &str, since: &'static str) {
+        if !has_to_need(&self.manifest, since) {
+            return;
+        }
+        let mut sink = self.sink(&self.root.join("sidegrid.json"));
+        sink.error(
+            Rule::Complete,
+            "needs.sidegrid",
+            format!("the {whose} has {what}, and an older Sidegrid can't read those"),
+            format!(
+                "write \"needs\": {{ \"sidegrid\": \"{since}\" }}, so that it says what it needs"
+            ),
+        );
+        self.take(sink);
     }
 
     /// The plugin of the package: its file, its script and the answers saved for it. Gives its values and commands as a source
@@ -770,17 +801,9 @@ impl Run<'_> {
                 SNMP_SINCE,
             ),
         ] {
-            if !is_used || !has_to_need(&self.manifest, since) {
-                continue;
+            if is_used {
+                self.has_to_say("plugin", what, since);
             }
-            let mut sink = self.sink(&self.root.join("sidegrid.json"));
-            sink.error(
-                Rule::Complete,
-                "needs.sidegrid",
-                format!("the plugin has {what}, and an older Sidegrid can't read those"),
-                format!("write \"needs\": {{ \"sidegrid\": \"{since}\" }}, so that it says what it needs"),
-            );
-            self.take(sink);
         }
         if let Some(doc) = doc.as_ref().filter(|_| valid) {
             let sinks = if self.setup.answers {

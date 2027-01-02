@@ -60,7 +60,7 @@ Nothing here is asked before you add the connection under [Data sources](studio:
 | OBS | While connected | This PC, or the address you gave | The password, in the way OBS asks for it, and what your keys do |
 | Streamer.bot | While connected: its list of actions every 20 seconds while something shows it, and otherwise once a minute. Right after connecting, once without the password, to see whether it lets anybody in | This PC, or the address you gave | An answer that is worked out from the password, never the password itself, and the action a button runs |
 | Meld Studio | While connected | This PC, or the address you gave | What your keys do. It asks for no password |
-| OpenRGB | While connected | OpenRGB on this PC | The name Sidegrid, and what your buttons do to the lights. Its answers have the names and serial numbers of your lights, and Sidegrid passes on only the names |
+| OpenRGB | While connected | OpenRGB on this PC | The name Sidegrid, and what your buttons do to the lights. Also to turn them off for sleep and on again, if you chose that. Its answers have the names and serial numbers of your lights, and Sidegrid passes on only the names |
 | Stream Deck | While connected | The Stream Deck app on this PC | The decks and what their keys show |
 
 **Wave Link** needs no connection: while it runs on this PC, Sidegrid talks to it, and tells it what you change with your keys and faders. None of that leaves the PC.

@@ -263,6 +263,25 @@ async fn a_key_goes_up_when_its_finger_is_gone() {
 }
 
 #[tokio::test]
+async fn a_key_that_is_held_goes_up_before_the_pc_sleeps() {
+    let desk = Desk::open().await;
+    desk.finger("down", "1");
+    desk.pressed(&["down 1"]).await;
+    let began = Instant::now();
+    crate::asleep::falls().await;
+    desk.pressed(&["down 1", "up 1"]).await;
+    assert!(
+        began.elapsed() < Duration::from_millis(900),
+        "not by its age"
+    );
+    crate::asleep::ends();
+    desk.finger("still", "1");
+    desk.finger("down", "2");
+    desk.pressed(&["down 1", "up 1", "down 2"]).await;
+    desk.running.stop().await;
+}
+
+#[tokio::test]
 async fn a_link_that_is_cut_leaves_no_key_down_and_comes_back() {
     let mut desk = Desk::open().await;
     desk.finger("down", "1");

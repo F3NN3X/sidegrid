@@ -1,7 +1,7 @@
-//! The end of the Windows session: signing out, a restart, or an installer that closes what it replaces. And that the PC woke up. Only a
-//! window hears of either, so there is one that is never shown.
+//! The end of the Windows session: signing out, a restart, or an installer that closes what it replaces. And that the PC goes to
+//! sleep and woke up. Only a window hears of these, so there is one that is never shown.
 use super::wide;
-use sidegrid_sources::wake;
+use sidegrid_sources::{asleep, wake};
 use std::ptr::{null, null_mut};
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -10,8 +10,8 @@ use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::System::Power::RegisterSuspendResumeNotification;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DEVICE_NOTIFY_WINDOW_HANDLE, DefWindowProcW, DispatchMessageW, GetMessageW,
-    GetSystemMetrics, MSG, PBT_APMRESUMEAUTOMATIC, RegisterClassW, SM_SHUTTINGDOWN, WM_ENDSESSION,
-    WM_POWERBROADCAST, WM_QUERYENDSESSION, WNDCLASSW,
+    GetSystemMetrics, MSG, PBT_APMRESUMEAUTOMATIC, PBT_APMSUSPEND, RegisterClassW, SM_SHUTTINGDOWN,
+    WM_ENDSESSION, WM_POWERBROADCAST, WM_QUERYENDSESSION, WNDCLASSW,
 };
 
 static ENDING: AtomicBool = AtomicBool::new(false);
@@ -48,8 +48,14 @@ unsafe extern "system" fn hear(window: HWND, message: u32, w: WPARAM, l: LPARAM)
             }
             0
         }
+        // Windows waits for the answer, but for about 2 seconds at most. This comes back sooner.
+        WM_POWERBROADCAST if w == PBT_APMSUSPEND as usize => {
+            asleep::begins();
+            1
+        }
         // Said each time, whoever or whatever woke it.
         WM_POWERBROADCAST if w == PBT_APMRESUMEAUTOMATIC as usize => {
+            asleep::ends();
             wake::came();
             1
         }

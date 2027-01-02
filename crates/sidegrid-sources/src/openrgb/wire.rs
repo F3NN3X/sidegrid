@@ -4,6 +4,8 @@
 //! [`Put`] is all that can be sent to change something. Saving to a device's own memory, saving or deleting a profile, resizing a zone and
 //! looking for devices again are packets of that protocol too, and are left out on purpose: nothing here can write them.
 
+use serde::{Deserialize, Serialize};
+
 /// The newest version that is spoken here. From 6 on much is another one.
 pub const NEWEST: u32 = 5;
 /// The oldest: before it nobody says whether a device can be dimmed.
@@ -128,7 +130,7 @@ pub const EACH: u32 = 1;
 pub const OWN: u32 = 2;
 
 /// One way a device can be lit. All of it is kept as it came, because all of it has to be sent back.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Mode {
     /// With the 0 at its end.
     pub name: Vec<u8>,

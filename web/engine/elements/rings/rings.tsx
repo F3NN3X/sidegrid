@@ -26,13 +26,6 @@ function useThere({ rings, when }: Rings, scope: Scope): string {
   return there;
 }
 
-/** Where the rings lie in a square of 100: each a thickness and a gap inside the one before. */
-function placesOf(count: number) {
-  const thick = Math.min(8, 18 / count);
-  const step = thick * 1.25;
-  return { thick, radius: (i: number) => 49 - thick / 2 - i * step, hole: 2 * (49 - count * step) };
-}
-
 /** Up to four values as rings inside each other, the first outermost, with an element in the open space. */
 export function RingsElement({ spec, scope }: { spec: Rings; scope: Scope }) {
   const there = useThere(spec, scope).split(",");
@@ -43,7 +36,6 @@ export function RingsElement({ spec, scope }: { spec: Rings; scope: Scope }) {
   );
   const kept = given.slice(0, MOST);
   const names = kept.map(({ name }) => name);
-  const { thick, radius, hole } = placesOf(names.length);
   const start = (node: HTMLDivElement) => {
     const reads = names.map((name) => scope.value(name, spec));
     const readState = scope.states(spec.state);
@@ -71,15 +63,15 @@ export function RingsElement({ spec, scope }: { spec: Rings; scope: Scope }) {
     <div
       className="rings"
       {...rest}
-      style={{ ...style, "--hole": hole.toFixed(1) } as CSSProperties}
+      style={{ ...style, "--rings": names.length } as CSSProperties}
       ref={scope.write(start)}
     >
       <svg viewBox="0 0 100 100" aria-hidden="true">
         {names.map((_, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: the rings of a widget keep their order.
-          <g key={i} strokeWidth={thick}>
-            <circle className="track" cx="50" cy="50" r={radius(i)} />
-            <circle className="filled" cx="50" cy="50" r={radius(i)} pathLength="100" transform="rotate(-90 50 50)" />
+          <g key={i} style={{ "--i": i } as CSSProperties}>
+            <circle className="track" cx="50" cy="50" />
+            <circle className="filled" cx="50" cy="50" pathLength="100" transform="rotate(-90 50 50)" />
           </g>
         ))}
       </svg>
