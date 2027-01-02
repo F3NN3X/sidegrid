@@ -14,7 +14,7 @@ import { build } from "vite";
 import { giveToken, ownServer } from "../tests/e2e/server.mjs";
 import { colours, findings } from "./look/findings.mjs";
 import * as keys from "./look/keys.mjs";
-import { sensors } from "./look/made-up.mjs";
+import { monitors, sensors } from "./look/made-up.mjs";
 import { lookOver } from "./look/over.mjs";
 import { lookTargets } from "./look/targets.mjs";
 
@@ -50,7 +50,7 @@ const AT_ONCE = 4;
  *             itself, changed. Left out, it says it itself
  *   until     what is there when it can be looked at
  *   act       what is pressed first
- *   open      what is pressed in each window, for a menu: it closes when the window gets another size
+ *   open      what is pressed in each window, for a menu: the one of the window before is closed first
  */
 const STATES = "tools/look/states";
 const states = [];
@@ -120,7 +120,7 @@ async function open(state, options) {
   const wrong = [];
   page.on("pageerror", (error) => wrong.push(`an error: ${error.message}`));
   await page.addInitScript(colours);
-  for (const [path, answer] of Object.entries(state.answers ?? {}))
+  for (const [path, answer] of Object.entries({ "/api/monitors": { monitors }, ...state.answers }))
     await page.route(
       (url) => url.pathname === path,
       async (route) => {
@@ -207,6 +207,10 @@ async function look(state) {
     const usual = await open(state, { viewport: windows[1] });
     for (const window of windows) {
       await usual.page.setViewportSize(window);
+      if (state.open)
+        await usual.page.evaluate(() => {
+          for (const one of document.querySelectorAll(":popover-open")) one.hidePopover();
+        });
       await state.open?.(usual.page);
       for (const light of [false, true]) {
         await usual.page.evaluate((is) => {

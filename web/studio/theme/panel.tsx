@@ -17,7 +17,7 @@ import { inWords } from "../form/words.ts";
 import { useDisplays } from "../frame/displays.ts";
 import { say } from "../frame/messages.tsx";
 import { countOf, dropAll, dropWaiting, effectsOf, setEffect, setOrnament, waitsIn } from "./changes.ts";
-import { type Choice as Chose, listed, othersWith, paletteOf, settingsOf, wearersOf } from "./choice.ts";
+import { type Choice as Chose, firstOf, listed, othersWith, paletteOf, settingsOf, wearersOf } from "./choice.ts";
 import { Colors } from "./colors.tsx";
 import type { Theming } from "./editing.ts";
 import { ScreenFont, ThemeFont } from "./font.tsx";
@@ -54,7 +54,9 @@ export function Panel(props: Props) {
         </Line>
         {where === "screen" && others.length > 0 && (
           <small className={styles.about}>
-            {others.length === 1 ? `${others[0]} keeps its own theme.` : `${listed(others)} keep their own themes.`}
+            {others.length === 1
+              ? `${others[0]} keeps its own theme.`
+              : `${listed(firstOf(others))} keep their own themes.`}
           </small>
         )}
         {!theme && (
@@ -210,7 +212,7 @@ function Coming({ theming, theme }: { theming: Theming; theme: Theme }) {
 }
 
 /** Where else a theme is, so that what is changed in it is no surprise there: the user's own screens, and what else a display shows. */
-function whereElse({ id, screen, page, choice, around, where }: Theming, displays: readonly WireDisplay[]): string {
+function whereElse({ id, screen, page, choice, around, where }: Theming, displays: readonly WireDisplay[]): string[] {
   const own = [...around.screens.values()].flatMap(({ name, doc }) =>
     name.startsWith("mine/") && doc
       ? [{ id: name.slice("mine/".length), screen: name === `mine/${id}` ? screen : doc }]
@@ -223,13 +225,12 @@ function whereElse({ id, screen, page, choice, around, where }: Theming, display
     const doc = name?.startsWith("mine/") ? undefined : around.screens.get(name ?? "")?.doc;
     return doc ? wearersOf(choice.use, [{ id: title, screen: doc }]) : [];
   });
-  const words = [
+  return [
     ...(where === "page" && here?.isWhole ? ["the rest of this screen"] : []),
     ...more.map((title) => `the page ${title}`),
     ...all.flatMap((one) => (one.id === id ? [] : [one.isWhole ? one.title : `${one.title} (${listed(one.pages)})`])),
     ...shown.map((one) => `the display ${one.id}${one.isWhole ? "" : ` (${listed(one.pages)})`}`),
   ];
-  return listed(words);
 }
 
 const READY: Record<string, string> = {
@@ -262,7 +263,8 @@ function Changes({ theming, theme, onPart }: Props & { theme: Theme }) {
   if (!changes || !worn) return null;
   const count = countOf(changes);
   const isKnown = Array.isArray(displays);
-  const elsewhere = whereElse(theming, isKnown ? displays : []);
+  const elsewhere = [...new Set(whereElse(theming, isKnown ? displays : []))];
+  const few = firstOf(elsewhere);
   const effects = effectsOf(theme);
   const off: "all" | readonly string[] = changes.effects?.off ?? [];
   const isOff = (name: string) => off === "all" || off.includes(name);
@@ -274,10 +276,20 @@ function Changes({ theming, theme, onPart }: Props & { theme: Theme }) {
     <>
       <Group title="Your changes">
         <p className={styles.about}>
-          {elsewhere
-            ? `What you change below belongs to ${title}. It is seen on ${elsewhere} too. To have it only here, save it as a theme of your own.`
+          {elsewhere.length > 0
+            ? `What you change below belongs to ${title}. It is seen on ${listed(few)} too. To have it only here, save it as a theme of your own.`
             : `What you change below belongs to ${title}, and applies to every screen that uses it.${isKnown ? " Only this screen uses it now." : ""}`}
         </p>
+        {few !== elsewhere && (
+          <details className={styles.about}>
+            <summary>{`Show all ${elsewhere.length}`}</summary>
+            <ul className={styles.places}>
+              {elsewhere.map((one) => (
+                <li key={one}>{one}</li>
+              ))}
+            </ul>
+          </details>
+        )}
         {waits.length > 0 && (
           <Note>
             <p>

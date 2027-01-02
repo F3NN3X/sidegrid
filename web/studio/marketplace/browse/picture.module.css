@@ -17,21 +17,20 @@
 .cover {
   width: 100%;
   aspect-ratio: 16 / 9;
-  --icon: 30px;
+  --icon: 24px;
 }
 
 .icon {
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  --icon: 18px;
+  width: var(--target);
+  height: var(--target);
+  border-radius: var(--r2);
 }
 
 .whole {
   width: 100%;
   min-height: 160px;
-  border-radius: 10px;
-  --icon: 30px;
+  border-radius: var(--r2);
+  --icon: 24px;
 }
 
 .whole > img {

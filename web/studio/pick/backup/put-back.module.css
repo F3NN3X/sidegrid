@@ -5,7 +5,7 @@
 }
 
 .counts :is(td, th) {
-  padding: 5px 0 5px 12px;
+  padding: var(--s4) 0 var(--s4) var(--s12);
   border-bottom: 1px solid var(--hair);
   font-weight: 400;
   text-align: right;
@@ -22,7 +22,7 @@
 
 .not {
   display: grid;
-  gap: 6px;
+  gap: var(--s8);
 }
 
 .not > h3 {
@@ -31,13 +31,13 @@
 
 .not ul {
   display: grid;
-  gap: 6px;
+  gap: var(--s8);
   margin: 0;
-  padding-left: 18px;
+  padding-left: var(--s16);
   list-style: revert;
   overflow-wrap: anywhere;
 }
 
 .not ul ul {
-  margin-top: 6px;
+  margin-top: var(--s8);
 }

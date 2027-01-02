@@ -1,10 +1,18 @@
 .waiting {
   display: grid;
+  gap: var(--s4);
   place-content: center;
   height: 100%;
   color: var(--dim);
   text-align: center;
+}
+
+.waiting > p {
   animation: come 0.2s 0.8s both;
+}
+
+.waiting > p + p {
+  animation-delay: 6s;
 }
 
 @keyframes come {

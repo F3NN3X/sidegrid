@@ -24,7 +24,7 @@ small > span.inside {
 
 .lines {
   display: grid;
-  gap: 2px;
+  gap: var(--s4);
 }
 
 .line {
@@ -36,12 +36,12 @@ small > span.inside {
   display: grid;
   grid-template-columns: 50px minmax(0, 5fr) minmax(0, 3fr) 88px minmax(0, 5fr) minmax(0, 4fr);
   align-items: center;
-  gap: 0 14px;
+  gap: 0 var(--s12);
   min-width: 0;
   min-height: 40px;
-  padding: 4px 12px 4px 6px;
+  padding: var(--s4) var(--s12) var(--s4) var(--s8);
   border: 1px solid transparent;
-  border-radius: 9px;
+  border-radius: var(--r2);
   background: none;
   text-align: left;
 }
@@ -52,17 +52,13 @@ small > span.inside {
 
 .line > button[aria-pressed="true"] {
   border-color: var(--pick);
-  background: var(--tray);
+  background: var(--selected);
   box-shadow: 0 0 0 1px var(--pick);
 }
 
 .line > button > :first-child {
   width: 50px;
-  border-radius: 5px;
-}
-
-.line > button > :first-child > [data-kind] {
-  --icon: 16px;
+  border-radius: var(--r1);
 }
 
 .line > button > :not(:first-child) {

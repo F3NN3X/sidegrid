@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./screen.css";
+import "./pairing.css";
 import { hasKey, pair } from "./server.ts";
 import { Shown } from "./shown.tsx";
 
@@ -23,17 +24,21 @@ function Pairing({ done }: { done: () => void }) {
     return () => stop.abort();
   }, [done, wanted]);
   return (
-    <main>
+    <main className="pairing">
       {!wanted && (
         <button type="button" onClick={() => setWanted(true)}>
           Show pairing code
         </button>
       )}
       {waits && (
-        <p>On {waits.pc}, open Sidegrid › Screens › Add a display › A browser or another device. Enter this code.</p>
+        <>
+          <h1>{waits.code}</h1>
+          <p>
+            Enter this code on <b>{waits.pc}</b>: open Sidegrid › Screens › Add a display › A browser or another device.
+          </p>
+        </>
       )}
-      {waits && <h1>{waits.code}</h1>}
-      {trouble && <p>{trouble}</p>}
+      {trouble && <p role="status">{trouble}</p>}
     </main>
   );
 }

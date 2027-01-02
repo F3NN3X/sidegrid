@@ -53,11 +53,6 @@
   --float: 0 4px 12px var(--shade);
   --modal: 0 12px 32px var(--shade);
   --scrim: light-dark(rgb(0 0 0 / 0.32), rgb(0 0 0 / 0.6));
-
-  /* Names from before, for what hasn't its new look yet. Nothing new uses them. */
-  --line-up: var(--edge);
-  --lift: var(--float);
-  --behind: var(--scrim);
 }
 
 :root[data-look="light"] {

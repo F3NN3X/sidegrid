@@ -207,7 +207,7 @@ export const states = [
   {
     name: "none",
     answers: {
-      "/api/parts": { widgets: [], themes: [], screens: [], commands: [], units: {}, scripts: false },
+      "/api/parts": { widgets: [], pieces: [], themes: [], screens: [], commands: [], units: {}, scripts: false },
     },
     until: text("No screens yet"),
   },

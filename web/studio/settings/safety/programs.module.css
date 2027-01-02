@@ -3,7 +3,7 @@
   max-height: 300px;
   overflow: auto;
   border: 1px solid var(--hair);
-  border-radius: 12px;
+  border-radius: var(--r3);
 }
 
 .log table {
@@ -12,7 +12,7 @@
 }
 
 .log td {
-  padding: 7px 12px;
+  padding: var(--s8) var(--s12);
   color: var(--dim);
   overflow-wrap: anywhere;
   vertical-align: top;
@@ -22,8 +22,15 @@
   border-top: 1px solid var(--hair);
 }
 
+/* Its time breaks between words only. */
 .log td:first-child {
-  white-space: nowrap;
+  overflow-wrap: break-word;
+}
+
+@media (min-width: 640px) {
+  .log td:first-child {
+    white-space: nowrap;
+  }
 }
 
 .log b {

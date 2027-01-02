@@ -55,6 +55,13 @@
   box-shadow: none;
 }
 
+/* In a low window the lines are closer, and so more of them are seen. */
+@media (max-height: 640px) {
+  .list > .card {
+    gap: 0;
+  }
+}
+
 /* What the list is of, beside the button that folds it away. It stays while the list is scrolled. */
 .name {
   position: sticky;

@@ -3,7 +3,7 @@
   place-content: start center;
   grid-template-columns: minmax(0, 560px);
   gap: 16px;
-  padding: 32px 20px;
+  padding: 24px;
   color: #ededf0;
   line-height: 1.5;
 }
@@ -14,27 +14,30 @@
   margin: 0;
 }
 .certificate h1 {
-  font-size: 24px;
+  font-size: 20px;
 }
 .certificate h2 {
   font-size: 16px;
 }
 .certificate ol {
-  padding-left: 22px;
+  padding-left: 24px;
 }
 .certificate section {
   display: grid;
-  gap: 6px;
+  gap: 8px;
 }
 .certificate .warning {
-  padding: 12px 14px;
-  border-radius: 10px;
+  padding: 12px;
+  border-radius: 8px;
   background: #3b2f12;
 }
 .certificate a {
   justify-self: start;
-  padding: 10px 16px;
-  border-radius: 10px;
+  display: grid;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 8px;
   background: #ededf0;
   color: #18181b;
   font-weight: 600;

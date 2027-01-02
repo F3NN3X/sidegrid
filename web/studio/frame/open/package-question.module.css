@@ -14,11 +14,6 @@
   box-shadow: var(--float);
 }
 
-.question h2,
-.bare h2 {
-  font-size: 16px;
-}
-
 .about {
   color: var(--dim);
 }
@@ -44,7 +39,7 @@
 
 .question > p + .may,
 .bare > p + .may {
-  margin-top: -6px;
+  margin-top: calc(-1 * var(--s8));
 }
 
 .may small {
@@ -74,10 +69,6 @@
   border-top: 1px solid var(--line);
 }
 
-.use h3 {
-  font-size: 14px;
-}
-
 .alerts {
   display: grid;
   gap: var(--s4);
@@ -92,7 +83,7 @@
   display: grid;
   gap: var(--s8);
   margin: 0;
-  padding: 0 0 var(--s4) 25px;
+  padding: 0 0 var(--s4) var(--s24);
   list-style: none;
 }
 

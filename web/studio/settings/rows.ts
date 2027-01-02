@@ -20,6 +20,8 @@ export interface Row {
   id: RowId;
   group: Group;
   title: string;
+  /** Which part of its group it is in, where the group has parts. */
+  part?: string;
   hint?: string;
   /** What else somebody can look for. */
   words?: string;
@@ -61,7 +63,6 @@ const ALL = [
     id: "bounds",
     group: "start",
     title: "Remember window positions",
-    hint: "Restore each window's size and position.",
     words: "position size",
     path: "start.bounds",
     isOfApp: true,
@@ -102,23 +103,24 @@ const ALL = [
     id: "temperature",
     group: "units",
     title: "Temperature",
-    hint: "In °C or °F.",
-    words: "celsius fahrenheit degrees weather",
+    part: "Units",
+    words: "°c °f celsius fahrenheit degrees weather",
     path: "units.temperature",
   },
   {
     id: "wind",
     group: "units",
     title: "Wind",
-    hint: "In m/s, km/h, mph or knots.",
-    words: "speed miles kilometres knots weather",
+    part: "Units",
+    words: "speed m/s km/h mph miles kilometres knots weather",
     path: "units.wind",
   },
   {
     id: "bits",
     group: "units",
     title: "Network speed",
-    hint: "Choose bits or bytes for network speeds. Drive speeds always use bytes.",
+    part: "Units",
+    hint: "Drive speeds always use bytes.",
     words: "bits bytes mbps internet download upload",
     path: "units.network",
   },
@@ -126,6 +128,7 @@ const ALL = [
     id: "clock",
     group: "units",
     title: "Clock",
+    part: "Time and date",
     hint: "Applies to clocks that don't specify a format.",
     words: "time 12 24 hours am pm",
     path: "units.clock",
@@ -134,6 +137,7 @@ const ALL = [
     id: "seconds",
     group: "units",
     title: "Seconds on the island",
+    part: "Time and date",
     hint: "Applies unless the island overrides it. Clock widgets have their own setting.",
     words: "time clock",
     path: "units.showSeconds",
@@ -142,6 +146,7 @@ const ALL = [
     id: "date",
     group: "units",
     title: "Date language",
+    part: "Time and date",
     hint: "The names of days and months, and their order.",
     words: "locale region format",
     path: "units.date",
@@ -150,6 +155,7 @@ const ALL = [
     id: "week",
     group: "units",
     title: "First day of the week",
+    part: "Time and date",
     words: "monday sunday saturday calendar",
     path: "units.week",
   },
@@ -480,12 +486,11 @@ const ALL = [
     hint: "Creates a backup, then removes screens, settings, displays and connections. Review the full list before resetting.",
     words: "delete erase begin again factory defaults start over",
   },
-  { id: "version", group: "about", title: "Sidegrid", hint: "The version you have.", words: "version number" },
+  { id: "version", group: "about", title: "Sidegrid", words: "version number" },
   {
     id: "news",
     group: "about",
     title: "What's new",
-    hint: "What changed in each version.",
     words: "changelog changes version",
   },
   {
@@ -495,7 +500,7 @@ const ALL = [
     hint: "Sidegrid is made with the work of many others.",
     words: "license open source fonts icons libraries weather credits",
   },
-  { id: "website", group: "about", title: "Website", hint: "Sidegrid on the web.", words: "homepage internet" },
+  { id: "website", group: "about", title: "Website", words: "homepage internet" },
 ] as const satisfies (Omit<Row, "id"> & { id: string })[];
 export type RowId = (typeof ALL)[number]["id"];
 export const ROWS: readonly Row[] = ALL;

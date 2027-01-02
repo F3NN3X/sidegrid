@@ -1,17 +1,17 @@
 .yours {
   display: grid;
   align-content: start;
-  gap: 16px;
+  gap: var(--s16);
 }
 
 .head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--s8);
 }
 
 .head > h2 {
   flex: 1;
-  font-size: 16px;
+  font: var(--type-title);
 }

@@ -1,6 +1,6 @@
 .rights {
   display: grid;
-  gap: 6px;
+  gap: var(--s8);
   min-width: 0;
   color: var(--dim);
   overflow-wrap: anywhere;
@@ -8,8 +8,8 @@
 
 .rights ul {
   display: grid;
-  gap: 4px;
-  margin: 8px 0 0;
+  gap: var(--s4);
+  margin: var(--s8) 0 0;
   padding: 0;
   list-style: none;
 }

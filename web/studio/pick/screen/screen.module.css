@@ -1,5 +1,5 @@
 .set > legend {
-  margin-bottom: 6px;
+  margin-bottom: var(--s8);
   padding: 0;
   color: var(--dim);
 }
@@ -8,11 +8,11 @@
 .own {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--s8);
 }
 
 .own {
-  margin-top: 10px;
+  margin-top: var(--s8);
 }
 
 .tile,
@@ -20,15 +20,15 @@
   position: relative;
   min-width: 0;
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: var(--r2);
   background: var(--key);
 }
 
 .tile {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
+  gap: var(--s8);
+  padding: var(--s8);
 }
 
 /* It lies over the whole tile, and says by its edge whether it is chosen. */
@@ -38,7 +38,7 @@
   z-index: 1;
   inset: -1px;
   margin: 0;
-  border-radius: 9px;
+  border-radius: var(--r2);
   appearance: none;
 }
 
@@ -58,7 +58,7 @@
 
 .shape > i {
   border: 1.5px solid var(--edge);
-  border-radius: 2px;
+  border-radius: var(--r1);
 }
 
 .words {
@@ -80,45 +80,45 @@
 .starts {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: 8px;
+  gap: var(--s8);
 }
 
 .start {
   display: grid;
   align-content: start;
-  gap: 4px;
-  padding: 6px 6px 8px;
+  gap: var(--s4);
+  padding: var(--s8);
 }
 
 .start > :is(b, small) {
-  padding: 0 4px;
+  padding: 0 var(--s4);
 }
 
 .tile:hover,
 .start:hover {
-  border-color: var(--line-up);
+  border-color: var(--edge);
 }
 
 .picture {
   display: grid;
   place-items: center;
   height: 128px;
-  margin-bottom: 2px;
+  margin-bottom: var(--s4);
   overflow: hidden;
-  border-radius: 5px;
+  border-radius: var(--r1);
   background: var(--field);
   color: var(--dim);
 }
 
 .resize {
   display: grid;
-  gap: 18px;
+  gap: var(--s16);
 }
 
 .after {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 16px;
+  gap: var(--s16);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -131,7 +131,7 @@
 .after > li {
   display: grid;
   align-content: start;
-  gap: 6px;
+  gap: var(--s8);
   min-width: 0;
 }
 
@@ -145,7 +145,7 @@
 .how {
   display: grid;
   justify-items: start;
-  gap: 6px;
+  gap: var(--s8);
 }
 
 .how > :first-child,

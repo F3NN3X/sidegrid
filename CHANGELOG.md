@@ -1,5 +1,18 @@
 # What's new in Sidegrid
 
+## Next
+
+- The page a new display shows while it waits to be paired has its code first and large, with what to do under it, and a button you can hit with a finger. It fits every display, also a very low or narrow one.
+- Settings has units apart from time and date, each choice stands beside what it is for, and explanations that only said the choices again are gone. In a small window most of its pages show more at once.
+- Studio says **Connecting…** while it waits for Sidegrid, and what you can do about it only when that takes long.
+- Initial setup no longer scrolls down by itself at **Start with**.
+- Library has one button to add files. What happens to a file is said when you drop one, and in the tip of the button.
+- Theme names the first three places you changed and how many more there are; **Show all** lists them.
+- Search shows as many results as the window has room for, and none is cut off.
+- In a small window the filters of Marketplace, while no details are open, and of the sources in Data sources stand in one line, and the buttons under a widget's preview are in sight.
+- A shared part that is deleted right after you changed it leaves its widgets a copy with that change. They could get it as it was before. When somebody else changes it while the copies are made, or it can't be read, nothing is deleted or changed, and Studio says why.
+- Library, Marketplace, Rules, Widgets, Help and the page for editing from another PC have the same sizes and colours as the rest of Studio, and the pictures in Help are new.
+
 ## 2027.102.2-beta, 2 January 2027
 
 - Screens has a line for each display: its name, the size of its monitor, whether it is connected, and its screen, which you can change right there. What a rule, a remote or a button shows on it at the moment stands under its name. **Add a display** is now beside **Displays**, and your screens have larger pictures.

@@ -1,7 +1,7 @@
 .themes {
   display: grid;
-  gap: 10px;
-  padding: 4px 4px 14px;
+  gap: var(--s8);
+  padding: var(--s4) var(--s4) var(--s12);
 }
 
 .themes > h2 {

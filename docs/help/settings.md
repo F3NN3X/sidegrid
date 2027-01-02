@@ -11,7 +11,7 @@ Most settings apply immediately. Press `Ctrl+Z` to undo. **Let other devices con
 - **Start with Windows.** Sidegrid starts in the system tray when you sign in and reconnects your displays.
 - **Open the studio when Sidegrid starts.** When off, open Studio from the system tray or launch Sidegrid again.
 - **Stay in the tray when the last window closes.** When off, closing the last window quits Sidegrid and stops your displays.
-- **Remember window positions.** Restore each window's size and position.
+- **Remember window positions.**
 - **Enable the sidegrid command.** Check, preview and package widgets and themes from the terminal. Adds a folder to PATH until Sidegrid is uninstalled.
 - **Initial setup.** Set up values, a display and a screen. Keep your current settings.
 
@@ -22,9 +22,9 @@ Most settings apply immediately. Press `Ctrl+Z` to undo. **Let other devices con
 
 ## Units and time
 
-- **Temperature.** In °C or °F.
-- **Wind.** In m/s, km/h, mph or knots.
-- **Network speed.** Choose bits or bytes for network speeds. Drive speeds always use bytes.
+- **Temperature.**
+- **Wind.**
+- **Network speed.** Drive speeds always use bytes.
 - **Clock.** Applies to clocks that don't specify a format.
 - **Seconds on the island.** Applies unless the island overrides it. Clock widgets have their own setting.
 - **Date language.** The names of days and months, and their order.
@@ -92,9 +92,9 @@ Most settings apply immediately. Press `Ctrl+Z` to undo. **Let other devices con
 
 ## About
 
-- **Sidegrid.** The version you have.
-- **What's new.** What changed in each version.
+- **Sidegrid.**
+- **What's new.**
 - **Licences.** Sidegrid is made with the work of many others.
-- **Website.** Sidegrid on the web.
+- **Website.**
 
 <!-- end -->

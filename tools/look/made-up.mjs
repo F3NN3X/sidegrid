@@ -43,6 +43,12 @@ const batteries = Object.fromEntries(
 /** What the stand-in for the sensor program says: those of a PC that never was, its batteries, and 300 more. */
 export const sensors = { ...JSON.parse(readFileSync(PC, "utf8")).sensors, ...batteries, ...more };
 
+/** What Windows says of the monitors, wherever a state has none of its own: never those of whoever runs this. */
+export const monitors = [
+  { title: "Example 27", width: 2560, height: 1440, path: "made-up-1", main: true, shared: false },
+  { title: "Example bar", width: 1920, height: 550, path: "made-up-2", main: false, shared: false },
+];
+
 const program = (id, title, run, more) => ({ id, title, run, ...more });
 /** Two games that the user added: one whose program may start, and one whose program may not any more. */
 export const games = {

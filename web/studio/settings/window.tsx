@@ -47,6 +47,7 @@ export function SettingsWindow() {
   const page = useRef<HTMLDivElement>(null);
   const found = useMemo(() => search(typed, ROWS), [typed]);
   const isSearching = typed.trim() !== "";
+  const rows = ROWS.filter((row) => row.group === group?.id);
 
   useFollowed(state);
   const isStuck = () => file.isUnsaved() && ["gone", "waiting", "refused"].includes(file.state().is);
@@ -135,17 +136,24 @@ export function SettingsWindow() {
               ) : (
                 <>
                   <h2>{group?.title}</h2>
-                  <div className={styles.rows}>
-                    {ROWS.filter((row) => row.group === group?.id).map((row) => (
-                      <OneRow
-                        key={row.id}
-                        row={row}
-                        doc={doc}
-                        isMarked={mark?.id === row.id}
-                        onValue={(path, value) => file.change((now) => withValue(now, path, value), { as: path })}
-                      />
-                    ))}
-                  </div>
+                  {[...new Set(rows.map(({ part }) => part))].map((part) => (
+                    <section key={part ?? ""} className={styles.group}>
+                      {part && <h3>{part}</h3>}
+                      <div className={styles.rows}>
+                        {rows
+                          .filter((row) => row.part === part)
+                          .map((row) => (
+                            <OneRow
+                              key={row.id}
+                              row={row}
+                              doc={doc}
+                              isMarked={mark?.id === row.id}
+                              onValue={(path, value) => file.change((now) => withValue(now, path, value), { as: path })}
+                            />
+                          ))}
+                      </div>
+                    </section>
+                  ))}
                 </>
               )}
             </div>

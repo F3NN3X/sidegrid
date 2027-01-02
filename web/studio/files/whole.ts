@@ -46,6 +46,8 @@ export interface Now {
   version?: string;
   /** As it is called now. */
   title?: string;
+  /** What is in its file. Undefined when it isn't there or didn't come whole. */
+  doc?: object;
   why?: string;
   /** Which backup was put back last: another word each time. */
   restored?: string;
@@ -57,8 +59,8 @@ export async function versionOf(kind: Kind, id: string): Promise<Now> {
     const answer = await ask(pathOf(kind, id));
     const restored = answer.headers.get(RESTORED) ?? "";
     if (answer.ok) {
-      const { title } = (await answer.json().catch(() => ({}))) as { title?: string };
-      return { version: answer.headers.get("etag") ?? "", title, restored };
+      const doc = (await answer.json().catch(() => undefined)) as { title?: string } | undefined;
+      return { version: answer.headers.get("etag") ?? "", title: doc?.title, doc, restored };
     }
     return answer.status === 404 ? { restored } : { why: ((await answer.json()) as WireError).error.say, restored };
   } catch {

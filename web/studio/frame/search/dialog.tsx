@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import type { WireConnectionKind, WireConnectionKinds } from "../../../formats/types.ts";
 import { Dialog } from "../../../ui/dialog.tsx";
@@ -17,8 +17,15 @@ import { rightNow } from "./right-now.ts";
 import { allThings } from "./things.ts";
 
 const RECENT = "search.recent";
-/** As high as a line is, and as much as the rest of the dialog takes, in px. */
-const [LINE, REST] = [40, 240];
+/** As high as a line is, in px. */
+const LINE = 40;
+/** As much as a dialog takes of the window, and what is in this one beside its lines: less in a low window (ui/dialog.module.css). */
+const [HIGH, REST, REST_LOW, LOW] = [0.88, 186, 166, 640];
+const roomNow = () => innerHeight * HIGH - (innerHeight > LOW ? REST : REST_LOW);
+const onResize = (call: () => void) => {
+  window.addEventListener("resize", call);
+  return () => window.removeEventListener("resize", call);
+};
 const [LEAST, MOST] = [3, 10];
 
 function recentIds(): string[] {
@@ -72,7 +79,8 @@ export default function Search({ onClose, onShortcuts }: Props) {
   const id = useId();
   const all = useMemo(() => allThings(around, kinds, onShortcuts, now), [around, kinds, onShortcuts, now]);
   const find = useMemo(() => finder(all), [all]);
-  const fits = Math.max(LEAST, Math.min(MOST, Math.floor((innerHeight - REST) / LINE)));
+  const room = useSyncExternalStore(onResize, roomNow);
+  const fits = Math.max(LEAST, Math.min(MOST, Math.floor(room / LINE)));
   const found = useMemo(() => {
     if (asked.trim()) return find(asked);
     const last = recent.flatMap((one) => all.filter((thing) => thing.id === one));

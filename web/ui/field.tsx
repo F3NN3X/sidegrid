@@ -45,8 +45,9 @@ interface Props {
 export function Field({ label, hint, wrong, across, mark, children }: Props) {
   const id = useId();
   const ids = { id, label: `${id}l`, hint: hint ? `${id}h` : undefined, wrong: wrong ? `${id}w` : undefined };
+  const classes = [styles.field, across && styles.across, across && hint && styles.hinted];
   return (
-    <div className={across ? `${styles.field} ${styles.across}` : styles.field}>
+    <div className={classes.filter(Boolean).join(" ")}>
       <span className={styles.label}>
         <label id={ids.label} htmlFor={ids.id}>
           {label}

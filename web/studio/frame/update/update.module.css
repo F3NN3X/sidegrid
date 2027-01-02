@@ -1,12 +1,12 @@
 .card {
   position: fixed;
   z-index: 20;
-  right: 20px;
-  bottom: 20px;
+  right: var(--s24);
+  bottom: var(--s24);
   display: grid;
   gap: var(--s8);
-  width: min(340px, calc(100% - 40px));
-  padding: var(--s16) var(--s16);
+  width: min(340px, calc(100% - 2 * var(--s24)));
+  padding: var(--s16);
   border: 1px solid var(--line);
   border-radius: var(--r3);
   background: var(--pop);
@@ -54,7 +54,6 @@
 
 .news > h3 {
   margin-top: var(--s8);
-  font-size: 14px;
 }
 
 .news > h3:first-child {
@@ -63,12 +62,12 @@
 
 .point {
   padding-left: var(--s16);
-  text-indent: -14px;
+  text-indent: calc(-1 * var(--s16));
 }
 
 .point::before {
   display: inline-block;
-  width: 14px;
+  width: var(--s16);
   content: "•";
   text-indent: 0;
 }

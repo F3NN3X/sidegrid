@@ -1,12 +1,12 @@
 .notes {
   display: grid;
-  gap: 8px;
-  margin-bottom: 18px;
+  gap: var(--s8);
+  margin-bottom: var(--s16);
 }
 
 .failed {
   display: grid;
-  gap: 4px;
+  gap: var(--s4);
   max-height: 180px;
   overflow: auto;
 }

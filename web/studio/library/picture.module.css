@@ -3,12 +3,12 @@
   display: grid;
   place-content: center;
   place-items: center;
-  gap: 6px;
+  gap: var(--s8);
   aspect-ratio: 4 / 3;
   overflow: hidden;
   background: var(--field);
   color: var(--dim);
-  --icon: 26px;
+  --icon: 24px;
 }
 
 .preview > img {
@@ -21,7 +21,7 @@
 
 /* Lines can be black or white, and are seen on this. */
 .icon {
-  background: var(--line-up);
+  background: var(--edge);
   color: var(--text);
 }
 
@@ -33,14 +33,14 @@
 
 .font > span {
   color: var(--text);
-  font-size: 30px;
-  line-height: 1.2;
+  font-size: 32px;
+  line-height: 40px;
 }
 
 .player {
   display: block;
   width: 100%;
   max-height: 260px;
-  border-radius: 10px;
+  border-radius: var(--r2);
   background: var(--field);
 }

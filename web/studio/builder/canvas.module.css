@@ -23,7 +23,7 @@
 
 /* The widget has colours of its own: the lines over it are the same in light and dark, each with a dark one beside it. */
 .frame {
-  --pick: #6ea8ff;
+  --pick: #83b5ff;
   position: relative;
   background: #000000;
   box-shadow: 0 0 0 1px var(--line);
