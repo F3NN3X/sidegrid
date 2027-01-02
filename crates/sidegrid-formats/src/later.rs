@@ -9,8 +9,8 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const LIVE_SINCE: &str = "2026.1229.1";
 /// The same of devices that speak SNMP (`speaks`, `oids` and `table`).
 pub const SNMP_SINCE: &str = "2026.1229.2";
-/// Smooth movement, which a theme or a card can choose.
-const SMOOTH_SINCE: &str = "2027.101.6";
+/// Smooth movement, which a theme or a card can choose. Betas had it first, and what they shared names them.
+const SMOOTH_SINCE: &str = "2027.101.3";
 /// Light round the lines of graphs, how thick rings are, and pictures that wait until they are seen.
 const GLOW_SINCE: &str = "2027.102.1";
 
