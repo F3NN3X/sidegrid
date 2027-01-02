@@ -1,6 +1,6 @@
 # What's new in Sidegrid
 
-## Next
+## 2027.102.2-beta, 2 January 2027
 
 - Screens has a line for each display: its name, the size of its monitor, whether it is connected, and its screen, which you can change right there. What a rule, a remote or a button shows on it at the moment stands under its name. **Add a display** is now beside **Displays**, and your screens have larger pictures.
 - What a remote may do is said before you pair it, and can be read under **Remotes** at any time. In the pairing form the kind of device now comes before the code.
