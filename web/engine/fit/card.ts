@@ -13,9 +13,11 @@ import {
   hasContent,
   holderOf,
   holdsSize,
+  intoPads,
   isLabel,
   isLoose,
   isUseless,
+  keepsPads,
   labelsCut,
   lacksIn,
   leastOf,
@@ -210,6 +212,8 @@ interface Base {
   isPoor: boolean;
   /** The least each drawing keeps of its size. */
   least: ReturnType<typeof leastOf>;
+  /** How much too near to its edge what is in each tile comes. */
+  pads: ReturnType<typeof intoPads>;
 }
 
 interface Mended {
@@ -313,6 +317,7 @@ function* mend(
       short: cuts.length,
       answer: { ...answer, rows, tall: tallIn(parts) },
       least: leastOf(parts),
+      pads: intoPads(parts),
     };
     yield;
     if (most) {
@@ -412,7 +417,7 @@ function* findOf(parts: Parts, scale: number, isSmall: boolean | undefined): Gen
   if (isLeaving && !(good && isAllThere(parts, good))) good = (yield* fewerOf(parts, scale)) ?? good;
   if (!good && isSmall === false && parts.lists.length > 0) good = yield* leastFor(parts, scale);
   if (!good || (isSmall && good.isPoor)) return TOO_SMALL;
-  const answer = { ...(yield* grow(parts, good, scale)), isSought: undefined };
+  const answer = { ...(yield* grow(parts, yield* offEdges(parts, good), scale)), isSought: undefined };
   // The messages take as many lines as they have only now.
   return parts.hasMessages || answer.rows.includes(0) ? yield* recount(parts, answer) : answer;
 }
@@ -482,8 +487,26 @@ function* bestOf(parts: Parts, scale: number): Generator<void, Base | undefined>
   return good;
 }
 
+/** Where something comes too near to the edge of its tile, a smaller size from which to look for the largest at which it doesn't, or less. */
+function* offEdges(parts: Parts, base: Base): Generator<void, Base> {
+  const { low, answer, off, pads } = base;
+  if (low <= SMALLEST || pads.every((by) => by <= 1)) return base;
+  const size = Math.max(low * TIGHT, SMALLEST);
+  put(parts, { ...answer, size });
+  yield;
+  const now = intoPads(parts);
+  const isBetter = Math.max(...now) < Math.max(...pads) - 1 && now.every((by, i) => by <= pads[i]);
+  const isWhole = lacksIn(parts, false).length === 0 && pxOf(cutsIn(parts, [...cutIn(parts)])) < off + 1;
+  yield;
+  return isBetter && isWhole ? { ...base, low: size, high: low, pads: now } : base;
+}
+
 /** The largest size between the two at which all has room. */
-function* grow(parts: Parts, { low, high, answer: found, off, least }: Base, scale: number): Generator<void, Answer> {
+function* grow(
+  parts: Parts,
+  { low, high, answer: found, off, least, pads }: Base,
+  scale: number,
+): Generator<void, Answer> {
   const answer = scale > 1 ? { ...found, by: scale } : found;
   const held = new Map(answer.held);
   let [good, bad, tall] = [low, high, answer.tall];
@@ -496,7 +519,7 @@ function* grow(parts: Parts, { low, high, answer: found, off, least }: Base, sca
     yield;
     const now = [...cutIn(parts)];
     const more = now.filter((group) => !held.has(holderOf(group)));
-    const isRoomy = lacksIn(parts, false).length === 0 && holdsSize(parts, least);
+    const isRoomy = lacksIn(parts, false).length === 0 && holdsSize(parts, least) && keepsPads(parts, pads);
     // What was whole stays whole, and a number doesn't grow into the name it has.
     const fits = isRoomy && now.every((group) => answer.small.includes(group)) && pxOf(cutsIn(parts, now)) < off + 1;
     tall = isRoomy ? [...new Set([...tall, ...tallIn(parts)])] : tall;
@@ -511,7 +534,7 @@ function* grow(parts: Parts, { low, high, answer: found, off, least }: Base, sca
   if (tall.length > roomy.length) {
     put(parts, { ...answer, size: good, tall, held: [...held] });
     yield;
-    if (lacksIn(parts, false).length > 0) tall = roomy;
+    if (lacksIn(parts, false).length > 0 || !keepsPads(parts, pads)) tall = roomy;
     yield;
   }
   return { ...answer, size: good * Math.min(scale, 1), tall, held: [...held] };

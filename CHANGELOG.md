@@ -16,6 +16,7 @@
 - Graphs of a plugin no longer have to begin empty: a plugin can bring the older readings that its server kept, once for each connection. They never replace what Sidegrid measured itself. Plugin authors write `"earlier"` on an ask.
 - Plugins can sign in to servers that need several cookies. Plugin authors write a list of names in `"cookie"`. Packages with either of these have to say in `needs` which Sidegrid they need.
 - For makers of packages: a picture in a long list can wait to load until shortly before it is scrolled into view (`waits`). A theme can set `glow` for graphs and `thick` for rings. The check now says when a package with these, or with `smooth`, has to name the version it needs, because an older Sidegrid refused it without a good reason.
+- Text in the tiles of a card, such as in At a glance, Uptime and Countdown, no longer stands on the edge of its tile or is cut there.
 
 ## 2027.101.6, 1 January 2027
 
