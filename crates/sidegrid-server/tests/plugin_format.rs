@@ -137,6 +137,162 @@ fn a_session_is_got_renewed_once_and_told_to_nobody() {
     studio.stops();
 }
 
+/// All cookies that are named go along, only to that server, and nobody is told any of them. One that is missing is no sign-in.
+#[test]
+fn a_session_of_several_cookies_goes_along_whole_and_is_told_to_nobody() {
+    const SEAL: &str = "a-seal-that-nobody-sees";
+    let made = Made::new("cookies");
+    let given = Arc::<AtomicUsize>::default();
+    let kept = Arc::clone(&given);
+    let server = StandIn::start(move |asked| {
+        let now = session(kept.load(Ordering::SeqCst));
+        let all = format!("SID={now}; seal={SEAL}");
+        match asked.path.as_str() {
+            "/login" => no(&format!(
+                "200 OK\r\nSet-Cookie: seal={SEAL}; Path=/; Secure\r\nSet-Cookie: other=1\r\nSet-Cookie: SID={now}; HttpOnly"
+            )),
+            _ if asked.header("cookie") != Some(&all) => no("401 Unauthorized"),
+            "/api/seal" => yes(&json!({ "you": format!("is {SEAL}") })),
+            "/api/away" => no("302 Found\r\nLocation: http://localhost:1/away"),
+            _ => yes(&json!({ "n": 1 })),
+        }
+    });
+    let half = StandIn::start(|asked| match asked.path.as_str() {
+        "/login" => no(&format!("200 OK\r\nSet-Cookie: SID={}", session(0))),
+        _ => yes(&json!({ "n": 1 })),
+    });
+    let studio = Studio::start("plugin-cookies", server.at, "clock");
+    let mut brings = plugin(
+        json!({ "now": { "every": 1, "get": { "now": "api/now" }, "then": { "seal": "api/seal" } } }),
+        json!({ "seen": { "type": "text" }, "count": {} }),
+    );
+    brings["connections"][0]["auth"]["session"]["cookie"] = json!(["SID", "seal"]);
+    let script = "export const now = async (got, more) => { more.notes.n = (more.notes.n ?? 0) + 1; return {
+        seen: await more.ask('seal', {}).then(JSON.stringify, () => 'nothing') + JSON.stringify([got, more]), count: more.notes.n }; };";
+    let file = made.package("acme.box", "acme", "1.0.0", (&brings, script));
+    install(&studio, &made, &file);
+    let home = studio.add(&at_box(&server, PASSWORD));
+    let of = |name: &str| format!("pkg.acme.box.{home}.{name}");
+    studio.value(&of("count"), &|v| v.as_u64() >= Some(3));
+    studio.value(&of("seen"), &|v| {
+        v.as_str().is_some_and(|all| all.starts_with("nothing"))
+    });
+    assert_eq!(logins(&server), 1);
+    // The server forgets one of them.
+    given.store(1, Ordering::SeqCst);
+    studio.wait("it signs in again", || (logins(&server) == 2).then_some(()));
+    studio.value(&of("count"), &|v| v.as_u64() >= Some(6));
+
+    let other = studio.add(&at_box(&half, PASSWORD));
+    assert!(studio.until(&other, "wrong").contains("lock you out"));
+    assert_eq!((logins(&half), half.asked().len()), (1, 1));
+    assert!(studio.log("no cookie \"seal\"") > 0);
+    assert!(studio.until(&home, "ok").contains("the cookie \"seal\""));
+
+    let (first, second) = (session(0), session(1));
+    let keys = [PASSWORD, SEAL, &first, &second];
+    let heard = studio.heard.lock().expect("kept").clone();
+    assert_eq!(which(&heard, &keys).next(), None);
+    let mut found = Vec::new();
+    assert!(with(&studio.server.root, &keys, &mut found) > 3);
+    assert_eq!(found, [""; 0]);
+    studio.stops();
+}
+
+/// A day of readings comes through the script's own process, once: not again after a new start, and nothing that doesn't belong there.
+#[test]
+fn older_readings_are_handed_over_once() {
+    const EACH: u64 = 30;
+    let now = || {
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+        now.expect("a time").as_secs()
+    };
+    let made = Made::new("earlier");
+    let began = now();
+    let server = StandIn::start(move |asked| match asked.path.as_str() {
+        "/api/past" => {
+            // The newest first, one in the future, and one from long ago.
+            let all = (1..24 * 3600 / EACH).map(|n| json!({ "t": began - n * EACH, "load": 40 }));
+            let odd = [began + 3600, 1000].map(|t| json!({ "t": t, "load": 99 }));
+            yes(&all.chain(odd).collect())
+        }
+        _ => yes(&json!({ "n": 5 })),
+    });
+    let mut studio = Studio::start("plugin-earlier", server.at, "clock");
+    let brings = json!({
+        "format": 1,
+        "connections": [{ "id": "box", "title": "Box", "address": "yours", "example": "http://192.168.1.2:80" }],
+        "asks": { "now": { "every": 1, "get": { "now": "api/now" } },
+            "past": { "every": 1, "earlier": EACH, "get": { "all": "api/past" } } },
+        "values": { "load": { "label": "Load", "history": true }, "plain": { "label": "Plain" },
+            "disks": { "label": "Disks", "type": "list", "key": "id",
+                "fields": { "id": { "type": "id" }, "used": { "history": true } } } }
+    });
+    let script = "export const now = ({ now }) => ({ load: now.n, plain: 1, disks: [{ id: 'sda', used: 7 }] });
+        export const past = ({ all }) => { const own = all.map(({ t, load }) => [t * 1000, load]);
+            return { load: own, 'disks.sda.used': own, plain: own, 'disks.gone.used': own }; };";
+    let file = made.package("acme.box", "acme", "1.0.0", (&brings, script));
+    install(&studio, &made, &file);
+    let home = json!({ "for": "acme.box/box", "title": "Home", "address": server.url() });
+    let home = studio.add(&home);
+    let past = |studio: &Studio, name: &str| {
+        let name = format!("pkg.acme.box.{home}.{name}");
+        studio.get(&format!("/api/history?name={name}&span=1440"))
+    };
+    for name in ["load", "disks.sda.used"] {
+        let read = studio.wait("the older readings are there", || {
+            Some(past(&studio, name)).filter(|read| read["max"] == 40.0)
+        });
+        let points = read["points"].as_array().expect("points");
+        assert!(points.len() > 500, "{}", points.len());
+        assert!(points.iter().all(|p| !p[2].is_null()), "no gap");
+    }
+    assert_eq!(server.count("/api/past"), 1);
+    assert!(studio.log("keeps no history") > 0 && studio.log("in the future") > 0);
+
+    studio.restart(server.at, "clock", &[]);
+    studio.value(&format!("pkg.acme.box.{home}.load"), &|v| *v == 5);
+    a_while();
+    assert_eq!(server.count("/api/past"), 1);
+    assert_eq!(past(&studio, "load")["max"], 40.0);
+    assert_eq!(past(&studio, "disks.gone.used")["points"], json!([]));
+    assert!(studio.log("no reading now") > 0);
+    studio.stops();
+}
+
+/// What is wrong now is said, and not that older readings can't be used, whatever their ask is called.
+#[test]
+fn older_readings_that_cannot_be_used_hide_no_real_fault() {
+    let made = Made::new("unusable");
+    let server = StandIn::start(|asked| match asked.path.as_str() {
+        // Seconds, where milliseconds are wanted.
+        "/api/past" => yes(&json!([[1_767_225_600, 1]])),
+        _ => no("404 Not Found"),
+    });
+    let studio = Studio::start("plugin-unusable", server.at, "clock");
+    let brings = json!({
+        "format": 1,
+        "connections": [{ "id": "box", "title": "Box", "address": "yours", "example": "http://192.168.1.2:80" }],
+        "asks": { "history": { "every": 1, "earlier": 60, "get": { "all": "api/past" } },
+            "now": { "every": 60, "get": { "now": "api/now" } } },
+        "values": { "load": { "label": "Load", "history": true } }
+    });
+    let script = "export const now = ({ now }) => ({ load: now.n });
+        export const history = ({ all }) => ({ load: all });";
+    let file = made.package("acme.box", "acme", "1.0.0", (&brings, script));
+    install(&studio, &made, &file);
+    let home = json!({ "for": "acme.box/box", "title": "Home", "address": server.url() });
+    let home = studio.add(&home);
+    let before = studio.until(&home, "wrong");
+    studio.wait("the older readings are looked at", || {
+        (studio.log("in the future") > 0).then_some(())
+    });
+    a_while();
+    assert_eq!(studio.until(&home, "wrong"), before);
+    assert!(!before.contains("lder readings"), "{before}");
+    studio.stops();
+}
+
 /// Whatever a server says to a name and a password that aren't right, it hears them once.
 #[test]
 fn a_wrong_password_is_not_sent_again_and_again() {

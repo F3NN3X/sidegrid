@@ -13,7 +13,7 @@ const WAITING: usize = (READINGS / STEP) as usize;
 /// A clock that was put back by less than this has the history wait until it is past where it was. By more, it goes on from there.
 pub const PUT_BACK: u64 = 10 * MINUTE;
 /// The first of January 2026. A clock that says it is before that isn't set.
-const NOT_SET: u64 = 1_767_225_600_000;
+pub const NOT_SET: u64 = 1_767_225_600_000;
 /// As many names have a history.
 const MOST: usize = 2000;
 /// A name that had no reading for this many minutes leaves the memory.
@@ -137,6 +137,16 @@ impl Track {
                 self.steps.pop_front();
             }
         }
+    }
+
+    /// When the first of its readings was that are still here.
+    pub fn first(&self) -> Option<u64> {
+        let readings = self.readings.iter().find(|(_, n)| !n.is_nan());
+        let step = self.all_steps().next().map(|step| step.start);
+        [readings.map(|(at, _)| at), step]
+            .into_iter()
+            .flatten()
+            .min()
     }
 
     /// With the one that is still open.

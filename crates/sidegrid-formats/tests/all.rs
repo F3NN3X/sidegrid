@@ -2,6 +2,7 @@
 //! A new file is named here, or it isn't run (tools/check.mjs says so).
 mod asks;
 mod checker;
+mod earlier;
 mod live;
 mod pack;
 mod pieces;

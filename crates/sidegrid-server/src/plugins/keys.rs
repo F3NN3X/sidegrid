@@ -13,14 +13,25 @@ use std::sync::Mutex;
 /// A key that is shorter is looked for only within the sign-in: a password such as "admin" is also a word that many answers have.
 pub(super) const SHORTEST: usize = 8;
 
-/// So many forms of a connection's sessions are looked for: a server can still repeat one that was given up.
+/// So many of a connection's sessions are looked for: a server can still repeat one that was given up.
 const SESSIONS: usize = 12;
+
+/// The name of a cookie, and what is looked for.
+type Form = (Option<String>, String);
+
+/// What was found.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Repeated {
+    Own,
+    /// A cookie, by its name.
+    Cookie(String),
+}
 
 /// No `Debug`: they are keys.
 pub struct Keys {
     own: Vec<String>,
-    /// Those that the server gave, the newest last.
-    sessions: Mutex<VecDeque<String>>,
+    /// Those that the server gave, the newest last, each in all its forms, with the name of the cookie it came in.
+    sessions: Mutex<VecDeque<Vec<Form>>>,
 }
 
 impl Keys {
@@ -50,15 +61,20 @@ impl Keys {
         }
     }
 
-    /// One more that nobody may be told: what the server gave for the name and the password, as it came and with its codes read. `named`:
-    /// with the name it is sent by, however short it is.
-    pub fn add(&self, session: &str, named: Option<String>) {
-        let read = percent_decode(session);
-        let is_other = read != session;
-        let all = [Some(session.to_string()), is_other.then_some(read)];
-        let all = all.into_iter().flatten().filter(|s| s.len() >= SHORTEST);
+    /// One more that nobody may be told: what the server gave for the name and the password, each part as it came and with its codes read.
+    /// With a part is the name of its cookie, by which it is looked for however short it is.
+    pub fn add(&self, parts: &[(Option<&str>, String)]) {
+        let forms = |(name, part): &(Option<&str>, String)| {
+            let read = Some(percent_decode(part)).filter(|read| read != part);
+            let all = [Some(part.clone()), read].into_iter().flatten();
+            let named = name.map(|name| format!("{name}={part}"));
+            all.filter(|s| s.len() >= SHORTEST)
+                .chain(named)
+                .map(|form| (name.map(str::to_string), form))
+                .collect::<Vec<_>>()
+        };
         let mut sessions = lock(&self.sessions);
-        sessions.extend(all.chain(named));
+        sessions.push_back(parts.iter().flat_map(forms).collect());
         while sessions.len() > SESSIONS {
             sessions.pop_front();
         }
@@ -66,16 +82,28 @@ impl Keys {
 
     /// Whether one of them is in this text, also when that is JSON, or has JSON in it.
     pub fn are_in(&self, text: &str) -> bool {
-        self.are_in_plain(text) || (text.contains('\\') && self.are_in_plain(&unescaped(text)))
+        self.found_in(text).is_some()
     }
 
-    fn are_in_plain(&self, text: &str) -> bool {
+    /// Which of them is.
+    pub fn found_in(&self, text: &str) -> Option<Repeated> {
+        let unescaped = || text.contains('\\').then(|| unescaped(text));
+        let plain = self.found_in_plain(text);
+        plain.or_else(|| self.found_in_plain(&unescaped()?))
+    }
+
+    fn found_in_plain(&self, text: &str) -> Option<Repeated> {
         let sessions = lock(&self.sessions);
-        let is_in = |text: &str| {
-            let mut all = self.own.iter().chain(sessions.iter());
-            all.any(|key| text.contains(key.as_str()))
+        let find = |text: &str| {
+            if self.own.iter().any(|key| text.contains(key.as_str())) {
+                return Some(Repeated::Own);
+            }
+            let mut all = sessions.iter().flatten();
+            let (cookie, _) = all.find(|(_, form)| text.contains(form.as_str()))?;
+            Some(cookie.clone().map_or(Repeated::Own, Repeated::Cookie))
         };
-        is_in(text) || (text.contains('%') && is_in(&percent_decode(text)))
+        let decoded = || text.contains('%').then(|| percent_decode(text));
+        find(text).or_else(|| find(&decoded()?))
     }
 }
 
@@ -139,8 +167,13 @@ fn a_key_is_found_in_the_ways_it_is_repeated() {
 #[test]
 fn a_session_is_found_as_it_came_with_its_codes_read_and_with_its_name() {
     let keys = Keys::new([].into_iter(), None, Vec::new());
-    keys.add("a%2Fb%3Dlong", Some("SID=a%2Fb%3Dlong".into()));
-    keys.add("abc", Some("SID=abc".into()));
+    keys.add(&[(Some("SID"), "a%2Fb%3Dlong".into())]);
+    keys.add(&[
+        (Some("SID"), "abc".into()),
+        (Some("seal"), "the-second-one".into()),
+    ]);
+    let found = keys.found_in("is the-second-one");
+    assert_eq!(found, Some(Repeated::Cookie("seal".into())));
     assert!(keys.are_in("is a%2Fb%3Dlong") && keys.are_in("is a/b=long"));
     assert!(keys.are_in("Cookie: SID=abc") && !keys.are_in("abc"));
 }

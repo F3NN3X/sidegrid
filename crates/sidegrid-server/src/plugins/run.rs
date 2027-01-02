@@ -1,7 +1,9 @@
 //! One ask of a plugin: what is listed under `get` is asked for, the script makes values of it, and may ask for what is listed under
 //! `then` on the way.
 use super::device::Device;
-use super::door::No;
+use super::door::{No, repeats};
+use super::keys::Repeated;
+use super::live::has_cookie;
 use super::one::One;
 use super::sending::Sends;
 use super::worker::SOON;
@@ -40,6 +42,9 @@ impl Wrong {
     fn asked(no: &No) -> Self {
         let log = match no {
             No::Path(why) => Some(why.clone()),
+            No::SignIn(Some(name)) => Some(format!(
+                "the answer to the sign-in had no cookie \"{name}\", so it counts as refused"
+            )),
             _ => None,
         };
         Self {
@@ -69,6 +74,28 @@ impl Wrong {
         }
     }
 
+    /// Older readings came, and can't be written.
+    pub fn unkept(why: &str) -> Self {
+        Self {
+            say: "Older readings can't be saved now. Sidegrid tries again by itself.".into(),
+            code: "asked",
+            shows: None,
+            log: Some(format!("its older readings can't be saved: {why}")),
+            is_refused: false,
+        }
+    }
+
+    /// Older readings came, and none of them is fit to be kept. Why is in the log already.
+    pub fn unusable() -> Self {
+        Self {
+            say: "The older readings can't be used. Check Sidegrid's log for details.".into(),
+            code: "asked",
+            shows: None,
+            log: None,
+            is_refused: false,
+        }
+    }
+
     /// Whether the server wasn't there, which costs little to find out again.
     pub fn is_away(&self) -> bool {
         !matches!(self.code, "script" | "shut-in")
@@ -82,7 +109,7 @@ pub struct Runs<'a> {
     pub net: Handle,
     pub script: Option<Script>,
     /// An answer was held back since this was looked at last, because it had a key in it.
-    pub repeats: Cell<bool>,
+    pub repeats: RefCell<Option<String>>,
     /// What there is to say of the answers in the log.
     pub cuts: RefCell<Vec<String>>,
     /// A request got a yes since this was looked at last.
@@ -103,7 +130,7 @@ impl<'a> Runs<'a> {
             helper,
             net,
             script: None,
-            repeats: Cell::default(),
+            repeats: RefCell::default(),
             cuts: RefCell::default(),
             yes: Cell::default(),
         }
@@ -124,19 +151,19 @@ impl<'a> Runs<'a> {
             bytes = door.send(url, sends) => bytes?,
         };
         self.yes.set(true);
-        let read = self.read(&bytes, as_text, load);
-        if read == Err(No::Key) {
-            self.repeats.set(true);
-        }
-        read
+        self.read(&bytes, as_text, load)
     }
 
     /// What came back, when the script may have it.
     fn read(&self, bytes: &[u8], as_text: bool, load: &Load) -> Result<Value, No> {
         let keys = self.one.door.keys();
         let text = String::from_utf8_lossy(bytes);
-        if keys.are_in(&text) {
-            return Err(No::Key);
+        if let Some(what) = keys.found_in(&text) {
+            if let Repeated::Cookie(name) = &what {
+                self.cuts.borrow_mut().push(has_cookie(name));
+            }
+            *self.repeats.borrow_mut() = Some(repeats(&what));
+            return Err(No::Key(what));
         }
         if as_text {
             return load.plain(text.into_owned()).map_err(too_much);
@@ -162,11 +189,7 @@ impl<'a> Runs<'a> {
         if let Some(cut) = got.cut {
             self.cuts.borrow_mut().push(format!("{name}: {cut}"));
         }
-        let read = self.read(got.value.to_string().as_bytes(), false, load);
-        if read == Err(No::Key) {
-            self.repeats.set(true);
-        }
-        read
+        self.read(got.value.to_string().as_bytes(), false, load)
     }
 
     /// The answers of an ask, by the names plugin.json gives them. One that may be missing is null then.

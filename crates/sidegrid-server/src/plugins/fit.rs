@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 const MOST_NAMES: usize = 2000;
 /// What the values of one connection take together, in bytes of memory. As text that is a few megabytes.
 const MOST_BYTES: usize = 16 * 1024 * 1024;
-const LONGEST_NAME: usize = 200;
+pub(super) const LONGEST_NAME: usize = 200;
 const LONGEST_TEXT: usize = 4000;
 const MOST_ROWS: usize = 1000;
 const MOST_NUMBERS: usize = 5000;
@@ -197,7 +197,7 @@ impl Fit<'_> {
 }
 
 /// Whether a page can ask for it by this name.
-fn is_name(name: &str) -> bool {
+pub(super) fn is_name(name: &str) -> bool {
     let is_fine = |c: char| !c.is_whitespace() && !matches!(c, '*' | '{' | '}' | '@');
     name.chars().all(is_fine) && clean(name) == name && name.split('.').all(|part| !part.is_empty())
 }

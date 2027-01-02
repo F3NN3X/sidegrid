@@ -5,6 +5,7 @@ use crate::finding::{Level, Rule, Sink};
 use crate::names::{fits, nearest, safe};
 use crate::package::{entries, exact_file, exact_folder, read_json};
 use crate::path::{fill_path, holds};
+use crate::plugin::earlier::kept;
 use serde::Serialize;
 use serde_json::{Map, Value};
 use sidegrid_scripts::{Extras, Helper, Script, Trouble};
@@ -355,6 +356,8 @@ impl Trial<'_> {
             .cloned()
             .unwrap_or_default();
         let mut last = Map::new();
+        // The older readings, and which ask brought them.
+        let mut brought = BTreeMap::new();
         let mut ran = false;
         let mut missing = BTreeSet::new();
         let doc = self.doc;
@@ -383,7 +386,10 @@ impl Trial<'_> {
                 Ok(outcome) => {
                     ran = true;
                     self.logged(&name, &outcome.log);
-                    self.fit(&name, &outcome.value);
+                    match ask.get("earlier") {
+                        Some(_) => self.earlier(&name, &outcome.value, &mut brought),
+                        None => self.fit(&name, &outcome.value),
+                    }
                     // What `last` holds is the answer as the server sent it, not what the function made of it. An ask whose
                     // answer is missing has none.
                     if missing.len() == before {
@@ -623,6 +629,69 @@ impl Trial<'_> {
             got.insert(key.clone(), value);
         }
         Value::Object(got)
+    }
+
+    /// The same of older readings: for each name a list of a time and a number. Of one name only the first mistake is said.
+    fn earlier(&mut self, ask: &str, value: &Value, brought: &mut BTreeMap<String, String>) {
+        let Some(all) = value.as_object() else {
+            self.script_sink.error(
+                Rule::Meaning,
+                ask,
+                "return an object with a list of readings per name",
+                "return { \"cpu\": [[1767225600000, 12], …] }",
+            );
+            return;
+        };
+        for (name, readings) in all {
+            let at = join(ask, name);
+            let Some(def) = kept(&self.doc["values"], name) else {
+                self.script_sink.error(
+                    Rule::Names,
+                    &at,
+                    format!("brings older readings of \"{name}\", which keeps none"),
+                    "give it \"history\": true under \"values\", and take the name as it stands there. In a list it is <list>.<key>.<field>",
+                );
+                continue;
+            };
+            let kind = |ask: &str| self.doc["asks"][ask].get("connection");
+            let is_empty = readings.as_array().is_some_and(Vec::is_empty);
+            let other = (!is_empty).then(|| brought.insert(name.clone(), ask.to_string()));
+            let other = other.flatten();
+            if let Some(other) = other.filter(|other| kind(other) == kind(ask)) {
+                self.script_sink.error(
+                    Rule::Meaning,
+                    &at,
+                    format!("\"{other}\" brings older readings of \"{name}\" too, and only the first to come are kept"),
+                    "bring all older readings of a value with one ask",
+                );
+            }
+            let pair = |one: &'_ Value| match one.as_array().map(Vec::as_slice) {
+                Some([when, number]) if when.is_number() => Some((when.clone(), number.clone())),
+                _ => None,
+            };
+            let pairs = readings.as_array().map(|all| all.iter().map(pair));
+            let Some(pairs) = pairs.and_then(|all| all.collect::<Option<Vec<_>>>()) else {
+                self.script_sink.error(
+                    Rule::Meaning,
+                    &at,
+                    "isn't a list of [time, number]",
+                    "return [[1767225600000, 12], …], with the time in milliseconds since 1970",
+                );
+                continue;
+            };
+            let before = self.script_sink.findings.len();
+            let mut fit = Fit {
+                sink: self.script_sink,
+            };
+            for (i, (when, number)) in pairs.iter().enumerate() {
+                let here = format!("{at}[{i}]");
+                fit.time(when, &here);
+                fit.value(number, def, &here);
+                if fit.sink.findings.len() > before {
+                    break;
+                }
+            }
+        }
     }
 
     /// What came back, held against what plugin.json declares.

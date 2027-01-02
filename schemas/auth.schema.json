@@ -106,9 +106,22 @@
               "description": "The same as JSON, in place of form."
             },
             "cookie": {
-              "type": "string",
-              "pattern": "^[A-Za-z0-9_.-]{1,100}$",
-              "description": "The name of the cookie that comes back. It goes along with every request."
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.-]{1,100}$"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.-]{1,100}$"
+                  },
+                  "minItems": 1,
+                  "maxItems": 8
+                }
+              ],
+              "description": "The name of the cookie that comes back, or a list of names when the server needs several. All of them have to come. They go along with every request."
             },
             "at": {
               "type": "string",
