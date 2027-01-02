@@ -9,6 +9,10 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const LIVE_SINCE: &str = "2026.1229.1";
 /// The same of devices that speak SNMP (`speaks`, `oids` and `table`).
 pub const SNMP_SINCE: &str = "2026.1229.2";
+/// Smooth movement, which a theme or a card can choose.
+const SMOOTH_SINCE: &str = "2027.101.6";
+/// Light round the lines of graphs, how thick rings are, and pictures that wait until they are seen.
+const GLOW_SINCE: &str = "2027.102.1";
 
 /// Whether a package that has something which came with version `since` has to say so, because it says a lower one or none. What is built
 /// before that version is out can try one that needs just what it is.
@@ -16,6 +20,53 @@ pub fn has_to_need(manifest: &Value, since: &'static str) -> bool {
     let least = std::cmp::min_by_key(since, VERSION, |version| numbers(version));
     let needs = manifest.pointer("/needs/sidegrid").and_then(Value::as_str);
     needs.and_then(numbers) < numbers(least)
+}
+
+/// What of this theme, screen or widget an older Sidegrid refuses, and the first version that knows it. What the script of a widget gives isn't
+/// seen here.
+pub fn came_with(title: &str, doc: &Value) -> Vec<(&'static str, &'static str)> {
+    // A choice of a theme can have elements of its own.
+    let in_theme = |at: &str| title == "Theme" && any(doc, &|one| one.pointer(at).is_some());
+    let in_look = |key: &str| {
+        title == "Screen"
+            && any(doc, &|one| {
+                one.get("look").is_some_and(|look| look.get(key).is_some())
+            })
+    };
+    let waits = |one: &Value| one.get("image").is_some() && one.get("waits").is_some();
+    [
+        (
+            in_theme("/elements/trend/smooth") || in_look("smooth"),
+            "\"smooth\"",
+            SMOOTH_SINCE,
+        ),
+        (
+            in_theme("/elements/trend/glow"),
+            "\"glow\" for graphs",
+            GLOW_SINCE,
+        ),
+        (in_theme("/elements/rings"), "\"rings\"", GLOW_SINCE),
+        (in_look("graphGlow"), "\"graphGlow\"", GLOW_SINCE),
+        (in_look("ringThick"), "\"ringThick\"", GLOW_SINCE),
+        (
+            title == "Widget" && any(doc, &waits),
+            "\"waits\"",
+            GLOW_SINCE,
+        ),
+    ]
+    .into_iter()
+    .filter_map(|(is_used, what, since)| is_used.then_some((what, since)))
+    .collect()
+}
+
+/// Whether this holds for the document or anything in it.
+fn any(doc: &Value, holds: &dyn Fn(&Value) -> bool) -> bool {
+    holds(doc)
+        || match doc {
+            Value::Array(all) => all.iter().any(|one| any(one, holds)),
+            Value::Object(all) => all.values().any(|one| any(one, holds)),
+            _ => false,
+        }
 }
 
 fn numbers(version: &str) -> Option<[u64; 3]> {

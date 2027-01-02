@@ -2388,6 +2388,10 @@ export interface CardLook {
    */
   thick?: number;
   /**
+   * How thick rings are against the usual: 0.5 is half as thick. Several inside each other get only as thick as leaves room in the middle. It does nothing to a gauge that the theme draws itself.
+   */
+  ringThick?: number;
+  /**
    * How round its corners are, in px, or pill for as round as they can be. It does nothing in a theme that draws the corners itself: one with cut corners, corner pieces or a frame.
    */
   corners?: number | "pill";
@@ -2404,6 +2408,7 @@ export interface CardLook {
    */
   blur?: number;
   glow?: SoundGlow;
+  graphGlow?: SoundGlow;
   numberGlow?: SoundGlow;
 }
 /**
@@ -4059,6 +4064,10 @@ export interface Image {
    */
   across?: boolean;
   /**
+   * It is loaded only shortly before it can be seen, and not while its card is covered or the display is dark. For long lists that scroll. Its place is as large before as after.
+   */
+  waits?: boolean;
+  /**
    * plain, in the theme's frame for covers or portraits, or round as a disc. record is a black record with the picture on its label, and an arm that lies on it while it turns. artwork shows all of a cover just as it is: without the theme's frame, with small corners, and without the theme's effects on its card.
    */
   style?: "plain" | "cover" | "avatar" | "disc" | "record" | "artwork";
@@ -5356,6 +5365,7 @@ export interface ElementState {
 export interface ElementStyles {
   heading?: HeadingStyle;
   gauge?: GaugeStyle;
+  rings?: RingsStyle;
   bar?: BarStyle;
   trend?: TrendStyle;
   lamp?: LampStyle;
@@ -5398,6 +5408,15 @@ export interface GaugeStyle {
     | [string, string, string, string]
     | [string, string, string, string, string]
     | [string, string, string, string, string, string];
+}
+/**
+ * Rings inside each other, and every gauge that the theme has no drawing for.
+ */
+export interface RingsStyle {
+  /**
+   * How thick a ring is against the usual: 0.5 is half as thick. Several inside each other get only as thick as leaves room in the middle.
+   */
+  thick?: number;
 }
 /**
  * Every bar.
@@ -5449,6 +5468,7 @@ export interface TrendStyle {
    * With segments: from one piece to the next, in px.
    */
   pitch?: number;
+  glow?: SoundGlow;
 }
 /**
  * Every lamp.

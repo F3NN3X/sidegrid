@@ -39,6 +39,16 @@
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
+/* Light round it: see shine in trend.tsx. How far it goes and how strong it is, the theme says: see sheet.ts. */
+.trend .light {
+  fill: none;
+  stroke: var(--shape-level);
+  stroke-width: calc((var(--line, 2) + var(--far) * var(--reach, 4)) * 1px);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  opacity: calc(var(--strong, 0.14) / var(--far));
+  vector-effect: non-scaling-stroke;
+}
 .trend .area {
   fill: var(--shape-level);
   opacity: 0.14;
