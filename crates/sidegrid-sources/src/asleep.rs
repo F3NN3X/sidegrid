@@ -10,28 +10,16 @@ use tokio::sync::{broadcast, watch};
 const LAST: Duration = Duration::from_secs(1);
 /// Windows can say it twice.
 const ONCE: Duration = Duration::from_secs(5);
-/// Windows says each wake. Should one be missed, it is over after this. Time goes on while the PC sleeps, so then it is over at the wake.
+/// Windows says each wake. Should one be missed, the PC counts as awake after this, so that what was let go of isn't gone for good. A PC that
+/// really sleeps so long without stopping this program has its lights on again then, though nobody is there.
 const LONGEST: Duration = Duration::from_secs(600);
 
-/// One sleep, for one who holds something. The PC waits until this is dropped, or until [`Sleep::over`] is waited for.
+/// One sleep, for one who holds something: the PC waits until this is dropped.
 #[derive(Debug, Clone)]
 pub(crate) struct Sleep {
     _holds: mpsc::Sender<()>,
     /// The PC waits no longer than this.
     pub until: Instant,
-    /// The other side goes when the PC wakes.
-    woke: watch::Receiver<()>,
-}
-
-impl Sleep {
-    /// All is let go of. Comes back once the PC is awake, at once when it is already.
-    pub async fn over(self) {
-        let Self {
-            _holds, mut woke, ..
-        } = self;
-        drop(_holds);
-        let _ = tokio::time::timeout(LONGEST, woke.changed()).await;
-    }
 }
 
 struct Nights {
@@ -55,15 +43,23 @@ impl Nights {
             return None;
         }
         let (holds, wait) = mpsc::channel();
-        let (sender, woke) = watch::channel(());
-        *now = Some((Instant::now(), sender));
+        // The other side goes at the wake.
+        *now = Some((Instant::now(), watch::Sender::new(())));
         // An error: nobody holds anything.
         let _ = self.told.send(Sleep {
             _holds: holds,
             until: Instant::now() + last,
-            woke,
         });
         Some(wait)
+    }
+
+    /// Until when the sleep lasts at most, and what ends with it. None: the PC is awake.
+    fn now(&self) -> Option<(Instant, watch::Receiver<()>)> {
+        let now = self.now.lock().unwrap_or_else(PoisonError::into_inner);
+        let (until, woke) = now
+            .as_ref()
+            .map(|(at, woke)| (*at + LONGEST, woke.subscribe()))?;
+        (until > Instant::now()).then_some((until, woke))
     }
 
     fn ends(&self) {
@@ -96,6 +92,18 @@ pub fn begins() -> bool {
 /// Says that the PC is awake, also when nobody said that it went to sleep.
 pub fn ends() {
     nights().ends();
+}
+
+/// Whether the PC sleeps, or is about to.
+pub(crate) fn is_on() -> bool {
+    nights().now().is_some()
+}
+
+/// Comes back once the PC is awake, at once when it is already.
+pub(crate) async fn over() {
+    if let Some((until, mut woke)) = nights().now() {
+        let _ = tokio::time::timeout_at(until.into(), woke.changed()).await;
+    }
 }
 
 /// For one who holds something. It is there only as long as that is: the PC waits for everybody who has one.
@@ -149,11 +157,12 @@ mod tests {
         assert!(begins(), "said twice, it is waited for once");
         assert!(began.elapsed() < Duration::from_millis(500));
 
-        // Heard only after the wake, it doesn't wait for another one.
+        assert!(is_on());
+        sleeps.next().await;
         ends();
         ends();
-        let late = sleeps.next().await;
-        let over = tokio::time::timeout(Duration::from_secs(5), late.over());
+        assert!(!is_on());
+        let over = tokio::time::timeout(Duration::from_secs(5), over());
         over.await.expect("it is over");
     }
 }

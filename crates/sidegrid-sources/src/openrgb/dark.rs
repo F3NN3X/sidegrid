@@ -1,11 +1,16 @@
 //! The lights that are off because the PC sleeps, and how each was. It is on the disk before any of them goes off, so they come on again
 //! also when Sidegrid, OpenRGB or the PC was started again in between.
-use super::wire::{Device, EACH, Mode, OWN};
+use super::wire::{Device, Mode};
 use crate::host::Context;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use std::time::Duration;
+use tokio::time::Instant;
 
 type Key = (String, usize);
+
+/// So long a light has to stay on before it is forgotten that it was off.
+const STAYS: Duration = Duration::from_millis(if cfg!(test) { 400 } else { 10_000 });
 
 /// What a device does: which of its modes, and in which colors.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -23,15 +28,6 @@ impl Look {
             mode: device.modes.get(at)?.clone(),
             colors: device.colors.clone(),
         })
-    }
-
-    fn is_mode_of(&self, device: &Device) -> bool {
-        let now = device.modes.get(self.at);
-        let is_same = |now: &Mode| {
-            let own = |mode: &Mode| (mode.color_mode, mode.brightness);
-            own(now) == own(&self.mode) && (now.color_mode != OWN || now.colors == self.mode.colors)
-        };
-        device.active == Some(self.at) && now.is_some_and(is_same)
     }
 
     /// This device made so, when it can be.
@@ -54,86 +50,128 @@ impl Look {
 pub struct Off {
     id: String,
     nth: usize,
-    /// How many there were that nobody can tell from it.
-    twins: usize,
     lit: Look,
     dark: Look,
+    /// When it was first sent or seen lit on this line.
+    #[serde(skip)]
+    since: Option<Instant>,
 }
 
 impl Off {
-    pub fn new((id, nth): Key, twins: usize, lit: &Device, dark: &Device) -> Option<Self> {
+    pub fn new((id, nth): Key, lit: &Device, dark: &Device) -> Option<Self> {
         Some(Self {
             id,
             nth,
-            twins,
             lit: Look::of(lit)?,
             dark: Look::of(dark)?,
+            since: None,
         })
     }
 
-    /// This device lit again. None: somebody has changed it since, and they have the last word. The line can have been cut between the mode
-    /// and the colors, on the way there or back, so either can be of before.
-    pub fn over(&self, device: &Device) -> Option<Device> {
-        let both = [&self.lit, &self.dark];
-        let now = both.iter().find(|look| look.is_mode_of(device))?;
-        let is_ours =
-            now.mode.color_mode != EACH || both.iter().any(|look| look.colors == device.colors);
-        is_ours.then(|| self.lit.over(device)).flatten()
+    /// Whether this device is still off. How bright it would be says nothing: an OpenRGB that was started again has that from somewhere else.
+    /// The line can have been cut between the mode and the colors, on the way there or back.
+    fn is_dark(&self, device: &Device) -> bool {
+        let (lit, dark) = (Some(self.lit.at), Some(self.dark.at));
+        let shown = device.shown();
+        let is_black = !shown.is_empty() && shown.iter().all(|color| *color == 0);
+        let is_half = device.active == dark && lit != dark && shown == self.lit.colors;
+        is_half || (is_black && (device.active == lit || device.active == dark))
     }
 }
 
 #[derive(Default)]
 pub struct Dark {
     all: Vec<Off>,
+    /// What stands there and can't be understood stays there.
+    others: Vec<Value>,
     /// What an earlier run left is known. Nothing is written over it before.
-    pub is_read: bool,
+    is_read: bool,
     /// The disk has something else.
     is_new: bool,
 }
 
 impl Dark {
-    pub async fn read(&mut self, ctx: &Context) {
-        if self.is_read {
-            return;
-        }
-        if let Ok(kept) = ctx.kept().await {
-            let all = kept.and_then(|mut kept| kept.get_mut("off").map(Value::take));
-            self.all = all
-                .and_then(|all| serde_json::from_value(all).ok())
-                .unwrap_or_default();
+    /// Whether it is known what an earlier run left. It is tried again each time.
+    pub async fn read(&mut self, ctx: &Context) -> bool {
+        if !self.is_read
+            && let Ok(kept) = ctx.kept().await
+        {
+            let all = kept.map(|mut kept| match kept.get_mut("off").map(Value::take) {
+                Some(Value::Array(all)) => all,
+                _ => vec![kept],
+            });
+            for own in all.unwrap_or_default() {
+                match Off::deserialize(&own) {
+                    Ok(off) => self.all.push(off),
+                    Err(_) => self.others.push(own),
+                }
+            }
             self.is_read = true;
         }
+        self.is_read
     }
 
     /// Whether it is on the disk now.
     pub async fn write(&mut self, ctx: &Context) -> bool {
         if self.is_new {
-            self.is_new = !ctx.keep(json!({ "off": self.all })).await;
+            let own = self.all.iter().map(|off| json!(off));
+            let all: Vec<_> = own.chain(self.others.iter().cloned()).collect();
+            self.is_new = !ctx.keep(json!({ "off": all })).await;
         }
         !self.is_new
+    }
+
+    /// On another line all of it is looked at anew.
+    pub fn begins(&mut self) {
+        self.all.iter_mut().for_each(|off| off.since = None);
     }
 
     pub fn is_empty(&self) -> bool {
         self.all.is_empty()
     }
 
+    pub fn has(&self, id: &str) -> bool {
+        self.all.iter().any(|off| off.id == id)
+    }
+
     pub fn add(&mut self, off: Off) {
-        self.remove(&(off.id.clone(), off.nth));
+        self.all
+            .retain(|own| (&own.id, own.nth) != (&off.id, off.nth));
         self.all.push(off);
         self.is_new = true;
     }
 
-    pub fn remove(&mut self, key: &Key) {
+    /// Somebody has this light do something else now, and those that nobody can tell from it.
+    pub fn forget(&mut self, id: &str) {
         let count = self.all.len();
-        self.all.retain(|off| (&off.id, off.nth) != (&key.0, key.1));
+        self.all.retain(|off| off.id != id);
         self.is_new |= self.all.len() != count;
     }
 
-    /// What is known of this light. With another number of twins it can be another one of them, which matters when they weren't lit alike.
-    pub fn find(&self, key: &Key, twins: usize) -> Option<&Off> {
-        let mut own = self.all.iter().filter(|off| off.id == key.0);
-        let off = own.clone().find(|off| off.nth == key.1)?;
-        let is_sure = off.twins == twins || own.all(|one| one.lit == off.lit);
-        is_sure.then_some(off)
+    /// The device lit again, when it is off. It is known for [`STAYS`] longer, as an OpenRGB that still looks for devices can have it off once
+    /// more. What shows something else was changed by somebody, who has the last word. Of several that nobody can tell apart, one that is
+    /// off without an entry takes that of another: better the wrong color than none.
+    pub fn next(&mut self, (id, nth): &Key, device: &Device) -> Option<Device> {
+        let mut own = (0..self.all.len()).filter(|at| self.all[*at].id == *id);
+        let at = own.clone().find(|at| self.all[*at].nth == *nth);
+        let at = at.or_else(|| own.find(|at| self.all[*at].is_dark(device)))?;
+        let off = &mut self.all[at];
+        let (is_dark, next) = (off.is_dark(device), off.lit.over(device));
+        let is_lit = next.as_ref().is_some_and(|next| next.is_lit_as(device));
+        if is_dark && next.is_none() {
+            return None;
+        }
+        let since = *off.since.get_or_insert_with(Instant::now);
+        if !(is_dark || is_lit) || since.elapsed() >= STAYS {
+            self.all.remove(at);
+            self.is_new = true;
+        }
+        next.filter(|_| is_dark)
+    }
+
+    /// When the lights have to be looked at again.
+    pub fn due(&self) -> Option<Instant> {
+        let all = self.all.iter().filter_map(|off| Some(off.since? + STAYS));
+        all.filter(|at| *at > Instant::now()).min()
     }
 }

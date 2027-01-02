@@ -1,6 +1,7 @@
 use super::stand_in::{Room, StandIn, device, mode};
 use super::wire::{Device, EACH, OWN};
 use super::*;
+use crate::host::Host;
 use crate::recorder::Recorder;
 use crate::run::{Running, start};
 use serde_json::{Value, json};
@@ -521,6 +522,11 @@ async fn the_line_is_let_go_for_a_sleep_and_the_light_can_still_be_given_back() 
     desk.running.stop().await;
 }
 
+/// Nothing is known to be off any more.
+fn is_forgotten(desk: &Desk) -> bool {
+    Host::kept(&*desk.recorder, "openrgb") == Ok(Some(json!({ "off": [] })))
+}
+
 /// The same connection, with the lights off while the PC sleeps.
 async fn sleeps_dark(desk: &Desk) {
     let connection = Connection::new("one", "OpenRGB").with_field("port", desk.server.port);
@@ -576,8 +582,65 @@ async fn a_light_that_is_off_for_a_sleep_comes_on_after_a_restart_unless_somebod
     desk.until(|desk| desk.server.room().devices[1] == lit[0])
         .await;
     assert_eq!(desk.server.room().devices[0].colors, [RED; 3]);
-    let kept = || crate::host::Host::kept(&*desk.recorder, "openrgb");
-    desk.until(|_| kept() == Ok(Some(json!({ "off": [] }))))
+    desk.until(is_forgotten).await;
+    desk.running.stop().await;
+}
+
+/// OpenRGB has started again and doesn't know how bright it was, and then looks for its devices once more.
+#[tokio::test]
+async fn a_light_that_openrgb_has_off_once_more_after_the_wake_comes_on_again() {
+    let lamp = device("Lamp", 3, vec![mode("Direct", EACH_FLAG | DIM, EACH, &[])]);
+    let desk = Desk::open(5, vec![lamp]).await;
+    sleeps_dark(&desk).await;
+    let color = json!({ "color": "#0000ff" });
+    assert_eq!(desk.ask("color", color).await, Ok(()));
+    let lit = desk.server.room().devices.clone();
+    crate::asleep::falls().await;
+    desk.server.room().devices[0].modes[0].brightness = 50;
+    crate::asleep::ends();
+    desk.until(|desk| desk.server.room().devices == lit).await;
+    assert!(!is_forgotten(&desk));
+    {
+        let mut room = desk.server.room();
+        room.devices[0].modes[0].brightness = 50;
+        room.devices[0].colors = vec![0; 3];
+    }
+    desk.until(|desk| desk.server.room().devices == lit).await;
+    desk.until(is_forgotten).await;
+    desk.running.stop().await;
+}
+
+#[tokio::test]
+async fn how_the_lights_were_is_read_before_anything_is_done_and_what_is_strange_in_it_stays() {
+    let desk = Desk::open(5, vec![keyboard()]).await;
+    sleeps_dark(&desk).await;
+    let color = |color: &str| json!({ "color": color });
+    assert_eq!(desk.ask("color", color("#0000ff")).await, Ok(()));
+    let lit = desk.server.room().devices.clone();
+    crate::asleep::falls().await;
+    desk.running.stop().await;
+    crate::asleep::ends();
+    let strange = json!({ "id": "strange" });
+    let mut kept = Host::kept(&*desk.recorder, "openrgb").unwrap().unwrap();
+    kept["off"]
+        .as_array_mut()
+        .unwrap()
+        .insert(0, strange.clone());
+    desk.recorder.keep("openrgb", &kept);
+    desk.recorder.set_unread(true);
+    let running = start(Arc::new(OpenRgb), desk.recorder.clone());
+    let desk = Desk { running, ..desk };
+    desk.line(3).await;
+    assert_eq!(
+        desk.ask("color", color("#00ff00")).await,
+        Err(UNREAD.into())
+    );
+    desk.recorder.set_unread(false);
+    assert_eq!(desk.ask("color", color("#00ff00")).await, Ok(()));
+    assert_eq!(desk.ask("back", json!({})).await, Ok(()));
+    assert_eq!(desk.server.room().devices[0].colors, lit[0].colors);
+    let left = json!({ "off": [strange] });
+    desk.until(|desk| Host::kept(&*desk.recorder, "openrgb") == Ok(Some(left.clone())))
         .await;
     desk.running.stop().await;
 }
