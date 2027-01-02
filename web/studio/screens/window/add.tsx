@@ -18,7 +18,7 @@ export function Add({ file, onCode }: { file: Doc<Displays>; onCode: () => void 
   return (
     <>
       <MenuButton
-        icon="monitor"
+        icon="plus"
         label="Add a display"
         items={[
           { id: "monitor", title: "Monitor on this PC", icon: "monitor", onChoose: () => setAdds("monitor") },

@@ -4,10 +4,8 @@ import { Button } from "../../ui/button.tsx";
 import { Choice } from "../../ui/choice.tsx";
 import { Field, Text } from "../../ui/field.tsx";
 import type { MenuItem } from "../../ui/menu.tsx";
-import { Empty, Note } from "../../ui/note.tsx";
-import { Row, Rows } from "../../ui/rows.tsx";
+import { Note } from "../../ui/note.tsx";
 import { Segments } from "../../ui/segments.tsx";
-import { Switch } from "../../ui/switch.tsx";
 import { type Around, useAround } from "../draw/around.ts";
 import { useWhen } from "../draw/when.ts";
 import { whoseIs } from "../draw/whose.ts";
@@ -27,8 +25,8 @@ import type { SectionProps } from "../frame/sections.ts";
 import { Top } from "../frame/top.tsx";
 import { Waiting } from "../frame/waiting.tsx";
 import { useScreenDeletion } from "../pick/delete/screen.tsx";
-import { again, LetIn, READS, REMOTE } from "../pick/display/let-in.tsx";
-import { changed, NOT_SAVED } from "../pick/display/window.ts";
+import { again, LetIn, REMOTE } from "../pick/display/let-in.tsx";
+import { changed, monitorOf, NOT_SAVED } from "../pick/display/window.ts";
 import { ResizeScreen } from "../pick/screen/resize.tsx";
 import { startsOf, widgetsOf } from "../pick/screen/starts.tsx";
 import { howOf } from "../pick/touch/how.ts";
@@ -37,13 +35,17 @@ import { ask } from "../server.ts";
 import styles from "./cards.module.css";
 import { Ghost, type Target, useCarry } from "./carry.tsx";
 import { give } from "./changes.ts";
-import { DisplayCard } from "./display-card.tsx";
 import { DisplayDetails } from "./display-details.tsx";
 import { DisplayElsewhere } from "./display-elsewhere.tsx";
+import rows from "./display-row.module.css";
+import { DisplayRow } from "./display-row.tsx";
 import { Editors } from "./editors.tsx";
 import { LeftNote } from "./left-note.tsx";
 import { NewScreen } from "./new-screen.tsx";
+import { None } from "./none.tsx";
 import { inOrder, moved, type Order, useOrder, type View } from "./order.ts";
+import { Remotes } from "./remotes.tsx";
+import cards from "./screen-card.module.css";
 import { ScreenCard } from "./screen-card.tsx";
 import { ScreenDetails } from "./screen-details.tsx";
 import { copy, giveScreen, idFor, LONGEST, letRead, MINE, sendAway, showOwn } from "./server.ts";
@@ -324,6 +326,11 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
   const [only, another] = instead.all;
   const newOne = another || (kind === "display" && id === only?.own.id) ? undefined : only;
 
+  /** Opens the screen it shows. Undefined: that isn't one of the user's. */
+  const editOf = ({ page }: WireDisplay, screen: string | undefined) => {
+    const own = screen?.startsWith(MINE) ? screen.slice(MINE.length) : undefined;
+    return own !== undefined && taken.has(own) ? () => go("edit", own, page) : undefined;
+  };
   const detailsOf = () => {
     if (kind === "screen" && id && taken.has(id)) {
       const one = own.find((screen) => screen.id === id) as Own;
@@ -343,8 +350,7 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
     const its = display && doc.displays.find((one) => one.id === id);
     if (!display || !its) return undefined;
     const screen = its.screen ?? display.screen;
-    const mine = screen?.startsWith(MINE) && taken.has(screen.slice(MINE.length));
-    const onEdit = mine && screen ? () => go("edit", screen.slice(MINE.length), display.page) : undefined;
+    const onEdit = editOf(display, screen);
     const onShow = (next: string | undefined) => void show(display.id, next);
     if (isEditor)
       return <DisplayElsewhere {...{ display, onShow }} screens={choices} onEdit={onEdit} onClose={close} />;
@@ -388,7 +394,44 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
     const its = doc.displays.find((one) => one.id === id);
     return its && howOf(its, touchscreens.now, when, connections > 0);
   };
-  const live = displays.filter((display) => display.connections > 0).length;
+  const live = displays.some((display) => display.connections > 0);
+  const rowOf = (display: WireDisplay) => {
+    const own = doc.displays.find((one) => one.id === display.id);
+    // It was only just added or removed.
+    if (!own) return null;
+    const panel = own.kind === "window" ? undefined : panelOf(own.id, seen);
+    const at = panel?.fills ? { ...own, path: panel.path, monitor: panel.monitor } : own;
+    const chosen = (isEditor ? display.screen : own.screen) ?? "";
+    const onEdit = editOf(display, own.screen ?? display.screen);
+    const settingsOf = (...more: string[]) => go("screens", "display", own.id, ...more);
+    return (
+      <DisplayRow
+        key={own.id}
+        display={display}
+        own={own}
+        monitor={monitorOf(at, instead.monitors)}
+        isTaken={isClosed(own.id, seen) && own.taken !== undefined}
+        isInRustPanel={panel !== undefined}
+        chosen={chosen}
+        screens={choices}
+        titleOf={nameOf}
+        on={kind === "display" && id === own.id}
+        isOver={isOver("display", own.id)}
+        touch={touchOf(display)}
+        isTwice={twice.all.some(({ window, page }) => [window.id, page.id].includes(own.id))}
+        items={[
+          { id: "settings", title: "Display settings", icon: "settings", onChoose: () => settingsOf() },
+          ...(onEdit ? [{ id: "edit", title: "Edit screen", icon: "edit", onChoose: onEdit } as const] : []),
+          ...(!isEditor && display.connections > 0
+            ? [{ id: "name", title: "Identify display", icon: "eye", onChoose: () => void showName(own.id) } as const]
+            : []),
+        ]}
+        onChoose={() => settingsOf()}
+        onShow={(screen) => void show(own.id, screen)}
+        onTouch={() => settingsOf("touch")}
+      />
+    );
+  };
   const found = all.filter(({ title }) => title.toLowerCase().includes(search));
   const troubles = [said, troubleOf(state), troubleOf(settings)].filter(
     (one, i, list) => one && list.indexOf(one) === i,
@@ -396,15 +439,7 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
   const details = detailsOf();
   return (
     <>
-      <Top
-        title="Screens"
-        about={
-          displays.length > 0
-            ? `${live} of ${displays.length} ${displays.length === 1 ? "display" : "displays"} on`
-            : undefined
-        }
-      >
-        {!isEditor && <Add file={file} onCode={() => setLetting(true)} />}
+      <Top title="Screens">
         <Button kind="main" icon="plus" onClick={() => setMaking(true)}>
           New screen
         </Button>
@@ -424,16 +459,15 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
           <section>
             <div className={styles.head}>
               <h2>Displays</h2>
-              {!isEditor && live > 0 && <Button onClick={() => void showName()}>Identify displays</Button>}
+              {!isEditor && live && <Button onClick={() => void showName()}>Identify displays</Button>}
+              {!isEditor && <Add file={file} onCode={() => setLetting(true)} />}
             </div>
             {displays.length === 0 ? (
-              <Empty icon="monitor" title="No display yet">
-                <p>
-                  {isEditor
-                    ? "Add displays on the PC running Sidegrid."
-                    : "A display is a monitor of this PC, a page in Rust Panel, or a browser, such as one on a tablet. Select “Add a display” and choose its type."}
-                </p>
-              </Empty>
+              <None icon="monitor" title="No display yet">
+                {isEditor
+                  ? "Add displays on the PC running Sidegrid."
+                  : "A display is a monitor of this PC, a page in Rust Panel, or a browser, such as one on a tablet."}
+              </None>
             ) : (
               <>
                 {!isEditor && <LeftNote displays={displays} windows={windows} others={hasOthers} />}
@@ -458,39 +492,22 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
                     />
                   </div>
                 )}
-                <div className={styles.grid}>
-                  {displays.map((display) => (
-                    <DisplayCard
-                      key={display.id}
-                      display={display}
-                      isWindow={windows.has(display.id)}
-                      isTaken={
-                        isClosed(display.id, seen) && doc.displays.some((one) => one.id === display.id && one.taken)
-                      }
-                      isInRustPanel={!windows.has(display.id) && panelOf(display.id, seen) !== undefined}
-                      screen={display.screen ? around.screens.get(display.screen)?.doc : undefined}
-                      on={kind === "display" && id === display.id}
-                      isOver={isOver("display", display.id)}
-                      touch={touchOf(display)}
-                      isTwice={twice.all.some(({ window, page }) => [window.id, page.id].includes(display.id))}
-                      onChoose={() => go("screens", "display", display.id)}
-                      onTouch={() => go("screens", "display", display.id, "touch")}
-                    />
-                  ))}
+                <div className={rows.rows}>
+                  {displays.map(rowOf)}
+                  {!isEditor && (
+                    <div className={rows.usual}>
+                      <Field label="Default screen for unassigned displays" across>
+                        <Choice
+                          value={usual}
+                          options={[{ value: FIRST, title: "First available screen" }, ...choices]}
+                          onChange={({ target: { value } }) =>
+                            settings.file.change((now) => ({ ...now, screen: value === FIRST ? undefined : value }))
+                          }
+                        />
+                      </Field>
+                    </div>
+                  )}
                 </div>
-                {!isEditor && (
-                  <div className={styles.usual}>
-                    <Field label="Default screen for unassigned displays" across>
-                      <Choice
-                        value={usual}
-                        options={[{ value: FIRST, title: "First available screen" }, ...choices]}
-                        onChange={({ target: { value } }) =>
-                          settings.file.change((now) => ({ ...now, screen: value === FIRST ? undefined : value }))
-                        }
-                      />
-                    </Field>
-                  </div>
-                )}
               </>
             )}
           </section>
@@ -518,13 +535,17 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
               )}
             </div>
             {own.length === 0 ? (
-              <Empty icon="screens" title="No screens yet">
-                <p>Create a screen to organise pages and widgets for your display.</p>
-              </Empty>
+              <None
+                icon="screens"
+                title="No screens yet"
+                by={<Button onClick={() => setMaking(true)}>Create your first screen</Button>}
+              >
+                A screen holds the pages and widgets that a display shows.
+              </None>
             ) : found.length === 0 ? (
-              <p className={styles.about}>No screen is called “{typed.trim()}”.</p>
+              <p className={styles.lead}>No screen is called “{typed.trim()}”.</p>
             ) : (
-              <div className={layout.view === "grid" ? styles.grid : styles.list}>
+              <div className={layout.view === "grid" ? cards.grid : cards.list}>
                 {found.map((one) => (
                   <ScreenCard
                     key={one.id}
@@ -552,59 +573,15 @@ export default function Screens({ rest: [kind, id, asked] }: SectionProps) {
             />
           )}
           {(!isEditor || remotes.length > 0) && (
-            <section data-help="remotes">
-              <div className={styles.head}>
-                <h2>Remotes</h2>
-                {!isEditor && (
-                  <Button icon="pointer" onClick={() => setLetting(REMOTE)}>
-                    Connect a Stream Deck or another remote
-                  </Button>
-                )}
-              </div>
-              <p className={styles.remotes}>
-                Remotes can change screens and brightness, switch or lock pages, control the island, reload displays and
-                manage alerts. They receive screen, display, page and alert names, current assignments and pending alert
-                and agent counts. Reading values requires separate permission.
-              </p>
-              {remotes.length > 0 && (
-                <Rows label="Remotes">
-                  {remotes.map((remote) => (
-                    <Row
-                      key={remote.id}
-                      title={remote.title}
-                      state={remote.connected ? "ok" : "none"}
-                      about={
-                        remote.left === undefined
-                          ? `${remote.connected ? "Connected" : "Disconnected"}, paired on ${letInOn(remote.since)}`
-                          : `Pair again. Replace port ${remote.left} with ${location.port} in the remote's address. Enter its code using the same name.`
-                      }
-                      actions={
-                        <Button
-                          aria-label={`Unpair ${remote.title}`}
-                          onClick={() => void act(sendAway(`/api/remotes/${remote.id}`), `Unpaired ${remote.title}.`)}
-                        >
-                          Unpair
-                        </Button>
-                      }
-                    >
-                      {remote.left === undefined && (
-                        <Field {...READS} across>
-                          <Switch
-                            checked={remote.reads}
-                            onChange={({ target: { checked } }) =>
-                              void act(
-                                letRead(remote.id, checked),
-                                `${remote.title} ${checked ? "can now read values" : "can no longer read values"}.`,
-                              )
-                            }
-                          />
-                        </Field>
-                      )}
-                    </Row>
-                  ))}
-                </Rows>
-              )}
-            </section>
+            <Remotes
+              remotes={remotes}
+              letIn={letInOn}
+              onPair={isEditor ? undefined : () => setLetting(REMOTE)}
+              onRead={({ id, title }, reads) =>
+                void act(letRead(id, reads), `${title} ${reads ? "can now read values" : "can no longer read values"}.`)
+              }
+              onSendAway={({ id, title }) => void act(sendAway(`/api/remotes/${id}`), `Unpaired ${title}.`)}
+            />
           )}
         </div>
       </Layout>

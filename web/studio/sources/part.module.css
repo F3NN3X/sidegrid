@@ -1,14 +1,14 @@
 /* What the parts of this section have in common. */
 .lead {
   max-width: 640px;
-  margin-bottom: 14px;
+  margin-bottom: var(--s12);
   color: var(--dim);
 }
 
 /* It belongs to what stands over it. */
 .auto {
   max-width: 640px;
-  margin-top: -20px;
+  margin-top: calc(var(--s12) - var(--s32));
 }
 
 .auto > details {
@@ -16,35 +16,40 @@
 }
 
 .auto summary {
-  padding-inline: 2px;
+  padding-inline: 0;
 }
 
 .auto details > div {
-  padding-inline: 2px;
+  padding-inline: 0;
 }
 
 .auto .lead {
-  margin-bottom: 4px;
+  margin-bottom: var(--s4);
 }
 
+/* One line, but for the least room there is beside the details. */
 .tools {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 16px;
+  gap: var(--s8);
 }
 
 .tools > :first-child {
-  flex: 0 1 300px;
-  margin-bottom: 0;
+  flex: 1 1 130px;
+  max-width: 400px;
+}
+
+.tools > .filter {
+  flex: 0 1 200px;
+  min-width: 130px;
 }
 
 .card {
   display: grid;
-  gap: 12px;
+  gap: var(--s12);
   min-width: 0;
-  padding: 14px 16px;
+  padding: var(--s12) var(--s16);
   border: 1px solid var(--hair);
-  border-radius: 12px;
+  border-radius: var(--r3);
   background: var(--tray);
 }

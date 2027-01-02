@@ -27,6 +27,7 @@ pub async fn all(
             about.insert("page".into(), "".into());
             about.insert("island".into(), false.into());
             about.remove("waits");
+            about.remove("by");
         }
         about["connections"] = shared.values.connections.of(id).into();
         if shared.values.connections.is_secure(id) {

@@ -1,4 +1,4 @@
-import { type FormEvent, useId, useRef, useState } from "react";
+import { type FormEvent, useId, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { WireDisplays, WireError, WireLetIn } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
@@ -43,6 +43,10 @@ export const READS = {
   hint: "All but private ones, such as appointments, and if the remote is on another PC, they go over the network unencrypted.",
 };
 
+/** What any remote may do, without being asked again. */
+export const REMOTES_MAY =
+  "Until unpaired, remotes can change screens, brightness and the island, turn and lock pages, reload displays and manage alerts. They see the names of these, what displays show, and how many alerts and agents wait.";
+
 interface Props {
   displays: WireDisplays["displays"];
   /** The display that is to come back, as `again` says it, or REMOTE. Left out: a new display. */
@@ -78,6 +82,8 @@ export function LetIn({ displays, which, screens = [], others, editors, onClose,
   const pc = network?.pc ? `http://${network.pc.toLowerCase()}:${network.port}/` : PAGE;
 
   const codeField = useRef<HTMLInputElement>(null);
+  // What it is comes first, and is right already most of the time.
+  useLayoutEffect(() => codeField.current?.focus(), []);
   /** Somebody typed after the code was sent. What they type stays theirs. */
   const isTypedSince = useRef(false);
 
@@ -151,16 +157,13 @@ export function LetIn({ displays, which, screens = [], others, editors, onClose,
       ) : kind === REMOTE ? (
         <>
           <p className={styles.lead}>
-            The remote shows a code of six letters. On a Stream Deck, install the{" "}
+            The remote shows a six-letter code. On a Stream Deck, add a key of the{" "}
             <a href={THEMELY} target="_blank" rel="noreferrer">
               Themely plugin
-            </a>
-            , add one of its keys and select <b>Get a code</b> in the settings of that key.
+            </a>{" "}
+            and select <b>Get a code</b> in its settings.
           </p>
-          <small className={styles.lead}>
-            It can then change what your displays show, until you unpair it. For a Stream Deck you do this once, for all
-            its keys.
-          </small>
+          <small className={styles.lead}>{REMOTES_MAY} A Stream Deck is paired only once.</small>
         </>
       ) : (
         <>
@@ -186,16 +189,6 @@ export function LetIn({ displays, which, screens = [], others, editors, onClose,
         }}
         noValidate
       >
-        <Field label="Code" wrong={wrong}>
-          <Text
-            ref={codeField}
-            name="code"
-            className={styles.code}
-            maxLength={20}
-            required
-            onChange={() => setWrong("")}
-          />
-        </Field>
         <Field label="Device type">
           <Choice
             value={kind}
@@ -206,6 +199,16 @@ export function LetIn({ displays, which, screens = [], others, editors, onClose,
               { value: REMOTE, title: "A remote, such as a Stream Deck" },
               ...(editors ? [{ value: EDITOR, title: "PC with editing access" }] : []),
             ]}
+          />
+        </Field>
+        <Field label="Code" wrong={wrong}>
+          <Text
+            ref={codeField}
+            name="code"
+            className={styles.code}
+            maxLength={20}
+            required
+            onChange={() => setWrong("")}
           />
         </Field>
         {isNew && (

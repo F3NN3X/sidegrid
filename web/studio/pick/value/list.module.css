@@ -2,7 +2,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--s8);
   min-height: 0;
 }
 
@@ -28,10 +28,10 @@
   left: 0;
   display: grid;
   grid-template: 1fr 1fr / minmax(0, 1fr) auto;
-  gap: 0 10px;
+  gap: 0 var(--s8);
   height: 44px;
-  padding: 4px 9px;
-  border-radius: 7px;
+  padding: var(--s4) var(--s8);
+  border-radius: var(--r2);
 }
 
 /* A finger that goes up or down moves the list, and one that goes to the side takes a value along. */
@@ -72,11 +72,11 @@
 }
 
 .none {
-  padding: 4px 9px;
+  padding: var(--s4) var(--s8);
   color: var(--dim);
 }
 
 .none + button {
   align-self: start;
-  margin: 0 9px;
+  margin: 0 var(--s8);
 }

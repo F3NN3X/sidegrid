@@ -4,12 +4,12 @@
   top: 0;
   left: 0;
   max-width: 320px;
-  padding: 7px 12px;
+  padding: var(--s8) var(--s12);
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--r2);
   background: var(--solid);
   forced-color-adjust: none;
-  box-shadow: var(--lift);
+  box-shadow: var(--float);
   color: var(--on-solid);
   font-weight: 600;
   pointer-events: none;

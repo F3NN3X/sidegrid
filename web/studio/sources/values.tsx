@@ -11,7 +11,6 @@ import {
 } from "react";
 import type { WireValueList } from "../../formats/types.ts";
 import { Button } from "../../ui/button.tsx";
-import { type Chip, Chips } from "../../ui/chips.tsx";
 import { Icon } from "../../ui/icon.tsx";
 import { Empty } from "../../ui/note.tsx";
 import { theLive } from "../live.ts";
@@ -23,6 +22,7 @@ import { valuesIn } from "./cards.ts";
 import { devicesOf } from "./devices.ts";
 import { groupsOf, type Line, type Listed, linesOf } from "./lines.ts";
 import { Search } from "./search.tsx";
+import { type Offered, SourceChooser } from "./source-chooser.tsx";
 import { ago, useTick } from "./tick.ts";
 import { isDrawn, useTraces } from "./traces.ts";
 import styles from "./values.module.css";
@@ -32,7 +32,6 @@ import { useFollowed, useInView } from "./window.ts";
 const HEIGHT = 34;
 /** The source with the sensors as they came: their labels begin with the device. */
 const SENSORS = "sensors";
-const EVERY = "";
 const NONE: ReadonlySet<string> = new Set();
 
 const Row = memo(function Row(row: {
@@ -207,8 +206,8 @@ export function Values({ list, source, onSource, onAbout, chosen, onChoose, clea
     const isSensor = (of: string) => of === SENSORS || isOwn(of) || isOtherPc(of);
     const own = list.values.filter((value) => isSensor(value.source));
     const devices = devicesOf(own.map(({ label, given }) => given ?? label));
-    return inOrder(sources).map(({ id, title, hidden }) => ({
-      ...{ id, title, hidden },
+    return inOrder(sources).map(({ id, title, given, hidden }) => ({
+      ...{ id, title, given, hidden },
       values: list.values.flatMap((value): Listed[] => {
         if (value.source !== id) return [];
         return [{ ...value, from: title, device: devices.get(value.given ?? value.label) }];
@@ -260,12 +259,11 @@ export function Values({ list, source, onSource, onAbout, chosen, onChoose, clea
     else if (bottom > own.scrollTop + own.clientHeight) own.scrollTop = bottom - own.clientHeight;
   }, [chosen, lines]);
 
-  const chips: Chip<string>[] = every.flatMap(({ id, title, hidden, values }) => {
-    if (values.length === 0) return [];
-    const tip = hidden ? "Hidden in value picker" : undefined;
-    return [{ value: id, title, count: hidden ? "Hidden" : values.length, tip }];
-  });
-  if (chips.length === 0)
+  const offered = every.flatMap(({ id, title, given, hidden, values }): Offered[] =>
+    // The chosen one has its name also while it has none.
+    values.length > 0 || id === source ? [{ id, title, given, count: values.length, isHidden: hidden }] : [],
+  );
+  if (!offered.some(({ count }) => count > 0))
     return (
       <Empty icon="sources" title="No values yet">
         <p>Values appear when a source connects. Check Sources for connection issues.</p>
@@ -273,30 +271,23 @@ export function Values({ list, source, onSource, onAbout, chosen, onChoose, clea
     );
   const hasGroups = lines.some(({ is }) => is === "group");
   return (
-    <section className={lines.length > 0 ? `${styles.all} ${styles.full}` : styles.all}>
-      <header className={styles.head}>
-        <h2>{list.sources.find(({ id }) => id === source)?.title ?? "All values"}</h2>
+    <section
+      className={lines.length > 0 ? `${styles.all} ${styles.full}` : styles.all}
+      aria-label={offered.find(({ id }) => id === source)?.title ?? "All values"}
+    >
+      <div className={styles.tools}>
+        <Search label="Search values" placeholder="Search by name or source" value={typed} onValue={search} />
+        <SourceChooser sources={offered} chosen={source ?? ""} onChoose={(id) => onSource(id || undefined)} />
+      </div>
+      <div className={styles.found}>
+        <span role="status">{valuesIn(found.length)}</span>
         {source !== undefined && (
           <Button kind="bare" onClick={onAbout}>
             Rename or hide
           </Button>
         )}
-      </header>
-      <div className={styles.chips}>
-        <Chips
-          label="Values of"
-          isLine
-          value={source ?? EVERY}
-          onValue={(id) => onSource(id === EVERY ? undefined : id)}
-          options={[{ value: EVERY, title: "All", count: list.values.length }, ...chips]}
-        />
-      </div>
-      <div className={styles.tools}>
-        <Search label="Search values" placeholder="Search by name or source" value={typed} onValue={search}>
-          {valuesIn(found.length)}
-        </Search>
         {hasGroups && (
-          <div>
+          <>
             <Button kind="bare" onClick={() => change(() => NONE)}>
               Expand all
             </Button>
@@ -309,12 +300,12 @@ export function Values({ list, source, onSource, onAbout, chosen, onChoose, clea
             >
               Collapse all
             </Button>
-          </div>
+          </>
         )}
       </div>
       {lines.length === 0 ? (
         <Empty icon="search" title="No matches">
-          <Button onClick={() => search("")}>Show all</Button>
+          <Button onClick={() => (typed.trim() ? search("") : onSource(undefined))}>Show all</Button>
         </Empty>
       ) : (
         <List cleared={cleared} rows={rows} lines={lines} chosen={chosen} onChoose={onChoose} onFold={fold} />

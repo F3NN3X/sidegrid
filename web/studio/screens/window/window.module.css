@@ -4,7 +4,7 @@
 
 .form {
   display: grid;
-  gap: 16px;
+  gap: var(--s16);
 }
 
 .form:empty {
@@ -14,7 +14,7 @@
 .address {
   display: flex;
   width: 100%;
-  gap: 8px;
+  gap: var(--s8);
 }
 
 .address > input {
@@ -24,8 +24,8 @@
 
 .steps {
   display: grid;
-  gap: 6px;
+  gap: var(--s8);
   margin: 0;
-  padding-left: 20px;
+  padding-left: var(--s24);
   list-style: revert;
 }

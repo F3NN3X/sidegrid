@@ -106,6 +106,8 @@ test("a display is let in by its code, and shows what the rules, a finger and th
   await expect(alert).toContainText("It is late");
 
   await giveToken(studio, token);
+  // Studio tells it apart from the screen that was chosen.
+  await expect(studio.getByRole("article", { name: "Tablet" })).toContainText("Now by a rule: Second");
   await details.getByRole("button", { name: "Unpair" }).click();
   await details.getByText("Its settings will be kept.").waitFor();
   await details.getByRole("button", { name: "Unpair" }).click();

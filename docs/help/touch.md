@@ -128,7 +128,7 @@ If Sidegrid is already gone:
 
 ## When it stops working
 
-In [Screens](studio:screens), select the touch status on a display card for details. If the touchscreen disconnects or stops responding, a warning also appears at the bottom right of the display after a short delay.
+In [Screens](studio:screens), select the touch status under the name of the display for details. If the touchscreen disconnects or stops responding, a warning also appears at the bottom right of the display after a short delay.
 
 - **USB touch disabled**: turn on **Read touchscreens over USB** in [Settings › Touch](settings:touch).
 - **Touchscreen not found** shows how long the device has been disconnected. Reconnect its USB cable. If you switched ports, confirm **Use this device** to keep settings. Setup records the USB ID. For older setups, open Screens while touch works to record it. For identical devices, use the original port or repeat setup.

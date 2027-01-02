@@ -2,7 +2,7 @@ import { type ReactNode, useEffect, useMemo, useState } from "react";
 import type { WireAgents, WireValueList } from "../../formats/types.ts";
 import { Button } from "../../ui/button.tsx";
 import { Card, Cards } from "../../ui/cards.tsx";
-import { Chips } from "../../ui/chips.tsx";
+import { Choice } from "../../ui/choice.tsx";
 import { Icon } from "../../ui/icon.tsx";
 import { Empty, Note } from "../../ui/note.tsx";
 import { Parts } from "../../ui/parts.tsx";
@@ -61,7 +61,7 @@ function useAway(): ReadonlySet<string> {
   return away;
 }
 
-type Filter = "all" | Exclude<Group, "quiet">;
+type Filter = "all" | Group;
 const GROUPS: readonly { value: Group; title: string; lead?: string }[] = [
   { value: "needs", title: "Needs attention" },
   { value: "connected", title: "Connected" },
@@ -144,6 +144,8 @@ export function Overview({ list, known, said, chosen, onChoose, onSensors }: Pro
     onChoose({ open: opens.is === "new" ? { for: opens.for } : { id: opens.id, for: opens.for } });
   };
   const hasSensorsShown = ofSensors !== undefined && isShown(ofSensors);
+  /** Beside the details there is room for one, and what each says of itself is in line. */
+  const isOne = Boolean(chosen.open || chosen.sensors || chosen.source);
   const isEmpty = !hasSensorsShown && !cards.some(({ group }) => isShown(group));
   return (
     <Parts>
@@ -151,16 +153,15 @@ export function Overview({ list, known, said, chosen, onChoose, onSensors }: Pro
       {said && <Note kind="alert">{said}</Note>}
       <div className={part.tools}>
         <Search label="Search sources" placeholder="Search by name" value={typed} onValue={setTyped} />
-        <Chips<Filter>
-          label="Filter"
+        <Choice
+          className={part.filter}
+          aria-label="State"
           value={filter}
-          onValue={setFilter}
           options={[
-            { value: "all", title: "All", count: cards.length + Number(ofSensors !== undefined) },
-            { value: "needs", title: "Needs attention", count: countOf("needs") },
-            { value: "connected", title: "Connected", count: countOf("connected") },
-            { value: "free", title: "Not connected", count: countOf("free") },
+            { value: "all", title: `All states (${cards.length + Number(ofSensors !== undefined)})` },
+            ...GROUPS.map(({ value, title }) => ({ value, title: `${title} (${countOf(value)})` })),
           ]}
+          onChange={({ target }) => setFilter(target.value as Filter)}
         />
       </div>
       {hasSensorsShown && (
@@ -191,7 +192,7 @@ export function Overview({ list, known, said, chosen, onChoose, onSensors }: Pro
           <section key={value} aria-label={title}>
             <h2>{title}</h2>
             {lead && <p className={part.lead}>{lead}</p>}
-            <Cards label={title} small={value === "free"}>
+            <Cards label={title} small={value === "free"} isOne={isOne}>
               {own.map(({ id, icon, opens, group: _, ...one }) => (
                 <Card
                   key={id}

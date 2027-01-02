@@ -61,7 +61,11 @@ test("a monitor with a window and a page in Rust Panel is said, until one goes o
   /** What the server says the next time the studio asks. */
   const looked = async () => (await studio.waitForResponse("**/api/shown-twice")).text();
   const cards = studio.getByText("Two displays on one monitor");
-  await expect(studio.getByText("2 of 2 displays on")).toBeVisible();
+  const areOn = async () => {
+    for (const name of ["Bar", "Side"])
+      await expect(studio.getByRole("article", { name }).getByText("Connected", { exact: true })).toBeVisible();
+  };
+  await areOn();
   expect(JSON.parse(await looked())).toEqual({ twice: [] });
 
   const text = rustPanel(true);
@@ -76,7 +80,7 @@ test("a monitor with a window and a page in Rust Panel is said, until one goes o
   const again = looked();
   await giveToken(studio, token);
   expect(JSON.parse(await again).twice).toHaveLength(1);
-  await expect(studio.getByText("2 of 2 displays on")).toBeVisible();
+  await areOn();
   await expect(note).toHaveCount(0);
   await expect(cards).toHaveCount(0);
 
