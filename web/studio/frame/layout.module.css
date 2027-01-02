@@ -58,8 +58,8 @@
 .list > .card {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  padding: 12px 10px;
+  gap: var(--s4);
+  padding: var(--s12) var(--s8);
   border-radius: 0 14px 14px 0;
   box-shadow: none;
 }

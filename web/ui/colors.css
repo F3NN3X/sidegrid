@@ -1,4 +1,5 @@
-/* The studio's colours by name, light first and dark second. Nothing else names a colour. It is dark until the user chooses (look.ts). */
+/* The studio's colours by name, light first and dark second. Nothing else names a colour. It is dark until the user chooses (look.ts).
+   Every name here goes into the cards that are drawn in the studio too: none may be one that web/engine reads (--down, --ring, --heading). */
 :root {
   color-scheme: dark;
 
@@ -10,37 +11,53 @@
 
   /* What is pressed or filled in: as it is, under the pointer, and on */
   --field: light-dark(#ffffff, #09090b);
-  --key: light-dark(#ffffff, #17171b);
-  --key-up: light-dark(#ebebed, #1d1d22);
-  --on: light-dark(#dedee2, #23232a);
+  --key: light-dark(#ffffff, #1a1a1f);
+  --key-up: light-dark(#ebebed, #24242b);
+  --on: light-dark(#dedee2, #303038);
 
-  /* Lines: round a card, round what is pressed, and what has to be seen by itself */
-  --hair: light-dark(#dcdce0, #1f1f24);
-  --line: light-dark(#d4d4d8, #2a2a31);
-  --line-up: light-dark(#a1a1aa, #52525b);
-  --edge: light-dark(#777780, #6c6c76);
+  /* Lines: between rows and round a card, round what is pressed, and what has to be seen by itself */
+  --hair: light-dark(#d4d4d8, #27272e);
+  --line: light-dark(#b4b4bc, #393941);
+  --edge: light-dark(#696973, #82828e);
 
   --text: light-dark(#18181b, #ededf0);
-  --dim: light-dark(#52525b, #a1a1aa);
+  --dim: light-dark(#52525b, #a9a9b4);
 
   /* The one main button, a switch that is on, the section you are in */
   --solid: light-dark(#18181b, #ededf0);
   --on-solid: light-dark(#fafafa, #0c0c0e);
 
-  /* What you are working on, and nothing else */
-  --pick: light-dark(#1d4ed8, #6ea8ff);
+  /* What you are working on, and nothing else: its line, and what lies within that */
+  --pick: light-dark(#184abd, #83b5ff);
   --on-pick: light-dark(#ffffff, #09090b);
+  --selected: light-dark(#e1ebff, #16263e);
+  --drop: color-mix(in srgb, var(--pick) 20%, transparent);
 
-  --good: light-dark(#17692a, #3fcf8e);
-  --warn: light-dark(#8a4b00, #f2b23a);
-  --bad: light-dark(#b3261e, #f07070);
+  --good: light-dark(#12602a, #54d69b);
+  --warn: light-dark(#774000, #f2b23a);
+  --bad: light-dark(#a3231d, #ff9191);
+  /* What lies behind a sentence about them */
+  --warn-tint: color-mix(in srgb, var(--warn) 13%, transparent);
+  --bad-tint: color-mix(in srgb, var(--bad) 13%, transparent);
 
   /* The button that closes the window, under the pointer: Windows' own red */
   --shut: #c42b1c;
   --on-shut: #ffffff;
 
-  --lift: 0 12px 32px light-dark(rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.55));
-  --behind: light-dark(rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.55));
+  /* A line over a picture, which can be light or dark: one of each */
+  --keyline-dark: rgb(0 0 0 / 0.7);
+  --keyline-light: rgb(255 255 255 / 0.65);
+
+  /* What lies over the rest, and what it keeps one from */
+  --shade: light-dark(rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.5));
+  --float: 0 4px 12px var(--shade);
+  --modal: 0 12px 32px var(--shade);
+  --scrim: light-dark(rgb(0 0 0 / 0.32), rgb(0 0 0 / 0.6));
+
+  /* Names from before, for what hasn't its new look yet. Nothing new uses them. */
+  --line-up: var(--edge);
+  --lift: var(--float);
+  --behind: var(--scrim);
 }
 
 :root[data-look="light"] {
@@ -55,6 +72,7 @@
     color-scheme: light dark;
     --bar: Canvas;
     --tray: Canvas;
+    --on: Canvas;
     --edge: CanvasText;
     --text: CanvasText;
     --solid: Highlight;

@@ -19,6 +19,7 @@
   background: var(--field);
   font-family: "Geist Mono", ui-monospace, monospace;
   font-size: 30px;
+  line-height: 1.45;
   letter-spacing: 0.08em;
   text-align: center;
   user-select: all;
@@ -112,13 +113,13 @@
 .outcome {
   /* Over the button, however much there is above it. */
   position: sticky;
-  bottom: -20px;
+  bottom: calc(-1 * var(--inset));
   display: grid;
   gap: 8px;
   max-height: 40vh;
-  margin-bottom: -20px;
+  margin-bottom: calc(-1 * var(--inset));
   overflow: auto;
-  padding: 14px 0 20px;
+  padding: 14px 0 var(--inset);
   background: var(--pop);
   border-top: 1px solid var(--line);
 }

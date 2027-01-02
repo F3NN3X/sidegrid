@@ -1,5 +1,6 @@
 .tabs {
   display: grid;
+  gap: var(--s4);
 }
 
 /* What comes after them is about the one that is open. */

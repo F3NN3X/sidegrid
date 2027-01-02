@@ -8,11 +8,11 @@
   position: sticky;
   z-index: 2;
   /* Over the edge of the dialog's body too, so nothing is seen below it. */
-  bottom: -20px;
+  bottom: calc(-1 * var(--inset));
   display: grid;
   gap: 8px;
-  margin: 0 -20px -20px;
-  padding: 8px 20px 20px;
+  margin: 0 calc(-1 * var(--inset)) calc(-1 * var(--inset));
+  padding: 8px var(--inset) var(--inset);
   background: var(--pop);
 }
 

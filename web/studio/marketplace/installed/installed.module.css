@@ -40,17 +40,12 @@
 }
 
 .tools > span {
-  flex: 0 1 120px;
+  flex: none;
   width: auto;
-  min-width: 80px;
 }
 
 @container (width < 420px) {
   .tools > input {
     flex-basis: 100%;
-  }
-
-  .tools > span {
-    flex-basis: 80px;
   }
 }

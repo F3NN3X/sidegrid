@@ -1,35 +1,70 @@
 .segments {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 2px;
+  gap: var(--s4);
   max-width: 100%;
-  padding: 2px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--field);
 }
 
 .segments > button {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 26px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 6px;
+  gap: var(--s8);
+  min-height: var(--target);
+  padding: 0 var(--s12);
+  border: 1px solid transparent;
+  border-radius: var(--r1);
   background: none;
   color: var(--dim);
   font-weight: 500;
   white-space: nowrap;
-  transition: background 0.12s;
+  transition:
+    background var(--fast),
+    border-color var(--fast);
 }
 
+/* Without the line of the chosen one, or two would look chosen. */
 .segments > button:hover:not(:disabled) {
+  background: var(--key-up);
   color: var(--text);
 }
 
+.segments > button:active:not(:disabled),
 .segments > button[aria-checked="true"] {
+  border-color: var(--edge);
   background: var(--on);
-  box-shadow: inset 0 0 0 1px var(--edge);
   color: var(--text);
+}
+
+/* It stands in the room that is there, so nothing moves when another one is chosen. */
+.segments > button[aria-checked="true"]::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 2px);
+  right: 4px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* In a small window and in a narrow place the words need the room, and the line round it says enough. */
+@media (max-width: 1040px) {
+  .segments > button {
+    padding: 0 var(--s8);
+  }
+
+  .segments > button[aria-checked="true"]::after {
+    display: none;
+  }
+}
+
+@container (max-width: 360px) {
+  .segments > button {
+    padding: 0 var(--s8);
+  }
+
+  .segments > button[aria-checked="true"]::after {
+    display: none;
+  }
 }

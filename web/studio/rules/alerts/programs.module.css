@@ -30,7 +30,7 @@
 
 .ticks {
   display: grid;
-  gap: 8px;
+  grid-auto-rows: max-content;
   max-height: 240px;
   padding-block: 4px;
   overflow-y: auto;

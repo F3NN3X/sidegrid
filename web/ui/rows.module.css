@@ -1,30 +1,60 @@
 .rows,
 .rows > tbody {
   display: grid;
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
 }
 
+/* One box round all of them, with a line between two. */
+.rows > tbody {
+  border: 1px solid var(--hair);
+  border-radius: var(--r3);
+  background: var(--tray);
+}
+
+/* Of several beside each other each has its own. */
 .small > tbody {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: var(--s8);
+  border: 0;
+  background: none;
+}
+
+.rows > tbody:empty {
+  display: none;
 }
 
 .rows tr {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 14px;
+  gap: var(--s8) var(--s12);
   min-width: 0;
   min-height: 56px;
-  padding: 10px 12px 10px 16px;
-  border: 1px solid var(--hair);
-  border-radius: 12px;
-  background: var(--tray);
+  padding: var(--s12) var(--s16);
 }
 
-.small tr {
+.rows tr + tr {
+  border-top: 1px solid var(--hair);
+}
+
+/* What fills one or lies round it goes along with the corners of the box. */
+.rows tr:first-child {
+  border-top-left-radius: 11px;
+  border-top-right-radius: 11px;
+}
+
+.rows tr:last-child {
+  border-bottom-right-radius: 11px;
+  border-bottom-left-radius: 11px;
+}
+
+.rows.small tr {
   flex-wrap: nowrap;
-  min-height: 0;
-  padding: 6px 6px 6px 14px;
+  min-height: 40px;
+  padding: var(--s4) var(--s4) var(--s4) var(--s12);
+  border: 1px solid var(--hair);
+  border-radius: var(--r2);
+  background: var(--tray);
 }
 
 .rows td {
@@ -32,14 +62,14 @@
 }
 
 .rows .on {
-  border-color: var(--pick);
-  box-shadow: 0 0 0 1px var(--pick);
+  background: var(--selected);
+  box-shadow: inset 0 0 0 1px var(--pick);
 }
 
 .what {
   display: grid;
   flex: 1 1 130px;
-  gap: 1px;
+  gap: var(--s4);
   min-width: 0;
 }
 
@@ -50,7 +80,7 @@
 .what > b {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: var(--s8);
   min-width: 0;
 }
 
@@ -75,8 +105,8 @@
 .opens .what button::after {
   content: "";
   position: absolute;
-  inset: -1px;
-  border-radius: 12px;
+  inset: 0;
+  border-radius: var(--r2);
 }
 
 .opens .what button:focus-visible {
@@ -85,11 +115,10 @@
 
 .opens .what button:focus-visible::after {
   outline: 2px solid var(--pick);
-  outline-offset: 2px;
+  outline-offset: -4px;
 }
 
 .rows .opens:not(.on):hover {
-  border-color: var(--line-up);
   background: var(--key-up);
 }
 
@@ -99,12 +128,12 @@
 }
 
 .rows .hint {
-  padding-right: 4px;
   font-weight: 500;
 }
 
 .about {
   color: var(--dim);
+  font: var(--type-caption);
   overflow-wrap: anywhere;
 }
 
@@ -112,13 +141,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--s8);
   max-width: 100%;
 }
 
 .more {
   display: grid;
   flex: 1 1 100%;
-  gap: 10px;
+  gap: var(--s8);
   min-width: 0;
 }
