@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { Text } from "../../ui/field.tsx";
 import { Icon } from "../../ui/icon.tsx";
 import { wordsIn } from "../pick/value/found.ts";
@@ -18,24 +17,19 @@ interface Props {
   placeholder: string;
   value: string;
   onValue: (value: string) => void;
-  /** Stands beside it. */
-  children?: ReactNode;
 }
 
-export function Search({ label, placeholder, value, onValue, children }: Props) {
+export function Search({ label, placeholder, value, onValue }: Props) {
   return (
-    <div className={styles.tools}>
-      <span className={styles.search}>
-        <Icon name="search" />
-        <Text
-          type="search"
-          aria-label={label}
-          placeholder={placeholder}
-          value={value}
-          onChange={({ target }) => onValue(target.value)}
-        />
-      </span>
-      {children && <span className={styles.count}>{children}</span>}
-    </div>
+    <span className={styles.search}>
+      <Icon name="search" />
+      <Text
+        type="search"
+        aria-label={label}
+        placeholder={placeholder}
+        value={value}
+        onChange={({ target }) => onValue(target.value)}
+      />
+    </span>
   );
 }

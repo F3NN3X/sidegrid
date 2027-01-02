@@ -9,17 +9,17 @@ A value is one thing that is known now: a temperature, a song, the next appointm
 - **Windows**: what is playing, and the volumes.
 - **What you connect**: an account, an app or a server of yours. See [What you can connect](connections.md).
 
-[Data sources](studio:sources) shows each of them and whether it responds. **Needs attention** lists those that need action from you.
+[Data sources](studio:sources) shows each of them and whether it responds. **Needs attention** lists those that need action from you. To see only these, or only what is connected, choose it beside the search.
 
 ## Look at a value
 
-[All values](studio:sources/values) groups readings by source and device. Search includes collapsed groups. A number's graph shows the last minute or starts when you open the view if no history exists. Select a value to see where it's used or clear its saved history.
+[All values](studio:sources/values) groups readings by source and device. To see those of one source, choose it beside the search: type a part of its name to find it. The cross beside it shows all sources again. Search includes collapsed groups. A number's graph shows the last minute or starts when you open the view if no history exists. Select a value to see where it's used or clear its saved history.
 
 **Display name** replaces the original name everywhere. Nothing that uses the value needs changing.
 
 ## Name a source, or hide it
 
-Under [Data sources](studio:sources), select a source's card, or choose the source above [All values](studio:sources/values) and select **Rename or hide**. **Display name** on the right is used wherever the source is named.
+Under [Data sources](studio:sources), select a source's card, or choose the source in [All values](studio:sources/values) and select **Rename or hide**. **Display name** on the right is used wherever the source is named.
 
 Turn off **Show in value picker** to hide readings from the list. Existing cards and rules still work. Select **Show again** to return to the switch.
 

@@ -1,5 +1,11 @@
 # What's new in Sidegrid
 
+## Next
+
+- Screens has a line for each display: its name, the size of its monitor, whether it is connected, and its screen, which you can change right there. What a rule, a remote or a button shows on it at the moment stands under its name. **Add a display** is now beside **Displays**, and your screens have larger pictures.
+- What a remote may do is said before you pair it, and can be read under **Remotes** at any time. In the pairing form the kind of device now comes before the code.
+- All values has one list for choosing a source, with the number of values of each, which you can search. The row of buttons for it was mostly out of sight. Sources has one list for their states, and beside the details they stand under one another.
+
 ## 2027.102.1-beta, 2 January 2027
 
 - When a pairing code is refused, the reason stands at the code, which is selected so that you can type it again. In a small window it was out of sight, and Pair seemed to do nothing. Fewer or more than six letters are noticed before they are sent.

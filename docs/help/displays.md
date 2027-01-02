@@ -66,7 +66,7 @@ The current view closes first. The display keeps its screen and settings. For a 
 
 When you add a display on a monitor where Rust Panel shows one of your displays already, Sidegrid says so before it opens anything.
 
-When Rust Panel is closed, nothing shows that display. Its card says **Not open in Rust Panel**. Select the card, then **Show it with Sidegrid** under **Location** to reopen its window on the same monitor.
+When Rust Panel is closed, nothing shows that display. [Screens](studio:screens) says **Not open in Rust Panel** beside it. Select the display, then **Show it with Sidegrid** under **Location** to reopen its window on the same monitor.
 
 ## In a browser
 
@@ -179,7 +179,7 @@ Turn off **Secure connection (https)** and the `https://` address stops working 
 Another PC can use Studio in its browser. Two switches under Settings › Network on this PC allow it: **Let other devices connect**, as [for a tablet](#on-a-tablet-or-another-device), and **Allow editing from other PCs**.
 
 1. On this PC, select **Add a display** under [Screens](studio:screens), then **A browser or another device**.
-2. Under **What it is**, choose **PC with editing access**. It shows the address to open.
+2. Under **Device type**, choose **PC with editing access**. It shows the address to open.
 3. Open that address on the other PC. It shows a code.
 4. On this PC, enter the code, name the other PC and select **Pair**.
 
@@ -195,9 +195,13 @@ Studio works best on a large screen. Phones and tablets open a display by defaul
 
 ## What it shows
 
-Select a display under [Screens](studio:screens), and choose on the right:
+Under [Screens](studio:screens), each display has a line of its own: its name, whether it is connected, and the screen you chose for it. Choose another one there, or drag a screen onto the line. With **Default screen** it shows the **Default screen for unassigned displays**, set under your displays.
 
-- **Screen**: which one it shows. You can also drag a screen onto the display. Otherwise it uses the **Default screen for unassigned displays**, set below your displays.
+**Now** under the name is what the display shows at the moment: its page, and whether a [rule](sidegrid.md#rules) or an alert brought that, or the screen, where a remote or a button changed it for a while. For a monitor of this PC you also see its size.
+
+Select a display, and choose on the right:
+
+- **Screen**: the same choice as on its line.
 - **Page**: follow rules and gestures, or always the same one. With **Rules change its page** off, rules don't change it.
 - **On the display** controls page dots, [pinned items](pinned.md), the [island](island.md), pointer and theme effects. Turn off **Blur** to improve performance behind alerts, the island and translucent cards. This overrides theme and card settings.
 - **Light** controls brightness and idle dimming. **Pixel shift** helps prevent burn-in.

@@ -9,8 +9,8 @@
 
 .lines {
   display: grid;
-  gap: 10px;
-  margin: 12px 0 0;
+  gap: var(--s8);
+  margin: var(--s12) 0 0;
 }
 
 .lines dt {
@@ -19,13 +19,13 @@
 }
 
 .lines dd {
-  margin: 2px 0 0;
+  margin: var(--s4) 0 0;
 }
 
 .both {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
-  gap: 20px;
+  gap: var(--s24);
 }
 
 .both > section {
@@ -33,27 +33,27 @@
 }
 
 .file > p {
-  margin-top: 8px;
+  margin-top: var(--s8);
 }
 
 .file > button {
-  margin-top: 12px;
+  margin-top: var(--s12);
 }
 
 .steps {
   display: grid;
-  gap: 4px;
-  margin: 10px 0 0;
-  padding-left: 20px;
+  gap: var(--s4);
+  margin: var(--s8) 0 0;
+  padding-left: var(--s24);
   list-style: revert;
 }
 
 .answers {
-  margin-top: 10px;
+  margin-top: var(--s8);
   border-spacing: 0;
 }
 
 .answers td {
-  padding: 5px 20px 5px 0;
+  padding: var(--s4) var(--s24) var(--s4) 0;
   color: var(--dim);
 }

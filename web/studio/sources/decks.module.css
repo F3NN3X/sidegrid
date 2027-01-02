@@ -2,8 +2,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: var(--s8);
+  margin-bottom: var(--s12);
 }
 
 .head > h2 {
@@ -13,19 +13,19 @@
 .decks {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
+  gap: var(--s12);
 }
 
 .decks form {
   display: grid;
-  gap: 12px;
+  gap: var(--s12);
 }
 
 .fields {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
-  gap: 10px;
+  gap: var(--s8);
 }
 
 .fields > div {
@@ -41,19 +41,19 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--s8);
 }
 
 .state {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: var(--s8);
   color: var(--dim);
 }
 
 .keys {
   display: grid;
-  gap: 6px;
+  gap: var(--s8);
 }
 
 .key {
@@ -62,16 +62,16 @@
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r2);
   background: var(--key);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.25;
   white-space: pre-line;
   touch-action: none;
 }
 
 .key:hover:not(:disabled) {
-  border-color: var(--line-up);
+  border-color: var(--edge);
 }
 
 .key:active:not(:disabled) {

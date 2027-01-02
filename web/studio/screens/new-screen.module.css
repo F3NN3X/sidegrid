@@ -1,6 +1,6 @@
 .form {
   display: grid;
-  gap: 18px;
+  gap: var(--s16);
 }
 
 /* In sight whatever of the form is: "Make it" can be off because of what they say. */
@@ -10,9 +10,9 @@
   /* Over the edge of the dialog's body too, so nothing is seen below it. */
   bottom: calc(-1 * var(--inset));
   display: grid;
-  gap: 8px;
+  gap: var(--s8);
   margin: 0 calc(-1 * var(--inset)) calc(-1 * var(--inset));
-  padding: 8px var(--inset) var(--inset);
+  padding: var(--s8) var(--inset) var(--inset);
   background: var(--pop);
 }
 

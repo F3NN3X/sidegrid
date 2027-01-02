@@ -1,0 +1,68 @@
+.chooser {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  min-width: 0;
+}
+
+.chooser small,
+.list small {
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.pop {
+  width: 320px;
+  padding: var(--s8);
+  overflow: hidden;
+}
+
+/* As high however many are found, so it stays on its button. */
+.pop:popover-open {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s8);
+  height: min(400px, 60vh);
+}
+
+.pop > input {
+  flex: none;
+}
+
+.list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+.list > [role="option"] {
+  display: flex;
+  align-items: center;
+  gap: var(--s12);
+  min-height: var(--target);
+  padding: 0 var(--s12);
+  border-radius: var(--r2);
+}
+
+.list > [role="option"] > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list > [role="option"][data-at] {
+  background: var(--key-up);
+}
+
+.list > [role="option"][aria-selected="true"] {
+  background: var(--on);
+  font-weight: 600;
+}
+
+.none {
+  padding: var(--s4) var(--s12);
+  color: var(--dim);
+}

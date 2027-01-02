@@ -1,0 +1,27 @@
+/* No higher than what it says: what comes after it is to be seen too. */
+.none {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s12) var(--s16);
+  padding: var(--s16);
+  border: 1px solid var(--hair);
+  border-radius: var(--r3);
+  background: var(--tray);
+}
+
+.none > svg {
+  color: var(--dim);
+  --icon: 24px;
+}
+
+.none > div {
+  display: grid;
+  flex: 1 1 240px;
+  gap: var(--s4);
+  min-width: 0;
+}
+
+.none p {
+  color: var(--dim);
+}

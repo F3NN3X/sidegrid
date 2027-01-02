@@ -4,7 +4,7 @@ import { Choice } from "../../ui/choice.tsx";
 import { Details, Group } from "../../ui/details.tsx";
 import { Field } from "../../ui/field.tsx";
 import styles from "./cards.module.css";
-import { wordsOf } from "./display-card.tsx";
+import { wordsOf } from "./display-row.tsx";
 
 interface Props {
   display: WireDisplay;
@@ -35,7 +35,7 @@ export function DisplayElsewhere({ display, screens, onShow, onEdit, onClose }: 
             onChange={(event) => onShow(event.target.value || undefined)}
           />
         </Field>
-        <p className={styles.remotes}>The other settings of a display are on the PC that runs Sidegrid.</p>
+        <p className={styles.lead}>The other settings of a display are on the PC that runs Sidegrid.</p>
       </Group>
     </Details>
   );

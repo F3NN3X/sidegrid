@@ -1,31 +1,18 @@
-.tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  margin-bottom: 16px;
-}
-
 .search {
   position: relative;
-  flex: 0 1 300px;
-  min-width: 160px;
+  min-width: 0;
 }
 
 .search > svg {
   position: absolute;
-  top: 8px;
-  left: 10px;
+  top: var(--s8);
+  left: var(--s8);
   color: var(--dim);
   pointer-events: none;
 }
 
 .search > input {
-  padding-left: 34px;
-}
-
-.count {
-  color: var(--dim);
+  padding-left: var(--s32);
 }
 
 /* Under the form. */

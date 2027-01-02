@@ -87,6 +87,27 @@ const answers = (displays, screens, more) => ({
   ...Object.fromEntries(Object.entries(screens).map(([id, doc]) => [`/api/files/screens/${id}`, doc])),
   ...more,
 });
+/** Twenty displays on sixty screens. */
+const sixty = Object.fromEntries(
+  range(60).map((i) => {
+    const one = Object.values(own)[i % 3];
+    return [`screen-${i}`, { ...one, title: i % 9 === 4 ? `${LONG.slice(0, 55)} ${i}` : `Screen ${i + 1}` }];
+  }),
+);
+const twenty = answers(many.slice(0, 20), sixty);
+/** What is on them isn't what was chosen: a rule brought another page, and a key another screen. */
+const ruled = (() => {
+  const all = [
+    display("desk", "Desk panel", "desk", 1, { page: "music", by: "rule" }),
+    display("kitchen", "Kitchen tablet", "wall"),
+    display("hall", "Hall", "hall", 1, { by: "alert" }),
+  ];
+  const doc = documentOf(all);
+  const screens = ["mine/desk", "mine/hall", undefined];
+  return answers(all, own, {
+    "/api/files/displays": { ...doc, displays: doc.displays.map((one, i) => ({ ...one, screen: screens[i] })) },
+  });
+})();
 const usual = answers(three, own, {
   "/api/remotes": {
     remotes: [
@@ -211,7 +232,8 @@ const deletes = (titles) => async (p) => {
     await button(p, `Undo delete · ${title}`).waitFor();
   }
 };
-const until = (p) => p.locator("article .stage").first();
+/** The pictures of the screens lie under the displays, so with many of those none is drawn yet. */
+const until = (p) => p.locator("article").first();
 /** Every picture that can be seen is drawn. */
 const open = (p) =>
   p.waitForFunction(() =>
@@ -293,6 +315,9 @@ export const states = [
   { name: "screen", at: "screens/screen/desk", ...usually },
   { name: "much", answers: answers(many, forty), until, open },
   { name: "forty", answers: one, until, open },
+  { name: "twenty", answers: twenty, until, open },
+  { name: "twenty-display", at: "screens/display/d1", answers: twenty, until, open },
+  { name: "ruled", answers: ruled, until, open },
   { name: "list", answers: one, until, open, act: (p) => p.getByRole("radio", { name: "List" }).click() },
   {
     name: "carried",

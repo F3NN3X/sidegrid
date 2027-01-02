@@ -1,0 +1,206 @@
+/* One box round all displays, with a line between two. The default screen is the last line, with its choice under theirs. */
+.rows {
+  border: 1px solid var(--hair);
+  border-radius: var(--r3);
+  background: var(--tray);
+}
+
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto 200px var(--target);
+  align-items: center;
+  gap: var(--s4) var(--s12);
+  min-height: 56px;
+  padding: var(--s8) var(--s12) var(--s8) var(--s16);
+}
+
+.row > svg {
+  color: var(--dim);
+  --icon: 20px;
+}
+
+.row:hover {
+  background: var(--key-up);
+}
+
+.rows > * + * {
+  border-top: 1px solid var(--hair);
+}
+
+/* What fills one or lies round it goes along with the corners of the box. */
+.rows > .row:first-child {
+  border-top-left-radius: 11px;
+  border-top-right-radius: 11px;
+}
+
+.rows > .row:last-child {
+  border-bottom-right-radius: 11px;
+  border-bottom-left-radius: 11px;
+}
+
+.row[data-on] {
+  background: var(--selected);
+  box-shadow: inset 0 0 0 1px var(--pick);
+}
+
+.row[data-over] {
+  background: var(--drop);
+  box-shadow: inset 0 0 0 2px var(--pick);
+}
+
+.what {
+  display: grid;
+  justify-items: start;
+  min-width: 0;
+}
+
+.what > * {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.what > small {
+  color: var(--dim);
+}
+
+.what > button {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+/* The name is the button, and lies over all of its row. What else can be pressed there lies over that. */
+.what > button:first-child {
+  font-weight: 600;
+}
+
+.what > button:first-child::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r2);
+}
+
+.what > button:first-child:focus-visible {
+  outline: none;
+}
+
+.what > button:first-child:focus-visible::after {
+  outline: 2px solid var(--pick);
+  outline-offset: -4px;
+}
+
+/* The words have the colour too, where something is to be done. */
+.what > .touch,
+.what > .twice {
+  display: flex;
+  align-items: center;
+  gap: var(--s8);
+}
+
+.what > .touch {
+  position: relative;
+  z-index: 1;
+  min-height: 24px;
+  color: var(--dim);
+  font: var(--type-caption);
+}
+
+.touch > span,
+.twice > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.touch:hover > span {
+  text-decoration: underline;
+}
+
+.what > .touch[data-state="warn"],
+.what > .twice {
+  color: var(--warn);
+}
+
+.what > .touch[data-state="bad"] {
+  color: var(--bad);
+}
+
+.state {
+  display: flex;
+  align-items: center;
+  gap: var(--s8);
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+.state[data-state="ok"] {
+  color: var(--good);
+}
+
+.state[data-state="warn"] {
+  color: var(--warn);
+}
+
+.screen,
+.more {
+  z-index: 1;
+}
+
+.more {
+  position: relative;
+}
+
+.usual {
+  /* Up to where the choices over it end. */
+  padding: var(--s8) calc(var(--s12) + var(--target) + var(--s12)) var(--s8) var(--s16);
+}
+
+/* Beside the details: what is chosen gets a line of its own. */
+@container (max-width: 620px) {
+  .row {
+    grid-template-columns: 20px minmax(0, 1fr) auto var(--target);
+  }
+
+  .more {
+    grid-area: 1 / 4;
+  }
+
+  .row > .screen {
+    grid-column: 2 / 4;
+  }
+
+  /* All but the name, which is in the details too. */
+  .what small,
+  .what .touch,
+  .what small > span,
+  .what .touch > span {
+    text-align: left;
+    white-space: normal;
+  }
+
+  /* Its name over it, and both under what stands over them. */
+  .usual {
+    padding-left: calc(var(--s16) + 20px + var(--s12));
+  }
+
+  .usual > div {
+    grid-template-columns: minmax(0, 1fr);
+    --control-max: none;
+  }
+}
+
+/* In what is chosen all words have the colour for that (base.css). This has a ground of its own, and so its own words. */
+@media (forced-colors: active) {
+  .row[data-on] .screen {
+    forced-color-adjust: auto;
+  }
+
+  .row[data-on] .screen * {
+    /* biome-ignore lint/complexity/noImportantStyles: over what base.css says of all that is in it. */
+    color: FieldText !important;
+  }
+}

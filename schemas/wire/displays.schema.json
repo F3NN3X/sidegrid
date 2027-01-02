@@ -40,6 +40,10 @@
           "page": {
             "type": "string"
           },
+          "by": {
+            "enum": ["rule", "alert"],
+            "description": "What brought that page, when nobody chose it. Left out: somebody did, or it is where the display begins. Another PC that edits isn't told."
+          },
           "pages": {
             "type": "array",
             "items": {

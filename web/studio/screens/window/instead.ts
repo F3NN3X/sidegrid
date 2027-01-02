@@ -91,10 +91,11 @@ const add = (pairs: readonly string[]) => addKept(NOT, pairs);
 /** It goes on while the user is elsewhere in the studio only when they are soon back. */
 let seen: Seen = new Map();
 
-/** Those that can be asked about now, and what sends one away for good. Undefined displays: nobody is asked. */
+/** Those that can be asked about now, what sends one away for good, and the monitors of this PC as far as they are known. Undefined displays: nobody is asked. */
 export function useInstead(displays: readonly Display[] | undefined) {
   const [found, setFound] = useState<readonly Instead[]>([]);
   const [over, setOver] = useState<readonly Instead[]>([]);
+  const [known, setKnown] = useState<readonly Monitor[]>([]);
   const last = useRef(displays);
   useEffect(() => {
     last.current = displays;
@@ -110,6 +111,8 @@ export function useInstead(displays: readonly Display[] | undefined) {
       const all = last.current ?? [];
       // Those of another PC say nothing about the ones here.
       if (!remote) add(together(all, monitors));
+      const here = remote ? [] : monitors;
+      setKnown((before) => (JSON.stringify(before) === JSON.stringify(here) ? before : here));
       const pairs = remote
         ? []
         : insteadOf(all, monitors, [...keptList(NOT), ...were.flatMap(([a, b]) => [`${a}|${b}`, `${b}|${a}`])]);
@@ -137,5 +140,5 @@ export function useInstead(displays: readonly Display[] | undefined) {
   // What was found is some seconds old, and the display can have gone elsewhere since.
   const isThere = ({ own }: Instead) =>
     displays?.some((one) => one.id === own.id && one.kind === "window" && nameOf(one) === nameOf(own));
-  return { all: withOver(found, over).filter(isThere), dismiss, end };
+  return { all: withOver(found, over).filter(isThere), monitors: known, dismiss, end };
 }

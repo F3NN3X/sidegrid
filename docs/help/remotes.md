@@ -26,7 +26,7 @@ A remote on another device, such as a phone, can only connect when **Let other d
 - Have a display load its page again.
 - Mute your [alerts](alerts.md), try one out, and say that you have seen them.
 
-For that it is told what your displays, pages, screens and alerts are called, what each display shows, and how many alerts and coding agents wait.
+For that it is told what your displays, pages, screens and alerts are called, what each display shows, and how many alerts and coding agents wait. Studio says all this before you pair one, and later in **What remotes can do** under **Remotes**.
 
 ## Let it read values
 

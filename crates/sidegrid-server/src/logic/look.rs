@@ -250,6 +250,9 @@ impl Desk {
                 about[key] = from.clone();
             }
         }
+        if matches!(page["why"].as_str(), Some("rule" | "alert")) {
+            about["by"] = page["why"].clone();
+        }
         let version = is_screen["version"]
             .as_str()
             .unwrap_or_default()

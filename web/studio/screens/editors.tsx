@@ -22,7 +22,7 @@ export function Editors({ editors, isOn, letIn, onSendAway }: Props) {
       <div className={styles.head}>
         <h2>Paired PCs with editing access</h2>
       </div>
-      <p className={styles.remotes}>
+      <p className={styles.lead}>
         {isOn
           ? "Each paired PC can edit screens, widgets, themes and library items in a browser. It cannot access settings, passwords, programs, packages or alerts."
           : "Editing is disabled. Turn on Allow editing from other PCs in Settings › Network."}

@@ -435,7 +435,7 @@ export const states = [
     name: "needs",
     answers: { "/api/connections": { connections } },
     until: text("Work"),
-    act: (p) => p.getByRole("button", { name: /^Needs attention/ }).click(),
+    act: (p) => p.getByLabel("State").selectOption("needs"),
   },
   { name: "empty", until: text("Not connected yet") },
   {
@@ -635,6 +635,15 @@ export const states = [
       await p.getByRole("table").getByRole("button").first().click();
     },
   },
+  ...["", "a", "nothing"].map((typed) => ({
+    name: typed ? `chooser-${typed}` : "chooser",
+    at: "sources/values/pc",
+    until: (p) => p.getByRole("table"),
+    act: async (p) => {
+      await p.getByRole("button", { name: /^Source: / }).click();
+      await p.getByRole("combobox").fill(typed);
+    },
+  })),
   {
     name: "clear",
     at: "sources/values",

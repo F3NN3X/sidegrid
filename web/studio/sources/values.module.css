@@ -10,32 +10,33 @@
   margin-bottom: -48px;
 }
 
-.head {
-  display: flex;
-  align-items: center;
-  gap: 4px 10px;
-  min-height: 32px;
-  margin-bottom: 8px;
-}
-
-.chips {
-  margin-bottom: 12px;
-}
-
 .tools {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 12px;
+  gap: var(--s8);
 }
 
 .tools > :first-child {
-  flex: 1 1 260px;
+  flex: 1 1 200px;
 }
 
-.tools > div + div {
+.tools > :last-child {
+  flex: 1 1 200px;
+  max-width: 320px;
+}
+
+.found {
   display: flex;
-  margin-bottom: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  min-height: var(--target);
+  margin: var(--s4) 0;
+}
+
+.found > span {
+  flex: 1;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
 }
 
 .values {
@@ -64,7 +65,7 @@
 }
 
 .values th {
-  padding: 8px 12px;
+  padding: var(--s8) var(--s12);
   font-weight: inherit;
   text-align: left;
 }
@@ -97,7 +98,7 @@
 }
 
 .values td {
-  padding: 0 12px;
+  padding: 0 var(--s12);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -129,7 +130,7 @@
   display: block;
   width: 100%;
   height: 33px;
-  padding: 0 12px 0 var(--in, 12px);
+  padding: 0 var(--s12) 0 var(--in, var(--s12));
   overflow: hidden;
   border: 0;
   background: none;
@@ -159,10 +160,10 @@
 .values .group button {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--s8);
   width: 100%;
   height: 33px;
-  padding: 0 12px 0 var(--in, 12px);
+  padding: 0 var(--s12) 0 var(--in, var(--s12));
   border: 0;
   background: none;
   font-weight: var(--weight, 600);

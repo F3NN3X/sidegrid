@@ -1,6 +1,6 @@
 .now {
   display: grid;
-  gap: 2px;
+  gap: var(--s4);
 }
 
 .now > strong {
@@ -22,7 +22,7 @@
 
 .rows {
   display: grid;
-  gap: 8px;
+  gap: var(--s8);
 }
 
 .rows > li {
@@ -41,7 +41,7 @@
 
 .facts {
   display: grid;
-  gap: 10px;
+  gap: var(--s8);
   margin: 0;
 }
 

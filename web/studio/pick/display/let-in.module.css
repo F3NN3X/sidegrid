@@ -4,15 +4,12 @@
 
 .form {
   display: grid;
-  gap: 16px;
+  gap: var(--s12);
 }
 
 input.code {
   min-height: 44px;
-  font:
-    500 18px "Geist Mono",
-    Consolas,
-    monospace;
+  font: 500 16px / 24px var(--fixed);
   letter-spacing: 0.2em;
   text-transform: uppercase;
 }

@@ -58231,6 +58231,13 @@ impl<'de> ::serde::Deserialize<'de> for WireDeckName {
 #[serde(deny_unknown_fields)]
 pub struct WireDisplay {
     pub brightness: f64,
+    ///What brought that page, when nobody chose it. Left out: somebody did, or it is where the display begins. Another PC that edits isn't told.
+    #[serde(
+        default,
+        deserialize_with = "::json_serde::deserialize_some",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub by: ::std::option::Option<WireDisplayBy>,
     ///How many pages are connected with it now.
     pub connections: u64,
     pub id: ::std::string::String,
@@ -58272,6 +58279,61 @@ pub struct WireDisplay {
         skip_serializing_if = "::std::option::Option::is_none"
     )]
     pub waits: ::std::option::Option<i64>,
+}
+///What brought that page, when nobody chose it. Left out: somebody did, or it is where the display begins. Another PC that edits isn't told.
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd
+)]
+pub enum WireDisplayBy {
+    #[serde(rename = "rule")]
+    Rule,
+    #[serde(rename = "alert")]
+    Alert,
+}
+impl ::std::convert::TryFrom<&str> for WireDisplayBy {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for WireDisplayBy {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::fmt::Display for WireDisplayBy {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Rule => f.write_str("rule"),
+            Self::Alert => f.write_str("alert"),
+        }
+    }
+}
+impl ::std::str::FromStr for WireDisplayBy {
+    type Err = self::error::ConversionError;
+    fn from_str(
+        value: &str,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "rule" => Ok(Self::Rule),
+            "alert" => Ok(Self::Alert),
+            _ => Err("invalid value".into()),
+        }
+    }
 }
 ///GET /api/displays: every display, and how it is doing.
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq, PartialOrd)]

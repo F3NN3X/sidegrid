@@ -5,12 +5,12 @@
   top: 0;
   left: 0;
   max-width: 320px;
-  padding: 5px 11px;
+  padding: var(--s4) var(--s12);
   overflow: hidden;
-  border-radius: 7px;
+  border-radius: var(--r2);
   background: var(--pick);
   forced-color-adjust: none;
-  box-shadow: var(--lift);
+  box-shadow: var(--float);
   color: var(--on-pick);
   font-weight: 500;
   pointer-events: none;

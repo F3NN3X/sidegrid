@@ -649,7 +649,7 @@ test("a display goes to the monitor that is there in place of its own, and then 
   await studio.clock.install({ time: began });
   await studio.goto(server.studio("screens"));
   await giveToken(studio, token);
-  await expect(studio.getByText("Desk screen").first()).toBeVisible();
+  await expect(studio.getByRole("article", { name: "Desk screen" })).toBeVisible();
   // From here on it looks only when the test says so: not between a change and the press that is to meet it.
   // Later than this test may last, so that moment can't have passed yet.
   await studio.clock.pauseAt(began + 120_000);
@@ -711,7 +711,7 @@ test("a display goes to the monitor that is there in place of its own, and then 
   await no.click();
   await studio.reload();
   await giveToken(studio, token);
-  await expect(studio.getByText("Desk screen").first()).toBeVisible();
+  await expect(studio.getByRole("article", { name: "Desk screen" })).toBeVisible();
   await minute();
   await expect(no).toHaveCount(0);
 
