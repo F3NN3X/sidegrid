@@ -117,6 +117,74 @@ fn each_span_has_its_points_and_a_new_start_goes_on() {
     let _ = fs::remove_dir_all(&root);
 }
 
+/// Readings from elsewhere go before what was measured and never over it, what is missing in them stays missing, and nobody else's change.
+#[test]
+fn older_readings_go_only_before_the_first_own_one() {
+    let root = folder("earlier");
+    let history = open(&root);
+    let now = START + 40 * DAY;
+    // Another value has the whole time, and this one begins ten minutes ago.
+    let other = |at: u64| history.record(at, &[("gpu.load".into(), Some(70.0))]);
+    (now - 2 * HOUR..now - 10 * MINUTE)
+        .step_by(STEP as usize)
+        .for_each(other);
+    history.write(now - 10 * MINUTE, false);
+    run(&history, now - 10 * MINUTE, now);
+    history.write(now, false);
+    let own = read(&history, 9, now);
+    let others = |history: &Run| {
+        let read = history.read_at("gpu.load", DAY, now, KEEP);
+        serde_json::to_value(read).expect("JSON")
+    };
+    let before = others(&history);
+
+    // Every five minutes for 35 days, also where there are own ones, but for an hour that nobody knows and a time that is said to be none.
+    let hole = now - 6 * HOUR..now - 5 * HOUR;
+    let none = now - 3 * HOUR;
+    let times = (now - 35 * DAY..now).step_by(FIVE as usize);
+    let times = times.filter(|at| !hole.contains(at));
+    let earlier = |names: &[&str]| -> Vec<Earlier> {
+        let readings = times
+            .clone()
+            .map(|at| (at, (at != none).then_some(50.0_f32)));
+        let readings: Vec<_> = readings.collect();
+        let one = |name: &&str| Earlier {
+            name: (*name).into(),
+            readings: readings.clone(),
+        };
+        names.iter().map(one).collect()
+    };
+    let give = |names: &[&str]| {
+        let mut kept = lock(&history.history.kept);
+        let holds = Duration::from_millis(FIVE);
+        history.hand_over_at(&mut kept, &earlier(names), holds, (now, &|| true))
+    };
+    give(&["cpu.load", "new.load"]).expect("kept");
+    assert_eq!(others(&history), before);
+    assert_eq!(read(&history, 9, now).points, own.points);
+    let day = read(&history, 24 * 60, now);
+    assert_eq!((gaps(&day), day.min, day.max), (2, Some(10.0), Some(50.0)));
+    assert!(day.points.len() > 500);
+    let month = read(&history, 30 * 24 * 60, now);
+    assert_eq!((gaps(&month), month.max), (0, Some(50.0)));
+    assert!(month.points.len() > 500);
+
+    // A second time changes nothing, also after a new start, and one that is over by then isn't heard.
+    give(&["cpu.load"]).expect("kept");
+    assert_eq!(read(&history, 24 * 60, now).points, day.points);
+    let mut kept = lock(&history.history.kept);
+    let gone = history.hand_over_at(
+        &mut kept,
+        &earlier(&["gone"]),
+        KEEP.expect("a time"),
+        (now, &|| false),
+    );
+    drop(kept);
+    assert!(gone.is_ok() && history.read_at("gone", DAY, now, KEEP).points.is_empty());
+    history.close();
+    let _ = fs::remove_dir_all(&root);
+}
+
 #[test]
 fn one_value_is_forgotten_and_the_others_keep_theirs() {
     let root = folder("forget");

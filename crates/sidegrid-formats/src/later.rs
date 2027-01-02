@@ -9,6 +9,9 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const LIVE_SINCE: &str = "2026.1229.1";
 /// The same of devices that speak SNMP (`speaks`, `oids` and `table`).
 pub const SNMP_SINCE: &str = "2026.1229.2";
+/// The same of a sign-in with several cookies (a list in `cookie`) and of older readings (`earlier`).
+pub const COOKIES_SINCE: &str = "2027.102.1";
+pub const EARLIER_SINCE: &str = "2027.102.1";
 
 /// Whether a package that has something which came with version `since` has to say so, because it says a lower one or none. What is built
 /// before that version is out can try one that needs just what it is.

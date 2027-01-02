@@ -6,6 +6,8 @@
 - A moving sky behind a card rests while another card fills the display.
 - Studio asks less while its window is minimised or covered.
 - Help says how new versions and betas work, and its pictures show Studio as it is now.
+- Graphs of a plugin no longer have to begin empty: a plugin can bring the older readings that its server kept, once for each connection. They never replace what Sidegrid measured itself. Plugin authors write `"earlier"` on an ask.
+- Plugins can sign in to servers that need several cookies. Plugin authors write a list of names in `"cookie"`. Packages with either of these have to say in `needs` which Sidegrid they need.
 
 ## 2027.101.6, 1 January 2027
 

@@ -4,16 +4,19 @@
 //! The readings themselves are in memory, and only written when the server stops: on the disk they would be most of what is
 //! written. The rest is written once a minute. A clock that was put back, or a PC that slept, leaves a gap.
 mod db;
+mod earlier;
 mod points;
 mod recent;
 #[cfg(test)]
 mod tests;
 
+pub use earlier::{Earlier, OLDEST};
+
 use crate::store::{Store, disk};
 use crate::{clock, lock, log};
 use db::{Db, FIVE, Reader, TENS_FOR, Trouble};
 use points::Read;
-use recent::{MINUTE, READINGS, Recent, SECOND, STEP, Step, Track};
+use recent::{MINUTE, NOT_SET, READINGS, Recent, SECOND, STEP, Step, Track};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
@@ -336,6 +339,56 @@ impl History {
     /// The same for the values with these names. All others keep theirs.
     pub fn forget(&self, is_it: &dyn Fn(&str) -> bool) -> Result<(), String> {
         self.take_away(|db| db.forget(is_it), |recent| recent.forget(is_it))
+    }
+
+    /// Puts readings from before Sidegrid measured to what is kept: see [`earlier`]. `may` is asked when nobody else can write any more.
+    pub fn hand_over(
+        &self,
+        all: &[Earlier],
+        holds: Duration,
+        may: &dyn Fn() -> bool,
+    ) -> Result<(), String> {
+        let mut kept = lock(&self.kept);
+        self.hand_over_at(&mut kept, all, holds, (clock::millis(), may))
+    }
+
+    fn hand_over_at(
+        &self,
+        kept: &mut Kept,
+        all: &[Earlier],
+        holds: Duration,
+        (now, may): (u64, &dyn Fn() -> bool),
+    ) -> Result<(), String> {
+        if now < NOT_SET {
+            return Err("the clock of this PC isn't set".into());
+        }
+        if !may() {
+            return Ok(());
+        }
+        let usable = self.usable(kept, self.began.elapsed());
+        let done = usable.and_then(|()| {
+            let Some(db) = &mut kept.db else {
+                return Ok(());
+            };
+            let mut first = db.first(&all.iter().map(|own| &*own.name).collect())?;
+            let recent = lock(&self.recent);
+            for own in all {
+                if let Some(at) = recent.track(&own.name).and_then(Track::first) {
+                    let first = first.entry(own.name.to_string()).or_insert(at);
+                    *first = at.min(*first);
+                }
+            }
+            drop(recent);
+            let rows = earlier::rows(all, holds.as_millis() as u64, now, &first);
+            db.hand_over(rows, now)
+        });
+        done.map_err(|trouble| {
+            // The next minute tries it from the start.
+            kept.db = None;
+            match trouble {
+                Trouble::Broken(why) | Trouble::Not(why) => why,
+            }
+        })
     }
 
     fn take_away(

@@ -3,6 +3,7 @@
 mod open;
 
 use super::door::REPEATS;
+use super::earlier;
 use super::fit::{Fit, Room};
 use super::one::One;
 use super::pictures::Found;
@@ -45,6 +46,8 @@ struct Due {
     after: Option<String>,
     /// The connection that it stands in for.
     when_down: Option<String>,
+    /// It brings older readings, each of which holds for so long, and is done once.
+    earlier: Option<Duration>,
     /// The values it brought the last time.
     names: BTreeSet<String>,
     /// The names it watches, and what stood for their `*` when it was done last, at `began`.
@@ -74,17 +77,21 @@ fn all(plugin: &Value, kind: &str, now: Instant) -> Vec<Due> {
     let one = |(name, ask): (&String, &Value)| {
         let every = seconds(ask, "every").unwrap_or(SOON);
         let every = every.max(Duration::from_secs(1));
+        let earlier = seconds(ask, "earlier");
+        // What is so now comes first.
+        let first = earlier.map_or(now, |_| now + Duration::from_secs(1));
         Due {
             name: name.clone(),
             every,
             keep: seconds(ask, "keep").unwrap_or(every * 10),
             after: ask["after"].as_str().map(str::to_string),
             when_down: ask["whenDown"].as_str().map(str::to_string),
+            earlier,
             names: BTreeSet::new(),
             watches: names(&ask["watches"]),
             watched: Watched::new(),
             began: None,
-            next: now,
+            next: first,
             failures: Failures::default(),
             went: None,
             note: None,
@@ -96,7 +103,8 @@ fn all(plugin: &Value, kind: &str, now: Instant) -> Vec<Due> {
 /// What is tried before anything is saved: one ask, after those it needs. One that is fine with no answer at all would say of any server
 /// that it works, so it is only taken when there is no other.
 pub fn tried(plugin: &Value, kind: &str) -> Vec<String> {
-    let all = all(plugin, kind, Instant::now());
+    let mut all = all(plugin, kind, Instant::now());
+    all.retain(|due| due.earlier.is_none());
     let is_sure = |due: &&Due| {
         let get = plugin["asks"][&due.name]["get"].as_object();
         get.is_none_or(|get| get.is_empty() || get.values().any(|r| r["mayFail"] != true))
@@ -133,8 +141,14 @@ pub struct Worker {
 impl Worker {
     pub fn new(one: Arc<One>) -> Self {
         let kind = one.kind["id"].as_str().unwrap_or_default();
+        let mut due = all(&one.brought.plugin, kind, Instant::now());
+        if due.iter().any(|due| due.earlier.is_some()) {
+            let done = one.handed_over();
+            let is_done = |name: &String| done.as_ref().is_none_or(|done| done.contains(name));
+            due.retain(|due| due.earlier.is_none() || !is_done(&due.name));
+        }
         Self {
-            due: all(&one.brought.plugin, kind, Instant::now()),
+            due,
             opens: open::all(&one.brought.plugin, kind, Instant::now()),
             next_call: Instant::now(),
             turn: 0,
@@ -226,7 +240,9 @@ impl Worker {
     fn next(&self) -> Option<(usize, Instant)> {
         let is_free = |due: &Due| {
             let after = due.after.as_ref();
-            after.is_none_or(|after| self.last.contains_key(after))
+            let is_done = due.earlier.is_some() && matches!(due.went, Some(Ok(())));
+            !is_done
+                && after.is_none_or(|after| self.last.contains_key(after))
                 && !self.instead(due).is_some_and(Open::works)
         };
         let next = |due: &Due| match due.began.filter(|_| self.is_unseen(due)) {
@@ -270,12 +286,18 @@ impl Worker {
             self.write(line);
         }
         self.due[at].note = runs.repeats.take().then_some(REPEATS);
-        let mut went = done.map(|(outcome, got)| {
-            self.keep(at, outcome);
-            self.last.insert(name.clone(), got);
+        let mut went = done.and_then(|(outcome, got)| {
+            match self.due[at].earlier {
+                Some(holds) => self.hand_over(&name, outcome, holds)?,
+                None => {
+                    self.keep(at, outcome);
+                    self.last.insert(name.clone(), got);
+                }
+            }
             if let Some(script) = &runs.script {
                 self.one.note(script.notes());
             }
+            Ok(())
         });
         if let Err(wrong) = &went {
             let line = wrong.log.as_ref();
@@ -310,11 +332,23 @@ impl Worker {
                 } else {
                     pause
                 };
-                now + pause.max(due.every.min(SOON))
+                let least = due.earlier.map_or(due.every.min(SOON), |_| earlier::AGAIN);
+                now + pause.max(least)
             }
         };
         due.went = Some(went);
         self.say();
+    }
+
+    /// Keeps the older readings that the script made, once.
+    fn hand_over(&mut self, name: &str, outcome: Outcome, holds: Duration) -> Result<(), Wrong> {
+        for line in outcome.log {
+            self.write(format!("says {line}"));
+        }
+        let kept = self.one.hand_over(name, outcome.value, holds);
+        let dropped = kept.map_err(|why| Wrong::unkept(&why))?;
+        dropped.into_iter().for_each(|line| self.write(line));
+        Ok(())
     }
 
     /// Hands over what the script made for an ask.
@@ -414,7 +448,10 @@ impl Worker {
         let is_open = self.opens.iter().any(Open::works);
         // What stands in for a lost one is done in a moment.
         let is_soon = wrong.is_none() && self.is_stood_in_for();
-        let works = is_open || is_soon || went().any(Result::is_ok);
+        // Older readings say nothing of how it is now.
+        let now = self.due.iter().filter(|due| due.earlier.is_none());
+        let mut now = now.filter_map(|due| due.went.as_ref());
+        let works = is_open || is_soon || now.any(Result::is_ok);
         let (lost, lost_shows) = self.down().unzip();
         let lost_shows = lost_shows.flatten();
         let note = || {

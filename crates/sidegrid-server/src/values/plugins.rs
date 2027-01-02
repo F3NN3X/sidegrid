@@ -6,6 +6,7 @@ use super::pattern::Asked;
 use super::{APP, Values, lock};
 use crate::connections::kinds::Plugins;
 use crate::displays::may::May;
+use crate::history::Earlier;
 use serde_json::{Map, Value, json};
 use sidegrid_formats::installed::Brought;
 
@@ -128,6 +129,16 @@ impl Values {
 
     pub fn publish_for(&self, source: &str, readings: Vec<Reading>, keep: Duration) {
         self.change(|held, now| held.publish_for(source, readings, Some(keep), now));
+    }
+
+    /// Readings from before these values were measured here.
+    pub fn hand_over(
+        &self,
+        all: &[Earlier],
+        holds: Duration,
+        may: &dyn Fn() -> bool,
+    ) -> Result<(), String> {
+        self.history.hand_over(all, holds, may)
     }
 
     /// These values of a source, by their names there, are still what they were.

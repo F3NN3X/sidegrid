@@ -4,7 +4,7 @@ use crate::bundle;
 use crate::explain;
 use crate::finding::{Finding, Level, Report, Rule, Sink};
 use crate::known::{Known, plugin_of};
-use crate::later::{LIVE_SINCE, SNMP_SINCE, has_to_need};
+use crate::later::{COOKIES_SINCE, EARLIER_SINCE, LIVE_SINCE, SNMP_SINCE, has_to_need};
 use crate::limit;
 use crate::names::{Catalog, PLUGIN, Scope, device, is_id, reserved};
 use crate::screen::{self, Around};
@@ -769,6 +769,12 @@ impl Run<'_> {
                 "\"speaks\", \"oids\" or \"table\"",
                 SNMP_SINCE,
             ),
+            (
+                has(plugin::has_cookies),
+                "a list in \"cookie\"",
+                COOKIES_SINCE,
+            ),
+            (has(plugin::earlier::is_used), "\"earlier\"", EARLIER_SINCE),
         ] {
             if !is_used || !has_to_need(&self.manifest, since) {
                 continue;

@@ -8,6 +8,7 @@ use serde_json::{Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use url::{Host, Url};
 
+pub mod earlier;
 pub mod live;
 pub mod snmp;
 
@@ -78,6 +79,16 @@ pub fn public_problem(address: &str) -> Option<String> {
     } else {
         None
     }
+}
+
+/// Whether a sign-in has several cookies.
+pub fn has_cookies(doc: &Value) -> bool {
+    let all = doc.get("connections").and_then(Value::as_array);
+    let mut all = all.into_iter().flatten();
+    all.any(|one| {
+        let cookie = one.pointer("/auth/session/cookie");
+        cookie.is_some_and(Value::is_array)
+    })
 }
 
 pub fn check(doc: &Value, known: &dyn Fn(&str) -> bool, sink: &mut Sink) {
@@ -187,6 +198,7 @@ pub fn check(doc: &Value, known: &dyn Fn(&str) -> bool, sink: &mut Sink) {
         self::command(name, command, asks, &kinds, sink);
     }
     snmp::no_web(doc, connections, &kinds, sink);
+    earlier::check(doc, sink);
 }
 
 /// An alert names a row of a list by the row, so a field has no use for a short name.
@@ -507,8 +519,20 @@ fn session_fits(session: &Value, fields: &Fields<'_>, at: &str, sink: &mut Sink)
             Rule::Complete,
             at,
             "it doesn't say in one way what comes back and how that is sent along",
-            "add \"cookie\" with its name, or \"at\" with \"headers\" or \"query\" that hold {session}",
+            "add \"cookie\" with its name or a list of names, or \"at\" with \"headers\" or \"query\" that hold {session}",
         );
+    }
+    let cookies = session.get("cookie").and_then(Value::as_array);
+    let mut seen = BTreeSet::new();
+    for (i, name) in cookies.into_iter().flatten().enumerate() {
+        if let Some(name) = name.as_str().filter(|name| !seen.insert(*name)) {
+            sink.error(
+                Rule::Names,
+                &format!("{}[{i}]", join(at, "cookie")),
+                format!("the cookie \"{name}\" is named twice"),
+                "take one of them away",
+            );
+        }
     }
     for way in ["headers", "query"] {
         let all = session.get(way).and_then(Value::as_object);

@@ -1,6 +1,7 @@
 //! One connection of a plugin while it is read. Once it is over, nothing of it comes through any more: not a value, not a note, not a
 //! word of how it is doing. So an old script can't speak for the new one, however long it still runs.
 use super::door::Door;
+use super::earlier::{done_of, written};
 use super::pictures::Links;
 use super::waits::Waits;
 pub(super) use crate::lock;
@@ -62,8 +63,8 @@ pub struct One {
     pub hurry: Notify,
     /// When something was last asked to be done.
     acted: Mutex<Option<Instant>>,
-    values: Arc<Values>,
-    store: Arc<Store>,
+    pub(super) values: Arc<Values>,
+    pub(super) store: Arc<Store>,
 }
 
 /// Where a connection's notes are, from `state` down.
@@ -205,6 +206,19 @@ impl One {
             .write_own_file(&file, notes.to_string().as_bytes());
         if written.is_err() {
             self.log("its notes can't be written");
+        }
+    }
+
+    /// This ask has brought its older readings, and isn't done again.
+    pub fn has_handed_over(&self, ask: &str) {
+        let alive = lock(&self.alive);
+        let Some(mut all) = self.handed_over().filter(|_| alive.is_on) else {
+            return;
+        };
+        all.insert(ask.to_string());
+        let file = done_of(&self.package, self.id());
+        if self.store.write_own_file(&file, &written(&all)).is_err() {
+            self.log("it can't be written that its older readings are here");
         }
     }
 

@@ -69,6 +69,17 @@ impl Wrong {
         }
     }
 
+    /// Older readings came, and can't be written.
+    pub fn unkept(why: &str) -> Self {
+        Self {
+            say: "Older readings can't be saved now. Sidegrid tries again by itself.".into(),
+            code: "asked",
+            shows: None,
+            log: Some(format!("its older readings can't be saved: {why}")),
+            is_refused: false,
+        }
+    }
+
     /// Whether the server wasn't there, which costs little to find out again.
     pub fn is_away(&self) -> bool {
         !matches!(self.code, "script" | "shut-in")

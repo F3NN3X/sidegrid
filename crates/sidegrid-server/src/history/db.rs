@@ -1,5 +1,6 @@
 //! `state/history.db`: a row for every minute with the steps of all values in it, and one for every five minutes. All of them
 //! are in one row, because a row for each value would write as many pages as there are values.
+use super::earlier::Rows;
 use super::recent::{MINUTE, Ring, STEP, Step, Steps};
 use rusqlite::{Connection, Error, ErrorCode, OpenFlags, OptionalExtension};
 use rusqlite::{Transaction, TransactionBehavior, params};
@@ -55,7 +56,7 @@ impl From<Error> for Trouble {
 }
 
 /// The lowest, the mean and the highest.
-type Three = [f32; 3];
+pub type Three = [f32; 3];
 
 const EMPTY: Three = [f32::NAN; 3];
 const THREE: usize = 12;
@@ -156,6 +157,19 @@ fn join(db: &Connection, start: u64) -> Result<(), Error> {
             *own = old;
         }
     }
+    write_fives(db, start, fives)
+}
+
+fn is_over(start: u64, now: u64) -> bool {
+    start + FIVE <= now
+}
+
+fn join_all(db: &Connection, unjoined: &BTreeSet<u64>, now: u64) -> Result<(), Error> {
+    let mut over = unjoined.iter().filter(|start| is_over(**start, now));
+    over.try_for_each(|start| join(db, *start))
+}
+
+fn write_fives(db: &Connection, start: u64, fives: Fives) -> Result<(), Error> {
     let mut bytes = Vec::with_capacity(fives.len() * FIVE_SIZE);
     for (id, (count, step)) in fives {
         bytes.extend_from_slice(&id.to_le_bytes());
@@ -241,12 +255,74 @@ impl Db {
             write_tens(&all, start, tens)?;
             self.unjoined.insert(start / FIVE * FIVE);
         }
-        let over = |start: &u64| start + FIVE <= now;
-        for start in self.unjoined.iter().filter(|s| over(s)) {
-            join(&all, *start)?;
+        join_all(&all, &self.unjoined, now)?;
+        all.commit()?;
+        self.unjoined.retain(|start| !is_over(*start, now));
+        Ok(())
+    }
+
+    /// When the first reading was that is kept of each of these. Of one that has none nothing is said.
+    pub fn first(&self, names: &HashSet<&str>) -> Result<HashMap<String, u64>, Trouble> {
+        let of = self
+            .ids
+            .iter()
+            .filter(|(name, _)| names.contains(name.as_str()));
+        let of: HashMap<u16, &String> = of.map(|(name, id)| (*id, name)).collect();
+        let mut first = HashMap::<String, u64>::new();
+        for (table, size) in [("tens", TEN_SIZE), ("fives", FIVE_SIZE)] {
+            let mut left = of.clone();
+            let mut rows = self
+                .db
+                .prepare(&format!("SELECT start, steps FROM {table} ORDER BY start"))?;
+            let mut rows = rows.query([])?;
+            while !left.is_empty()
+                && let Some(row) = rows.next()?
+            {
+                let start = row.get::<_, i64>(0)? as u64;
+                for (id, _) in each(row.get_ref(1)?.as_blob().map_err(Error::from)?, size) {
+                    if let Some(name) = left.remove(&id) {
+                        let own = first.entry(name.clone()).or_insert(start);
+                        *own = start.min(*own);
+                    }
+                }
+            }
+        }
+        Ok(first)
+    }
+
+    /// Writes readings from elsewhere, all or none. What a row has of a value stays as it is.
+    pub fn hand_over(&mut self, rows: Rows, now: u64) -> Result<(), Trouble> {
+        let all = Self::begin(&mut self.db)?;
+        if self.ids.len() + rows.names.len() > usize::from(NAMES) {
+            free_numbers(&all, &mut self.ids)?;
+        }
+        let mut ids = Vec::with_capacity(rows.names.len());
+        for name in &rows.names {
+            ids.push(number_of(&all, &mut self.ids, name)?);
+        }
+        for (start, steps) in rows.tens {
+            let mut tens = NewTens::new();
+            for (name, at, three) in steps {
+                if let Some(id) = ids[name] {
+                    tens.entry(id).or_insert([(EMPTY, None); 6])[at] = (three, None);
+                }
+            }
+            write_tens(&all, start, tens)?;
+            self.unjoined.insert(start / FIVE * FIVE);
+        }
+        // First, as a row of five minutes that is there says that it has all of its own.
+        join_all(&all, &self.unjoined, now)?;
+        for (start, steps) in rows.fives {
+            let mut fives = read_fives(&row(&all, "fives", start)?);
+            for (name, count, three) in steps {
+                if let Some(id) = ids[name] {
+                    fives.entry(id).or_insert((count, three));
+                }
+            }
+            write_fives(&all, start, fives)?;
         }
         all.commit()?;
-        self.unjoined.retain(|start| !over(start));
+        self.unjoined.retain(|start| !is_over(*start, now));
         Ok(())
     }
 

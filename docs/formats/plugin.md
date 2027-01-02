@@ -133,7 +133,7 @@ Signs in with a name and a password, and goes on with what the server gives for 
 | `path` | text | Where the name and the password go, always by POST. | yes |
 | `form` | [Form](#form) | What is sent there, with fields in braces: { "username": "{user}", "password": "{password}" }. Only here and in body may a secret be sent. | no |
 | `body` | object | The same as JSON, in place of form. | no |
-| `cookie` | text | The name of the cookie that comes back. It goes along with every request. | no |
+| `cookie` | text or list of text | The name of the cookie that comes back, or a list of names when the server needs several. All of them have to come. They go along with every request. | no |
 | `at` | text | In place of cookie: where the session stands in the JSON that comes back, such as data.sid. It is sent as headers or query say. | no |
 | `headers` | object of text, by name | With at: headers that hold it, as {session}. | no |
 | `query` | object of text, by name | With at: words in the address that hold it, as {session}. | no |
@@ -279,6 +279,7 @@ What is asked together, and how often. plugin.js has a function with the same na
 | `get` | object of [Request](#request), by name | What to ask, by the name the answer gets. | no |
 | `then` | object of text, by name | What the function may ask afterwards, such as once for each server: nodes/{node}/status. | no |
 | `watches` | list of text | Names under values with one *, such as plays.*. The function gets in its second argument `watched`: for each of these names a list of what stands for its * in what open pages show now, as watched["plays.*"]. 50 at most in all. When there is a new one, the ask is done at once. Whoever installs the plugin is told of it. | no |
+| `earlier` | number (10 to 86400) | For older readings, so that graphs don't begin empty: for how many seconds each one holds, such as 300. The ask is then done once for each connection, and never again once it worked. Its function returns for each name a list of [time, number] in place of a value, such as { "cpu": [[1767225600000, 12], [1767225900000, 15]] }. Only for values with history, up to 30 days back, and only from before Sidegrid's own first reading. | no |
 
 ## Request
 

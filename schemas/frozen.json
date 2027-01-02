@@ -567,6 +567,11 @@
      },
      "minItems": 1,
      "maxItems": 8
+    },
+    "earlier": {
+     "type": "number",
+     "minimum": 10,
+     "maximum": 86400
     }
    },
    "required": [
@@ -668,8 +673,21 @@
          "type": "object"
         },
         "cookie": {
-         "type": "string",
-         "pattern": "^[A-Za-z0-9_.-]{1,100}$"
+         "anyOf": [
+          {
+           "type": "string",
+           "pattern": "^[A-Za-z0-9_.-]{1,100}$"
+          },
+          {
+           "type": "array",
+           "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,100}$"
+           },
+           "minItems": 1,
+           "maxItems": 8
+          }
+         ]
         },
         "at": {
          "type": "string",
