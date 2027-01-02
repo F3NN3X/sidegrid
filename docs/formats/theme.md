@@ -506,6 +506,7 @@ Ready-made choices for the elements a theme doesn't draw itself.
 | --- | --- | --- | --- |
 | `heading` | [HeadingStyle](#headingstyle) | The title line of a card. | no |
 | `gauge` | [GaugeStyle](#gaugestyle) | Every gauge. | no |
+| `rings` | [RingsStyle](#ringsstyle) | Rings inside each other, and every gauge that the theme has no drawing for. | no |
 | `bar` | [BarStyle](#barstyle) | Every bar. | no |
 | `trend` | [TrendStyle](#trendstyle) | Every graph over time, and the charts of lists. | no |
 | `lamp` | [LampStyle](#lampstyle) | Every lamp. | no |
@@ -529,6 +530,14 @@ Every gauge.
 | --- | --- | --- | --- |
 | `style` | `arc`, `ring` or `hex` | The form of a gauge that the theme has no drawing for: arc is open at the foot, ring is closed, hex has six sides. | no |
 | `vary` | list of text | Two to six of your drawings, dealt out gauge by gauge. One that all gauges have needs no word here: it is the file drawings/gauge.svg. | no |
+
+## RingsStyle
+
+Rings inside each other, and every gauge that the theme has no drawing for.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `thick` | number (0.3 to 2) | How thick a ring is against the usual: 0.5 is half as thick. Several inside each other get only as thick as leaves room in the middle. | no |
 
 ## BarStyle
 
@@ -554,6 +563,7 @@ Every graph over time, and the charts of lists.
 | `smooth` | `true` or `false` | With area or line the lines are curves. With those and steps a graph over time slides on between two readings. Gauges, bars and rings move evenly too. Where animation effects are off in Windows nothing moves, unless the display or the card chose it as well. | no |
 | `color` | [LineColor](#linecolor) | While nothing is wrong. Also for what is under the line, and for the first line of a chart. | no |
 | `pitch` | number (2 to 40) | With segments: from one piece to the next, in px. | no |
+| `glow` | `none`, `soft` or `strong` | Light round each line, in its own colour. none when left out. Columns, dots and segments have none. | no |
 
 ## LampStyle
 

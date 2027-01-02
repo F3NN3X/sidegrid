@@ -82,6 +82,7 @@ Until `needs` holds, the widget shows `idle` instead. `repeat` draws its `as` on
 - Mark everything the widget can do without with `drop`. The highest number goes first, only what makes room goes, and a part is shown whole or not at all. Without it parts shrink until they can't be read. Most widgets need no second layout.
 - When `drop` is not enough, `pick` chooses another arrangement from `layouts`, for cards below a `width` or `height`. With `"rail": "across"` or `"down"` it is only for a rail that lies or stands. Let it follow settings only, never a value that changes: the layout would jump.
 - Lists: `limit` them and say what happens to the rest with `overflow`; give a list or a graph `grow`.
+- In a long list that scrolls, give a picture `"waits": true` and a `size`, or a `ratio` with `across`. It is then loaded shortly before it is scrolled into view, and nothing jumps when it comes. The package then needs the version of Sidegrid that `check` names; for a script nobody can check that, so write it yourself.
 - Say what is missing: `needs`, `idle` and `hint`.
 - Say nothing about smooth graphs and gauges: the card, the display and the theme choose that.
 - With a cover or a banner behind it all, give its `backdrop` a `dim`: Sidegrid then covers as much of the picture as the text needs. Let `dim` and `blur` name settings, such as `set.blur`, and give those settings the same `group`.
@@ -1186,6 +1187,7 @@ It starts with the word `image`.
 - `whole` (`true` or `false`): With letters: all of the name instead of its first letters.
 - `tint` (ValueName): With letters: a colour from the data that they stand on, such as one made from the name.
 - `across` (`true` or `false`): As wide as its place, and as high as its ratio makes it, instead of as high as there is room. For covers in a list that scrolls.
+- `waits` (`true` or `false`): It is loaded only shortly before it can be seen, and not while its card is covered or the display is dark. For long lists that scroll. Its place is as large before as after.
 - `style` (`plain`, `cover`, `avatar`, `disc`, `record` or `artwork`): plain, in the theme's frame for covers or portraits, or round as a disc. record is a black record with the picture on its label, and an arm that lies on it while it turns. artwork shows all of a cover just as it is: without the theme's frame, with small corners, and without the theme's effects on its card.
 - `fit` (`contain` or `cover`): contain shows all of it, cover fills the space.
 - `ratio` (text): Width to height, such as 16/9.

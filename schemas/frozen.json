@@ -1455,6 +1455,11 @@
      "minimum": 0.3,
      "maximum": 2
     },
+    "ringThick": {
+     "type": "number",
+     "minimum": 0.3,
+     "maximum": 2
+    },
     "corners": {
      "anyOf": [
       {
@@ -1483,6 +1488,9 @@
      "maximum": 24
     },
     "glow": {
+     "$ref": "#/$defs/SoundGlow"
+    },
+    "graphGlow": {
      "$ref": "#/$defs/SoundGlow"
     },
     "numberGlow": {
@@ -2592,6 +2600,17 @@
      },
      "additionalProperties": false
     },
+    "rings": {
+     "type": "object",
+     "properties": {
+      "thick": {
+       "type": "number",
+       "minimum": 0.3,
+       "maximum": 2
+      }
+     },
+     "additionalProperties": false
+    },
     "bar": {
      "type": "object",
      "properties": {
@@ -2664,6 +2683,9 @@
        "type": "number",
        "minimum": 2,
        "maximum": 40
+      },
+      "glow": {
+       "$ref": "#/$defs/SoundGlow"
       }
      },
      "additionalProperties": false
@@ -3623,6 +3645,9 @@
      "$ref": "#/$defs/ValueName"
     },
     "across": {
+     "type": "boolean"
+    },
+    "waits": {
      "type": "boolean"
     },
     "style": {

@@ -1707,6 +1707,12 @@
           "maximum": 2,
           "description": "How thick bars are against the usual: 0.5 is half as thick."
         },
+        "ringThick": {
+          "type": "number",
+          "minimum": 0.3,
+          "maximum": 2,
+          "description": "How thick rings are against the usual: 0.5 is half as thick. Several inside each other get only as thick as leaves room in the middle. It does nothing to a gauge that the theme draws itself."
+        },
         "corners": {
           "anyOf": [
             {
@@ -1741,6 +1747,10 @@
         "glow": {
           "$ref": "#/$defs/SoundGlow",
           "description": "Light round the card, in its accent."
+        },
+        "graphGlow": {
+          "$ref": "#/$defs/SoundGlow",
+          "description": "Light round the lines of its graphs, each in its own colour. Columns, dots and segments have none."
         },
         "numberGlow": {
           "$ref": "#/$defs/SoundGlow",
@@ -3681,6 +3691,20 @@
           "title": "GaugeStyle",
           "description": "Every gauge."
         },
+        "rings": {
+          "type": "object",
+          "properties": {
+            "thick": {
+              "type": "number",
+              "description": "How thick a ring is against the usual: 0.5 is half as thick. Several inside each other get only as thick as leaves room in the middle.",
+              "minimum": 0.3,
+              "maximum": 2
+            }
+          },
+          "additionalProperties": false,
+          "title": "RingsStyle",
+          "description": "Rings inside each other, and every gauge that the theme has no drawing for."
+        },
         "bar": {
           "type": "object",
           "properties": {
@@ -3766,6 +3790,10 @@
               "description": "With segments: from one piece to the next, in px.",
               "minimum": 2,
               "maximum": 40
+            },
+            "glow": {
+              "$ref": "#/$defs/SoundGlow",
+              "description": "Light round each line, in its own colour. none when left out. Columns, dots and segments have none."
             }
           },
           "additionalProperties": false,
@@ -4946,6 +4974,10 @@
         "across": {
           "type": "boolean",
           "description": "As wide as its place, and as high as its ratio makes it, instead of as high as there is room. For covers in a list that scrolls."
+        },
+        "waits": {
+          "type": "boolean",
+          "description": "It is loaded only shortly before it can be seen, and not while its card is covered or the display is dark. For long lists that scroll. Its place is as large before as after."
         },
         "style": {
           "type": "string",

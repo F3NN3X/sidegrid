@@ -3,6 +3,16 @@
   min-width: 72px;
   min-height: 72px;
   container-type: size;
+  /* In a square of 100. Each ring is inside the one before, and a theme or a card can have them thicker, as long as the middle has room. */
+  --ring-usual: min(8, 18 / var(--rings));
+  --ring-gap: calc(var(--ring-usual) / 4);
+  --ring-wide: min(var(--ring-usual) * var(--ring, 1), 30 / var(--rings) - var(--ring-gap));
+  --ring-step: calc(var(--ring-wide) + var(--ring-gap));
+  --hole: calc(98 - 2 * var(--rings) * var(--ring-step));
+}
+.rings circle {
+  r: calc((49 - var(--ring-wide) / 2 - var(--i) * var(--ring-step)) * 1px);
+  stroke-width: calc(var(--ring-wide) * 1px);
 }
 .col > .rings {
   align-self: stretch;

@@ -5,9 +5,11 @@
 - A display no longer gets its own fonts again each time it loads, only when they changed.
 - A moving sky behind a card rests while another card fills the display.
 - Studio asks less while its window is minimised or covered.
+- The lines of graphs can glow, and rings can be thicker or thinner: for one card under Shape and style, or in a theme. Both are as before until you choose them.
 - Help says how new versions and betas work, and its pictures show Studio as it is now.
 - Graphs of a plugin no longer have to begin empty: a plugin can bring the older readings that its server kept, once for each connection. They never replace what Sidegrid measured itself. Plugin authors write `"earlier"` on an ask.
 - Plugins can sign in to servers that need several cookies. Plugin authors write a list of names in `"cookie"`. Packages with either of these have to say in `needs` which Sidegrid they need.
+- For makers of packages: a picture in a long list can wait to load until shortly before it is scrolled into view (`waits`). A theme can set `glow` for graphs and `thick` for rings. The check now says when a package with these, or with `smooth`, has to name the version it needs, because an older Sidegrid refused it without a good reason.
 
 ## 2027.101.6, 1 January 2027
 

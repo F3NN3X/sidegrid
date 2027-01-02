@@ -59,7 +59,7 @@ export function GaugeElement({ spec, scope }: { spec: Gauge; scope: Scope }) {
     const [read, readState] = [scope.value(spec.gauge, spec), scope.states(spec.state)];
     return (look: Look) => {
       const [now, given, outfit] = [read(look), readState(look), scope.worn(look)];
-      const drawing = outfit?.kit.gauge(() => numberOf(node));
+      const drawing = outfit?.kit.gauge(() => numberOf(node), scope.look(look)?.ringThick);
       if (drawn.wear(drawing)) putTexts(node, drawing, outfit);
       const isKnown = now.state !== "missing";
       pace(node, isKnown ? now.share : 0, { long: Math.PI, isSmooth: () => goesSmoothly(scope, look, node) });

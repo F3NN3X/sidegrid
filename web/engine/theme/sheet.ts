@@ -429,11 +429,16 @@ function* onChosen({ whole: { styles }, palette }: Sheet): Generator<Rule> {
   }
 }
 
-/** How graphs and bars are drawn, on the stage or on a card that chose it. */
-function* drawnRules({ elements: { trend, bar } }: Whole, host?: string): Generator<Rule> {
+/** The light round the line of a graph: how much wider than the line each part of it is, in px, and how strong the innermost. */
+const LIGHT = { soft: [4, 0.14], strong: [5, 0.24] } as const;
+
+/** How graphs, rings and bars are drawn, on the stage or on a card that chose it. */
+function* drawnRules({ elements: { trend, rings, bar } }: Whole, host?: string): Generator<Rule> {
   const on = (node: string) => (host ? `${partIs("card")}${host} ${node}` : node);
   const thick = within(bar?.thick, 0.3, 2);
   if (thick) yield { order: BASE, selector: on(".bar"), rules: { "--thick": String(thick) } };
+  const ring = within(rings?.thick, 0.3, 2);
+  if (ring) yield { order: BASE, selector: on(":is(.rings, .gauge)"), rules: { "--ring": String(ring) } };
   const fill = trend?.style === "line" ? 0 : (within(trend?.fill ?? 14, 0, 100) ?? 14);
   const wide = within(trend?.width, 0.5, 8) ?? 2;
   // What the theme says of its own style isn't there on a card with another one.
@@ -441,6 +446,11 @@ function* drawnRules({ elements: { trend, bar } }: Whole, host?: string): Genera
   const line = on(host ? ".trend:not(.chart) .line" : ".trend .line");
   yield { order: BASE, selector: line, rules: { "stroke-width": String(wide) } };
   if (host) yield { order: BASE, selector: line, rules: { "stroke-dasharray": "none", "stroke-linecap": "butt" } };
+  const light = own<readonly [number, number]>(LIGHT, trend?.glow ?? "none");
+  if (light) {
+    const rules = { "--line": String(wide), "--reach": String(light[0]), "--strong": String(light[1]) };
+    yield { order: BASE, selector: on(".trend .light"), rules };
+  }
   yield { order: BASE, selector: on(".trend .area"), rules: { opacity: String(fill / 100) } };
   // One column in 48, with a little room between them.
   const column = `calc(100cqw / 48 * ${trend?.style === "dots" ? 0.45 : 0.72})`;
@@ -499,7 +509,7 @@ function* elementRules({ whole, palette, families }: Sheet): Generator<Rule> {
   if (color) yield { order: BASE, selector: calm, rules: { "--shape-level": color } };
   if (isGradient(trend?.color)) {
     const drawn = "var(--inked, var(--shape-level))";
-    yield { order: BASE, selector: `${calm} > :is(.line, .lead)`, rules: { stroke: drawn } };
+    yield { order: BASE, selector: `${calm} > :is(.line, .light, .lead)`, rules: { stroke: drawn } };
     yield { order: BASE, selector: `${calm} > .area`, rules: { fill: drawn } };
   }
   for (const [part, isThere] of [
@@ -543,6 +553,7 @@ const TAKES_ROOM = new Set([
   "display",
   "--scale",
   "--thick",
+  "--ring",
 ]);
 
 function made(sheet: Sheet): { sheet: CSSStyleSheet; shape: string } {

@@ -197,6 +197,32 @@ export const goesSmoothly = (scope: Scope, look: Look, node: Element): boolean =
   isSmooth(scope, look, node) &&
   (!isCalm() || (scope.look(look)?.smooth ?? above(node, ".stage")?.matches("[data-smooth]") === true));
 
+/** The light round a line is the same line again, wider and weaker each time, so it costs no filter and has the colour of the line. */
+const LIGHTS = [3, 2, 1];
+/** Lays light round a line in its drawing, or takes it away. `line`: where it goes now. */
+export function shine(lines: Element, line: Element, isLit: boolean) {
+  const lights = [...lines.querySelectorAll<SVGPathElement>(":scope > .light")];
+  if (!isLit) {
+    for (const light of lights) light.remove();
+    return;
+  }
+  const d = line.getAttribute("d") ?? "";
+  const all = lights.length
+    ? lights
+    : LIGHTS.map((far) => {
+        const light = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        light.setAttribute("class", "light");
+        light.style.setProperty("--far", String(far));
+        line.before(light);
+        return light;
+      });
+  for (const light of all) mark(light, "d", d);
+}
+
+/** Whether the lines have light round them: as the card says, or else the theme. */
+export const isLit = (scope: Scope, look: Look): boolean =>
+  (scope.look(look)?.graphGlow ?? scope.worn(look)?.whole.elements.trend?.glow ?? "none") !== "none";
+
 /** Where the line is now. */
 const leadOf = ({ points, to }: Drawn, { x, y }: Placing) => {
   const last = points.at(-1)?.[1];
@@ -269,6 +295,7 @@ export function TrendElement({ spec, scope }: { spec: Trend; scope: Scope }) {
       const isMirrored = all.length > 1 && mirrors(look);
       const isSmoothed = SMOOTH.has(style) && isSmooth(scope, look, node);
       const isStepped = style === "steps";
+      const glows = isLit(scope, look);
       const time = all[0].to - all[0].from;
       const isSliding =
         isSmoothed && goesSmoothly(scope, look, node) && !all.some(({ isList }) => isList) && slides(plot, time);
@@ -282,7 +309,7 @@ export function TrendElement({ spec, scope }: { spec: Trend; scope: Scope }) {
       rescale.to(ends, isSliding, plot, [...grounds, ...levels.map((one): [Element, Ground] => [one, ground])]);
       const leads = all.flatMap((one, i) => {
         const at = placed(i);
-        const [below, line] = drawings[i].children;
+        const [below, line] = [drawings[i].firstElementChild, drawings[i].lastElementChild] as [Element, Element];
         const group = marks[i].children[0];
         const end = group.children[0];
         const isColumned = COLUMNED.has(style);
@@ -294,6 +321,7 @@ export function TrendElement({ spec, scope }: { spec: Trend; scope: Scope }) {
           const [over, under, last] = isStepped ? stairs(one, at, until) : curves(one, at, until);
           mark(line, "d", over);
           mark(below, "d", under);
+          shine(drawings[i], line, glows);
           // One that stands still ends at its last reading, and a step is at two heights there.
           const ends = isSliding
             ? heights(
@@ -309,6 +337,7 @@ export function TrendElement({ spec, scope }: { spec: Trend; scope: Scope }) {
         const [over, under] = isColumned ? [columns(one, at), ""] : lines(one, at, style === "steps");
         mark(line, "d", style === "hand" ? byHand(one, at) : over);
         mark(below, "d", under);
+        shine(drawings[i], line, glows && !isColumned);
         mark(end, "d", hasLead ? leadOf(one, at) : undefined);
         return [];
       });

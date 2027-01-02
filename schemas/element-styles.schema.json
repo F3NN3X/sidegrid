@@ -51,6 +51,20 @@
       "title": "GaugeStyle",
       "description": "Every gauge."
     },
+    "rings": {
+      "type": "object",
+      "properties": {
+        "thick": {
+          "type": "number",
+          "description": "How thick a ring is against the usual: 0.5 is half as thick. Several inside each other get only as thick as leaves room in the middle.",
+          "minimum": 0.3,
+          "maximum": 2
+        }
+      },
+      "additionalProperties": false,
+      "title": "RingsStyle",
+      "description": "Rings inside each other, and every gauge that the theme has no drawing for."
+    },
     "bar": {
       "type": "object",
       "properties": {
@@ -136,6 +150,10 @@
           "description": "With segments: from one piece to the next, in px.",
           "minimum": 2,
           "maximum": 40
+        },
+        "glow": {
+          "$ref": "sound-glow.schema.json",
+          "description": "Light round each line, in its own colour. none when left out. Columns, dots and segments have none."
         }
       },
       "additionalProperties": false,
