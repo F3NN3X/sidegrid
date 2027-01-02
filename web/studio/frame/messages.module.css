@@ -1,15 +1,15 @@
 .message {
   position: fixed;
   z-index: 30;
-  bottom: 28px;
+  bottom: var(--s24);
   left: 50%;
   max-width: calc(100% - 32px);
-  padding: 9px 18px;
+  padding: var(--s8) var(--s16);
   translate: -50% 0;
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: var(--r3);
   background: var(--pop);
-  box-shadow: var(--lift);
+  box-shadow: var(--float);
   font-weight: 500;
   pointer-events: none;
 }
@@ -19,6 +19,13 @@
   opacity: 0;
 }
 
+/* In the middle of what is free of a canvas, over its bars (draw/free.ts). */
 :global(:root[data-canvas]) .message {
-  bottom: 76px;
+  right: var(--canvas-right, var(--s16));
+  bottom: var(--canvas-low, 76px);
+  left: calc(var(--canvas-left, var(--s16)) + var(--picker-room, 0px));
+  width: fit-content;
+  max-width: none;
+  margin: 0 auto;
+  translate: none;
 }

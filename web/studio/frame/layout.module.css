@@ -2,8 +2,10 @@
   position: absolute;
   inset: 0;
   display: flex;
-  gap: var(--rim);
+  gap: var(--pane-gap);
   padding: var(--rim) var(--rim) var(--rim) calc(var(--rim) + var(--dock));
+  /* What is left of a side that is folded away: a button as large as a tool at the edge of a canvas. */
+  --folded: 40px;
 }
 
 .list,
@@ -13,13 +15,18 @@
   min-width: 0;
 }
 
+/* The button that folds it away stands in its head. */
+.details {
+  --fold: 40px;
+}
+
 /* In a small window the sides give way, so the middle can still be used. */
 .middle {
   flex: 1 1 0;
   min-width: min(300px, 40%);
   /* What is scrolled goes on to the edge of the window, not to where the cards end. */
   margin: calc(-1 * var(--rim)) 0;
-  padding: 24px 24px 48px;
+  padding: var(--s24) var(--s24) var(--s48);
   overflow: auto;
   container-type: inline-size;
 }
@@ -28,9 +35,9 @@
   height: 100%;
   overflow: auto;
   border: 1px solid var(--hair);
-  border-radius: 14px;
+  border-radius: var(--r3);
   background: var(--tray);
-  box-shadow: var(--lift);
+  box-shadow: var(--float);
 }
 
 /* They have the focus when nothing in them has. */
@@ -39,29 +46,95 @@
   outline-offset: -2px;
 }
 
-.canvas > .middle {
-  position: relative;
-  margin: calc(-1 * var(--rim)) 0 calc(-1 * var(--rim)) calc(-1 * (var(--rim) + var(--dock)));
-  padding: 0;
-  overflow: hidden;
-}
-
-/* Beside a list it begins where that ends. */
-.canvas > .list + .middle {
-  margin-left: calc(-1 * var(--rim));
-}
-
-.canvas > .middle:last-child {
-  margin-right: calc(-1 * var(--rim));
-}
-
 .list > .card {
   display: flex;
   flex-direction: column;
   gap: var(--s4);
-  padding: var(--s12) var(--s8);
-  border-radius: 0 14px 14px 0;
+  padding: 0 var(--s8) var(--s12);
+  border-radius: 0 var(--r3) var(--r3) 0;
   box-shadow: none;
+}
+
+/* What the list is of, beside the button that folds it away. It stays while the list is scrolled. */
+.name {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: grid;
+  flex: none;
+  align-items: center;
+  min-height: 52px;
+  margin: 0 calc(-1 * var(--s8));
+  padding: var(--s8) calc(var(--s8) + var(--target)) var(--s8) var(--s8);
+  background: var(--tray);
+}
+
+.name > span {
+  padding-left: var(--s8);
+  overflow: hidden;
+  font: var(--type-label);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Beside the dock, which is no longer joined to it. */
+.list[data-folded] {
+  flex: none;
+  width: var(--folded);
+  margin-left: var(--pane-gap);
+}
+
+.details[data-folded] {
+  flex: none;
+  width: var(--folded);
+}
+
+/*
+ * A canvas lies behind the dock too, and goes on to the sides. `--in-left` and `--in-right` are how far its bars stay from its edges, which
+ * is where the sides end.
+ */
+.canvas > .middle {
+  position: relative;
+  margin: calc(-1 * var(--rim)) calc(-1 * var(--pane-gap)) calc(-1 * var(--rim)) calc(-1 * (var(--rim) + var(--dock)));
+  padding: 0;
+  overflow: hidden;
+  --in-left: calc(var(--rim) + var(--dock) + var(--pane-gap));
+  --in-right: var(--pane-gap);
+}
+
+/* Beside a list it begins where that ends. */
+.canvas > .list + .middle {
+  margin-left: calc(-1 * var(--pane-gap));
+  --in-left: var(--pane-gap);
+}
+
+.canvas > .middle:last-child {
+  margin-right: calc(-1 * var(--rim));
+  --in-right: var(--rim);
+}
+
+/* A side that is folded away takes nothing of a canvas: its button lies in the corner, as high as the bar at the top. */
+.canvas > :is(.list, .details)[data-folded] {
+  width: 0;
+  margin: 0;
+}
+
+.canvas[data-alone] > .middle {
+  margin-right: calc(-1 * (var(--rim) + var(--pane-gap)));
+  --in-right: var(--rim);
+  --corner-right: calc(var(--folded) + var(--pane-gap));
+}
+
+/* As far from the dock as the bars. */
+.canvas > .list[data-folded] {
+  left: var(--pane-gap);
+}
+
+.canvas > .list[data-folded] + .middle {
+  margin-left: calc(-1 * (var(--rim) + var(--dock) + var(--pane-gap)));
+  --in-left: calc(var(--rim) + var(--dock) + var(--pane-gap));
+  --corner-left: calc(var(--folded) + var(--pane-gap));
 }
 
 /* The card about an update lies in the corner: what is under it can be scrolled up from there. */

@@ -85,6 +85,8 @@ function Opened({ id, page: asked, isLayer, around, screens }: Props) {
   const drawn = useDrawn(screen, USUAL);
   useLongPress();
   const looked = useLooked();
+  /** What lies over the canvas at the top: the screen has its room under it. */
+  const [above, setAbove] = useState<HTMLElement | null>(null);
   const [cards, setCards] = useState<readonly string[]>([]);
   const [part, setPart] = useState<string>();
   /** The page that was shown last: it stays when the address names none, wherever it is moved to. */
@@ -114,6 +116,8 @@ function Opened({ id, page: asked, isLayer, around, screens }: Props) {
   const show = useCallback((next: string) => go("edit", id, next, ...(isLayer ? [PINNED] : [])), [id, isLayer]);
   /** What the keys go on with once it is on the canvas. */
   const next = useRef<string>(undefined);
+  /** Its cards are there to be found once the canvas has been measured. */
+  const [isDrawn, setDrawn] = useState(false);
   const toLayer = useCallback(
     (isLayer: boolean, ids: readonly string[] = []) => {
       setCards(ids);
@@ -189,12 +193,12 @@ function Opened({ id, page: asked, isLayer, around, screens }: Props) {
   ]);
 
   useEffect(() => {
-    if (!edit?.cards.some((one) => one.id === next.current)) return;
+    if (!isDrawn || !edit?.cards.some((one) => one.id === next.current)) return;
     if (next.current) focusCard(next.current);
     next.current = undefined;
-  }, [edit]);
+  }, [edit, isDrawn]);
 
-  useComing(id, edit);
+  useComing(id, edit, isDrawn);
 
   if (!edit) return <NotThere is={is} why={why} />;
   const onGo = (to: string, on?: string) => {
@@ -219,8 +223,8 @@ function Opened({ id, page: asked, isLayer, around, screens }: Props) {
             : `${edit.picked.length > 0 ? "several" : isLayer ? "pinned" : "page"} ${edit.page.id}`
         }
       >
-        <Desk edit={edit} looked={looked} />
-        <Pages edit={edit} />
+        <Desk edit={edit} looked={looked} above={above} onDrawn={setDrawn} />
+        <Pages edit={edit} onHead={setAbove} />
       </Layout>
       {looked.isPreview && (
         <Preview

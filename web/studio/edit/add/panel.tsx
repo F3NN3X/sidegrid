@@ -35,7 +35,7 @@ import { show, shownOf } from "../place/shown.ts";
 import { onNewPage } from "../several/changes.ts";
 import { canBeOn, intoCard, ofValue, putInto, type Thing } from "./adding.ts";
 import styles from "./panel.module.css";
-import { focusSearch, type Picker, thePicker } from "./picker.ts";
+import { CANVAS, focusSearch, type Picker, thePicker } from "./picker.ts";
 import { takesAny } from "./takes.ts";
 
 type Tab = "widgets" | "values";
@@ -54,17 +54,22 @@ interface Props {
   edit: Editing;
   desk: DeskApi;
   picker: Picker;
-  /** It is pinned, and the screen has made room for it. Otherwise it goes when something beside it is pressed. */
+  /** It is pinned, and the screen has made room for it. Otherwise it goes when the canvas is pressed. */
   isBeside: boolean;
   /** The screen lies beside it for as long as it is open. */
   hasMoved: boolean;
-  /** Something beside it is about to be pressed, and that closes it. */
+  /** Where it begins when it lies over the screen: under the pages, and what is told of them, so one can go to another with it open. */
+  top?: number;
+  /** The canvas is about to be pressed, and that closes it. */
   onLeave: () => void;
   /** A card came that somebody wants to see. */
   onAdded: (card: string) => void;
 }
 
-/** Closes it with Escape or a press beside it. When it is beside the screen, only Escape in it does. `isBusy`: that is about the drag now. */
+/**
+ * Closes it with Escape or a press on the canvas, and with nothing else: what is added next can be for a page that the user goes to first.
+ * When it is beside the screen, only Escape in it does. `isBusy`: that is about the drag now.
+ */
 function useLeave(
   { close }: Picker,
   onLeave: () => void,
@@ -74,14 +79,14 @@ function useLeave(
     if (isBusy) return;
     const isIn = (event: Event) => thePicker()?.contains(event.target as Node) === true;
     const pressed = (event: Event) => {
-      if (isBeside || isIn(event) || (event.target as Element).closest?.("[data-adds]")) return;
+      if (isBeside || !(event.target as Element).closest?.(`[${CANVAS}]`)) return;
       onLeave();
       close();
     };
     // Before anybody else on the canvas: Escape closes the top thing only.
     const typed = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || (isBeside && !isIn(event))) return;
-      if (document.querySelector('dialog[open], [popover="auto"]:popover-open')) return;
+      if (document.querySelector('dialog[open], [popover="auto"]:popover-open, [data-all-pages]')) return;
       event.preventDefault();
       event.stopPropagation();
       close();
@@ -96,7 +101,7 @@ function useLeave(
 }
 
 /** Widgets and values, to be put on the page: a press puts one where there is room, and it can be dragged to where it should be. */
-export function PickerPanel({ edit, desk, picker, isBeside, hasMoved, onLeave, onAdded }: Props) {
+export function PickerPanel({ edit, desk, picker, isBeside, hasMoved, top, onLeave, onAdded }: Props) {
   const now = useRef({ edit, desk });
   now.current = { edit, desk };
   const { side, isPinned, close, pin } = picker;
@@ -275,7 +280,7 @@ export function PickerPanel({ edit, desk, picker, isBeside, hasMoved, onLeave, o
         data-side
         aria-label={isLayer ? "Pin to every page" : "Add to the page"}
         className={isAway ? `${styles.panel} ${styles.away}` : styles.panel}
-        style={{ width: side.width }}
+        style={{ width: side.width, top }}
       >
         <div className={styles.box}>
           <header>
@@ -360,6 +365,7 @@ export function PickerPanel({ edit, desk, picker, isBeside, hasMoved, onLeave, o
           side={{ ...side, open: true, setOpen: (isOpen) => !isOpen && close() }}
           at="left"
           label="Width of the picker"
+          hasClose
         />
       </section>
       {carried !== undefined && (
@@ -379,7 +385,7 @@ export function AddButton({ picker: { isOpen, open, close } }: { picker: Picker 
   return (
     <Button
       data-adds
-      kind="bare"
+      kind="main"
       icon="plus"
       tip={`Add widgets and values (${keysOf("add")})`}
       aria-expanded={isOpen}

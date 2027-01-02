@@ -152,7 +152,7 @@ export const states = [
       );
       await askToDelete(p);
       await p.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
-      await p.getByRole("button", { name: /^Undo/ }).waitFor();
+      await p.getByRole("button", { name: /^Undo delete/ }).waitFor();
     },
   },
   { name: "trying", at: at("desk"), until: drawn, act: pick(/^Anime/i) },

@@ -1,7 +1,7 @@
 /* The sizes, and beside them the file. */
 .both {
   position: absolute;
-  inset: 0;
+  inset: 0 var(--in-right) 0 var(--in-left);
   display: flex;
 }
 
@@ -17,12 +17,12 @@
   flex: 3 1 0;
   flex-direction: column;
   min-width: 0;
-  margin: var(--rim) var(--rim) var(--rim) 0;
+  margin: var(--rim) 0;
   overflow: hidden;
   border: 1px solid var(--hair);
-  border-radius: 14px;
+  border-radius: var(--r3);
   background: var(--tray);
-  box-shadow: var(--lift);
+  box-shadow: var(--float);
 }
 
 .head {
@@ -30,8 +30,8 @@
   flex: none;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
+  gap: var(--s8);
+  padding: var(--s8) var(--s12);
 }
 
 .head > small {
@@ -43,9 +43,9 @@
 .notes {
   display: grid;
   flex: none;
-  gap: 8px;
+  gap: var(--s8);
   max-height: 45%;
-  padding: 0 12px 10px;
+  padding: 0 var(--s12) var(--s8);
   overflow: auto;
 }
 
@@ -91,7 +91,7 @@
 
 .numbers span {
   display: block;
-  padding-right: 10px;
+  padding-right: var(--s8);
 }
 
 .numbers span[data-wrong] {
@@ -103,7 +103,7 @@
 .text > textarea {
   flex: 1;
   min-width: 0;
-  padding: 8px 12px;
+  padding: var(--s8) var(--s12);
   border: 0;
   outline: none;
   background: none;
@@ -120,18 +120,18 @@
   flex: none;
   max-height: 30%;
   margin: 0;
-  padding: 6px;
+  padding: var(--s8);
   overflow: auto;
   list-style: none;
 }
 
 .wrong button {
   display: flex;
-  gap: 10px;
+  gap: var(--s8);
   width: 100%;
-  padding: 4px 8px;
+  padding: var(--s4) var(--s8);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r2);
   background: none;
   cursor: default;
   text-align: left;
@@ -159,15 +159,15 @@
 .may {
   flex: none;
   max-height: 30%;
-  padding: 10px 14px;
+  padding: var(--s8) var(--s16);
   overflow: auto;
 }
 
 .may ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 14px;
-  margin: 4px 0;
+  gap: var(--s4) var(--s16);
+  margin: var(--s4) 0;
   padding: 0;
   list-style: none;
 }

@@ -3,7 +3,7 @@
   position: absolute;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--r1);
   background: none;
   cursor: default;
   touch-action: none;
@@ -11,21 +11,21 @@
 
 .card:hover {
   box-shadow:
-    0 0 0 1px rgb(0 0 0 / 0.6),
-    0 0 0 2px rgb(255 255 255 / 0.65);
+    0 0 0 1px var(--keyline-dark),
+    0 0 0 2px var(--keyline-light);
 }
 
 .card.wrong {
   box-shadow:
     0 0 0 2px var(--bad),
-    0 0 0 3px rgb(0 0 0 / 0.55);
+    0 0 0 3px var(--keyline-dark);
 }
 
 .card.framed,
 .card[aria-pressed="true"] {
   box-shadow:
     0 0 0 2px var(--pick),
-    0 0 0 3px rgb(0 0 0 / 0.55);
+    0 0 0 3px var(--keyline-dark);
 }
 
 .card:focus-visible {
@@ -33,17 +33,17 @@
   outline: 2px solid transparent;
   box-shadow:
     0 0 0 2px var(--pick),
-    0 0 0 4px rgb(0 0 0 / 0.7),
+    0 0 0 4px var(--keyline-dark),
     0 0 0 5px #ffffff;
 }
 
 /* One key of a rail, which itself is pressed and pulled as a whole. */
 .spot {
   position: absolute;
-  border-radius: 4px;
+  border-radius: var(--r1);
   box-shadow:
-    0 0 0 1px rgb(255 255 255 / 0.65),
-    0 0 0 2px rgb(0 0 0 / 0.55);
+    0 0 0 1px var(--keyline-light),
+    0 0 0 2px var(--keyline-dark);
   pointer-events: none;
 }
 
@@ -51,7 +51,7 @@
   outline: 2px solid transparent;
   box-shadow:
     0 0 0 2px var(--pick),
-    0 0 0 3px rgb(0 0 0 / 0.55);
+    0 0 0 3px var(--keyline-dark);
 }
 
 /* It lies on the page and not on the studio. */
@@ -61,9 +61,9 @@
   left: 50%;
   width: max-content;
   max-width: 90%;
-  padding: 8px 14px;
+  padding: var(--s8) var(--s16);
   translate: -50% -50%;
-  border-radius: 9px;
+  border-radius: var(--r2);
   background: rgb(0 0 0 / 0.75);
   color: #ffffff;
   pointer-events: none;

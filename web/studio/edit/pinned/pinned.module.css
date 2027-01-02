@@ -14,7 +14,7 @@
 
 .items {
   display: grid;
-  gap: 6px;
+  gap: var(--s8);
 }
 
 .items > button {
@@ -33,7 +33,7 @@
   display: grid;
   flex: none;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  gap: var(--s8);
 }
 
 .ready > button {

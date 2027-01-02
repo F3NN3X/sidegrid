@@ -1,11 +1,11 @@
-// Whether the picker is open, and where: over the canvas until something else is pressed, or beside the screen until it is closed.
+// Whether the picker is open, and where: over the canvas until that is pressed, or beside the screen until it is closed.
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Around } from "../../draw/around.ts";
 import { type Side, useSide } from "../../frame/edge.tsx";
 import { keep, kept } from "../../frame/kept.ts";
 import { widgetsOf } from "../../pick/widget/kinds.ts";
 
-const WIDTH = { name: "picker", usual: 340, least: 280, most: 620 };
+const WIDTH = { name: "picker", usual: [340], least: 280, most: 620 } as const;
 const KEPT = "picker";
 /** It is pinned: and was open when Edit was left, or not. */
 const [OPEN, SHUT] = ["open", "shut"];
@@ -20,6 +20,8 @@ export interface Picker {
   pin: (isPinned: boolean) => void;
 }
 
+/** What it lies over. */
+export const CANVAS = "data-canvas-ground";
 /** The part of the page that is the picker. */
 export const thePicker = () => document.querySelector<HTMLElement>("[data-picker]");
 export const focusSearch = () => thePicker()?.querySelector<HTMLInputElement>("input[type=search]")?.focus();

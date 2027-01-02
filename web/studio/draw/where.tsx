@@ -6,7 +6,7 @@ import styles from "./line.module.css";
 interface Props {
   title: string;
   /** A few words under it. */
-  about: string;
+  about?: string;
   /** The other screens and pages. */
   items: MenuItem[];
   /** Whether it has the focus when it comes. It is asked once. */
@@ -41,7 +41,7 @@ export function At({ title, about, items, takesFocus }: Props) {
           }}
         >
           <b>{title}</b>
-          <small>{about}</small>
+          {about && <small>{about}</small>}
         </button>
       </h1>
       {by && <Menu label="Screens and pages" by={by} items={items} onClose={() => setBy(undefined)} />}

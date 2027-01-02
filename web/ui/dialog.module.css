@@ -8,6 +8,8 @@
   background: var(--pop);
   box-shadow: var(--modal);
   color: var(--text);
+  /* It lies over all, wherever it is written: in a bar that lets the pointer through, it would inherit that. */
+  pointer-events: auto;
   transition: opacity var(--fast);
   /* How far what is in it keeps off its sides. What goes on to them takes it away again. */
   --inset: var(--s24);

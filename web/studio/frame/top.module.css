@@ -1,10 +1,10 @@
 .top {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--s8);
   min-width: 0;
   height: var(--top);
-  padding: 0 14px;
+  padding: 0 var(--rim);
   border-bottom: 1px solid var(--hair);
   background: var(--bar);
   /* In the app it is what the window is moved by, with all that Windows does there. A browser has no use for it. */
@@ -23,17 +23,17 @@
 
 .mark {
   flex: none;
-  width: 22px;
-  height: 22px;
-  margin-right: 6px;
-  border-radius: 6px;
+  width: 24px;
+  height: 24px;
+  margin-right: var(--s8);
+  border-radius: var(--r2);
 }
 
 .own {
   display: flex;
   flex: 1;
   align-items: center;
-  gap: 8px;
+  gap: var(--s8);
   min-width: 0;
 }
 
@@ -48,7 +48,6 @@
 
 .own > h1 {
   overflow: hidden;
-  font-size: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -56,7 +55,7 @@
 /* It takes the room there is, so what comes after it is at the end. */
 .about {
   flex: 1 1 0;
-  margin-left: 4px;
+  margin-left: var(--s4);
   overflow: hidden;
   color: var(--dim);
   text-overflow: ellipsis;

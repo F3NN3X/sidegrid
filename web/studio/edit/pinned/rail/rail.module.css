@@ -10,15 +10,14 @@
 
 /* The pages, inside of what they have in common. */
 .keys {
-  padding: 0 6px 6px 18px;
+  padding: 0 var(--s8) var(--s8) var(--s16);
 }
 
 .keys .eye {
   width: 26px;
-  min-height: 28px;
+  min-height: var(--target);
   border-color: transparent;
   background: none;
-  --icon: 14px;
 }
 
 .keys .eye[aria-pressed="false"] {

@@ -1,12 +1,12 @@
 .uses {
   display: grid;
-  gap: 8px;
+  gap: var(--s8);
 }
 
 .uses > li {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--s8);
   min-width: 0;
 }
 

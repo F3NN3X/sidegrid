@@ -9,8 +9,8 @@ import { addCard } from "../place/changes.ts";
 import { focusCard } from "../place/drag.ts";
 import { onNewPage } from "../several/changes.ts";
 
-/** Puts the widget on the page that another section opened Edit for. Somebody can have changed the page since it was said that it has room. */
-export function useComing(id: string, edit: Editing | undefined) {
+/** Puts the widget on the page that another section opened Edit for. Somebody can have changed the page since it was said that it has room. `isDrawn`: the cards are there. */
+export function useComing(id: string, edit: Editing | undefined, isDrawn: boolean) {
   const [coming, setComing] = useState(() => brought(id));
   /** The new card, until the keys go on with it. */
   const made = useRef<string>(undefined);
@@ -37,8 +37,8 @@ export function useComing(id: string, edit: Editing | undefined) {
   const chosen = edit?.chosen?.id;
   // It is drawn now: a new page isn't shown at once.
   useEffect(() => {
-    if (chosen === undefined || chosen !== made.current) return;
+    if (!isDrawn || chosen === undefined || chosen !== made.current) return;
     made.current = undefined;
     focusCard(chosen);
-  }, [chosen]);
+  }, [chosen, isDrawn]);
 }

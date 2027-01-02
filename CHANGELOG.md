@@ -5,6 +5,10 @@
 - Screens has a line for each display: its name, the size of its monitor, whether it is connected, and its screen, which you can change right there. What a rule, a remote or a button shows on it at the moment stands under its name. **Add a display** is now beside **Displays**, and your screens have larger pictures.
 - What a remote may do is said before you pair it, and can be read under **Remotes** at any time. In the pairing form the kind of device now comes before the code.
 - All values has one list for choosing a source, with the number of values of each, which you can search. The row of buttons for it was mostly out of sight. Sources has one list for their states, and beside the details they stand under one another.
+- Edit and Theme show your screen larger, above all in a small window, and no bar lies over it any more. The size of the screen and its cells stand above it instead of in the top line, and the zoom buttons are at the lower right.
+- The button that folds a side away is always there, at the top of that side. A side that is folded away leaves a button to bring it back.
+- A new page can be made while the list of widgets is open in Edit. The press was lost when the page contents had been open before, and in a small window the list lay over the pages.
+- The list of widgets stays open when you go to another page or make one, with what you searched for, and what you add then goes on that page. A press on the canvas still closes it, unless it is docked beside the screen.
 
 ## 2027.102.1-beta, 2 January 2027
 

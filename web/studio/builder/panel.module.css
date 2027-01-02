@@ -8,7 +8,7 @@
 
 .others {
   display: grid;
-  gap: 8px;
+  gap: var(--s8);
   margin: 0;
 }
 
@@ -28,10 +28,10 @@
   flex: none;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
-  padding: 8px 10px 8px 14px;
+  gap: var(--s8) var(--s16);
+  padding: var(--s8) var(--s8) var(--s8) var(--s16);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r3);
   background: var(--pop);
 }
 
@@ -45,19 +45,19 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 8px;
+  gap: var(--s8);
   color: var(--dim);
 }
 
 .arrangements {
   display: grid;
-  gap: 8px;
+  gap: var(--s8);
 }
 
 .arrangements > li {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s8);
 }
 
 .arrangements > li > span {
@@ -81,5 +81,17 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--s8);
+}
+
+.does {
+  display: flex;
+  gap: var(--s8);
+}
+
+/* In a small window the words of the first two need the room, so that all four stay in one line. */
+@media (max-width: 1040px) {
+  .does svg:not(:only-child) {
+    display: none;
+  }
 }

@@ -1,7 +1,7 @@
 .number {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--s8);
   color: var(--dim);
 }
 
@@ -12,7 +12,7 @@
 
 .picture {
   display: grid;
-  gap: 8px;
+  gap: var(--s8);
   width: 100%;
   min-width: 0;
 }
@@ -20,7 +20,7 @@
 .picture > p {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--s8);
 }
 
 .picture > p > span {

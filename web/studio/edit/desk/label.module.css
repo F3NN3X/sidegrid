@@ -3,11 +3,11 @@
   z-index: 2;
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--s4);
   width: max-content;
-  height: 30px;
-  padding: 0 3px 0 11px;
-  border-radius: 7px;
+  height: var(--target);
+  padding: 0 var(--s4) 0 var(--s12);
+  border-radius: var(--r2);
   background: var(--pick);
   forced-color-adjust: none;
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.5);
@@ -22,7 +22,7 @@
 }
 
 .label > span {
-  margin: 0 5px 0 8px;
+  margin: 0 var(--s8) 0 var(--s8);
   font-variant-numeric: tabular-nums;
 }
 
@@ -30,14 +30,13 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 26px;
-  height: 24px;
+  width: var(--target);
+  height: var(--target);
   padding: 0;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--r1);
   background: none;
   cursor: default;
-  --icon: 14px;
 }
 
 .label > button:hover {

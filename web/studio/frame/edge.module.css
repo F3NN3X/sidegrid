@@ -1,85 +1,86 @@
+/* What is pulled lies over the gap between the two. */
 .edge {
   position: absolute;
   z-index: 4;
   top: 0;
   bottom: 0;
-  width: 14px;
-}
-
-.left {
-  right: -13px;
-}
-
-.right {
-  left: -13px;
-}
-
-.edge > div {
-  position: absolute;
-  inset: 0;
-  border-radius: 4px;
+  width: calc(var(--pane-gap) + 2px);
+  border-radius: var(--r1);
   cursor: ew-resize;
   touch-action: none;
 }
 
-.edge > div:focus-visible {
-  outline-offset: -3px;
+.edge.left {
+  right: calc(-1 * var(--pane-gap) - 1px);
+}
+
+.edge.right {
+  left: calc(-1 * var(--pane-gap) - 1px);
+}
+
+.edge:focus-visible {
+  outline-offset: -2px;
 }
 
 /* A short line in the middle of it, which is there when it can be pulled. */
-.edge > div::after {
+.edge::after {
   content: "";
   position: absolute;
-  top: calc(50% - 44px);
-  left: 5px;
-  width: 3px;
+  top: calc(50% - 18px);
+  left: calc(50% - 2px);
+  width: 4px;
   height: 36px;
-  border-radius: 2px;
-  background: var(--line-up);
+  border-radius: var(--r1);
+  background: var(--edge);
   opacity: 0;
-  transition: opacity 0.12s;
+  transition: opacity var(--fast);
 }
 
-.edge:hover > div::after,
-.edge > div:focus-visible::after {
+.edge:hover::after,
+.edge:focus-visible::after {
   opacity: 1;
 }
 
-.edge > div.pulled::after {
+.edge.pulled::after {
   background: var(--pick);
   forced-color-adjust: none;
   opacity: 1;
 }
 
 /* While it is pulled it stays: the pointer is held by it. */
-.edge[data-open="false"] > div:not(.pulled) {
+.edge[data-open="false"]:not(.pulled) {
   display: none;
 }
 
-.edge > button {
+/* In the head of the side, in its outer corner, also where that isn't scrolled. */
+.fold {
   position: absolute;
-  top: 50%;
-  left: -1px;
-  display: grid;
-  place-items: center;
-  width: 16px;
-  height: 36px;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--pop);
+  z-index: 4;
+  top: var(--s12);
+  right: var(--s12);
   color: var(--dim);
-  opacity: 0;
-  transition: opacity 0.12s;
-  --icon: 12px;
 }
 
-.edge:hover > button,
-.edge > button:focus-visible,
-.edge[data-open="false"] > button {
-  opacity: 1;
+.fold.left {
+  top: 10px;
+  right: var(--s8);
 }
 
-.edge > button:hover {
-  color: var(--text);
+/* All that is left of it. */
+.fold[data-open="false"] {
+  top: 0;
+  right: 0;
+  width: 40px;
+  max-width: none;
+  min-height: 40px;
+  border-color: var(--line);
+  border-radius: var(--r3);
+  background: var(--pop);
+  box-shadow: var(--float);
+}
+
+/* Beside the dock: where the side began. */
+.fold.left[data-open="false"] {
+  right: auto;
+  left: 0;
 }

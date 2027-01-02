@@ -42,7 +42,7 @@ interface Props {
 
 /** Where the user is, and a way to another screen or page. */
 function Where({ id, file, screen, page, screens }: Omit<Props, "state" | "onGo" | "onTurn" | "onPreview">) {
-  const { title, size, grid, pages } = screen;
+  const { title, pages } = screen;
   const [isNamed, setNamed] = useState(false);
   const isRenamed = useRef(false);
   const items: MenuItem[] = [
@@ -76,12 +76,7 @@ function Where({ id, file, screen, page, screens }: Omit<Props, "state" | "onGo"
     );
   return (
     <>
-      <At
-        title={title}
-        about={`${size.width} × ${size.height} · ${grid.columns} × ${grid.rows} cells`}
-        items={items}
-        takesFocus={isRenamed}
-      />
+      <At title={title} items={items} takesFocus={isRenamed} />
       <Button kind="bare" icon="edit" tip="Rename the screen" onClick={() => setNamed(true)} />
     </>
   );

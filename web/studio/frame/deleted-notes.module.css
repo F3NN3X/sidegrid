@@ -2,12 +2,12 @@
 .all {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
+  gap: var(--s8);
   width: 100%;
   max-height: 178px;
   margin: 0;
   /* Room for the focus line of what is in it. */
-  padding: 4px;
+  padding: var(--s4);
   overflow-y: auto;
   list-style: none;
 }
@@ -17,7 +17,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 4px 12px;
+  gap: var(--s4) var(--s12);
 }
 
 /* Also in a narrow list the two stay beside each other: the words take a second line then. */
@@ -30,7 +30,7 @@
 .all > li > div > :first-child {
   flex-shrink: 1;
   min-width: min-content;
-  padding: 0 4px;
+  padding: 0 var(--s4);
   overflow-wrap: normal;
   white-space: normal;
 }

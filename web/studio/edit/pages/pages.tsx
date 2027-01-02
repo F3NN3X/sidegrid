@@ -58,8 +58,11 @@ const PARTS = [
   { value: "pinned", title: "Pinned" },
 ] as const;
 
-/** The pages of the screen, over it. Twice: rename. The right button: what else can be done with one. */
-export function Pages({ edit }: { edit: Editing }) {
+/**
+ * The pages of the screen, over it. Twice: rename. The right button: what else can be done with one. `onHead` is given the row and what
+ * stands under that, to be measured.
+ */
+export function Pages({ edit, onHead }: { edit: Editing; onHead: (head: HTMLElement | null) => void }) {
   const { id: own, file, screen, page, isLayer, choose, show, toLayer, toPart } = edit;
   const { pages } = screen;
   const displays = useDisplays();
@@ -134,11 +137,14 @@ export function Pages({ edit }: { edit: Editing }) {
     Array.isArray(displays) &&
     displays.some((one) => one.connections > 0 && one.screen === `mine/${own}` && one.page === id);
 
-  // The one that is shown can be seen, also among many. It fades out where there are more.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: another page, or another number of them.
-  useLayoutEffect(() => {
+  // The one that is shown can be seen, also among many, and when the row gets narrower. It fades out where there are more.
+  const reveal = useCallback(() => {
     tabs.current?.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" });
-  }, [page.id, pages.length]);
+  }, []);
+  /** How wide the row was when that was done last. */
+  const wide = useRef(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another page, or another number of them.
+  useLayoutEffect(reveal, [page.id, pages.length]);
   useLayoutEffect(() => {
     const node = tabs.current as HTMLElement;
     const fade = () => {
@@ -151,7 +157,11 @@ export function Pages({ edit }: { edit: Editing }) {
       event.preventDefault();
       node.scrollLeft += event.deltaY + event.deltaX;
     };
-    const observer = new ResizeObserver(fade);
+    const observer = new ResizeObserver(() => {
+      if (wide.current !== node.clientWidth) reveal();
+      wide.current = node.clientWidth;
+      fade();
+    });
     observer.observe(node);
     for (const tab of node.children) observer.observe(tab);
     node.addEventListener("scroll", fade);
@@ -300,57 +310,60 @@ export function Pages({ edit }: { edit: Editing }) {
 
   return (
     <nav ref={nav} aria-label="Screen pages" data-part-of-window>
-      <div className={styles.pages}>
-        <fieldset
-          ref={tabs}
-          className={styles.tabs}
-          // The browser leaves one that is seen in part where it is.
-          onFocus={({ target }) =>
-            target.matches(":focus-visible") && target.scrollIntoView({ block: "nearest", inline: "center" })
-          }
-        >
-          {listed(pages).map((one) =>
-            isFirst(one, pages) ? (
-              <fieldset
-                key={`group ${one.id}`}
-                className={styles.group}
-                aria-label={`Group ${one.title}, ${pagesUnder(one, pages).length + 1} pages`}
-                data-mark={pull.marks.line === one.id ? pull.marks.side : undefined}
-                data-into={pull.marks.into === one.id || undefined}
-                data-carried={pull.id === one.id || undefined}
-              >
-                {[one, ...pagesUnder(one, pages)].map(tab)}
-              </fieldset>
-            ) : (
-              tab(one)
-            ),
-          )}
-        </fieldset>
-        <Button
-          kind="bare"
-          icon="plus"
-          tip={pages.length < MOST_PAGES ? "New page" : `A screen has ${MOST_PAGES} pages at most`}
-          disabled={pages.length >= MOST_PAGES}
-          onClick={add}
-        />
-        <Button
-          ref={opener}
-          kind="bare"
-          icon="screens"
-          tip="All pages"
-          aria-expanded={isAll}
-          onClick={() => {
-            // What is chosen on the canvas isn't seen while they are there.
-            choose(undefined);
-            setAll(true);
-          }}
-        />
-        <Segments
-          label="Changes"
-          options={PARTS}
-          value={isLayer ? "pinned" : "page"}
-          onValue={(part) => (part === "pinned") !== isLayer && toLayer(!isLayer)}
-        />
+      <div ref={onHead} className={styles.head}>
+        <div className={styles.pages}>
+          <fieldset
+            ref={tabs}
+            className={styles.tabs}
+            // The browser leaves one that is seen in part where it is.
+            onFocus={({ target }) =>
+              target.matches(":focus-visible") && target.scrollIntoView({ block: "nearest", inline: "center" })
+            }
+          >
+            {listed(pages).map((one) =>
+              isFirst(one, pages) ? (
+                <fieldset
+                  key={`group ${one.id}`}
+                  className={styles.group}
+                  aria-label={`Group ${one.title}, ${pagesUnder(one, pages).length + 1} pages`}
+                  data-mark={pull.marks.line === one.id ? pull.marks.side : undefined}
+                  data-into={pull.marks.into === one.id || undefined}
+                  data-carried={pull.id === one.id || undefined}
+                >
+                  {[one, ...pagesUnder(one, pages)].map(tab)}
+                </fieldset>
+              ) : (
+                tab(one)
+              ),
+            )}
+          </fieldset>
+          <Button
+            kind="bare"
+            icon="plus"
+            tip={pages.length < MOST_PAGES ? "New page" : `A screen has ${MOST_PAGES} pages at most`}
+            disabled={pages.length >= MOST_PAGES}
+            onClick={add}
+          />
+          <Button
+            ref={opener}
+            kind="bare"
+            icon="screens"
+            tip="All pages"
+            aria-expanded={isAll}
+            onClick={() => {
+              // What is chosen on the canvas isn't seen while they are there.
+              choose(undefined);
+              setAll(true);
+            }}
+          />
+          <Segments
+            label="Changes"
+            options={PARTS}
+            value={isLayer ? "pinned" : "page"}
+            onValue={(part) => (part === "pinned") !== isLayer && toLayer(!isLayer)}
+          />
+        </div>
+        {!isAll && note}
       </div>
       {isAll && (
         <AllPages
@@ -361,7 +374,7 @@ export function Pages({ edit }: { edit: Editing }) {
           nameOf={(one) => (one.id === named ? field(one) : <span>{inside(one)}</span>)}
         />
       )}
-      {note}
+      {isAll && note}
       {!isAll && pull.hint}
       {asking && (
         <ChoosePages

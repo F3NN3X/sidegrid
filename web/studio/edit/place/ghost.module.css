@@ -3,14 +3,14 @@
 .other,
 .small {
   position: absolute;
-  border-radius: 4px;
+  border-radius: var(--r1);
   pointer-events: none;
 }
 
 .ghost {
   border: 2px solid var(--pick);
   background: color-mix(in srgb, var(--pick) 24%, transparent);
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.55);
+  box-shadow: 0 0 0 1px var(--keyline-dark);
 }
 
 .ghost.stopped {
@@ -19,20 +19,20 @@
 
 .ghost.refused {
   border: 2px dashed #ffffff;
-  background: rgb(0 0 0 / 0.55);
+  background: var(--keyline-dark);
 }
 
 .other {
   border: 2px dashed #ffffff;
   box-shadow:
-    0 0 0 1px rgb(0 0 0 / 0.6),
-    inset 0 0 0 1px rgb(0 0 0 / 0.6);
+    0 0 0 1px var(--keyline-dark),
+    inset 0 0 0 1px var(--keyline-dark);
 }
 
 /* As a warning is in the dark: the page is mostly dark, also when the studio is light. */
 .small {
   border: 2px dashed #f2b23a;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.55);
+  box-shadow: 0 0 0 1px var(--keyline-dark);
 }
 
 .words {
@@ -40,8 +40,8 @@
   z-index: 2;
   width: max-content;
   max-width: min(320px, var(--to) - var(--from));
-  padding: 4px 10px;
-  border-radius: 7px;
+  padding: var(--s4) var(--s8);
+  border-radius: var(--r2);
   background: var(--pick);
   forced-color-adjust: none;
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.5);
@@ -76,8 +76,8 @@
   position: absolute;
   inset: 0;
   margin: auto;
-  border: 1px solid rgb(0 0 0 / 0.6);
-  border-radius: 4px;
+  border: 1px solid var(--keyline-dark);
+  border-radius: var(--r1);
   background: var(--pick);
   forced-color-adjust: none;
   content: "";

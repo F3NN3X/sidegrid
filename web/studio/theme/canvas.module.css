@@ -1,36 +1,52 @@
 .canvas {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 56px 24px 92px;
   overflow: hidden;
 }
 
+/* As high as what lies in a corner at the top: the button of a side that is folded away. */
+.head {
+  position: absolute;
+  top: var(--rim);
+  height: max(var(--corner-left, 0px), var(--corner-right, 0px));
+}
+
+/* Where the trying of a theme floats, from one side to the other. Its height is measured. */
+.foot {
+  position: absolute;
+  z-index: 3;
+  right: var(--in-right);
+  bottom: var(--rim);
+  left: var(--in-left);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+}
+
 .frame {
-  position: relative;
+  position: absolute;
 }
 
 /* The page has colours of its own, so each line has a dark one beside it. */
 .under,
 .chosen {
   position: absolute;
-  border-radius: 3px;
+  border-radius: var(--r1);
   pointer-events: none;
 }
 
 .under {
   box-shadow:
-    0 0 0 1px rgb(0 0 0 / 0.6),
-    0 0 0 2px rgb(255 255 255 / 0.65);
+    0 0 0 1px var(--keyline-dark),
+    0 0 0 2px var(--keyline-light);
 }
 
 .name {
   position: absolute;
   bottom: calc(100% + 4px);
   left: 0;
-  padding: 1px 7px;
-  border-radius: 6px;
+  padding: 1px var(--s8);
+  border-radius: var(--r2);
   background: rgb(0 0 0 / 0.85);
   color: #ffffff;
   font-size: 12px;
@@ -40,5 +56,5 @@
 .chosen {
   box-shadow:
     0 0 0 2px var(--pick),
-    0 0 0 3px rgb(0 0 0 / 0.55);
+    0 0 0 3px var(--keyline-dark);
 }

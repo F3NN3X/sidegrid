@@ -20,8 +20,16 @@ export function useMenus(): Menus {
   return { values, size };
 }
 
+interface ButtonsProps {
+  edit: Editing;
+  looked: Looked;
+  menus: Menus;
+  /** There is only room for one, which has what both have. */
+  isOne: boolean;
+}
+
 /** In the bar under the canvas: what the screen is drawn with, and in which size. */
-export function TryButtons({ edit, looked, menus }: { edit: Editing; looked: Looked; menus: Menus }) {
+export function TryButtons({ edit, looked, menus, isOne }: ButtonsProps) {
   const { trying, onTrying, shape, onShape } = looked;
   const { items, dialog } = useShapes(edit, shape, onShape);
   const values = TRYING.map(
@@ -31,31 +39,45 @@ export function TryButtons({ edit, looked, menus }: { edit: Editing; looked: Loo
     // The bar leaves the focus where it was. A menu gives it back to its button, or the canvas would have it.
     // biome-ignore lint/a11y/noStaticElementInteractions: nothing is done with it here.
     <div className={styles.buttons} onMouseDown={(event) => event.stopPropagation()}>
-      <MenuButton
-        ref={menus.values}
-        kind="bare"
-        icon="sources"
-        tip="Preview with other data"
-        label="Preview data"
-        aria-pressed={trying !== "now"}
-        items={values}
-      />
-      <MenuButton
-        ref={menus.size}
-        kind="bare"
-        icon="monitor"
-        tip="Preview another size"
-        label="Preview size"
-        aria-pressed={shape !== undefined}
-        items={items}
-      />
+      {isOne ? (
+        <MenuButton
+          ref={(button) => {
+            menus.values.current = button;
+            menus.size.current = button;
+          }}
+          kind="bare"
+          icon="monitor"
+          tip="Preview other data or another size"
+          label="Preview data and size"
+          aria-pressed={trying !== "now" || shape !== undefined}
+          items={[...values, "line", ...items]}
+        />
+      ) : (
+        <>
+          <MenuButton
+            ref={menus.values}
+            kind="bare"
+            icon="sources"
+            tip="Preview with other data"
+            label="Preview data"
+            aria-pressed={trying !== "now"}
+            items={values}
+          />
+          <MenuButton
+            ref={menus.size}
+            kind="bare"
+            icon="monitor"
+            tip="Preview another size"
+            label="Preview size"
+            aria-pressed={shape !== undefined}
+            items={items}
+          />
+        </>
+      )}
       {dialog}
     </div>
   );
 }
-
-/** How many lines there are over the bar. */
-export const linesOf = ({ trying, shape }: Looked) => Number(trying !== "now") + Number(shape !== undefined);
 
 interface LinesProps {
   edit: Editing;
@@ -73,7 +95,7 @@ export function TryLines({ edit, looked, small, menus }: LinesProps) {
   const tooSmall = shape && wordsOf(edit, shape, small);
   return (
     <>
-      {linesOf(looked) > 0 && (
+      {(trying !== "now" || shape) && (
         <div className={styles.lines} role="status">
           {trying !== "now" && (
             <div className={styles.line}>

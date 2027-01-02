@@ -1,44 +1,29 @@
 .buttons {
   display: flex;
-  gap: 2px;
 }
 
-.buttons > button {
-  width: 34px;
-  min-height: 30px;
-}
-
-.buttons > button[aria-pressed="true"] {
-  background: var(--on);
-  color: var(--text);
-}
-
-/* Over the bar with the view, in the middle of what is left of the canvas. */
+/* Over the bars, in the middle of what is left of the canvas. */
 .lines {
-  position: absolute;
-  z-index: 3;
-  bottom: 68px;
-  left: calc(50% + (var(--dock) + var(--rim) + var(--beside, 0px)) / 2);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
-  gap: 6px;
-  width: max-content;
-  max-width: calc(100% - var(--dock) - var(--rim) * 3 - var(--beside, 0px));
-  translate: -50% 0;
+  gap: var(--s8);
+  margin-left: var(--picker-room, 0px);
 }
 
 .line {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  justify-content: flex-end;
+  gap: 0 var(--s8);
   max-width: 100%;
-  min-height: 38px;
-  padding: 3px 5px 3px 12px;
+  padding: var(--s4) var(--s4) var(--s4) var(--s12);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r3);
   background: var(--pop);
-  box-shadow: var(--lift);
+  box-shadow: var(--float);
+  pointer-events: auto;
 }
 
 .line > * {
@@ -49,18 +34,9 @@
   color: var(--warn);
 }
 
+/* The words first: what can be pressed goes under them where there is no room. */
 .line > span {
-  flex: 0 1 auto;
+  flex: 1 1 200px;
+  width: max-content;
   min-width: 0;
-}
-
-.line > button {
-  min-height: 28px;
-}
-
-/* The bar with the view is higher there (desk.module.css). */
-@container (max-width: 580px) {
-  .lines {
-    bottom: 116px;
-  }
 }

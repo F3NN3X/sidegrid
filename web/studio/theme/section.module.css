@@ -1,9 +1,9 @@
 .first {
-  padding: 4px 4px 10px;
+  padding: var(--s4) var(--s4) var(--s8);
 }
 
 .first > button {
   width: 100%;
-  padding: 0 6px;
+  padding: 0 var(--s8);
   white-space: normal;
 }

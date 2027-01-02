@@ -5,13 +5,12 @@
   top: 0;
   left: 0;
   display: grid;
-  gap: 1px;
   max-width: min(320px, calc(100vw - 16px));
-  padding: 7px 12px;
+  padding: var(--s8) var(--s12);
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: var(--r2);
   background: var(--pop);
-  box-shadow: var(--lift);
+  box-shadow: var(--float);
   pointer-events: none;
 }
 
@@ -30,40 +29,38 @@
   border-color: var(--pick);
 }
 
-/* Under the row of pages, and as far from what is beside it. */
+/* Under the row of pages. */
 .note {
-  position: absolute;
-  z-index: 4;
-  top: 64px;
-  left: calc(50% + (var(--dock) + var(--rim) + var(--beside, 0px)) / 2);
   display: flex;
-  gap: 10px;
+  gap: var(--s8);
   width: max-content;
-  max-width: min(460px, calc(100% - var(--dock) - var(--beside, 0px) - var(--rim) * 3));
-  padding: 12px 10px 12px 14px;
-  translate: -50% 0;
-  border: 1px solid var(--line-up);
-  border-radius: 12px;
+  max-width: min(460px, 100%);
+  padding: var(--s12);
+  border: 1px solid var(--edge);
+  border-radius: var(--r3);
   background: var(--pop);
-  box-shadow: var(--lift);
+  box-shadow: var(--float);
 }
 
 /* Over all pages it stands below their pictures. */
 .note[data-over] {
+  position: absolute;
   z-index: 7;
-  top: auto;
-  bottom: calc(var(--rim) + 16px);
+  bottom: calc(var(--rim) + var(--s16));
+  left: calc((100% + var(--in-left) - var(--in-right)) / 2);
+  max-width: min(460px, calc(100% - var(--in-left) - var(--in-right)));
+  translate: -50% 0;
 }
 
 .note > svg {
   flex: none;
-  margin-top: 2px;
+  margin-top: var(--s4);
   color: var(--pick);
 }
 
 .note > div {
   display: grid;
-  gap: 8px;
+  gap: var(--s8);
   justify-items: start;
   min-width: 0;
 }
@@ -83,9 +80,6 @@
 
 /* As at the keys of a rail. */
 .about ~ div .eye {
-  width: 26px;
-  min-height: 28px;
   border-color: transparent;
   background: none;
-  --icon: 14px;
 }

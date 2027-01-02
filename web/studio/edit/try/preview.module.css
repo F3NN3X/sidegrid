@@ -19,7 +19,7 @@
   display: flex;
   flex: 1;
   align-items: center;
-  gap: 8px;
+  gap: var(--s8);
   min-width: 0;
 }
 
@@ -61,12 +61,12 @@
   bottom: 28px;
   left: 50%;
   max-width: calc(100% - 32px);
-  padding: 9px 18px;
+  padding: var(--s8) var(--s16);
   translate: -50% 0;
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: var(--r3);
   background: var(--pop);
-  box-shadow: var(--lift);
+  box-shadow: var(--float);
   font-weight: 500;
   pointer-events: none;
 }
