@@ -144,8 +144,6 @@ export function Overview({ list, known, said, chosen, onChoose, onSensors }: Pro
     onChoose({ open: opens.is === "new" ? { for: opens.for } : { id: opens.id, for: opens.for } });
   };
   const hasSensorsShown = ofSensors !== undefined && isShown(ofSensors);
-  /** Beside the details there is room for one, and what each says of itself is in line. */
-  const isOne = Boolean(chosen.open || chosen.sensors || chosen.source);
   const isEmpty = !hasSensorsShown && !cards.some(({ group }) => isShown(group));
   return (
     <Parts>
@@ -192,7 +190,7 @@ export function Overview({ list, known, said, chosen, onChoose, onSensors }: Pro
           <section key={value} aria-label={title}>
             <h2>{title}</h2>
             {lead && <p className={part.lead}>{lead}</p>}
-            <Cards label={title} small={value === "free"} isOne={isOne}>
+            <Cards label={title} small={value === "free"}>
               {own.map(({ id, icon, opens, group: _, ...one }) => (
                 <Card
                   key={id}

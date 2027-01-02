@@ -9,11 +9,6 @@
   gap: var(--s8);
 }
 
-.one {
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--s8);
-}
-
 .cards > li {
   position: relative;
   display: flex;
