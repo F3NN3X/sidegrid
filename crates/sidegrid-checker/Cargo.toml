@@ -1,6 +1,6 @@
 [package]
 name = "sidegrid-checker"
-version = "2027.102.2-beta"
+version = "2027.102.3-beta"
 edition = "2024"
 publish = false
 
